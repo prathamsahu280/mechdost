@@ -199,6 +199,23 @@ describe('admin queue and decisions', () => {
     expect(all.items.some((i) => i.kind === 'fleet')).toBe(true);
     const onlyFleet = await listBusinessApplications(t(), ALL, { kind: 'fleet' });
     expect(onlyFleet.items.every((i) => i.kind === 'fleet')).toBe(true);
+    // One at a time, the whole timestamp in the cursor: the same list, nothing twice, nothing left out.
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const page: Awaited<ReturnType<typeof listBusinessApplications>> = await listBusinessApplications(
+        t(),
+        ALL,
+        { limit: 1, cursor },
+      );
+      seen.push(...page.items.map((x) => x.id));
+      cursor = page.nextCursor;
+    } while (cursor);
+    expect(seen).toEqual(all.items.map((x) => x.id));
+    const waiting = (await listBusinessApplications(t(), ALL, { view: 'waiting' })).items;
+    const decided = (await listBusinessApplications(t(), ALL, { view: 'decided' })).items;
+    expect(waiting.every((x) => x.status === 'new' || x.status === 'in_review')).toBe(true);
+    expect([...waiting, ...decided].map((x) => x.id).sort()).toEqual([...seen].sort());
     const none = await listBusinessApplications(t(), { all: false, cityIds: [] }, {});
     expect(none.items).toHaveLength(0);
     await expect(

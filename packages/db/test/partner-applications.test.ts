@@ -7,7 +7,7 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { SellerApplication } from '@mechdost/shared/partners';
 import { loadKeyring } from '../src/crypto';
 import { seedRaipurDemo, type DemoFixture } from '../src/demo-seed';
@@ -184,20 +184,39 @@ describe('public seller applications', () => {
       .where(eq(s.partnerApplications.id, some[0]!));
   });
 
-  it('pages through what waits from the oldest on, without a gap', async () => {
-    const whole = (await listApplications(t(), ALL, { view: 'waiting', limit: 100 })).items.map((i) => i.id);
-    const seen: string[] = [];
-    let before: { createdAt: string; id: string } | null = null;
-    for (let i = 0; i <= whole.length; i++) {
-      const page = await listApplications(t(), ALL, { view: 'waiting', limit: 1, before });
-      const row = page.items[0];
-      if (!row) break;
-      seen.push(row.id);
-      before = { createdAt: row.createdAt.toISOString(), id: row.id };
-      if (!page.more) break;
-    }
-    expect(seen).toEqual(whole);
-  });
+  it.each(['waiting', 'decided'] as const)(
+    '%s: pages without a repeat or a gap, also inside one millisecond',
+    async (view) => {
+      // Postgres keeps microseconds, a JavaScript date does not: cut to milliseconds the cursor repeated the last row of a page
+      // (review 2026-12-25), and newest first it would leave one out.
+      const all = (await listApplications(t(), ALL, { limit: 100 })).items.map((i) => i.id);
+      const status = view === 'waiting' ? 'new' : 'approved';
+      for (const [i, id] of all.entries())
+        await db.execute(sql`update partner_applications set status = ${status},
+          created_at = '2026-12-01T05:00:00.123000Z'::timestamptz + ${`${String(i * 7 + 1)} microseconds`}::interval
+          where id = ${id}::uuid`);
+      const whole = (await listApplications(t(), ALL, { view, limit: 100 })).items.map((i) => i.id);
+      expect(whole).toHaveLength(all.length);
+      for (const limit of [1, 2]) {
+        const seen: string[] = [];
+        let cursor: string | null = null;
+        do {
+          const page: Awaited<ReturnType<typeof listApplications>> = await listApplications(t(), ALL, {
+            view,
+            limit,
+            cursor,
+          });
+          seen.push(...page.items.map((i) => i.id));
+          cursor = page.nextCursor;
+        } while (cursor && seen.length <= all.length * 2);
+        expect(seen).toEqual(whole);
+      }
+      await db.execute(sql`update partner_applications set status = 'new'`);
+      await expect(listApplications(t(), ALL, { cursor: 'x' })).rejects.toMatchObject({
+        code: 'INVALID_CURSOR',
+      });
+    },
+  );
 
   it('flags a GSTIN that another application already used; refuses unknown products', async () => {
     const r = await submitSellerApplication(t(), { application: application(), source: 'public', keyring });

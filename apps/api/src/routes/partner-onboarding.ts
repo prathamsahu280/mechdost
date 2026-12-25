@@ -315,7 +315,7 @@ export function partnerAdminRoutes(deps: AppDeps, cache: SessionCache) {
       const r = await listApplications(deps.db, scope(c, 'applications:review'), {
         status: q.status ?? null,
         view: q.view ?? null,
-        before: decodeCursor(q.cursor),
+        cursor: q.cursor ?? null,
         ...(q.limit ? { limit: q.limit } : {}),
       });
       return c.json(
@@ -324,7 +324,7 @@ export function partnerAdminRoutes(deps: AppDeps, cache: SessionCache) {
             ...rest,
             createdAt: rest.createdAt.toISOString(),
           })),
-          nextCursor: nextCursorOf(r),
+          nextCursor: r.nextCursor,
         },
         200,
       );

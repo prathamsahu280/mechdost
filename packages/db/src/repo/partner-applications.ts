@@ -1,5 +1,5 @@
 import { stockTracked, UNTRACKED_ON_HAND } from './stock-mode';
-import { and, asc, desc, eq, gt, inArray, isNull, lt, notInArray, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { publicCode } from '@mechdost/shared/ids';
 import {
@@ -33,6 +33,7 @@ import {
   shops,
   users,
 } from '../schema';
+import { decodeCursor, encodeCursor, pageSize } from './cursor';
 import { queueApplicationEmail } from './email-events';
 import { notifyApplicationDecided } from './partner-approval-notify';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from './errors';
@@ -978,17 +979,21 @@ export async function listApplications(
   opts: {
     status?: ApplicationStatus | null;
     view?: ApplicationView | null;
-    before?: { createdAt: string; id: string } | null;
+    cursor?: string | null;
     limit?: number;
   },
 ) {
-  const limit = Math.min(Math.max(opts.limit ?? 30, 1), 100);
+  const limit = pageSize(opts.limit, 30, 100);
+  const at = opts.cursor ? decodeCursor(opts.cursor, 'timestamp') : null;
   // Left join: a Chhattisgarh PIN that is not in `pincodes` still lists (city falls back like everywhere, founder 2026-12-21).
   const p = alias(pincodes, 'p');
   const cityOf = sql<string>`${APPLICATION_CITY_SQL}`;
   const oldestFirst = opts.view === 'waiting';
-  const past = oldestFirst ? gt : lt;
   const along = oldestFirst ? asc : desc;
+  // The whole timestamp, as Postgres writes it: cut to milliseconds it repeated the last row of a page, oldest first (review).
+  const past = at
+    ? sql`(${partnerApplications.createdAt}, ${partnerApplications.id}) ${sql.raw(oldestFirst ? '>' : '<')} (${at.k}::timestamptz, ${at.id}::uuid)`
+    : undefined;
   const rows = await db
     .select({
       id: partnerApplications.id,
@@ -1002,6 +1007,7 @@ export async function listApplications(
       gstStatus: partnerApplications.gstStatus,
       createdAt: partnerApplications.createdAt,
       cityId: cityOf,
+      k: sql<string>`${partnerApplications.createdAt}::text`,
     })
     .from(partnerApplications)
     .leftJoin(p, eq(p.pincode, partnerApplications.pincode))
@@ -1015,20 +1021,17 @@ export async function listApplications(
         opts.view === 'decided'
           ? notInArray(partnerApplications.status, [...WAITING_APPLICATIONS])
           : undefined,
-        opts.before
-          ? or(
-              past(partnerApplications.createdAt, new Date(opts.before.createdAt)),
-              and(
-                eq(partnerApplications.createdAt, new Date(opts.before.createdAt)),
-                past(partnerApplications.id, opts.before.id),
-              ),
-            )
-          : undefined,
+        past,
       ),
     )
     .orderBy(along(partnerApplications.createdAt), along(partnerApplications.id))
     .limit(limit + 1);
-  return { items: rows.slice(0, limit), more: rows.length > limit };
+  const page = rows.slice(0, limit);
+  const last = page.at(-1);
+  return {
+    items: page.map(({ k: _k, ...row }) => row),
+    nextCursor: rows.length > limit && last ? encodeCursor({ k: last.k, id: last.id }) : null,
+  };
 }
 
 /**

@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, lt, notInArray, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, notInArray, sql } from 'drizzle-orm';
 import type { FleetApplication, TradeApplication } from '@mechdost/shared/business-applications';
 import {
   BUSINESS_APPLICATION_KINDS,
@@ -26,6 +26,7 @@ import {
   users,
 } from '../schema';
 import { queueEmail } from './email-notifications';
+import { decodeCursor, encodeCursor, pageSize } from './cursor';
 import { ConflictError, ForbiddenError, NotFoundError, pgCode, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import { queueStaffNotice, resolveNotices } from './notices';
@@ -231,11 +232,12 @@ export async function listBusinessApplications(
     /** `waiting`: new or in review; `decided`: everything else (founder 2026-12-25, as for the partner applications). */
     view?: 'waiting' | 'decided' | null;
     kind?: BusinessApplicationKind | null;
-    before?: { createdAt: string; id: string } | null;
+    cursor?: string | null;
     limit?: number;
   },
 ) {
-  const limit = Math.min(Math.max(opts.limit ?? 30, 1), 100);
+  const limit = pageSize(opts.limit, 30, 100);
+  const at = opts.cursor ? decodeCursor(opts.cursor, 'timestamp') : null;
   const rows = await db
     .select({
       id: businessApplications.id,
@@ -247,6 +249,7 @@ export async function listBusinessApplications(
       pincode: businessApplications.pincode,
       businessType: businessApplications.businessType,
       createdAt: businessApplications.createdAt,
+      k: sql<string>`${businessApplications.createdAt}::text`,
     })
     .from(businessApplications)
     .where(
@@ -256,25 +259,23 @@ export async function listBusinessApplications(
         opts.view === 'waiting' ? inArray(businessApplications.status, ['new', 'in_review']) : undefined,
         opts.view === 'decided' ? notInArray(businessApplications.status, ['new', 'in_review']) : undefined,
         opts.kind ? eq(businessApplications.kind, opts.kind) : undefined,
-        opts.before
-          ? or(
-              lt(businessApplications.createdAt, new Date(opts.before.createdAt)),
-              and(
-                eq(businessApplications.createdAt, new Date(opts.before.createdAt)),
-                lt(businessApplications.id, opts.before.id),
-              ),
-            )
+        at
+          ? sql`(${businessApplications.createdAt}, ${businessApplications.id}) < (${at.k}::timestamptz, ${at.id}::uuid)`
           : undefined,
       ),
     )
     .orderBy(desc(businessApplications.createdAt), desc(businessApplications.id))
     .limit(limit + 1);
-  const items = rows.slice(0, limit).map((r) => ({
-    ...r,
-    kind: r.kind as BusinessApplicationKind,
-    status: r.status as BusinessApplicationStatus,
-  }));
-  return { items, more: rows.length > limit };
+  const page = rows.slice(0, limit);
+  const last = page.at(-1);
+  return {
+    items: page.map(({ k: _k, ...r }) => ({
+      ...r,
+      kind: r.kind as BusinessApplicationKind,
+      status: r.status as BusinessApplicationStatus,
+    })),
+    nextCursor: rows.length > limit && last ? encodeCursor({ k: last.k, id: last.id }) : null,
+  };
 }
 
 export interface BusinessApplicationDetail {

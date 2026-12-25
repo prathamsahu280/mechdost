@@ -34,7 +34,7 @@ import { accountRateLimit, enforceRateRefundable, rateLimitRefunding } from '../
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
-import { decodeCursor, human, nextCursorOf, PageQuery } from './partner-onboarding';
+import { human, PageQuery } from './partner-onboarding';
 import { errorResponses, ErrorSchema } from './schemas';
 
 /**
@@ -214,7 +214,7 @@ export function businessAdminRoutes(deps: AppDeps, cache: SessionCache) {
         status: q.status ?? null,
         view: q.view ?? null,
         kind: q.kind ?? null,
-        before: decodeCursor(q.cursor),
+        cursor: q.cursor ?? null,
         ...(q.limit ? { limit: q.limit } : {}),
       });
       return c.json(
@@ -223,7 +223,7 @@ export function businessAdminRoutes(deps: AppDeps, cache: SessionCache) {
             ...rest,
             createdAt: createdAt.toISOString(),
           })),
-          nextCursor: nextCursorOf(r),
+          nextCursor: r.nextCursor,
         },
         200,
       );
