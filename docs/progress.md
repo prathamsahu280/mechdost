@@ -1,3 +1,9 @@
+## 2026-12-25, night - fix/announcement-strip-live (builder; not pushed; no migration)
+
+The launch offer was published for the strip at the top and never showed: the strip read the demo's browser store. It now shows the published text, read on the server, in English and Hindi, at one height for up to 80 letters (decision 2026-12-25 "The strip at the top", spec 08 "Content API"). Same fault, **not fixed yet:** the four `hero.*` texts and the map's first view (`docs/plans/dead-settings.md`).
+
+Checked: the unit tests of the reader and the strip, types and lint of the touched files, the strip measured on the last build at 320 to 1440 px with the default, the published and the longest texts. **Not run, for the next release:** the browser test `e2e/announcement-strip.api.ts` (phone and desktop), the full type check and lint, the JS gate.
+
 ## 2026-12-25, afternoon - feat/wa-outreach (builder; not pushed; **migration 0183 by hand, before the code**)
 
 Founder, about 1,711 mechanics whose numbers "they gave to us": "We can make it in batches every hour so we send like 100-200 every hour". **Admin → Notifications → Campaigns** (owners only) sends one approved WhatsApp message to many people: one batch an hour for our number, the first of 50 at most, 10:00 to 19:00, never twice to one number, and it pauses itself when more than 8 % fail, when Meta minds, or when our rating falls. A list comes in with `pnpm db:outreach:import` (counts only; the file stays on the PC). **A bare STOP now ends offers and invites for that number, with or without an account**; order updates stay on. Decision, spec 08, 10, 12, 13, 14, runbook `whatsapp-campaigns.md`.

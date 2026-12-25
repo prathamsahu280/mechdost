@@ -1379,3 +1379,11 @@ Asked (Q-CAMP-1) because the terms say "Offers and promotions are sent only if y
 - **It is true only with the bare STOP of the same release,** so the two ship together.
 - **The basis is the code `number_given_to_us`** on the campaign, with a sentence how the numbers were collected. **It covers an invitation to join, once per number and message, never repeated promotions.** The code keeps that: a message may go to an imported list only when its catalogue entry says so, such an entry may not also go to customers, and the same message never reaches a number twice, for a year, also after the list was deleted.
 - **Left as it is:** the approved invite also names the ₹100 launch offer. That is one line inside an invitation, seen and approved by the founder; a message that only sells still needs the person's yes.
+
+## 2026-12-25 – The strip at the top shows the published texts, at one height (founder's rule "make them work"; the layout is ours)
+
+The founder wanted the launch offer in the strip; it was published and the site went on saying "Product orders by confirmation". Admin → Site content → Announcement was a dead setting on the real site.
+
+- **The text comes from the server** with every page (`GET /v1/content`, 60 s, tag `content`), as plain text: no script for it. The demo keeps its browser-stored texts.
+- **One height (B):** two lines on phones, one from 760 px, for any text of up to 80 letters. Rejected: a line that scrolls by itself (motion nobody asked for, and half of an offer at any moment) and a cut after one line on phones (it cuts the date off).
+- **Long texts are sentences (B):** over 36 letters no small capitals. Our name leaves the strip on phones, where the logo is right under it: with it, the English default took three lines at 320 px.
