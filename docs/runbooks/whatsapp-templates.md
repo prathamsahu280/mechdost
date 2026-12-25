@@ -37,6 +37,11 @@ in Admin -> Notifications. If Meta classes it MARKETING, keep the name rule in t
    does not have as `missing`. Read-only.
 4. **Only after your go-ahead:** `pnpm wa:templates --submit --yes`. Creates the missing templates only (never edits or
    deletes one that exists), waits through Meta rate limits, prints each result. Meta then reviews them (minutes to a day).
+   **Only some of them** (2026-12-25, when the founder approved one wording and not the rest): add
+   `--only order_confirmed` (several: `--only name_a,name_b`). It limits `--submit`, `--status` and the dry run to
+   these Meta names. An unknown or empty name stops the run with exit code 1 before Meta is asked. The run prints
+   "Creating on Meta: ..." before it creates anything. Not together with `--save` or `--edit`. A template that sleeps on
+   purpose still needs `--include`.
 5. `pnpm wa:templates --status --save`: stores each template's status (`approved`, `pending`, `rejected` ...) in the
    `notifications.whatsapp_template_status` setting. From the first save, the app queues a WhatsApp message for an event
    only while Meta has **approved** that language of its template **and** staff switched the event on in

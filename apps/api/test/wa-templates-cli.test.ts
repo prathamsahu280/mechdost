@@ -402,3 +402,101 @@ describe('--submit with an image header (founder 2026-12-22: held post with its 
     );
   });
 });
+
+describe('--only: named templates and nothing else (founder approves one template at a time)', () => {
+  const NAME = 'order_rejected_refund';
+  const created: Reply = { status: 200, json: { id: 'new-id', status: 'PENDING', category: 'UTILITY' } };
+  const nothingOnMeta = (call: Call) => (call.method === 'GET' ? existing([]) : created);
+  const posted = (calls: readonly Call[]) =>
+    calls
+      .filter((c) => c.method === 'POST')
+      .map((c) => {
+        const b = c.body as { name: string; language: string };
+        return `${b.name}/${b.language}`;
+      });
+
+  it('submits both languages of the named template, although Meta misses the whole catalogue', async () => {
+    const h = harness(nothingOnMeta);
+    expect(await runWaTemplates(['--submit', '--yes', '--only', NAME], ENV, h.deps)).toBe(0);
+    expect(posted(h.calls)).toEqual([`${NAME}/en`, `${NAME}/hi`]);
+    expect(h.text()).not.toContain('order_confirmed');
+  });
+
+  it('says what it will create before it creates anything', async () => {
+    const h = harness(nothingOnMeta);
+    let saidFirst = '';
+    const fetchImpl = ((url: string, init?: RequestInit) => {
+      if (init?.method === 'POST' && saidFirst === '') saidFirst = h.text();
+      return h.deps.fetchImpl(url, init);
+    }) as typeof fetch;
+    await runWaTemplates(['--submit', '--yes', '--only', NAME], ENV, { ...h.deps, fetchImpl });
+    expect(saidFirst).toContain(`Creating on Meta: ${NAME}/en, ${NAME}/hi`);
+  });
+
+  it('takes several names, with spaces after the commas', async () => {
+    const h = harness(nothingOnMeta);
+    const argv = ['--submit', '--yes', '--only', `${NAME}, order_confirmed`];
+    expect(await runWaTemplates(argv, ENV, h.deps)).toBe(0);
+    expect(posted(h.calls).sort()).toEqual(
+      [`${NAME}/en`, `${NAME}/hi`, 'order_confirmed/en', 'order_confirmed/hi'].sort(),
+    );
+  });
+
+  it('creates nothing when Meta already has it, and still needs --yes', async () => {
+    const have = harness([
+      existing(['en', 'hi'].map((language) => ({ name: NAME, language, status: 'PENDING' }))),
+    ]);
+    expect(await runWaTemplates(['--submit', '--yes', '--only', NAME], ENV, have.deps)).toBe(0);
+    expect(have.calls).toHaveLength(1);
+    const unsure = harness([]);
+    expect(await runWaTemplates(['--submit', '--only', NAME], ENV, unsure.deps)).toBe(2);
+    expect(unsure.calls).toHaveLength(0);
+  });
+
+  it.each(['order_rejected_refnd', `${NAME},nope`, '', `${NAME},`])(
+    'refuses "%s" with exit code 1 and calls nothing',
+    async (names) => {
+      for (const mode of [['--submit', '--yes'], ['--status'], ['--dry-run']]) {
+        const h = harness([]);
+        expect(await runWaTemplates([...mode, `--only=${names}`], ENV, h.deps)).toBe(1);
+        expect(h.calls).toHaveLength(0);
+        expect(h.text()).toContain('not in the catalogue');
+      }
+    },
+  );
+
+  it('limits the dry run and --status to the named templates', async () => {
+    const dry = harness([]);
+    expect(await runWaTemplates(['--only', NAME], {}, dry.deps)).toBe(0);
+    expect(dry.text()).toContain('2 template(s) (1 names x en, hi); 0 problem(s).');
+    const h = harness([
+      existing([
+        { name: 'order_confirmed', language: 'en', status: 'APPROVED' },
+        { name: NAME, language: 'en', status: 'PENDING' },
+      ]),
+    ]);
+    expect(await runWaTemplates(['--status', '--only', NAME], ENV, h.deps)).toBe(0);
+    expect(h.text()).not.toContain('order_confirmed');
+    expect(h.text()).toMatch(/order_rejected_refund +en +pending/);
+    expect(h.text()).toMatch(/order_rejected_refund +hi +missing/);
+  });
+
+  it('does not mix with --save (a part would overwrite the stored statuses) or with --edit', async () => {
+    for (const argv of [
+      ['--status', '--save', '--only', NAME],
+      ['--edit', `${NAME}/en`, '--yes', '--only', NAME],
+    ]) {
+      const h = harness([]);
+      expect(await runWaTemplates(argv, ENV, h.deps)).toBe(2);
+      expect(h.calls).toHaveLength(0);
+    }
+  });
+
+  it('naming a template that sleeps on purpose does not wake it: that takes --include', async () => {
+    const h = harness(nothingOnMeta);
+    const argv = ['--submit', '--yes', '--only', 'staff_ustaad_held_post_photo'];
+    expect(await runWaTemplates(argv, ENV, h.deps)).toBe(0);
+    expect(posted(h.calls)).toEqual([]);
+    expect(h.text()).toContain('kept asleep on purpose');
+  });
+});

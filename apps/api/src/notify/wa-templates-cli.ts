@@ -20,6 +20,7 @@ import {
  *   --status [--save]     read the account's templates and print their approval status; --save stores it for the
  *                         worker's send gate (Admin → Notifications shows it)
  *   --include <name>      with --submit: also a template that is kept asleep on purpose (`ASLEEP`)
+ *   --only <name>[,…]     only these Meta names, with --submit, --status or the dry run; an unknown name stops the run
  *   --submit --yes        create the missing templates (never edits or deletes an existing one); an image header listed in
  *                         `SAMPLE_IMAGE` gets its brand sample uploaded to Meta first
  * Credentials come from env by name only; the token is never printed (every output line is scrubbed).
@@ -106,6 +107,7 @@ export async function runWaTemplates(
     submit?: boolean;
     edit?: string;
     include?: string[];
+    only?: string;
     yes?: boolean;
   };
   try {
@@ -118,6 +120,7 @@ export async function runWaTemplates(
         submit: { type: 'boolean' },
         edit: { type: 'string' },
         include: { type: 'string', multiple: true },
+        only: { type: 'string' },
         yes: { type: 'boolean' },
       },
       allowPositionals: false,
@@ -148,7 +151,22 @@ export async function runWaTemplates(
     return 2;
   }
 
-  const wanted = buildMetaTemplates();
+  // Never the whole catalogue by mistake: an empty or misspelt list stops the run instead of being ignored.
+  const catalogue = buildMetaTemplates();
+  const only = values.only === undefined ? null : new Set(values.only.split(',').map((n) => n.trim()));
+  if (only) {
+    if (values.edit !== undefined || values.save) {
+      say('--only works with --submit, --status or the dry run, not with --edit or --save.');
+      return 2;
+    }
+    const unknown = [...only].filter((n) => !catalogue.some((t) => t.payload.name === n));
+    if (unknown.length > 0) {
+      say(`Nothing done: not in the catalogue: ${unknown.map((n) => n || '(empty name)').join(', ')}`);
+      return 1;
+    }
+  }
+  const picked = (name: string) => only === null || only.has(name);
+  const wanted = catalogue.filter((t) => picked(t.payload.name));
   const problems = wanted.flatMap((t) =>
     metaTemplateProblems(t.payload).map((p) => `${t.payload.name}/${t.payload.language}: ${p}`),
   );
@@ -303,8 +321,9 @@ export async function runWaTemplates(
   }
 
   if (values.status) {
-    const rows = await listAll();
-    if (!rows) return 1;
+    const all = await listAll();
+    if (!all) return 1;
+    const rows = all.filter((r) => picked(r.name));
     say('name                       language  status       category');
     const owned = new Set(wanted.map((t) => `${t.payload.name}/${t.payload.language}`));
     for (const r of rows) {
@@ -419,6 +438,7 @@ export async function runWaTemplates(
     say('Nothing to submit: every catalogue template already exists on Meta or was skipped above.');
     return 0;
   }
+  say(`Creating on Meta: ${todo.map((t) => `${t.payload.name}/${t.payload.language}`).join(', ')}`);
   let failed = 0;
   for (const t of todo) {
     const label = `${t.payload.name}/${t.payload.language}`;
