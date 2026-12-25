@@ -15,6 +15,8 @@ import {
   StaffListDto,
 } from '@mechdost/shared/admin-people-api';
 import { AdminErrors } from '@mechdost/shared/admin-errors-api';
+import { ServiceTypesDto } from '@mechdost/shared/service-types';
+import { seedPublicServiceTypes } from '@mechdost/shared/service-types-seed';
 import { EXPORT_DATASETS, ExportOptionsDto, ExportTicketDto } from '@mechdost/shared/exports';
 import { AdminFeedDto, AdminOverviewDto, AnalyticsDashboardDto } from '@mechdost/shared/admin-analytics-api';
 import { AdminProductList } from '@mechdost/shared/admin-catalogue';
@@ -1599,6 +1601,14 @@ function couponsMocks(c0: AuditCase): Mock[] {
   ];
 }
 
+/** "Add workshop" picks its services from this list. */
+const serviceTypesMock = (c: AuditCase): Mock => ({
+  method: 'GET',
+  path: /^\/service-types$/,
+  schema: ServiceTypesDto,
+  reply: () => ({ body: { services: seedPublicServiceTypes(c.locale), buttonShine: true } }),
+});
+
 function reviewsMocks(): Mock[] {
   return [
     meMock(),
@@ -2169,7 +2179,7 @@ export function mocksFor(c: AuditCase): Mock[] {
     case 'API-SHOP-SLIP':
       return [meMock(), ...slipMocks()];
     case 'API-ADM-SHOPS':
-      return adminShopsMocks();
+      return [...adminShopsMocks(), serviceTypesMock(c)];
     case 'API-ADM-QUEUE':
       return queueMocks();
     case 'API-ADM-ERRORS':
