@@ -289,7 +289,7 @@ export const META_TEMPLATE_COPY: Record<
   'offer.launch': {
     footer: { en: 'Reply STOP to stop offers', hi: 'ऑफ़र बंद करने के लिए STOP लिखें' },
     button: {
-      label: { en: 'Shop products', hi: 'प्रोडक्ट ख़रीदें' },
+      label: { en: 'Shop now', hi: 'अभी ख़रीदें' },
       path: '/shop?utm_source=whatsapp&utm_medium=message&utm_campaign=launch-offer',
       pathHi: '/hi/shop?utm_source=whatsapp&utm_medium=message&utm_campaign=launch-offer',
     },

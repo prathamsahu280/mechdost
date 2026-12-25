@@ -3,7 +3,7 @@
  * the file, the body gets the first name, a static button needs no component. Every template without an image is sent exactly
  * as before (no header component). A bad or missing picture choice is refused for good, never sent half-built.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { OutboxRow } from '@mechdost/db/repo';
 import { createWhatsAppAdapter } from '../src/notify/whatsapp';
 
@@ -81,6 +81,24 @@ describe('image header at send time', () => {
       code: 'bad_image',
     });
     expect(m.bodies).toHaveLength(0);
+  });
+
+  it('refuses the launch offer from the day after its last day on, India time (2026-12-25)', async () => {
+    const m = fake();
+    const offer = row({ templateKey: 'offer.launch', payload: { image: 'key' } });
+    vi.useFakeTimers({ now: new Date('2027-01-05T23:59:59+05:30'), toFake: ['Date'] });
+    try {
+      await m.adapter.send(offer);
+      expect(m.bodies).toHaveLength(1);
+      vi.setSystemTime(new Date('2027-01-06T00:00:00+05:30'));
+      await expect(m.adapter.send(offer)).rejects.toMatchObject({
+        failure: 'permanent',
+        code: 'template_over',
+      });
+      expect(m.bodies).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('a template without an image is sent exactly as before: no header component', async () => {

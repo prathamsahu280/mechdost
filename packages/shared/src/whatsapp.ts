@@ -53,6 +53,8 @@ export interface WhatsAppTemplate {
    * switch in Admin -> Notifications (founder 2026-12-25, the launch offer).
    */
   campaign?: true;
+  /** The last day its fixed words are true (`YYYY-MM-DD`, India): the sender refuses it from the next day on. */
+  lastDay?: string;
 }
 
 /** What a tapped quick-reply button does (the token's action code is the short form in `STAFF_WA_ACTION_CODE`). */
@@ -547,8 +549,9 @@ export const WHATSAPP_TEMPLATES = {
   },
   /**
    * The launch offer (founder 2026-12-25: "make a nice lil template on WhatsApp, which is really eye catchy ... it's fine if it gets
-   * flagged as marketing"). Catalogue entry only: nothing sends it yet, and the sender refuses it (`bad_image`) until the
-   * campaign tool names its picture. The text is fixed at Meta, so its amounts and its date must be the coupon's when it is sent.
+   * flagged as marketing"; picture D and these words picked the same day). Catalogue entry only: nothing sends it yet, and the
+   * sender refuses it (`bad_image`) until the campaign tool names its picture. Meta keeps the text as approved: its amounts and its
+   * date must be the coupon's when it is sent, and it is NEVER sent after 5 January 2027 (`lastDay`).
    */
   'offer.launch': {
     name: 'launch_offer',
@@ -557,6 +560,7 @@ export const WHATSAPP_TEMPLATES = {
     audience: 'customer',
     header: 'image',
     campaign: true,
+    lastDay: '2027-01-05',
   },
 } as const satisfies Record<string, WhatsAppTemplate>;
 
@@ -594,6 +598,14 @@ export function whatsAppSwitchKey(key: string): string {
 export function hasWhatsAppSwitch(key: WhatsAppTemplateKey): boolean {
   const def: WhatsAppTemplate = WHATSAPP_TEMPLATES[key];
   return def.audience !== 'staff' && !def.campaign && !def.switchedBy;
+}
+
+/** Are the words of this template out of date (the day after its `lastDay` began in India)? */
+export function whatsAppTemplateOver(key: WhatsAppTemplateKey, now: Date): boolean {
+  const def: WhatsAppTemplate = WHATSAPP_TEMPLATES[key];
+  return (
+    def.lastDay !== undefined && now >= new Date(Date.parse(`${def.lastDay}T00:00:00+05:30`) + 86_400_000)
+  );
 }
 
 export function isWhatsAppTemplateKey(key: string): key is WhatsAppTemplateKey {

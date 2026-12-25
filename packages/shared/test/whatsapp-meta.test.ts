@@ -11,7 +11,7 @@ import {
 import {
   RETIRED_WHATSAPP_TEMPLATE_NAMES,
   hasWhatsAppSwitch,
-  utilityTemplateProblem,
+  whatsAppTemplateOver,
   WHATSAPP_TEMPLATES,
   type WhatsAppTemplateKey,
 } from '../src/whatsapp';
@@ -293,8 +293,8 @@ describe('the launch offer (founder 2026-12-25)', () => {
 
   it('is one MARKETING template in two languages: picture, words, the opt-out, one link to the shop', () => {
     for (const [t, path, label, footer] of [
-      [en, '/shop', 'Shop products', 'Reply STOP to stop offers'],
-      [hi, '/hi/shop', 'प्रोडक्ट ख़रीदें', 'ऑफ़र बंद करने के लिए STOP लिखें'],
+      [en, '/shop', 'Shop now', 'Reply STOP to stop offers'],
+      [hi, '/hi/shop', 'अभी ख़रीदें', 'ऑफ़र बंद करने के लिए STOP लिखें'],
     ] as const) {
       expect(t?.payload).toMatchObject({
         name: 'launch_offer',
@@ -320,12 +320,24 @@ describe('the launch offer (founder 2026-12-25)', () => {
     }
   });
 
-  it('is no event: staff cannot switch it on, and the utility rule would refuse its words', () => {
+  it('says the numbers of the coupon, and is out of date from 6 January 2027 on, India time', () => {
+    for (const t of [en, hi]) {
+      const body = t?.payload.components.find((c) => c.type === 'BODY');
+      const text = body?.type === 'BODY' ? body.text : '';
+      expect(text).toContain('₹100');
+      expect(text).toContain('₹2,000');
+      expect(text).toMatch(/5 January|5 जनवरी/);
+      expect(text.length).toBeLessThanOrEqual(1024);
+    }
+    expect(whatsAppTemplateOver('offer.launch', new Date('2027-01-05T23:59:59+05:30'))).toBe(false);
+    expect(whatsAppTemplateOver('offer.launch', new Date('2027-01-06T00:00:00+05:30'))).toBe(true);
+    expect(whatsAppTemplateOver('order.confirmed', new Date('2030-01-01T00:00:00Z'))).toBe(false);
+  });
+
+  it('is no event: staff cannot switch it on', () => {
     expect(hasWhatsAppSwitch('offer.launch')).toBe(false);
     expect(hasWhatsAppSwitch('order.confirmed')).toBe(true);
     expect(hasWhatsAppSwitch('ops.system_alert')).toBe(false);
     expect(hasWhatsAppSwitch('staff.ustaad_held_post_photo')).toBe(false);
-    const body = en?.payload.components.find((c) => c.type === 'BODY');
-    expect(body?.type === 'BODY' && utilityTemplateProblem(body.text)).toBe('promo_wording');
   });
 });

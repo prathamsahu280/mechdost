@@ -1311,8 +1311,8 @@ Founder: "Also did u add the Instagram link on our website?". There was none. Th
 
 ## 2026-12-25 – `launch_offer`, the first WhatsApp template that is a campaign (founder; not submitted)
 
-Founder: "make a nice lil template on WhatsApp, which is really eye catchy ... it's fine if it gets flagged as marketing". It is in the catalogue as MARKETING with a picture; the words wait for the founder's choice.
+Founder: "make a nice lil template on WhatsApp, which is really eye catchy ... it's fine if it gets flagged as marketing". It is in the catalogue as MARKETING with a picture. The founder picked design D (the Ustaad with the tag) and the "warm" words the same day.
 
 - **A campaign is no event (B):** it has no switch in Admin → Notifications, so nobody switches on something that no event sends.
 - **The footer is "Reply STOP to stop offers"** (founder's ruling, passed on by the lead). "STOP NOTIFICATIONS" ends all WhatsApp updates (2026-12-16); a bare STOP only ends sales talk today, so the footer becomes true with `feat/wa-outreach`, which makes it switch marketing off for that number. The template is not sent before that branch is live.
-- **The words hold numbers (B)**, because Meta approves a fixed text: whoever sends it compares them with the coupon first.
+- **The words hold numbers (B)**, because Meta approves a fixed text: whoever sends it compares them with the coupon first, and the sender refuses it from 6 January 2027 on (`lastDay`).
