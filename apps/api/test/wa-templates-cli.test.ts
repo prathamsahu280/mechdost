@@ -14,6 +14,8 @@ const ENV = {
   WHATSAPP_API_VERSION: 'v23.0',
 };
 const CATALOGUE_COUNT = Object.keys(WHATSAPP_TEMPLATES).length;
+/** Templates that exist in Hindi only (`offer.launch_parts`): one payload instead of two. */
+const ONE_LANGUAGE_COUNT = Object.values(WHATSAPP_TEMPLATES).filter((t) => 'languages' in t).length;
 /** Image-header templates are submitted by hand (Meta's upload handle), never by this command. */
 const IMAGE_TEMPLATE_COUNT = Object.values(WHATSAPP_TEMPLATES).filter((t) => 'header' in t).length;
 
@@ -70,7 +72,7 @@ describe('dry run (default)', () => {
     expect(h.calls).toHaveLength(0);
     expect(h.text()).toContain('order_confirmed');
     expect(h.text()).toContain('hi');
-    expect(h.text()).toContain(`${String(CATALOGUE_COUNT * 2)} template`);
+    expect(h.text()).toContain(`${String(CATALOGUE_COUNT * 2 - ONE_LANGUAGE_COUNT)} template`);
     expect(h.text()).toMatch(/dry run/i);
   });
 });
@@ -404,6 +406,28 @@ describe('--submit with an image header (founder 2026-12-22: held post with its 
       { name: 'launch_offer', language: 'en', category: 'MARKETING' },
       { name: 'launch_offer', language: 'hi', category: 'MARKETING' },
     ]);
+  });
+
+  it('launch_offer_parts goes alone and in Hindi only, with its own picture', async () => {
+    const read: string[] = [];
+    const h = harness((call) => {
+      if (call.url.includes('/app?')) return { status: 200, json: { id: '4455' } };
+      if (call.url.includes('/uploads?')) return { status: 200, json: { id: 'upload:abc' } };
+      if (call.url.endsWith('/upload:abc')) return { status: 200, json: { h: '4::handle' } };
+      if (call.method === 'GET') return existing([]);
+      return { status: 200, json: { id: '1', status: 'PENDING', category: 'MARKETING' } };
+    });
+    h.deps.readSample = (path) => {
+      read.push(path);
+      return readFile(new URL(`../../../${path}`, import.meta.url));
+    };
+    expect(await runWaTemplates(['--submit', '--yes', '--only', 'launch_offer_parts'], ENV, h.deps)).toBe(0);
+    expect(read).toEqual(['apps/web/public/wa/offers/launch-parts-hi.png']);
+    const created = h.calls.filter((c) => c.method === 'POST' && c.url.endsWith('/message_templates'));
+    expect(created.map((c) => c.body)).toMatchObject([{ name: 'launch_offer_parts', language: 'hi' }]);
+    const dry = harness([]);
+    expect(await runWaTemplates(['--dry-run', '--only', 'launch_offer_parts'], {}, dry.deps)).toBe(0);
+    expect(dry.text()).toContain('1 template(s) (1 names x hi); 0 problem(s).');
   });
 
   it('leaves the photo version out unless it is named: no picture goes up, nothing is created', async () => {

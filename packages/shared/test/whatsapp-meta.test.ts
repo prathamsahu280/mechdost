@@ -11,6 +11,7 @@ import {
 import {
   RETIRED_WHATSAPP_TEMPLATE_NAMES,
   hasWhatsAppSwitch,
+  whatsAppTemplateLanguages,
   whatsAppTemplateOver,
   WHATSAPP_TEMPLATES,
   type WhatsAppTemplateKey,
@@ -34,15 +35,17 @@ const MARKETING: ReadonlySet<string> = new Set([
   'alert.back_in_stock',
   // A campaign (founder 2026-12-25: "it's fine if it gets flagged as marketing").
   'offer.launch',
+  'offer.launch_parts',
 ]);
 
 describe('Meta template payloads built from the catalogue', () => {
   const all = buildMetaTemplates();
 
-  it('builds one payload per catalogue template and language (en + hi)', () => {
-    expect(all).toHaveLength(keys.length * 2);
+  it('builds one payload per catalogue template and language: en + hi, except the one that is Hindi only', () => {
+    expect(all).toHaveLength(keys.length * 2 - 1);
+    expect(keys.filter((k) => whatsAppTemplateLanguages(k).length !== 2)).toEqual(['offer.launch_parts']);
     for (const key of keys) {
-      for (const language of ['en', 'hi'] as const) {
+      for (const language of whatsAppTemplateLanguages(key)) {
         const p = all.find((t) => t.key === key && t.payload.language === language);
         expect(p, `${key}/${language}`).toBeDefined();
         expect(p?.payload.name).toBe(WHATSAPP_TEMPLATES[key].name);
@@ -334,8 +337,22 @@ describe('the launch offer (founder 2026-12-25)', () => {
     expect(whatsAppTemplateOver('order.confirmed', new Date('2030-01-01T00:00:00Z'))).toBe(false);
   });
 
+  it('has a second picture in Hindi only: another name, the same words, link, opt-out and last day', () => {
+    const parts = buildMetaTemplates().filter((t) => t.key === 'offer.launch_parts');
+    expect(parts.map((t) => t.payload)).toEqual([{ ...hi?.payload, name: 'launch_offer_parts' }]);
+    expect(whatsAppTemplateOver('offer.launch_parts', new Date('2027-01-05T23:59:59+05:30'))).toBe(false);
+    expect(whatsAppTemplateOver('offer.launch_parts', new Date('2027-01-06T00:00:00+05:30'))).toBe(true);
+    // Never in English: not before the first status sync, and not when a list says so.
+    expect(whatsAppTemplateApproved(null, 'offer.launch_parts', 'en')).toBe(false);
+    expect(whatsAppTemplateApproved(null, 'offer.launch_parts', 'hi')).toBe(true);
+    const saved = { 'offer.launch_parts': { en: 'approved', hi: 'approved' } };
+    expect(whatsAppTemplateApproved(saved, 'offer.launch_parts', 'en')).toBe(false);
+    expect(whatsAppTemplateApproved(saved, 'offer.launch_parts', 'hi')).toBe(true);
+  });
+
   it('is no event: staff cannot switch it on', () => {
     expect(hasWhatsAppSwitch('offer.launch')).toBe(false);
+    expect(hasWhatsAppSwitch('offer.launch_parts')).toBe(false);
     expect(hasWhatsAppSwitch('order.confirmed')).toBe(true);
     expect(hasWhatsAppSwitch('ops.system_alert')).toBe(false);
     expect(hasWhatsAppSwitch('staff.ustaad_held_post_photo')).toBe(false);

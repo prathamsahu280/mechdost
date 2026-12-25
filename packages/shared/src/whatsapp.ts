@@ -8,7 +8,7 @@ import type { StaffWaActionName } from './staff-wa';
  *   A promo inside a utility template makes Meta reclassify it as marketing (≈ ₹0.863) and can cost the whole
  *   account its utility status, so `utilityTemplateProblem` refuses offer wording.
  * - WhatsApp is used only where the person must know or act; everything else is in-app/email (free).
- * - Params are positional (`{{1}}`, `{{2}}` …) in the order listed; every template exists in `en` and `hi`.
+ * - Params are positional (`{{1}}`, `{{2}}` …) in the order listed; every template exists in `en` and `hi` unless its `languages` say otherwise.
  * Template names must match what is registered in WhatsApp Manager (lowercase, digits, underscores).
  */
 export type WhatsAppCategory = 'utility' | 'authentication' | 'marketing';
@@ -55,6 +55,8 @@ export interface WhatsAppTemplate {
   campaign?: true;
   /** The last day its fixed words are true (`YYYY-MM-DD`, India): the sender refuses it from the next day on. */
   lastDay?: string;
+  /** The languages it exists in; both when absent. One language only is for a campaign staff send in that language. */
+  languages?: readonly WhatsAppLocale[];
 }
 
 /** What a tapped quick-reply button does (the token's action code is the short form in `STAFF_WA_ACTION_CODE`). */
@@ -562,6 +564,18 @@ export const WHATSAPP_TEMPLATES = {
     campaign: true,
     lastDay: '2027-01-05',
   },
+  /** The same message with the other picture he likes, the number made of parts, in Hindi only (founder 2026-12-25). */
+  'offer.launch_parts': {
+    name: 'launch_offer_parts',
+    category: 'marketing',
+    params: [],
+    audience: 'customer',
+    header: 'image',
+    switchedBy: 'offer.launch',
+    campaign: true,
+    lastDay: '2027-01-05',
+    languages: ['hi'],
+  },
 } as const satisfies Record<string, WhatsAppTemplate>;
 
 /**
@@ -598,6 +612,12 @@ export function whatsAppSwitchKey(key: string): string {
 export function hasWhatsAppSwitch(key: WhatsAppTemplateKey): boolean {
   const def: WhatsAppTemplate = WHATSAPP_TEMPLATES[key];
   return def.audience !== 'staff' && !def.campaign && !def.switchedBy;
+}
+
+/** The languages a template exists in: both, unless its entry names fewer. */
+export function whatsAppTemplateLanguages(key: WhatsAppTemplateKey): readonly WhatsAppLocale[] {
+  const def: WhatsAppTemplate = WHATSAPP_TEMPLATES[key];
+  return def.languages ?? ['en', 'hi'];
 }
 
 /** Are the words of this template out of date (the day after its `lastDay` began in India)? */

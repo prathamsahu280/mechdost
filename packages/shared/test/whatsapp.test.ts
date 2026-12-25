@@ -19,6 +19,7 @@ const MARKETING: ReadonlySet<string> = new Set([
   'alert.back_in_stock',
   // A campaign (founder 2026-12-25: "it's fine if it gets flagged as marketing").
   'offer.launch',
+  'offer.launch_parts',
 ]);
 
 describe('WhatsApp templates (decision 2026-11-02: Meta direct, cheapest)', () => {

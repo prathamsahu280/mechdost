@@ -4383,7 +4383,8 @@
     "api_set_notifications_staff_wa_ustaad_appeal": "WhatsApp staff alert: network appeals",
     "api_on_errNoCentre": "Add this PIN code's map centre in Admin › Areas before approving.",
     "section_offer": "First order offer (only while its coupon runs)",
-    "notify_ev_offer_launch": "Launch offer (campaign)"
+    "notify_ev_offer_launch": "Launch offer (campaign)",
+    "notify_ev_offer_launch_parts": "Launch offer, parts picture (campaign)"
   },
   "shopGiveUp": {
     "action": "Can't fulfil this order",

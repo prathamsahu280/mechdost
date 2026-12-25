@@ -56,6 +56,7 @@ const SAMPLE_IMAGE: Partial<Record<WhatsAppTemplateKey, string | Record<'en' | '
     en: 'apps/web/public/wa/offers/launch-en.png',
     hi: 'apps/web/public/wa/offers/launch-hi.png',
   },
+  'offer.launch_parts': 'apps/web/public/wa/offers/launch-parts-hi.png',
 };
 const samplePathOf = (t: BuiltMetaTemplate): string | undefined => {
   const sample = SAMPLE_IMAGE[t.key];
@@ -200,8 +201,10 @@ export async function runWaTemplates(
       }
       for (const p of own) say(`        problem: ${p}`);
     }
+    const names = new Set(wanted.map((t) => t.payload.name)).size;
+    const languages = [...new Set(wanted.map((t) => t.payload.language))].join(', ');
     say(
-      `${String(wanted.length)} template(s) (${String(wanted.length / 2)} names x en, hi); ${String(problems.length)} problem(s).`,
+      `${String(wanted.length)} template(s) (${String(names)} names x ${languages}); ${String(problems.length)} problem(s).`,
     );
     return problems.length === 0 ? 0 : 1;
   }

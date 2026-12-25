@@ -346,11 +346,12 @@ English: "Your MechDost {{1}} application {{2}} was not approved this time. Reas
 `seller`. Submit together with the three Mechanic Network staff templates (approved 2026-12-22; the lead submits after the review), then
 `--status --save` and switch the event on in Admin -> Notifications.
 
-## Launch offer `launch_offer` (2026-12-25, ready to submit, NOT submitted)
+## Launch offer `launch_offer` (2026-12-25, with Meta since that day) and `launch_offer_parts`
 
 Founder: "make a nice lil template on WhatsApp, which is really eye catchy ... it's fine if it gets flagged as marketing"; picture and words picked the same day ("I like the A and D"). Catalogue entry `offer.launch`: MARKETING, en + hi, image header (design D: `apps/web/public/wa/offers/launch-en.png`, `launch-hi.png`, from `docs/design/wa-launch-offer-2026-12-25/`), a body without variables (`notify-templates/{en,hi}.json` `offer.launch`), the footer "Reply STOP to stop offers" / "ऑफ़र बंद करने के लिए STOP लिखें", one static button "Shop now" / "अभी ख़रीदें" to `/shop?utm_source=whatsapp&utm_medium=message&utm_campaign=launch-offer` (Hindi `/hi/shop?…`; Admin → Analytics → Links lists it as "WhatsApp message: launch offer").
 
 - **Check, then submit only this one:** `pnpm wa:templates --dry-run --only launch_offer`, then `pnpm wa:templates --submit --yes --only launch_offer`. The CLI uploads each language's own picture as Meta's example.
+- **`launch_offer_parts`** (catalogue `offer.launch_parts`, founder the same day: "submit it with the first one, hindi only"): the same Hindi words, footer, button and last day under design A, the number made of parts (`launch-parts-hi.png`). **Hindi only** (`languages: ['hi']`; a template without that field is en + hi): the CLI builds one language, and the send gate refuses English. The two pictures share the link tags, so Analytics counts their visits together. `pnpm wa:templates --submit --yes --only launch_offer_parts`.
 - **NEVER send it after 5 January 2027.** The words name that day. The catalogue says so (`lastDay`), and the sender refuses the message from 6 January on, India time (`template_over`).
 - **The words and the picture hold the coupon's numbers** (₹100, ₹2,000, 5 January), and Meta keeps the text as approved. Before each send compare them with Admin → Coupons. Changed or paused there = do not send.
 - **Send nothing before `feat/wa-outreach` is live.** Until then a bare "STOP" only ends sales talk in the chat; that branch makes it switch marketing off for the number, which is what the footer promises (founder's ruling, 2026-12-25). "STOP NOTIFICATIONS" goes on ending every WhatsApp message.
