@@ -18,7 +18,7 @@ export function FirstOrderOfferWatch({
 }: {
   /** The block's element id. */
   id: string;
-  surface?: 'home' | 'shop';
+  surface?: 'home' | 'shop' | 'product';
   offerId: string;
   /** When the list behind this page was read (ms), or null. */
   readAt: number | null;

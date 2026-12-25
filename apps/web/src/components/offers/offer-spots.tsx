@@ -8,6 +8,7 @@ import { offerEnd, offerUntilKey, type FirstOrderOffer } from '@/lib/first-order
 import { formatPrice } from '@/lib/format';
 
 const BAND_ID = 'shop-offer';
+const LINE_ID = 'product-offer';
 
 /**
  * The first order offer on the shop, category and search pages (founder 2026-12-25; research/offer-merchandising.md). It stands with the
@@ -40,13 +41,14 @@ export function OfferBand({
         id={BAND_ID}
         href="/offers"
         data-track="shop_offer_band"
-        className="offer-panel group flex min-h-14 items-center gap-2.5 px-2.5 py-1 text-white tab:gap-4 tab:px-4 tab:py-2.5"
+        className="offer-panel group flex min-h-14 items-center gap-2 px-2 py-1 text-white tab:gap-4 tab:px-4 tab:py-2.5"
       >
         <UstaadTagSmall
           amountPaise={offer.amountPaise}
           off={t('tagOff')}
           hindi={locale === 'hi'}
-          className="h-auto w-[88px] shrink-0 tab:w-[136px]"
+          // Three lines beside it at any width: the picture is smaller at 360 px and leaves the room to the words under 340.
+          className="h-auto w-[72px] shrink-0 max-[339px]:hidden min-[380px]:w-[88px] tab:w-[136px]"
         />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-heading text-xs leading-4 font-extrabold text-campaign tab:text-sm tab:leading-5">
@@ -80,21 +82,40 @@ export function OfferBand({
 }
 
 /**
- * One quiet line near the price of a product: 27 % of shoppers in Baymard's test missed an offer that stood in a banner only. Text and
- * the end guard, no script. "Add to cart" stays the page's one action.
+ * One quiet line near the price of a product: 27 % of shoppers in Baymard's test missed an offer that stood in a banner only. Text, with
+ * the same small watcher as the other places: somebody who ordered before may open a product page first, and then nobody would have
+ * asked. "Add to cart" stays the page's one action.
  */
-export function OfferLine({ offer, className = '' }: { offer: FirstOrderOffer; className?: string }) {
+export function OfferLine({
+  offer,
+  readAt,
+  className = '',
+}: {
+  offer: FirstOrderOffer;
+  readAt: number | null;
+  className?: string;
+}) {
   const s = useTranslations('offerSpots');
+  const locale = useLocale();
   const amount = formatPrice(offer.amountPaise);
   return (
     <div className={`first-offer ${className}`} data-offer-line>
       <OfferEndGuard endsAt={offer.endsAt} />
-      <p className="text-sm leading-relaxed text-ink">
+      <p id={LINE_ID} className="text-sm leading-relaxed text-ink">
         <span className="offer-chip mr-1.5">{offer.title}</span>
         {offer.minimumPaise > 0
           ? s('line', { amount, minimum: formatPrice(offer.minimumPaise) })
           : s('lineAll', { amount })}
       </p>
+      <FirstOrderOfferWatch
+        id={LINE_ID}
+        surface="product"
+        offerId={offer.id}
+        readAt={readAt}
+        endsAt={offer.endsAt}
+        lastDay={offer.endsAt !== null && offerEnd(offer.endsAt, locale).today}
+        locale={locale}
+      />
     </div>
   );
 }

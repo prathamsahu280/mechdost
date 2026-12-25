@@ -458,7 +458,7 @@ export default async function ProductPage({ params }: Props) {
               alert={alertLinks}
               trust={
                 <>
-                  {offer ? <OfferLine offer={offer.offer} className="mt-3" /> : null}
+                  {offer ? <OfferLine {...offer} className="mt-3" /> : null}
                   <TrustLine
                     placement="product"
                     brand={product.brand}
@@ -519,7 +519,7 @@ export default async function ProductPage({ params }: Props) {
               imported products no shop stocks yet). */}
               {onRequest ? null : (
                 <>
-                  {offer && price ? <OfferLine offer={offer.offer} className="mt-3" /> : null}
+                  {offer && price ? <OfferLine {...offer} className="mt-3" /> : null}
                   <TrustLine
                     placement="product"
                     brand={product.brand}

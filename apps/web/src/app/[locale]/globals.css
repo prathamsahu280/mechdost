@@ -1675,7 +1675,8 @@ html[data-partner~='mechanic'] .first-offer-cart {
 }
 /* Ended while the cart was open and the line in view: it keeps its place, so the button under it does not move. */
 html[data-offer-ended] .first-offer-cart,
-#shop-offer[data-over] {
+#shop-offer[data-over],
+#product-offer[data-over] {
   visibility: hidden;
 }
 /* What the cart says about the offer is there twice, in one place (founder 2026-12-26): for an account whose next order is its first
@@ -1716,7 +1717,7 @@ html[data-first-order]:not(
 .offer-chip {
   display: inline-block;
   padding: 0 7px;
-  border-radius: 6px;
+  border-radius: var(--radius-input);
   background: var(--color-campaign);
   color: #101f34;
   font-weight: 800;

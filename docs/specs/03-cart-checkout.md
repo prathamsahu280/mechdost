@@ -547,8 +547,8 @@ Founder: "we can also start the 100rs off on first order offer, we can brand it 
 
 Founder: "Can u make the offer properly branded on the shop or the cart page too, u can research on how popular and successful ecommerce websites do it". Research: `docs/research/offer-merchandising.md`. The look is the one he picked (the Ustaad with the tag, campaign colours); every name, sum and date is the coupon's (`GET /v1/offers`).
 
-- **Shop, category and search pages:** a band **with the page's title** (`components/offers/offer-spots.tsx`, a Server Component): beside it from 1024 px, where it pushes nothing down, under it on a phone (about 70 px). Never right above the products: people read a picture there as the list's heading (Baymard). One link, to `/offers` with the conditions. Not sticky.
-- **Product page:** one line near the price, "Launch offer · ₹100 off your first order, on products worth ₹2,000 or more". Text only, not on a product nobody can order now.
+- **Shop, category and search pages:** a band **with the page's title** (`components/offers/offer-spots.tsx`, a Server Component): beside it from 1024 px, where it pushes nothing down, under it on a phone (about 70 px, always three lines: the picture is smaller at 360 px and leaves under 340). Never right above the products: people read a picture there as the list's heading (Baymard). One link, to `/offers` with the conditions. Not sticky.
+- **Product page:** one line near the price, "Launch offer · ₹100 off your first order, on products worth ₹2,000 or more". Text, not on a product nobody can order now. The page asks `GET /v1/me/first-order` like the other places: somebody who ordered before may open a product first.
 - **Cart:** a card above the products (not on top of the order summary: on a low screen that one scrolls inside, and the checkout button would leave it) with the sum still missing, a bar and the same in words ("₹1,650 of ₹2,000 in products"). From the minimum on the offer is a line of the summary with its name, and card and summary say the same (next point). The card has one height in both states, so the summary does not move. An empty cart says it in one line; its one action stays "Shop products".
 - **Whose total it is (founder, 2026-12-26):**
 
@@ -564,5 +564,5 @@ Founder: "Can u make the offer properly branded on the shop or the cart page too
 - **When it ends or is paused** the band goes like the home block. In an open cart the card, the line and the total change together and keep their places (`html[data-offer-ended]`).
 - **Off-switches** (Admin → Settings → Catalogue, on by default): `catalogue.offer_on_shop_pages` (band and product line) and `catalogue.offer_in_cart` (card, line and empty cart). They travel with `GET /v1/offers` (`spots {shop, cart}`), so no page asks more than before; a save tells the website at once (tag `catalogue`). The offer itself goes on at the checkout.
 - **Checkout:** the line of an automatic offer has the same yellow chip with its name.
-- **Events:** `first_order_offer_viewed {surface: shop | cart, state}`; clicks `shop_offer_band`, `cart_empty_shop`.
+- **Events:** `first_order_offer_viewed {surface: shop | product | cart, state}`; clicks `shop_offer_band`, `cart_empty_shop`.
 - **Tests:** `apps/web/test/first-order-offer.test.ts`, `offer-spots.test.ts`, `apps/api/test/site-motion.test.ts` (the switches), browser `e2e/offer-shop-cart.api.ts` (phone and desktop).

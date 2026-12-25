@@ -12,6 +12,7 @@ import hi from '../../../packages/shared/src/i18n/hi.json' with { type: 'json' }
 import { latinOffenders } from '../test/hindi-allowlist';
 import { answered, lastMinute, turn } from './helpers/offer-page.ts';
 import { LONG_NAME } from './helpers/offer-server.ts';
+import { PASSWORD, realSignInWorld, type Person } from './helpers/real-sign-in.ts';
 import { AUDIT_API_ORIGIN } from './state-audit/api-mode/session.ts';
 
 // One coupon on one server, switched by these tests: one after the other.
@@ -24,18 +25,22 @@ const totalLine = (page: Page) => page.locator('[data-cart-offer-line]');
 const total = (page: Page) => page.locator('aside[aria-labelledby="summary"] dl dd').last();
 /** What the eye gets: the words and sums for the other kind of visitor are in the page too, hidden. */
 const seen = { useInnerText: true };
-const ASKED = 'mechdost-first-order-asked';
-/** A signed-in account whose next order is its first, as this tab knows it from the API. */
-async function firstOrderKnown(page: Page, baseURL: string | undefined) {
-  await page.context().addCookies([{ name: 'md-signed-in', value: '1', url: baseURL ?? '' }]);
-  await page.addInitScript((key) => {
-    window.sessionStorage.setItem(key, 'open');
-  }, ASKED);
-}
+/** The mark of a signed-in account whose next order is its first, as the API's answer sets it (`markFirstOrder`). */
+const firstOrderKnown = (page: Page) =>
+  page.evaluate(() => {
+    document.documentElement.setAttribute('data-first-order', '');
+  });
 const runs = { on: true, endsAt: lastMinute(6).toISOString() };
 /** Linux draws the same letters a little wider than Windows. */
 const wider = (page: Page) =>
   page.addStyleTag({ content: '.first-offer, .first-offer * { letter-spacing: 0.02em !important }' });
+const asha: Person = {
+  uid: 'person-asha',
+  phone: '9812345678',
+  name: 'Asha Verma',
+  email: 'asha@example.com',
+  hasPassword: true,
+};
 const isPhone = () => test.info().project.use.isMobile === true;
 
 const SKU = 'EXIDE-1';
@@ -98,8 +103,12 @@ test.afterAll(async ({ request }) => {
 });
 
 test.describe('the shop pages', () => {
+  /** Measured in the page's own letters: before they are loaded every line is a little higher or lower (1.2 px on a first visit). */
   const searchTop = (page: Page) =>
-    page.locator('form:has(#shop-q)').evaluate((n) => n.getBoundingClientRect().top + window.scrollY);
+    page.locator('form:has(#shop-q)').evaluate(async (n) => {
+      await document.fonts.ready;
+      return n.getBoundingClientRect().top + window.scrollY;
+    });
 
   for (const [locale, path, words, offers] of [
     ['en', '/shop', ['₹150 off your first order', '₹2,500+ of products'], '/offers'],
@@ -110,7 +119,7 @@ test.describe('the shop pages', () => {
       request,
     }) => {
       await answered(page);
-      for (const width of isPhone() ? [320, 390] : [1280, 1440]) {
+      for (const width of isPhone() ? [320, 360, 390] : [1024, 1280, 1440]) {
         await page.setViewportSize({ width, height: width < 760 ? 844 : 575 });
         await turn(request, { ...runs, spots: { shop: false, cart: true } });
         await page.goto(path);
@@ -180,18 +189,18 @@ test.describe('the shop pages', () => {
     for (const [name, value] of [
       ['md-ordered', '1'],
       ['md-partner', 'shop'],
-    ] as const) {
-      await page.context().clearCookies();
-      await page.context().addCookies([
-        { name: 'md-signed-in', value: '1', url: baseURL ?? '' },
-        { name, value, url: baseURL ?? '' },
-      ]);
+    ] as const)
       for (const path of ['/shop', '/shop/audit-product-0']) {
+        // For every page anew: nobody is really signed in here, so the page itself takes the hint back (`syncSignedInHint`).
+        await page.context().clearCookies();
+        await page.context().addCookies([
+          { name: 'md-signed-in', value: '1', url: baseURL ?? '' },
+          { name, value, url: baseURL ?? '' },
+        ]);
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         await expect(band(page).or(page.locator('[data-offer-line]'))).toBeHidden();
       }
-    }
     await page.context().clearCookies();
     await page.clock.setFixedTime(new Date(Date.parse(runs.endsAt) + 1));
     for (const path of ['/shop', '/shop/audit-product-0']) {
@@ -200,6 +209,58 @@ test.describe('the shop pages', () => {
       await expect(band(page).or(page.locator('[data-offer-line]'))).toBeHidden();
     }
   });
+});
+
+/** A real sign-in that comes back to `path`; the API answers whether the next order is the first. Returns how often it was asked. */
+async function signedInAt(page: Page, path: string, open: boolean) {
+  let asked = 0;
+  await realSignInWorld(page, asha, (_method, call) => {
+    if (call !== '/me/first-order') return undefined;
+    asked += 1;
+    return { json: { open } };
+  });
+  return {
+    asked: () => asked,
+    signIn: async () => {
+      await page.goto(`/login?next=${encodeURIComponent(path)}`);
+      await page.locator('#login-identifier').fill(asha.phone);
+      await page.locator('#login-password').fill(PASSWORD);
+      await page.locator('#login-password').press('Enter');
+      await expect(page).toHaveURL(new RegExp(`${path}$`));
+      await expect.poll(() => asked).toBe(1);
+    },
+  };
+}
+
+test('somebody who ordered before opens a product first: that page asks too, and from the next one on the offer is gone', async ({
+  page,
+  request,
+}) => {
+  await turn(request, runs);
+  const product = '/shop/audit-product-0';
+  const { asked, signIn } = await signedInAt(page, product, false);
+  await signIn();
+  // A real session: the hint stays from page to page, and with it the answer.
+  for (const path of [product, '/shop', product]) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(band(page).or(page.locator('[data-offer-line]'))).toBeHidden();
+  }
+  expect(asked()).toBe(1);
+});
+
+test('a real session whose next order is its first: the cart takes the offer off its total', async ({
+  page,
+  request,
+}) => {
+  await turn(request, runs);
+  const { signIn } = await signedInAt(page, '/cart', true);
+  await cart(page, 3);
+  await signIn();
+  await expect(total(page)).toHaveText('₹2,551.50', seen);
+  await expect(totalLine(page)).toContainText('−₹150', seen);
+  await page.reload();
+  await expect(total(page)).toHaveText('₹2,551.50', seen);
 });
 
 test.describe('the cart', () => {
@@ -289,9 +350,7 @@ test.describe('the cart', () => {
             }),
           );
         const lines = await spots();
-        await page.evaluate(() => {
-          document.documentElement.setAttribute('data-first-order', '');
-        });
+        await firstOrderKnown(page);
         await expect(card(page)).toContainText(known.card, seen);
         await expect(card(page)).toContainText(known.more, seen);
         await expect(totalLine(page)).toContainText('−₹150', seen);
@@ -328,16 +387,16 @@ test.describe('the cart', () => {
   test('it ends while the cart is open: card, line and total go together and nothing jumps', async ({
     page,
     request,
-    baseURL,
   }) => {
     await turn(request, runs);
     await answered(page);
     await cart(page, 3);
-    await firstOrderKnown(page, baseURL);
     await page.clock.install({ time: new Date(Date.parse(runs.endsAt) - 60_000) });
     await page.goto('/cart');
-    await expect(total(page)).toHaveText('₹2,551.50', seen);
+    await expect(total(page)).toHaveText('₹2,701.50', seen);
     await page.waitForLoadState('networkidle');
+    await firstOrderKnown(page);
+    await expect(total(page)).toHaveText('₹2,551.50', seen);
     const before = await place(page);
     await page.clock.fastForward(61_000);
     await expect(total(page)).toHaveText('₹2,701.50', seen);

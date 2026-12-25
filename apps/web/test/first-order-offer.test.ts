@@ -347,13 +347,13 @@ describe('the offer on the shop and product pages', () => {
   });
 
   it('the product page has one line of text and no link', () => {
-    const line = render('en', createElement(OfferLine, { offer: offerOf() }));
+    const line = render('en', createElement(OfferLine, { offer: offerOf(), readAt: null }));
     expect(words(line)).toContain(
       'Launch offer ₹100 off your first order, on products worth ₹2,000 or more.',
     );
     expect(line).not.toContain('<a ');
     expect(
-      words(render('en', createElement(OfferLine, { offer: offerOf({ minimumPaise: 0 }) }))),
+      words(render('en', createElement(OfferLine, { offer: offerOf({ minimumPaise: 0 }), readAt: null }))),
     ).not.toContain('worth');
   });
 });

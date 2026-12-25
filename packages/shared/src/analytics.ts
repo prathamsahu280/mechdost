@@ -1349,11 +1349,11 @@ export const CLIENT_EVENT_SCHEMAS = {
   // Checkout coupon (spec 03, 2026-11-15): the check result and, when refused, the reason code; never the typed code.
   // The public offers page (2026-11-16): how many offers were listed, and which kind of offer's code was copied.
   offers_viewed: z.object({ count: z.number().int().min(0).max(200) }).strict(),
-  // The first order offer where it is advertised (founder 2026-12-25): half of the home block, the shop's band or the cart's card was
-  // on the screen. The product page's line is plain text and says nothing (no script there).
+  // The first order offer where it is advertised (founder 2026-12-25): half of the home block, the shop's band, the
+  // product page's line or the cart's card was on the screen.
   first_order_offer_viewed: z
     .object({
-      surface: z.enum(['home', 'cart', 'shop']),
+      surface: z.enum(['home', 'cart', 'shop', 'product']),
       state: z.enum(['running', 'last_day', 'below_minimum', 'minimum_reached']),
     })
     .strict(),
