@@ -139,11 +139,11 @@ describe('how many go in a batch', () => {
   });
 
   it('pauses above the failed share, not at it, counted on the whole batch', () => {
-    expect(tooManyFailed({ batch: 50, failed: 4, percent: 8 })).toBe(false);
-    expect(tooManyFailed({ batch: 50, failed: 5, percent: 8 })).toBe(true);
-    expect(tooManyFailed({ batch: 150, failed: 12, percent: 8 })).toBe(false);
-    expect(tooManyFailed({ batch: 150, failed: 13, percent: 8 })).toBe(true);
-    expect(tooManyFailed({ batch: 0, failed: 0, percent: 8 })).toBe(false);
+    expect(tooManyFailed({ judged: 50, failed: 4, percent: 8 })).toBe(false);
+    expect(tooManyFailed({ judged: 50, failed: 5, percent: 8 })).toBe(true);
+    expect(tooManyFailed({ judged: 150, failed: 12, percent: 8 })).toBe(false);
+    expect(tooManyFailed({ judged: 150, failed: 13, percent: 8 })).toBe(true);
+    expect(tooManyFailed({ judged: 0, failed: 0, percent: 8 })).toBe(false);
   });
 
   it('the cost is whole paise, from a price in thousandths of a paisa', () => {
@@ -559,10 +559,18 @@ describe('what nobody knows, and what stops everything (review 2026-12-25)', () 
     expect(metaActionFor('provider_131050')).toEqual({ kind: 'opted_out' });
   });
 
+  it('a handful is never judged: two of twenty say nothing (second review)', () => {
+    expect(tooManyFailed({ judged: 20, failed: 20, percent: 8 })).toBe(false);
+    expect(tooManyStopped({ judged: 24, stopped: 5, percent: 5 })).toBe(false);
+    expect(tooManyFailed({ judged: 25, failed: 3, percent: 8 })).toBe(true);
+    expect(tooManyStopped({ judged: 25, stopped: 2, percent: 5 })).toBe(true);
+    expect(tooManyFailed({ judged: 100, failed: 8, percent: 8 })).toBe(false);
+  });
+
   it('more than five in a hundred who say stop is too many', () => {
-    expect(tooManyStopped({ batch: 50, stopped: 2, percent: 5 })).toBe(false);
-    expect(tooManyStopped({ batch: 50, stopped: 3, percent: 5 })).toBe(true);
-    expect(tooManyStopped({ batch: 0, stopped: 0, percent: 5 })).toBe(false);
+    expect(tooManyStopped({ judged: 50, stopped: 2, percent: 5 })).toBe(false);
+    expect(tooManyStopped({ judged: 50, stopped: 3, percent: 5 })).toBe(true);
+    expect(tooManyStopped({ judged: 0, stopped: 0, percent: 5 })).toBe(false);
   });
 });
 
@@ -598,16 +606,29 @@ describe('how many days a list takes', () => {
       window,
       tierLimit: 250,
       percent: 70,
+      others24h: 0,
+      campaigns24h: 0,
+      lastDay: '2027-01-05',
       ...over,
     });
 
-  it('at the lowest limit of Meta 1,711 people take ten days, beyond the last day of the invite', () => {
-    expect(plan()).toEqual({ perDay: 175, days: 10, until: '2027-01-04' });
-    expect(plan({}, '2026-12-28T09:00:00+05:30').until).toBe('2027-01-06');
+  it('at the lowest limit of Meta 1,711 people take eleven days: the last 24 hours count, not the day', () => {
+    expect(plan()).toEqual({ perDay: 175, days: 11, until: '2027-01-05', unreached: 0 });
+    // A day later it is too late for some, two days later for more.
+    expect(plan({}, '2026-12-27T10:00:00+05:30')).toMatchObject({ until: '2027-01-06', unreached: 106 });
+    expect(plan({}, '2026-12-28T09:00:00+05:30')).toMatchObject({ until: '2027-01-07', unreached: 262 });
+  });
+
+  it('order updates take their part of the limit, and what campaigns sent today still counts', () => {
+    // The review played 40 order updates a day through the real batches: 329 people were never reached.
+    expect(plan({ others24h: 40 })).toEqual({ perDay: 135, days: 14, until: '2027-01-08', unreached: 343 });
+    expect(plan({ campaigns24h: 150, batches: 9 })).toMatchObject({ days: 12, unreached: 41 });
+    expect(plan({ others24h: 175 })).toEqual({ perDay: 0, days: null, until: null, unreached: 1_711 });
+    expect(plan({ others24h: 40, lastDay: null })).toMatchObject({ days: 14, unreached: 0 });
   });
 
   it('with room the hours decide; a day left out, or an evening start, moves the end', () => {
-    expect(plan({ tierLimit: 2_000 })).toEqual({ perDay: 1_350, days: 2, until: '2026-12-27' });
+    expect(plan({ tierLimit: 2_000 })).toEqual({ perDay: 1_350, days: 2, until: '2026-12-27', unreached: 0 });
     expect(plan({ tierLimit: NO_DAILY_LIMIT }).perDay).toBe(1_350);
     expect(plan({ tierLimit: 2_000 }, '2026-12-26T20:00:00+05:30').until).toBe('2026-12-28');
     expect(plan({ tierLimit: 2_000, window: { ...window, skipDates: ['2026-12-27'] } }).until).toBe(
@@ -616,7 +637,7 @@ describe('how many days a list takes', () => {
   });
 
   it('says nothing when Meta did not tell its limit', () => {
-    expect(plan({ tierLimit: null })).toEqual({ perDay: null, days: null, until: null });
+    expect(plan({ tierLimit: null })).toEqual({ perDay: null, days: null, until: null, unreached: null });
     expect(plan({ left: 0 })).toMatchObject({ days: 0, until: null });
   });
 });

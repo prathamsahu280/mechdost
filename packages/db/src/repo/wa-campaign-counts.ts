@@ -1,3 +1,4 @@
+import { NOT_ON_WHATSAPP } from '@mechdost/shared/whatsapp-campaign';
 import { sql } from 'drizzle-orm';
 import type { CampaignCounts } from '@mechdost/shared/admin-campaigns-api';
 import type { Tx } from './orders';
@@ -11,6 +12,7 @@ export const NO_COUNTS: CampaignCounts = {
   delivered: 0,
   read: 0,
   failed: 0,
+  notOnWhatsApp: 0,
   optedOut: 0,
   skipped: 0,
 };
@@ -32,7 +34,8 @@ export async function campaignCounts(
         count(*) filter (where sent_at is not null and failed_at is null) as sent,
         count(*) filter (where delivered_at is not null) as delivered,
         count(*) filter (where read_at is not null) as read,
-        count(*) filter (where status = 'failed') as failed,
+        count(*) filter (where status = 'failed' and reason is distinct from ${NOT_ON_WHATSAPP}) as failed,
+        count(*) filter (where status = 'failed' and reason = ${NOT_ON_WHATSAPP}) as not_on_whatsapp,
         count(*) filter (where status = 'opted_out') as opted_out,
         count(*) filter (where status = 'skipped') as skipped
       from wa_campaign_recipients
@@ -53,6 +56,7 @@ export async function campaignCounts(
         delivered: num(r.delivered),
         read: num(r.read),
         failed: num(r.failed),
+        notOnWhatsApp: num(r.not_on_whatsapp),
         optedOut: num(r.opted_out),
         skipped: num(r.skipped),
       },

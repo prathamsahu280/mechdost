@@ -3,11 +3,13 @@ import {
   batchSizeFor,
   dailyAllowance,
   CAMPAIGN_BATCH_GAP_MS,
+  CAMPAIGN_JUDGE_LAST,
   CAMPAIGN_RECEIPT_DAYS,
   campaignTemplate,
   campaignWindowOpen,
   isUnknownOutcome,
   metaActionFor,
+  NOT_ON_WHATSAPP,
   recipientReason,
   roomUnderLimit,
   spreadMs,
@@ -227,25 +229,15 @@ async function templateHalt(tx: Tx, c: Campaign, now: Date): Promise<Halt | null
 }
 
 /**
- * What the batches nobody has looked at yet (`resumedAfterBatch`) brought: a code that is about us, too many failures, or too many people
- * who said stop (by a reply, by WhatsApp's own switch, or by Meta's 131050).
+ * What the batches nobody has looked at yet (`resumedAfterBatch`) brought: a code that is about us, or, over the last hundred messages with
+ * an answer, too many failures or too many people who said stop (by a reply, by WhatsApp's own switch, or by Meta's 131050).
  */
 async function answersHalt(tx: Tx, c: Campaign): Promise<Halt | null> {
-  const rows = rowsOf<{
-    batch: number;
-    reason: string | null;
-    failed: boolean;
-    stopped: boolean;
-    n: unknown;
-  }>(
+  const since = sql`campaign_id = ${c.id}::uuid and batch_no > ${c.resumedAfterBatch}`;
+  const failures = rowsOf<{ reason: string | null; n: unknown }>(
     await tx.execute(sql`
-      select batch_no as batch, case when status = 'failed' then reason end as reason, status = 'failed' as failed,
-        status = 'opted_out' as stopped, count(*) as n
-      from wa_campaign_recipients
-      where campaign_id = ${c.id}::uuid and batch_no > ${c.resumedAfterBatch}
-      group by 1, 2, 3, 4`),
+      select reason, count(*) as n from wa_campaign_recipients where ${since} and status = 'failed' group by 1 order by 2 desc, 1`),
   );
-  const failures = rows.filter((r) => r.failed).sort((a, b) => num(b.n) - num(a.n));
   const actions = failures.flatMap(({ reason }) => {
     const action = metaActionFor(reason);
     return action && action.kind !== 'opted_out' ? [{ ...action, code: reason }] : [];
@@ -253,21 +245,27 @@ async function answersHalt(tx: Tx, c: Campaign): Promise<Halt | null> {
   const worst = actions.find((a) => a.kind === 'stop') ?? actions[0];
   if (worst)
     return { to: worst.kind === 'stop' ? 'stopped' : 'paused', reason: worst.reason, code: worst.code };
-  const failedMost = await globalIntSetting(tx, 'notifications.campaign_failed_pause_percent');
-  const stoppedMost = await globalIntSetting(tx, 'notifications.campaign_stopped_pause_percent');
-  const sum = (of: typeof rows) => of.reduce((n, r) => n + num(r.n), 0);
-  for (const batch of new Set(rows.map((r) => r.batch))) {
-    const all = rows.filter((r) => r.batch === batch);
-    const size = sum(all);
-    if (tooManyStopped({ batch: size, stopped: sum(all.filter((r) => r.stopped)), percent: stoppedMost }))
-      return { to: 'paused', reason: 'stopped_share', code: null };
-    if (tooManyFailed({ batch: size, failed: sum(all.filter((r) => r.failed)), percent: failedMost }))
-      return {
-        to: 'paused',
-        reason: 'failed_share',
-        code: failures.find((f) => f.batch === batch)?.reason ?? null,
-      };
-  }
+  const [last] = rowsOf<{ judged: unknown; failed: unknown; stopped: unknown }>(
+    await tx.execute(sql`
+      select count(*) as judged, count(*) filter (where status = 'failed') as failed, count(*) filter (where status = 'opted_out') as stopped
+      from (
+        select status from wa_campaign_recipients
+        where ${since} and status in ('sent', 'delivered', 'read', 'failed', 'opted_out')
+          and (status <> 'failed' or reason is distinct from ${NOT_ON_WHATSAPP})
+        order by batch_no desc, id desc limit ${CAMPAIGN_JUDGE_LAST}
+      ) answered`),
+  );
+  const judged = num(last?.judged ?? 0);
+  const share = (key: 'failed' | 'stopped') =>
+    globalIntSetting(tx, `notifications.campaign_${key}_pause_percent`);
+  if (tooManyStopped({ judged, stopped: num(last?.stopped ?? 0), percent: await share('stopped') }))
+    return { to: 'paused', reason: 'stopped_share', code: null };
+  if (tooManyFailed({ judged, failed: num(last?.failed ?? 0), percent: await share('failed') }))
+    return {
+      to: 'paused',
+      reason: 'failed_share',
+      code: failures.find((f) => f.reason !== NOT_ON_WHATSAPP)?.reason ?? null,
+    };
   return null;
 }
 

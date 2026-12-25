@@ -11,7 +11,14 @@ import { formatPrice } from '@/lib/format';
 import { adminCard } from '../admin-ui';
 import { portalPrimary, portalQuiet } from '../portal-styles';
 
-type Refusal = 'stale' | 'no_phone' | 'not_approved' | 'not_tested' | 'no_picture' | 'blocked_template_over';
+type Refusal =
+  | 'stale'
+  | 'no_phone'
+  | 'not_approved'
+  | 'not_tested'
+  | 'no_picture'
+  | 'blocked_template_over'
+  | 'blocked_offer_off';
 type Said =
   | { ok: true; what: CampaignButton | 'create' }
   | { ok: false; what: Refusal }
@@ -25,6 +32,7 @@ const REFUSED: Readonly<Record<string, Refusal>> = {
   CAMPAIGN_OVER: 'blocked_template_over',
   CAMPAIGN_NOT_TESTED: 'not_tested',
   CAMPAIGN_PICTURE: 'no_picture',
+  CAMPAIGN_OFFER_OFF: 'blocked_offer_off',
 };
 
 /**

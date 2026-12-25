@@ -15,6 +15,7 @@ import {
   campaignCostPaise,
   campaignTemplate,
   campaignTemplateKeys,
+  NOT_ON_WHATSAPP,
   nextBatchAt,
   type CampaignAudience,
   type CampaignConsentBasis,
@@ -40,12 +41,13 @@ import {
   waCampaignRecipients,
   waCampaigns,
 } from '../schema';
+import { firstOrderOfferRuns } from './coupon-offers';
 import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import { getWhatsAppTemplateStatuses } from './notification-admin';
 import type { Tx } from './orders';
 import { globalIntSetting } from './settings-admin';
-import { num } from './sql-rows';
+import { num, rowsOf } from './sql-rows';
 import { neededLanguages } from './wa-campaign-batches';
 import { campaignCounts, NO_COUNTS } from './wa-campaign-counts';
 import { applyMove, lockCampaign, recordCampaignEvent, type Campaign } from './wa-campaign-moves';
@@ -248,6 +250,8 @@ export async function moveCampaign(
     const c = await seenCampaign(tx, input.id, input.version ?? 0);
     if (c.status === 'ready' || c.status === 'paused') {
       if (over(c.templateKey, input.now)) throw isOver();
+      if (await offerIsOff(tx, c.templateKey, input.now))
+        throw new ValidationError('The offer of this message is not running', 'CAMPAIGN_OFFER_OFF');
       const live = await getWhatsAppTemplateStatuses(tx);
       const needed = await neededLanguages(tx, c.id, ['pending']);
       if (c.status === 'ready' && needed.length === 0)
@@ -498,11 +502,13 @@ export async function campaignDetail(
         window,
         tierLimit: tierLimit ?? c.tierLimit,
         percent: await globalIntSetting(db, 'notifications.campaign_limit_percent'),
+        ...(await writtenTo24h(db, now)),
+        lastDay: whatsAppTemplateLastDay(template),
       }),
     },
     estimatePaise: campaignCostPaise(counts.pending + counts.queued + counts.sent + counts.failed, price),
     priceMillipaise: price,
-    failures: reasons('failed'),
+    failures: reasons('failed').filter((f) => f.reason !== NOT_ON_WHATSAPP),
     skips: reasons('skipped'),
     events: events.map((e) => ({
       id: e.id,
@@ -523,6 +529,22 @@ export async function campaignDetail(
   };
 }
 
+/** Whom our number wrote to in the last 24 hours, as Meta counts them: people, not messages. */
+async function writtenTo24h(db: Tx, now: Date): Promise<{ others24h: number; campaigns24h: number }> {
+  const [row] = rowsOf<{ others: unknown; campaigns: unknown }>(
+    await db.execute(sql`
+      select count(distinct recipient) filter (where not (payload ? 'campaign')) as others,
+        count(distinct recipient) filter (where payload ? 'campaign') as campaigns
+      from notification_outbox
+      where channel = 'whatsapp' and sent_at >= ${new Date(now.getTime() - 86_400_000).toISOString()}::timestamptz`),
+  );
+  return { others24h: num(row?.others ?? 0), campaigns24h: num(row?.campaigns ?? 0) };
+}
+
+/** Does this message promise a first order offer that is not running? The coupon is what gives it (`onlyBefore`). */
+const offerIsOff = async (db: Tx, templateKey: string, now: Date): Promise<boolean> =>
+  campaignTemplate(templateKey)?.onlyBefore === 'first_order' && !(await firstOrderOfferRuns(db, now));
+
 async function startProblems(
   db: Tx,
   c: Campaign,
@@ -535,6 +557,7 @@ async function startProblems(
   if (over(c.templateKey, now)) return ['template_over'];
   const out: CampaignDetail['startProblems'] = [];
   if (counts.pending === 0) out.push('nobody_left');
+  if (await offerIsOff(db, c.templateKey, now)) out.push('offer_off');
   if (c.status === 'ready' && !(await testArrived(db, c))) out.push('not_tested');
   const needed = await neededLanguages(db, c.id, ['pending']);
   if (needed.some((language) => !approved(live, c.templateKey, language))) out.push('template_not_approved');

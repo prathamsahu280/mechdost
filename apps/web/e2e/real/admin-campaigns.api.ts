@@ -130,7 +130,9 @@ for (const [locale, t] of [
       if (state === 'draft') await expect(one.locator('code')).toContainText(`--campaign ${body.key} `);
       if (state === 'paused') {
         await expect(one.getByText(w.reason_failed_share).first()).toBeVisible();
-        await expect(one.getByText(w.why_meta_131026).first()).toBeVisible();
+        await expect(one.getByText(w.why_meta_131049).first()).toBeVisible();
+        // An old list has many numbers that are not on WhatsApp: a figure of its own, no failure.
+        await expect(one.getByText(w.count_notOnWhatsApp, { exact: true })).toBeVisible();
       }
       // Nothing of the page is folded away by the shell's list tools.
       await expect(one.locator('ol > li').filter({ visible: true })).toHaveCount(body.events.length);
@@ -195,9 +197,11 @@ test('starts after one question in the page; Cancel gives the focus back; the an
   await expect(question).toBeFocused();
   await expect(question).toContainText('₹1,382.69');
   // Before that the page said how long it takes at Meta's limit, and that the message ends earlier.
-  await expect(one.getByText('Meta allows this number 250 new people a day', { exact: false })).toBeVisible();
-  await expect(one.getByText('This list of 1,602 needs about 10 days, until 7 Jan 2027.')).toBeVisible();
-  await expect(one.getByText(c.plan_late)).toBeVisible();
+  await expect(
+    one.getByText('Meta allows this number 250 new people in 24 hours', { exact: false }),
+  ).toBeVisible();
+  await expect(one.getByText('This list of 1,602 needs about 11 days, until 7 Jan 2027.')).toBeVisible();
+  await expect(one.getByText('At this pace 262 people will not be reached by 5 Jan 2027.')).toBeVisible();
   await expect(page.locator('dialog[open], [role="dialog"], [role="alertdialog"]')).toHaveCount(0);
   await press(one, c.cancel);
   await expect(one.getByRole('button', { name: c.action_start, exact: true })).toBeFocused();
@@ -247,6 +251,7 @@ for (const [code, sentence] of [
   ['CAMPAIGN_NOT_APPROVED', c.not_approved],
   ['CAMPAIGN_NOT_TESTED', c.not_tested],
   ['CAMPAIGN_PICTURE', c.no_picture],
+  ['CAMPAIGN_OFFER_OFF', c.blocked_offer_off],
 ] as const)
   test(`a press the server refuses (${code}) is explained and nothing pretends`, async ({ page, open }) => {
     const { own } = moving('ready', {}, { status: 409, code });

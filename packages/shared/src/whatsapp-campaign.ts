@@ -168,26 +168,45 @@ export function batchSizeFor(c: {
   return c.room >= Math.min(size, CAMPAIGN_BATCH_MIN) ? Math.min(size, c.room) : 0;
 }
 
-/** More than `percent` of the batch failed. Counted on the whole batch, so it is certain as soon as it is true. */
-export const tooManyFailed = (i: { batch: number; failed: number; percent: number }): boolean =>
-  i.batch > 0 && i.failed * 100 > i.batch * i.percent;
+/**
+ * Shares are judged over the last hundred messages with an answer, and never on fewer than 25 (review 2026-12-25): at twenty an hour, two
+ * failures of one batch say nothing, and the campaign would stop itself all day.
+ */
+export const CAMPAIGN_JUDGE_LAST = 100;
+export const CAMPAIGN_JUDGE_MIN = 25;
+/**
+ * Meta: "The recipient phone number is not a WhatsApp phone number", has not accepted the terms, or has an old app (131026, "Error codes",
+ * read 2026-12-25). It says that the list is old, not that people mind or that something is wrong with us: counted apart, never a reason
+ * to pause.
+ */
+export const NOT_ON_WHATSAPP = 'meta_131026';
 
-/** More than `percent` of a batch wrote STOP or switched our offers off: people mind this message. */
-export const tooManyStopped = (i: { batch: number; stopped: number; percent: number }): boolean =>
-  i.batch > 0 && i.stopped * 100 > i.batch * i.percent;
+/** More than `percent` of the last messages failed. */
+export const tooManyFailed = (i: { judged: number; failed: number; percent: number }): boolean =>
+  i.judged >= CAMPAIGN_JUDGE_MIN && i.failed * 100 > i.judged * i.percent;
+
+/** More than `percent` of them wrote STOP or switched our offers off: people mind this message. */
+export const tooManyStopped = (i: { judged: number; stopped: number; percent: number }): boolean =>
+  i.judged >= CAMPAIGN_JUDGE_MIN && i.stopped * 100 > i.judged * i.percent;
 
 export interface CampaignPlan {
-  /** New people a day campaigns may write to at today's limit and hours; null = Meta did not say its limit. */
+  /** New people campaigns may write to in 24 hours at today's limit, hours and order updates; null = Meta did not say its limit. */
   perDay: number | null;
-  /** Days with messages until everybody has it; null when `perDay` is. */
+  /** Days with messages until everybody has it; null when that cannot be said. */
   days: number | null;
   /** The last of those days (YYYY-MM-DD, India); null when there is none. */
   until: string | null;
+  /** Who will not get it before its last day is over, at this pace; null when that cannot be said. */
+  unreached: number | null;
 }
 
+const PLAN_STEP_MS = 10 * 60_000;
+const PLAN_DAYS = 120;
+
 /**
- * How long a list takes (review 2026-12-25): a number at Meta's lowest limit reaches 250 people a day, order updates included, so a list of
- * 1,700 takes ten days, and a message that names an offer has a last day. An estimate: one batch an hour, the pilot first.
+ * How long a list takes, played through with the rules of the real batches (review 2026-12-25). Meta counts the last 24 hours, not a day of
+ * the calendar, and order updates too: what went out yesterday at noon makes room again only today at noon, so the lowest limit gives
+ * about 150 people a day and not 175. An estimate: order updates go on as in the last 24 hours, and nothing pauses.
  */
 export function campaignPlan(
   now: Date,
@@ -198,28 +217,54 @@ export function campaignPlan(
     window: CampaignWindow;
     tierLimit: number | null;
     percent: number;
+    /** Written to in the last 24 hours: about orders and bookings, and by campaigns. */
+    others24h: number;
+    campaigns24h: number;
+    lastDay: string | null;
   },
 ): CampaignPlan {
-  if (c.tierLimit === null) return { perDay: null, days: null, until: null };
-  const byHours = windowHours(c.window) * c.batchSize;
+  if (c.tierLimit === null) return { perDay: null, days: null, until: null, unreached: null };
   const allowance = dailyAllowance(c.tierLimit, c.percent);
-  const perDay = Math.min(byHours, allowance);
-  if (c.left === 0 || perDay === 0) return { perDay, days: c.left === 0 ? 0 : null, until: null };
-  // The pilot is smaller than a batch; that costs time only where the hours are what limits it.
-  const pilot = c.batches === 0 && byHours <= allowance ? Math.max(0, c.batchSize - CAMPAIGN_PILOT_MAX) : 0;
-  const days = Math.ceil((c.left + pilot) / perDay);
-  let day = istStartOfDay(istDateString(now)).getTime();
-  // Today counts only while there is time for a batch.
-  if (spreadMs(now, c.window) === 0) day += DAY_MS;
-  let left = days;
-  let until: string | null = null;
-  for (let i = 0; i < 400 && left > 0; i += 1, day += DAY_MS) {
-    const date = istDateString(new Date(day));
-    if (c.window.skipDates.includes(date)) continue;
-    until = date;
-    left -= 1;
+  const forCampaigns = Math.max(0, allowance - c.others24h);
+  const perDay = Math.min(windowHours(c.window) * c.batchSize, forCampaigns);
+  if (c.left === 0) return { perDay, days: 0, until: null, unreached: 0 };
+  const start = now.getTime();
+  // When each message of the last 24 hours went out, oldest first; `gone` of them have made room again.
+  const sent = Array.from(
+    { length: c.campaigns24h },
+    (_, i) => start - DAY_MS + ((i + 1) * DAY_MS) / (c.campaigns24h + 1),
+  );
+  let gone = 0;
+  let { left, batches } = c;
+  let unreached: number | null = null;
+  const days: string[] = [];
+  let at = perDay === 0 ? Infinity : start;
+  while (left > 0 && at < start + PLAN_DAYS * DAY_MS) {
+    const next = nextBatchAt(new Date(at), { lastBatchAt: null, window: c.window });
+    if (next === null) break;
+    at = next.getTime();
+    const day = istDateString(next);
+    if (c.lastDay !== null && day > c.lastDay) unreached ??= left;
+    while ((sent[gone] ?? Infinity) <= at - DAY_MS) gone += 1;
+    const size = batchSizeFor({ ...c, left, batches, allowance, room: forCampaigns - (sent.length - gone) });
+    if (size === 0) {
+      at += PLAN_STEP_MS;
+      continue;
+    }
+    const spread = spreadMs(next, c.window);
+    for (let i = 0; i < size; i += 1) sent.push(at + (i * spread) / size);
+    left -= size;
+    batches += 1;
+    if (days.at(-1) !== day) days.push(day);
+    at += CAMPAIGN_BATCH_GAP_MS;
   }
-  return { perDay, days, until };
+  const done = left === 0;
+  return {
+    perDay,
+    days: done ? days.length : null,
+    until: done ? (days.at(-1) ?? null) : null,
+    unreached: unreached ?? (done || c.lastDay === null ? 0 : left),
+  };
 }
 
 /** `millipaise` = thousandths of a paisa for one message, before GST (Meta's price has four decimals). */

@@ -66,6 +66,7 @@ const NOTHING = {
   delivered: 0,
   read: 0,
   failed: 0,
+  notOnWhatsApp: 0,
   optedOut: 0,
   skipped: 0,
 };
@@ -79,7 +80,8 @@ const COUNTS: Record<CampaignState, CampaignSummary['counts']> = {
     sent: 296,
     delivered: 281,
     read: 164,
-    failed: 9,
+    failed: 3,
+    notOnWhatsApp: 6,
     optedOut: 4,
     skipped: 3,
   },
@@ -90,7 +92,8 @@ const COUNTS: Record<CampaignState, CampaignSummary['counts']> = {
     sent: 134,
     delivered: 120,
     read: 61,
-    failed: 14,
+    failed: 11,
+    notOnWhatsApp: 3,
     optedOut: 2,
     skipped: 0,
   },
@@ -101,7 +104,8 @@ const COUNTS: Record<CampaignState, CampaignSummary['counts']> = {
     sent: 1_500,
     delivered: 1_461,
     read: 902,
-    failed: 78,
+    failed: 18,
+    notOnWhatsApp: 60,
     optedOut: 19,
     skipped: 24,
   },
@@ -113,6 +117,7 @@ const COUNTS: Record<CampaignState, CampaignSummary['counts']> = {
     delivered: 48,
     read: 20,
     failed: 1,
+    notOnWhatsApp: 0,
     optedOut: 1,
     skipped: 1_551,
   },
@@ -161,14 +166,19 @@ export function campaignBody(
     nextBatchAt: state === 'sending' ? at(-1) : null,
     held: null,
     plan: started
-      ? { dailyLimit: 250, perDay: 175, days: Math.ceil(counts.pending / 175), until: '2027-01-04' }
-      : { dailyLimit: 250, perDay: 175, days: 10, until: '2027-01-07' },
+      ? {
+          dailyLimit: 250,
+          perDay: 175,
+          days: Math.ceil(counts.pending / 175),
+          until: '2027-01-04',
+          unreached: 0,
+        }
+      : { dailyLimit: 250, perDay: 175, days: 11, until: '2027-01-07', unreached: 262 },
     estimatePaise: Math.round((counts.pending + counts.queued + counts.sent + counts.failed) * 86.31),
     priceMillipaise: 86_310,
     failures: started
       ? [
-          { reason: 'meta_131026', count: Math.max(1, counts.failed - 3) },
-          { reason: 'meta_131049', count: 1 },
+          ...(counts.failed > 2 ? [{ reason: 'meta_131049', count: counts.failed - 2 }] : []),
           { reason: 'send_unknown', count: 1 },
           { reason: 'meta_131000', count: 1 },
         ]
@@ -184,7 +194,7 @@ export function campaignBody(
               kind: 'moved',
               to: ended ? 'stopped' : 'paused',
               reason,
-              detail: 'meta_131026',
+              detail: 'meta_131049',
               system: true,
             }),
           ]
@@ -225,8 +235,8 @@ export function launchBody(state: 'draft' | 'ready'): CampaignDetail {
     message: MESSAGES.launch,
     startProblems: made ? [] : ['no_list'],
     plan: made
-      ? { dailyLimit: 250, perDay: 175, days: 1, until: '2026-12-27' }
-      : { dailyLimit: 250, perDay: 175, days: 0, until: null },
+      ? { dailyLimit: 250, perDay: 175, days: 1, until: '2026-12-27', unreached: 0 }
+      : { dailyLimit: 250, perDay: 175, days: 0, until: null, unreached: 0 },
     estimatePaise: made ? Math.round(17 * 86.31) : 0,
     skips: made ? [{ reason: 'ordered_before', count: 7 }] : [],
     events: [

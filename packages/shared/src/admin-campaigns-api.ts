@@ -31,7 +31,9 @@ const Counts = z.object({
   sent: Count,
   delivered: Count,
   read: Count,
+  /** Not on WhatsApp stands apart: the number is old, nobody minded and nothing went wrong. */
   failed: Count,
+  notOnWhatsApp: Count,
   optedOut: Count,
   skipped: Count,
 });
@@ -109,6 +111,7 @@ export const CAMPAIGN_START_PROBLEMS = [
   'no_list',
   'nobody_left',
   'not_tested',
+  'offer_off',
   'template_not_approved',
   'template_over',
 ] as const;
@@ -135,6 +138,8 @@ export const CampaignDetailDto = Summary.extend({
     perDay: Count.nullable(),
     days: Count.nullable(),
     until: Day.nullable(),
+    /** Who will not be reached before `lastDay` is over, at this pace. */
+    unreached: Count.nullable(),
   }),
   /** For everybody on the list who can still get it or got it, before GST. */
   estimatePaise: Count,

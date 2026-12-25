@@ -205,6 +205,17 @@ beforeAll(async () => {
     },
   });
   owner = await staff('super_admin');
+  // The offer both launch messages promise, running as on the live site (migration 0181 adds it switched off).
+  await ctx.db
+    .update(s.coupons)
+    .set({
+      active: true,
+      pausedReason: null,
+      cityId: null,
+      startsAt: new Date('2026-12-25T16:15:00+05:30'),
+      endsAt: new Date('2027-01-05T23:59:59+05:30'),
+    })
+    .where(eq(s.coupons.code, 'FIRSTORDER'));
 });
 afterAll(() => {
   vi.unstubAllGlobals();

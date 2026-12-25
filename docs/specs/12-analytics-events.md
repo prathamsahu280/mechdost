@@ -876,6 +876,7 @@ Server events, ids, codes and counts only; never a number, a name or a text:
 | `wa_campaign_test_sent`    | `campaignId, language`                                                                        | "Send a test to me"                                                |
 | `wa_campaign_list_deleted` | `campaignId, deleted`                                                                         | the numbers were deleted                                           |
 | `wa_marketing_stopped`     | `source: reply \| meta_switch \| meta_error, known`                                           | somebody wants no more offers; `known` = the number has an account |
+| `wa_marketing_restarted`   | `known`                                                                                       | START OFFERS after a stop                                          |
 
 Clicks in the screen carry `data-track="admin_campaign_…"` (open, new, create, back, pace, and each button with its confirmation `_yes`).
 

@@ -166,8 +166,7 @@ function PlanCard({ c }: { c: CampaignDetail }) {
   const t = useTranslations('adminCampaigns');
   const locale = useLocale();
   const day = (d: string) => formatDate(`${d}T06:00:00Z`, locale);
-  const { dailyLimit, perDay, days, until } = c.plan;
-  const late = c.lastDay !== null && until !== null && until > c.lastDay;
+  const { dailyLimit, perDay, days, until, unreached } = c.plan;
   return (
     <div className={adminCard}>
       <h3 className={heading}>{t('plan_title')}</h3>
@@ -188,7 +187,11 @@ function PlanCard({ c }: { c: CampaignDetail }) {
           </div>
         ) : null}
         {c.lastDay ? <div>{t('plan_last_day', { day: day(c.lastDay) })}</div> : null}
-        {late ? <div className="font-bold text-error">{t('plan_late')}</div> : null}
+        {c.lastDay && unreached ? (
+          <div className="font-bold text-error">
+            {t('plan_late', { count: unreached, day: day(c.lastDay) })}
+          </div>
+        ) : null}
       </div>
     </div>
   );
@@ -227,6 +230,7 @@ const PEOPLE = [
   'delivered',
   'read',
   'failed',
+  'notOnWhatsApp',
   'optedOut',
   'skipped',
 ] as const;
