@@ -6,6 +6,7 @@
 import { Hono } from 'hono';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ensureUser, grantRole } from '@mechdost/db/repo';
+import { users } from '@mechdost/db/schema';
 import { handleError } from '../src/errors';
 import { accountRateLimit, RATE_RULES } from '../src/middleware/rate-limit';
 import { MemoryRateLimiter, type RateRule } from '../src/rate-limit/limiter';
@@ -144,6 +145,30 @@ describe('on the real routes', () => {
   it('the searches of the admin keep their own, smaller budget on top', async () => {
     expect((await limitOf('/v1/admin/customers', staff)).limit).toBe(RATE_RULES.adminSearch.limit);
     expect((await limitOf('/v1/admin/audit', staff)).limit).toBe(RATE_RULES.adminSearch.limit);
+  });
+  it('an answer with whole personal data has its own thirty a minute, in one budget for all of them', async () => {
+    const [someone] = await ctx.db.select({ id: users.id }).from(users).limit(1);
+    const id = '019b0000-0000-7000-8000-00000000abcd';
+    for (const path of [
+      `/v1/admin/customers/${someone!.id}`,
+      '/v1/admin/code-attempts',
+      `/v1/admin/delivery/agents/${id}/documents/pan`,
+    ])
+      expect((await limitOf(path, staff)).limit, path).toBe(RATE_RULES.adminPersonal.limit);
+    // Three are used; the page of a customer is refused with the thirty-first, and so is everything else in the budget.
+    let last = 200;
+    let asked = 3;
+    while (last === 200 && asked < 40) {
+      last = (await limitOf(`/v1/admin/customers/${someone!.id}`, staff)).status;
+      asked += 1;
+    }
+    expect({ last, asked }).toEqual({ last: 429, asked: RATE_RULES.adminPersonal.limit + 1 });
+    expect((await limitOf('/v1/admin/code-attempts', staff)).status).toBe(429);
+    // The ordinary screens go on.
+    expect(await limitOf('/v1/admin/orders', staff)).toEqual({
+      status: 200,
+      limit: RATE_RULES.staffRead.limit,
+    });
   });
   it('a customer who tries the same addresses is refused at the old pace', async () => {
     const r = await limitOf('/v1/admin/overview', shopper);

@@ -6591,7 +6591,8 @@
       "auth_locked": "साइन-इन लॉक हुआ",
       "code_attempt_marked": "अधूरा साइन अप मार्क किया गया",
       "code_attempt_numbers_viewed": "अधूरे साइन अप के नंबर देखे गए",
-      "whatsapp_numbers_viewed": "व्हाट्सऐप एनालिटिक्स के नंबर देखे गए"
+      "whatsapp_numbers_viewed": "व्हाट्सऐप एनालिटिक्स के नंबर देखे गए",
+      "customer_list_viewed": "नए खातों की सूची देखी गई"
     },
     "audit_wholeValue": "पूरा मान",
     "ostatus_ready_for_pickup": "पिकअप के लिए तैयार",

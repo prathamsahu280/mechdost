@@ -17,8 +17,8 @@ import { useSubSections } from './sub-sections';
  * The one section header (spec 08 "Admin shell" and "Admin usability, stage 2"). On a laptop ONE row: the title, the
  * section's waiting counts as chips, one line of purpose, and on the right the single primary action
  * (`AdminHeaderActions` portals into the slot) with the one "…" menu. Under it the screen's tabs, and a filter row only over a
- * list that is longer than the screen. Measured for the founder's window of 1280 x 575 (2026-12-25): the content starts at
- * 200 px or higher (`e2e/real/admin-laptop.api.ts`). Sticky under the top bar, so title, action and tabs stay in reach.
+ * list that is longer than the screen. Made for the founder's window of 1280 x 575 (2026-12-25): the content is to start at
+ * 200 px or higher, which `e2e/real/admin-laptop.api.ts` measures. Sticky under the top bar, so title, action and tabs stay in reach.
  */
 export function AdminSectionHeader({ section }: { section: AdminSection }) {
   const t = useTranslations('portal');

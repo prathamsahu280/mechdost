@@ -109,7 +109,13 @@ import type { SessionCache } from '../auth/session-cache';
 import { ApiError, errorBody } from '../errors';
 import { log } from '../logger';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { accountRateLimit, enforceRateRefundable, RATE_RULES, rateLimit } from '../middleware/rate-limit';
+import {
+  accountRateLimit,
+  enforceRate,
+  enforceRateRefundable,
+  RATE_RULES,
+  rateLimit,
+} from '../middleware/rate-limit';
 import { processPhoto } from '../photos/image';
 import { signPhotoUrl, verifyPhotoUrl } from '../photos/url-token';
 import type { RateRule } from '../rate-limit/limiter';
@@ -1104,6 +1110,7 @@ export function deliveryAdminRoutes(deps: AppDeps, cache: SessionCache) {
       ),
       async (c) => {
         const p = c.req.valid('param');
+        await enforceRate(c, deps.rateLimiter, RATE_RULES.adminPersonal, me(c));
         const d = await viewAgentDocument(deps.db, {
           scope: scope(c, manage),
           staffUserId: me(c),

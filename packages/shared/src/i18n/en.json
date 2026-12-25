@@ -6591,7 +6591,8 @@
       "auth_locked": "Sign-in locked",
       "code_attempt_marked": "Unfinished sign-up marked",
       "code_attempt_numbers_viewed": "Numbers of unfinished sign-ups viewed",
-      "whatsapp_numbers_viewed": "Numbers in WhatsApp analytics viewed"
+      "whatsapp_numbers_viewed": "Numbers in WhatsApp analytics viewed",
+      "customer_list_viewed": "List of the newest accounts viewed"
     },
     "audit_wholeValue": "whole value",
     "ostatus_ready_for_pickup": "Ready for pickup",

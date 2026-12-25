@@ -143,10 +143,13 @@ export function newestCustomersQuery(input: {
     limit ${input.limit + 1}`;
 }
 
-/** Contact details are masked here for every role, as in the search: only the customer's own view unmasks, and it is audited. */
+/**
+ * Contact details are masked here for every role, as in the search: only the customer's own view unmasks. Each page read leaves one
+ * audit row all the same (how many, never who): this list walks through every account, a search does not (review 2026-12-25).
+ */
 export async function newestCustomers(
   db: Tx,
-  input: { cursor: string | null; limit?: number; canReadOrders: boolean },
+  input: { viewerId: string; cursor: string | null; limit?: number; canReadOrders: boolean },
 ): Promise<{ items: NewestCustomer[]; nextCursor: string | null }> {
   const limit = pageSize(input.limit, NEWEST_LIMIT, NEWEST_MAX);
   const rows = rowsOf<{
@@ -160,6 +163,14 @@ export async function newestCustomers(
   }>(await db.execute(newestCustomersQuery({ ...input, limit })));
   const page = rows.slice(0, limit);
   const last = page.at(-1);
+  if (page.length > 0)
+    await db.insert(auditLog).values({
+      actorUserId: input.viewerId,
+      actorRole: 'staff',
+      action: 'customer.list_viewed',
+      entity: 'user',
+      after: { count: page.length, continued: input.cursor !== null },
+    });
   return {
     items: page.map((r) => ({
       id: r.id,

@@ -253,7 +253,15 @@ describe('customerView', () => {
 });
 
 describe('newestCustomers: the list before anybody searches (founder 2026-12-25)', () => {
-  const all = { cursor: null, limit: 50, canReadOrders: true };
+  // Read when the test runs: the staff member is made in `beforeAll`.
+  const all = {
+    get viewerId() {
+      return staff;
+    },
+    cursor: null,
+    limit: 50,
+    canReadOrders: true,
+  };
   beforeAll(async () => {
     await syncRbacCatalogue(t());
     const [role] = await db.select({ id: s.roles.id }).from(s.roles).where(eq(s.roles.key, 'support_agent'));
@@ -312,6 +320,19 @@ describe('newestCustomers: the list before anybody searches (founder 2026-12-25)
       cursor = page.nextCursor;
     } while (cursor);
     expect(seen).toEqual(whole);
+  });
+
+  it('leaves one audit row per page read: who and how many, never a name or a number', async () => {
+    const rows = () => db.select().from(s.auditLog).where(eq(s.auditLog.action, 'customer.list_viewed'));
+    const before = (await rows()).length;
+    const first = await newestCustomers(t(), { ...all, limit: 2 });
+    await newestCustomers(t(), { ...all, limit: 2, cursor: first.nextCursor });
+    const mine = (await rows()).slice(before);
+    expect(mine.map((r) => r.after)).toEqual([
+      { count: 2, continued: false },
+      { count: 2, continued: true },
+    ]);
+    expect(mine.every((r) => r.actorUserId === staff && r.entityId === null)).toBe(true);
   });
 
   it('refuses a cursor that is not one of ours, and never asks for more than fifty', async () => {

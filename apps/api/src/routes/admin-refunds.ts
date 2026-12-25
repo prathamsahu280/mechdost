@@ -24,7 +24,7 @@ import {
 import type { SessionCache } from '../auth/session-cache';
 import { ApiError } from '../errors';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { accountRateLimit } from '../middleware/rate-limit';
+import { accountRateLimit, enforceRate, RATE_RULES } from '../middleware/rate-limit';
 import { dispatchRefund } from '../payments/refunds';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
@@ -264,6 +264,7 @@ export function adminRefundRoutes(deps: AppDeps, cache: SessionCache) {
     .openapi(destination, async (c) => {
       if (!deps.keyring)
         throw new ApiError(503, 'ENCRYPTION_UNAVAILABLE', 'Payout details cannot be read right now');
+      await enforceRate(c, deps.rateLimiter, RATE_RULES.adminPersonal, c.get('auth').user.id);
       const d = await revealRefundDestination(deps.db, {
         scope: cityScopeFrom(c.get('auth').grants, 'refunds:approve'),
         staffUserId: c.get('auth').user.id,

@@ -81,11 +81,14 @@ section with parts mounted all its panels for a moment and each asked for its li
 - **A budget for reading:** `staffRead` (`api_staff_read`, **300 a minute per account**) for `GET`/`HEAD` on `/v1/admin/…` in a **proven staff session** (both steps; `authenticate` leaves the staff
   grants out otherwise). It lives in `accountRateLimit`, which replaces the old line in the route files that serve the admin. 300 is the global limit of a signed-in account
   (`api_user`), so it opens nothing beyond that ceiling, and the network's console has had the same number.
+- **A smaller budget on top for whole personal data:** `adminPersonal` (`admin_personal`, **30 a minute per account, one budget for all of them**) on a customer's own page (`/admin/customers/{userId}`), the unfinished
+  sign-ups (`/admin/code-attempts`), where a refund is paid to (`/admin/refunds/{id}/destination`) and a delivery agent's document (`/admin/delivery/agents/{id}/documents/{kind}`). Before the budget for
+  reading they shared the 120; 300 would have let a stolen session read them faster than before.
 - **Unchanged:** every write (120, shared as before), every other path, customers, shops, workshops, staff without the second step, and the smaller budgets on top (searches, the audit log and the newest
   accounts 30 a minute, exports 40 an hour). Guest, flood and server limits are untouched.
 
-Tests: `apps/api/test/admin-browsing-limit.test.ts` (forty screens in four minutes on the sliding limiter of production: refused before, none now, not even at twice the pace; who gets the budget), and the
-browser counts the calls of forty page loads (`e2e/real/admin-laptop.api.ts`).
+Tests: `apps/api/test/admin-browsing-limit.test.ts` (a replay of forty screens in four minutes on the sliding limiter of production; who gets which budget). How many calls one screen makes is an **estimate from
+the code** there (8 of the admin, 4 of every signed-in page) until the browser has counted it (`e2e/real/admin-laptop.api.ts` prints the numbers); with it the old rule refuses and the new one does not.
 
 **Known, not changed:** the comment "per-route cap" was wrong from the start for everybody else too: a customer's own pages share 120 a minute.
 
@@ -149,7 +152,7 @@ Encrypted columns: `shops.pan_enc` (+ unique `pan_index`), `partner_applications
 - No new permission: `staff:manage` (super admin), `customers:read` / `customers:read_pii` (the design called it `customers:pii`; the existing key is reused), `audit:read` (super admin, finance). All three screens also need an all-cities grant (`SCOPE_REQUIRED` otherwise) because staff, customers and the audit log have no city. `pnpm db:seed` is not needed for this change.
 - Rules enforced in the repository, not only the UI: no self role changes; `super_admin` and `finance` only by a super admin; the last super admin stays; reasons are mandatory; every change is audited with the reason and emits an analytics event.
 - Masking: phone `••••••` plus the last 4 digits, email first letter plus domain, for everyone in lists and for roles without `customers:read_pii` in the customer view. An unmasked customer view writes `customer.pii_viewed` (actor, customer, time; no contact data in the row). The audit log viewer never unmasks: its `before`/`after` are redacted for all roles (`redactAuditJson`).
-- **The newest accounts (2026-12-25):** `GET /v1/admin/customers` lists accounts before anybody searches. Same rule as the search: `customers:read` for every city, contact details masked for every role, super admin included, `no-store`. Whether somebody has ordered is null without `orders:read`. It shares the budget of the searches, so nobody walks the whole list quickly.
+- **The newest accounts (2026-12-25):** `GET /v1/admin/customers` lists accounts before anybody searches. Same rule as the search: `customers:read` for every city, contact details masked for every role, super admin included, `no-store`. Whether somebody has ordered is null without `orders:read`. It shares the budget of the searches (30 a minute, at most 50 rows each), and **each page read writes one audit row** `customer.list_viewed` with how many rows and whether it was a further page, never a name, a number or an id: a search looks for one person, this list walks through all of them.
 - Rate limits: search and audit queries and the newest accounts 30 per minute per user (`adminSearch`) on top of the per-user API limit; all strict Zod bodies and query strings (unknown fields 400).
 - Sessions: a role change drops the person's cached session on the handling instance; removing a role also revokes their Firebase refresh tokens; other instances converge within the 60 s session cache. Staff sign-in completion is recorded (`auth.staff_signed_in`) for the "last sign-in" column.
 - Tests: `packages/db/test/staff-admin.test.ts`, `customer-search.test.ts`, `audit-viewer.test.ts`, `apps/api/test/admin-people.test.ts` (401 / 403 / `SCOPE_REQUIRED` / `STAFF_2FA_REQUIRED` matrix on every route, foreign ids 404, strict bodies, rate limit, session refresh at once).

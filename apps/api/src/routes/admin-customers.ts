@@ -18,7 +18,7 @@ import { Forbidden } from '../errors';
 import { CUSTOMER_BLOCK_LEVELS, CUSTOMER_BLOCK_REASONS } from '@mechdost/shared/customers';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { accountRateLimit, RATE_RULES, rateLimit } from '../middleware/rate-limit';
+import { accountRateLimit, enforceRate, RATE_RULES, rateLimit } from '../middleware/rate-limit';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
 import { errorResponses, ErrorSchema } from './schemas';
@@ -193,6 +193,7 @@ export function adminCustomerRoutes(deps: AppDeps, cache: SessionCache) {
     .openapi(newest, async (c) => {
       const { cursor, limit } = c.req.valid('query');
       const page = await newestCustomers(deps.db, {
+        viewerId: c.get('auth').user.id,
         cursor: cursor ?? null,
         limit,
         canReadOrders: can(c.get('auth').grants, 'orders:read'),
@@ -216,6 +217,7 @@ export function adminCustomerRoutes(deps: AppDeps, cache: SessionCache) {
     })
     .openapi(view, async (c) => {
       const { grants, user } = c.get('auth');
+      await enforceRate(c, deps.rateLimiter, RATE_RULES.adminPersonal, user.id);
       const v = await customerView(deps.db, {
         customerId: c.req.valid('param').userId,
         viewerId: user.id,
