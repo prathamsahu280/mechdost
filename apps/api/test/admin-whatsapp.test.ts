@@ -163,11 +163,27 @@ describe('role leak: full numbers and names are for the owners', () => {
     }
   });
 
-  it('contact rights for one city are not enough', async () => {
-    const { id, headers } = await person('super_admin');
-    // The role is never granted for one city; a row like that in the database opens nothing.
-    await ctx.db.execute(sql`update user_roles set city_id = ${city}::uuid where user_id = ${id}::uuid`);
-    expect((await get(PEOPLE, headers)).status).toBe(403);
+  /** The role is never granted for one city; the database could hold such a row all the same. */
+  const ownerOfOneCity = async () => {
+    const who = await person('super_admin');
+    await ctx.db.execute(sql`update user_roles set city_id = ${city}::uuid where user_id = ${who.id}::uuid`);
+    return who;
+  };
+
+  it('an owner of one city does not get in', async () => {
+    expect((await get(PEOPLE, (await ownerOfOneCity()).headers)).status).toBe(403);
+  });
+
+  it('the right to contact details for one city gives no full number, also beside a role that opens the list for every city', async () => {
+    const { id, headers } = await ownerOfOneCity();
+    await grantRole(ctx.db, { userId: id, role: 'marketing', cityId: null, grantedBy: null });
+    const res = await get(PEOPLE, headers);
+    expect(res.status).toBe(200);
+    const body: unknown = await res.json();
+    expect(WhatsappPeopleDto.parse(body)).toMatchObject({ access: 'masked' });
+    const { text, long } = readableAnswer(body);
+    expect(long).toEqual([]);
+    expect(text).not.toContain('Asha');
   });
 
   it('the list can be switched off for everybody; the counts stay', async () => {
