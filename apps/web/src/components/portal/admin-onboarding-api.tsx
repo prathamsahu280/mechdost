@@ -30,6 +30,7 @@ import { InviteSchema } from '@mechdost/shared/partners';
 import { OPERATIONAL_SETTINGS } from '@mechdost/shared/settings';
 import { adminApi, type ResponseSchema } from '@/lib/admin-api';
 import { commonErrorKey } from '@/lib/api-error-key';
+import { adminAnchor } from '@/lib/admin-anchors';
 import { track } from '@/lib/analytics';
 import { formatDate, formatMrp, formatPrice } from '@/lib/format';
 import { parseCoverage } from '@/lib/partner-onboarding-view';
@@ -266,7 +267,8 @@ function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChan
 
   const title = a.shopName ?? a.name;
   return (
-    <li className={adminCard}>
+    // The id is the address of the card: a row on Home leads here.
+    <li id={adminAnchor.application(a.code)} className={`${adminCard} scroll-mt-28`}>
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <p
           data-user-content

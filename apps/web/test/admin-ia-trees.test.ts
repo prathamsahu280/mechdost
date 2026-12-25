@@ -42,8 +42,16 @@ describe('admin queues from the overview endpoint', () => {
     refundsWaiting: 2,
     refundsNeedChecking: 1,
     roadsideNeedDispatch: 6,
+    codRequestsPending: 2,
+    quotesWaiting: 1,
+    workshopChangesPending: 1,
+    verificationsPending: 3,
+    networkReportsOpen: 2,
+    recordFlagsOpen: 1,
+    signupsUnfinished: 4,
     ordersToday: 9,
     gmvTodayPaise: 123_400,
+    homeToday: true,
   };
 
   it('keeps a queue only when the API sent a count, and links each to its part', () => {
@@ -72,6 +80,22 @@ describe('admin queues from the overview endpoint', () => {
     const { queues } = queuesFromOverview(base);
     expect(queues.find((q) => q.section === 'roadside')).toMatchObject({ count: 6, kind: 'attention' });
     expect(queues.filter((q) => q.section === 'refunds').map((q) => q.count)).toEqual([2, 1]);
+  });
+
+  it('the queues of 2026-12-25 lead to the list that holds them; unfinished sign-ups are a number to know', () => {
+    const { queues } = queuesFromOverview(base);
+    const at = (labelKey: string) => {
+      const q = queues.find((x) => x.labelKey === labelKey);
+      return q ? [partHref('', q.section, q.tab), q.kind, q.count] : null;
+    };
+    expect(at('queue_cod')).toEqual(['/admin/customers?tab=cod', 'attention', 2]);
+    expect(at('queue_quotes')).toEqual(['/admin/quotes?tab=waiting', 'attention', 1]);
+    expect(at('queue_changes')).toEqual(['/admin/partners?tab=changes', 'attention', 1]);
+    expect(at('queue_verify')).toEqual(['/admin/ustaad?section=verify', 'attention', 3]);
+    expect(at('queue_reports')).toEqual(['/admin/ustaad?section=queue', 'attention', 2]);
+    expect(at('queue_flags')).toEqual(['/admin/garage?tab=flags', 'attention', 1]);
+    expect(at('queue_signups')).toEqual(['/admin/customers?tab=signups', 'progress', 4]);
+    expect(at('kpi_reviews')).toEqual(['/admin/reviews?tab=pending', 'attention', 5]);
   });
 
   it('builds deep links with ?tab=', () => {

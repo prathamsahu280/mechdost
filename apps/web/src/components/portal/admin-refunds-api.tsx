@@ -30,6 +30,7 @@ import {
 import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
 import { MoreMenu, type MenuAction } from './admin-ia/more-menu';
+import { RecordGone, useOpenRecord } from './admin-ia/open-record';
 import { SidePanel } from './admin-ia/side-panel';
 import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
 import { AdminHeaderActions } from './admin-page-header';
@@ -66,7 +67,7 @@ export function RefundQueueApi() {
   const view: AdminRefundView = ADMIN_REFUND_VIEWS.find((v) => v === part) ?? 'waiting';
   const [list, setList] = useState<List>({ kind: 'loading' });
   const [counts, setCounts] = useState<{ waiting: number; overdue: number } | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  const { open: selected, show, close } = useOpenRecord();
   const filterDefs = useMemo<FlagFilter[]>(
     () => REFUND_FLAGS.map((id) => ({ id, label: t(`filter_${id}`) })),
     [t],
@@ -92,7 +93,6 @@ export function RefundQueueApi() {
   );
 
   useEffect(() => {
-    setSelected(null);
     setList({ kind: 'loading' });
   }, [view]);
 
@@ -122,12 +122,17 @@ export function RefundQueueApi() {
         filters.state,
       ),
   );
-  const current = all.find((i) => i.id === selected) ?? null;
+  // Home names the refund; a notice only knows the order it belongs to.
+  const current =
+    all.find((i) => i.id === selected) ??
+    (selected === null
+      ? null
+      : (all.find((i) => i.groupCode === selected || i.orderCode === selected) ?? null));
   const nextCursor = list.kind === 'ok' ? list.nextCursor : null;
   const hasNext = nextCursor !== null;
   const open = (id: string, trigger: string) => {
     click(trigger);
-    setSelected(id);
+    show(id);
   };
   const menu: MenuAction[] = [
     {
@@ -182,6 +187,7 @@ export function RefundQueueApi() {
         shown={visible.length}
         total={all.length}
       />
+      <RecordGone open={selected} found={current !== null} settled={list.kind === 'ok'} onLeft={close} />
       {list.kind === 'loading' ? (
         <p role="status" className="text-sm text-muted">
           {t('loading')}
@@ -217,13 +223,7 @@ export function RefundQueueApi() {
           {t('loadMore')}
         </button>
       ) : null}
-      <RefundPanel
-        refund={current}
-        onClose={() => {
-          setSelected(null);
-        }}
-        onChanged={replace}
-      />
+      <RefundPanel refund={current} onClose={close} onChanged={replace} />
     </div>
   );
 }

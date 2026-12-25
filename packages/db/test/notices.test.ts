@@ -394,7 +394,10 @@ describe('staff notices', () => {
     const { group } = await placedOrder(F.city!, 'MD-RPR-2026-NSTAFF');
     await queueStaffOrderPlaced(t(), group.id);
     const [mine] = await rows(F.cityStaff!);
-    expect(mine).toMatchObject({ kind: 'staff.order_needs_routing', link: '/admin/orders' });
+    expect(mine).toMatchObject({
+      kind: 'staff.order_needs_routing',
+      link: '/admin/orders?open=MD-RPR-2026-NSTAFF',
+    });
     expect(mine?.body).toContain('MD-RPR-2026-NSTAFF');
     expect(await rows(F.otherCityStaff!)).toHaveLength(0);
     expect(await rows(F.marketing!)).toHaveLength(0);

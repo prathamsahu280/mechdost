@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
 import { MoreMenu } from './admin-ia/more-menu';
+import { RecordGone, useOpenRecord } from './admin-ia/open-record';
 import { SidePanel } from './admin-ia/side-panel';
 import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
 import {
@@ -98,7 +99,7 @@ export function AdminSupportApi() {
   });
   const [items, setItems] = useState<SupportInboxItemDto[] | null>(null);
   const [error, setError] = useState<CommonErrorKey | null>(null);
-  const [openCode, setOpenCode] = useState<string | null>(null);
+  const { open: openCode, show, close } = useOpenRecord();
 
   const load = useCallback(async () => {
     const query = assignee === 'all' ? '' : `&assignee=${assignee}`;
@@ -140,7 +141,7 @@ export function AdminSupportApi() {
   const current = (items ?? []).find((i) => i.code === openCode) ?? null;
   const openTicket = (code: string, id: string) => {
     track('click', { id, path: window.location.pathname });
-    setOpenCode(code);
+    show(code);
   };
 
   return (
@@ -179,6 +180,12 @@ export function AdminSupportApi() {
         shown={visible.length}
         total={items?.length ?? 0}
       />
+      <RecordGone
+        open={openCode}
+        found={current !== null}
+        settled={items !== null && error === null}
+        onLeft={close}
+      />
       {canned.canEdit ? <CannedRepliesEditor replies={canned.replies} onChanged={loadCanned} /> : null}
       {error ? (
         <div role="alert" className={`${adminCard} space-y-3`}>
@@ -210,15 +217,7 @@ export function AdminSupportApi() {
           }}
         />
       ) : null}
-      <TicketPanel
-        item={current}
-        agents={agents}
-        canned={canned.replies}
-        onClose={() => {
-          setOpenCode(null);
-        }}
-        onChanged={load}
-      />
+      <TicketPanel item={current} agents={agents} canned={canned.replies} onClose={close} onChanged={load} />
     </section>
   );
 }

@@ -14,7 +14,16 @@ import {
 } from '@mechdost/shared/admin-people-api';
 import { AdminErrors } from '@mechdost/shared/admin-errors-api';
 import { EXPORT_DATASETS, ExportOptionsDto, ExportTicketDto } from '@mechdost/shared/exports';
-import { AdminFeedDto, AdminOverviewDto, AnalyticsDashboardDto } from '@mechdost/shared/admin-analytics-api';
+import {
+  AdminFeedDto,
+  AdminOverviewDto,
+  AnalyticsDashboardDto,
+  type AnalyticsDashboard,
+} from '@mechdost/shared/admin-analytics-api';
+import { AudienceDto, type Audience } from '@mechdost/shared/admin-audience-api';
+import { addDays } from '@mechdost/shared/growth';
+import { ROLES, type Permission, type RoleKey } from '@mechdost/shared/rbac';
+import { istDateString } from '@mechdost/shared/time';
 import { AdminProductList } from '@mechdost/shared/admin-catalogue';
 import { AdminCoinActivityDto } from '@mechdost/shared/coins-api';
 import { QuoteDetailDto, QuotePageDto, QuoteReadDto } from '@mechdost/shared/quote-api';
@@ -1059,6 +1068,8 @@ function errorsMocks(): Mock[] {
 // ── Admin Home (spec 08 "Admin shell"): the ranked waiting rows, the work feed and the in-progress counts ──────────
 
 type Overview = Dto<typeof AdminOverviewDto>;
+/** The counts of the overview, without the switch that travels with them. */
+type QueueField = Exclude<keyof Overview, 'homeToday'>;
 const NO_QUEUES: Overview = {
   ordersNeedRouting: null,
   ordersAwaitingShop: null,
@@ -1071,8 +1082,16 @@ const NO_QUEUES: Overview = {
   refundsWaiting: null,
   refundsNeedChecking: null,
   roadsideNeedDispatch: null,
+  codRequestsPending: null,
+  quotesWaiting: null,
+  workshopChangesPending: null,
+  verificationsPending: null,
+  networkReportsOpen: null,
+  recordFlagsOpen: null,
+  signupsUnfinished: null,
   ordersToday: null,
   gmvTodayPaise: null,
+  homeToday: true,
 };
 const BUSY: Overview = {
   ordersNeedRouting: 3,
@@ -1086,32 +1105,74 @@ const BUSY: Overview = {
   refundsWaiting: 3,
   refundsNeedChecking: 1,
   roadsideNeedDispatch: 2,
+  codRequestsPending: 2,
+  quotesWaiting: 1,
+  workshopChangesPending: 1,
+  verificationsPending: 3,
+  networkReportsOpen: 2,
+  recordFlagsOpen: 1,
+  signupsUnfinished: 4,
   ordersToday: 12,
   gmvTodayPaise: 4_589_900,
+  homeToday: true,
 };
-/** What each staff role may read: a queue it cannot read is null (the API sends null, Home shows nothing for it). */
-const ROLE_QUEUES: Record<string, readonly (keyof Overview)[]> = {
-  super_admin: Object.keys(BUSY) as (keyof Overview)[],
-  ops_manager: Object.keys(BUSY) as (keyof Overview)[],
-  support_agent: ['ticketsOpen'],
-  finance: ['refundsWaiting', 'refundsNeedChecking', 'ordersToday', 'gmvTodayPaise'],
-  city_manager: [
-    'ordersNeedRouting',
-    'ordersAwaitingShop',
-    'ordersInProgress',
-    'servicesNeedRouting',
-    'ticketsOpen',
-    'roadsideNeedDispatch',
-  ],
-  catalogue_manager: [],
-  marketing: ['ordersToday', 'gmvTodayPaise'],
+/** Seven kinds of work wait (the fold is measured with these), and one kind only: a partner's application. */
+const SEVEN: Partial<Overview> = {
+  reviewsPending: 0,
+  applicationsPending: 0,
+  codRequestsPending: 0,
+  quotesWaiting: 0,
+  workshopChangesPending: 0,
+  verificationsPending: 0,
+  networkReportsOpen: 0,
+  recordFlagsOpen: 0,
 };
+/**
+ * The permission each count needs, and whether it needs every city (`overviewScopesOrThrow`, `apps/api/src/routes/admin-analytics.ts`):
+ * a queue a role cannot read is null, and Home shows nothing for it.
+ */
+const NEEDS: Record<QueueField, readonly [permission: Permission, everyCity?: true]> = {
+  ordersNeedRouting: ['orders:read'],
+  ordersAwaitingShop: ['orders:read'],
+  ordersInProgress: ['orders:read'],
+  servicesNeedRouting: ['service:read'],
+  ticketsOpen: ['tickets:read'],
+  reviewsPending: ['reviews:moderate'],
+  applicationsPending: ['applications:review', true],
+  priceRequestsPending: ['prices:approve'],
+  refundsWaiting: ['refunds:read'],
+  refundsNeedChecking: ['refunds:read'],
+  roadsideNeedDispatch: ['roadside:read'],
+  codRequestsPending: ['customers:cod_approve'],
+  quotesWaiting: ['quotes:read'],
+  workshopChangesPending: ['partners:read'],
+  verificationsPending: ['ustaad:verify'],
+  networkReportsOpen: ['ustaad:moderate'],
+  recordFlagsOpen: ['garage:review', true],
+  signupsUnfinished: ['signups:follow_up', true],
+  ordersToday: ['analytics:read'],
+  gmvTodayPaise: ['analytics:read'],
+};
+const staffRole = (c: AuditCase) => ROLES[(c.state.staffrole ?? 'super_admin') as RoleKey];
 
 function homeOverview(c: AuditCase): Overview {
-  const keep = ROLE_QUEUES[c.state.staffrole ?? 'super_admin'] ?? [];
-  const base: Overview = c.state.home === 'empty' ? { ...BUSY, ...zeroed() } : BUSY;
-  const out: Overview = { ...NO_QUEUES };
-  for (const k of keep) (out as Record<string, number | null>)[k] = base[k];
+  const role = staffRole(c);
+  const may = (field: QueueField) => {
+    const [permission, everyCity] = NEEDS[field];
+    return (
+      (role.permissions as readonly Permission[]).includes(permission) &&
+      !(everyCity === true && role.scope === 'city')
+    );
+  };
+  const home = c.state.home;
+  const base: Overview = {
+    ...BUSY,
+    ...(home === 'empty' || home === 'onlyapps' ? zeroed() : {}),
+    ...(home === 'onlyapps' ? { applicationsPending: 1 } : {}),
+    ...(home === 'seven' ? SEVEN : {}),
+  };
+  const out: Overview = { ...NO_QUEUES, homeToday: home !== 'before' };
+  for (const k of Object.keys(NEEDS) as QueueField[]) if (may(k)) out[k] = base[k];
   return out;
 }
 function zeroed(): Partial<Overview> {
@@ -1127,9 +1188,139 @@ function zeroed(): Partial<Overview> {
     refundsWaiting: 0,
     refundsNeedChecking: 0,
     roadsideNeedDispatch: 0,
+    codRequestsPending: 0,
+    quotesWaiting: 0,
+    workshopChangesPending: 0,
+    verificationsPending: 0,
+    networkReportsOpen: 0,
+    recordFlagsOpen: 0,
+    signupsUnfinished: 0,
     ordersToday: 0,
     gmvTodayPaise: 0,
   };
+}
+
+/** The role's real permissions, so Home shows what this person may open (without them the frame lists everything). */
+function homeMe(): Mock {
+  const base = meMock();
+  return {
+    ...base,
+    reply: (ctx): Reply => {
+      const answer = base.reply(ctx);
+      const role = staffRole(ctx.c);
+      const permissions = [...role.permissions];
+      return {
+        ...answer,
+        body: {
+          ...(answer.body as Record<string, unknown>),
+          permissions,
+          allCitiesPermissions: role.scope === 'city' ? [] : permissions,
+        },
+      };
+    },
+  };
+}
+
+/** The last seven days of Home's strip, for the days the page asks about (its clock is the real one). */
+function sevenDayMocks(): Mock[] {
+  const down = (c: AuditCase) => c.state.home === 'daysfailed' || c.state.home === 'failed';
+  const held = (c: AuditCase) => (c.state.home === 'loading' ? { delayMs: 60_000 } : {});
+  const quiet = (c: AuditCase) => c.state.home === 'empty';
+  const lastDays = (to: string) => Array.from({ length: 7 }, (_, i) => addDays(to, i - 6));
+  const today = () => istDateString(new Date());
+  return [
+    {
+      method: 'GET',
+      path: /^\/admin\/analytics\/dashboard$/,
+      schema: AnalyticsDashboardDto,
+      reply: ({ c, query }): Reply => {
+        if (down(c)) return { status: 503, code: 'QUERY_TIMEOUT' };
+        const to = query.get('to') ?? today();
+        const zero = { sessions: 0, productViews: 0, searches: 0, cartVisitors: 0, checkoutVisitors: 0 };
+        const body: AnalyticsDashboard = {
+          range: { from: query.get('from') ?? to, to, days: 7 },
+          city: null,
+          cities: [{ code: 'RPR', name: 'Raipur', nameHi: 'रायपुर' }],
+          traffic: { visitors: 0, ...zero },
+          kpis: {
+            ordersPlaced: 0,
+            gmvPaise: 0,
+            aovPaise: null,
+            codOrders: 0,
+            onlineOrders: 0,
+            paymentsNotCompleted: 0,
+            cancelled: 0,
+            cancelReasons: [],
+            rejected: 0,
+            rejectReasons: [],
+            customers: 0,
+            newCustomers: 0,
+            repeatCustomers: 0,
+            serviceRequests: 0,
+            bookingsConfirmed: 0,
+            bookingsCompleted: 0,
+            bookingsCancelled: 0,
+            offersAnswered: 0,
+            offersAccepted: 0,
+            medianSecondsToAccept: null,
+          },
+          daily: lastDays(to).map((date, i) => ({
+            date,
+            visitors: null,
+            orders: quiet(c) ? 0 : ([5, 8, 4, 0, 11, 9, 12][i] ?? 0),
+            gmvPaise: quiet(c)
+              ? 0
+              : ([1_840_000, 2_910_000, 1_120_000, 0, 5_260_000, 5_010_000, 4_589_900][i] ?? 0),
+            bookings: 0,
+          })),
+          funnel: [],
+          topViewed: null,
+          topOrdered: [],
+          topSearches: null,
+          areas: [],
+          shops: [],
+          workshops: [],
+        };
+        return { body, ...held(c) };
+      },
+    },
+    {
+      method: 'GET',
+      path: /^\/admin\/analytics\/audience$/,
+      schema: AudienceDto,
+      reply: ({ c }): Reply => {
+        if (c.state.staffrole === 'city_manager') return { status: 403, code: 'ALL_CITIES_REQUIRED' };
+        if (down(c)) return { status: 503, code: 'QUERY_TIMEOUT' };
+        const days = lastDays(today());
+        const body: Audience = {
+          range: '7d',
+          from: days[0] ?? '',
+          to: days[6] ?? '',
+          bucket: 'day',
+          totals: {
+            visitors: 0,
+            pageViews: 0,
+            newVisitors: 0,
+            returningVisitors: 0,
+            signIns: 0,
+            signedInUsers: 0,
+            signUps: 0,
+            activeUsers: null,
+          },
+          signInsByRole: [],
+          series: days.map((key, i) => ({
+            key,
+            visitors: quiet(c) ? 0 : ([210, 184, 246, 198, 305, 322, 187][i] ?? 0),
+            signIns: 0,
+            signUps: quiet(c) ? 0 : ([3, 1, 4, 2, 6, 5, 5][i] ?? 0),
+          })),
+          topPages: [],
+          sources: [],
+        };
+        return { body, ...held(c) };
+      },
+    },
+  ];
 }
 
 function homeMocks(): Mock[] {
@@ -1140,7 +1331,8 @@ function homeMocks(): Mock[] {
     amountPaise: amount,
   });
   return [
-    meMock(),
+    homeMe(),
+    ...sevenDayMocks(),
     {
       method: 'GET',
       path: /^\/admin\/overview$/,
@@ -1176,15 +1368,16 @@ function homeMocks(): Mock[] {
             tickets: some(mine.ticketsOpen, 'REQ-RPR-2026-HND', 'faulty_part', null),
             applications: some(mine.applicationsPending, 'PA-RPR-2026-HND', 'shop', null),
             roadside: some(mine.roadsideNeedDispatch, 'RSA-RPR-2026-HND', 'battery', null),
-            refunds: some(mine.refundsWaiting, 'RF-HND', null, 489_900),
+            // A refund's code is its id (never shown); `kind` names its order.
+            refunds: some(
+              mine.refundsWaiting,
+              '0193a000-0000-7000-8000-000000000',
+              'MD-RPR-2026-HND',
+              489_900,
+            ),
           } satisfies Dto<typeof AdminFeedDto>,
         };
       },
-    },
-    {
-      method: 'GET',
-      path: /^\/admin\/analytics\/audience$/,
-      reply: (): Reply => ({ status: 403, code: 'ALL_CITIES_REQUIRED' }),
     },
   ];
 }
@@ -1212,8 +1405,16 @@ function analyticsMocks(): Mock[] {
           refundsWaiting: 3,
           refundsNeedChecking: 1,
           roadsideNeedDispatch: 2,
+          codRequestsPending: 2,
+          quotesWaiting: 1,
+          workshopChangesPending: 1,
+          verificationsPending: 3,
+          networkReportsOpen: 2,
+          recordFlagsOpen: 1,
+          signupsUnfinished: 4,
           ordersToday: 12,
           gmvTodayPaise: 4_589_900,
+          homeToday: true,
         } satisfies Dto<typeof AdminOverviewDto>,
       }),
     },

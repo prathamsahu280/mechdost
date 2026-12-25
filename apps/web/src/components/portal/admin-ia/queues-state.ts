@@ -1,5 +1,7 @@
 import type { AdminFeed, AdminOverview } from '@mechdost/shared/admin-analytics-api';
+import { adminAnchor } from '@/lib/admin-anchors';
 import type { AdminSection } from '@/lib/sections';
+import { partHref } from './sub-sections';
 
 /** `portal` message keys that name a queue (the same words the old Overview tiles used). */
 export type QueueLabelKey =
@@ -18,12 +20,43 @@ export type QueueLabelKey =
   | 'analytics_api_inProgress'
   | 'analytics_api_today_orders';
 
+/** `adminShell` message keys of the queues that came with the shell and on 2026-12-25. */
+export type ShellQueueLabelKey =
+  | 'queue_roadside'
+  | 'queue_cod'
+  | 'queue_quotes'
+  | 'queue_changes'
+  | 'queue_verify'
+  | 'queue_reports'
+  | 'queue_flags'
+  | 'queue_signups';
+const SHELL_LABELS: ReadonlySet<string> = new Set<ShellQueueLabelKey>([
+  'queue_roadside',
+  'queue_cod',
+  'queue_quotes',
+  'queue_changes',
+  'queue_verify',
+  'queue_reports',
+  'queue_flags',
+  'queue_signups',
+]);
+const isShellLabel = (key: QueueCount['labelKey']): key is ShellQueueLabelKey => SHELL_LABELS.has(key);
+
+/** A queue's name: from the shell's texts or the portal's. */
+export function queueLabel(
+  key: QueueCount['labelKey'],
+  portal: (key: QueueLabelKey) => string,
+  shell: (key: ShellQueueLabelKey) => string,
+): string {
+  return isShellLabel(key) ? shell(key) : portal(key);
+}
+
 /** One waiting queue: its section, the part (tab) it lives in, and the count. */
 export interface QueueCount {
   section: AdminSection;
   /** `?tab=` part of the section that holds the queue (Home rows open it). */
   tab?: string;
-  labelKey: QueueLabelKey | 'queue_roadside';
+  labelKey: QueueLabelKey | ShellQueueLabelKey;
   count: number;
   /** `attention` = needs a person now (amber); `progress` = running (blue). */
   kind: 'attention' | 'progress';
@@ -59,6 +92,8 @@ export interface QueuesValue {
   feed: readonly FeedEntry[];
   /** Order value today in paise; null when the staff member has no analytics read. */
   valuePaise: number | null;
+  /** The admin setting `ui.admin_home_today`: the Home of 2026-12-25 (default), or the one before it. */
+  homeToday: boolean;
 }
 
 export const INITIAL_QUEUES: QueuesValue = {
@@ -68,6 +103,7 @@ export const INITIAL_QUEUES: QueuesValue = {
   queues: [],
   feed: [],
   valuePaise: null,
+  homeToday: true,
 };
 
 function row(
@@ -82,7 +118,11 @@ function row(
 }
 
 /** Queues from `GET /v1/admin/overview`: already limited to the staff member's cities and permissions (null = hidden). */
-export function queuesFromOverview(o: AdminOverview): Pick<QueuesValue, 'queues' | 'valuePaise'> {
+export function queuesFromOverview(
+  o: AdminOverview,
+): Pick<QueuesValue, 'queues' | 'valuePaise' | 'homeToday'> {
+  // `attention` is whatever waits for a person here (founder 2026-12-25: applications and reviews too, so Home never says
+  // "everything is clear" over them); `progress` waits for somebody else, or is a number to know.
   const rows: (QueueCount | null)[] = [
     row(o.ordersNeedRouting, 'orders', 'kpi_needsRouting', 'attention', 'needs'),
     row(o.roadsideNeedDispatch, 'roadside', 'queue_roadside', 'attention'),
@@ -91,13 +131,34 @@ export function queuesFromOverview(o: AdminOverview): Pick<QueuesValue, 'queues'
     row(o.priceRequestsPending, 'partners', 'kpi_priceRequests', 'attention', 'prices'),
     row(o.refundsWaiting, 'refunds', 'kpi_refundsWaiting', 'attention'),
     row(o.refundsNeedChecking, 'refunds', 'kpi_refundsChecking', 'attention'),
+    row(o.applicationsPending, 'applications', 'kpi_applications', 'attention'),
+    row(o.reviewsPending, 'reviews', 'kpi_reviews', 'attention', 'pending'),
+    row(o.codRequestsPending, 'customers', 'queue_cod', 'attention', 'cod'),
+    row(o.quotesWaiting, 'quotes', 'queue_quotes', 'attention', 'waiting'),
+    row(o.workshopChangesPending, 'partners', 'queue_changes', 'attention', 'changes'),
+    row(o.networkReportsOpen, 'ustaad', 'queue_reports', 'attention', 'queue'),
+    row(o.verificationsPending, 'ustaad', 'queue_verify', 'attention', 'verify'),
+    row(o.recordFlagsOpen, 'garage', 'queue_flags', 'attention', 'flags'),
     row(o.ordersAwaitingShop, 'orders', 'kpi_awaitingShop', 'progress', 'awaiting'),
     row(o.ordersInProgress, 'orders', 'analytics_api_inProgress', 'progress', 'done'),
-    row(o.applicationsPending, 'applications', 'kpi_applications', 'progress'),
-    row(o.reviewsPending, 'reviews', 'kpi_reviews', 'progress'),
+    row(o.signupsUnfinished, 'customers', 'queue_signups', 'progress', 'signups'),
     row(o.ordersToday, 'analytics', 'analytics_api_today_orders', 'progress'),
   ];
-  return { queues: rows.filter((r): r is QueueCount => r !== null), valuePaise: o.gmvTodayPaise };
+  return {
+    queues: rows.filter((r): r is QueueCount => r !== null),
+    valuePaise: o.gmvTodayPaise,
+    homeToday: o.homeToday,
+  };
+}
+
+/**
+ * Where a feed row leads: to the record itself (its side panel, or its card in the list of applications). The screen
+ * opens the record from the address and says so when it is gone (`open-record.tsx`).
+ */
+export function recordHref(prefix: string, entry: Pick<FeedEntry, 'section' | 'tab' | 'code'>): string {
+  const base = partHref(prefix, entry.section, entry.tab);
+  if (entry.section === 'applications') return `${base}#${adminAnchor.application(entry.code)}`;
+  return `${base}${base.includes('?') ? '&' : '?'}open=${encodeURIComponent(entry.code)}`;
 }
 
 /** The feed's queues as flat entries with the section and part they open. */
@@ -115,8 +176,8 @@ export function feedFromApi(f: AdminFeed): FeedEntry[] {
     ...take(f.orders, 'orders', 'needs'),
     ...take(f.tickets, 'support'),
     ...take(f.applications, 'applications'),
-    ...take(f.roadside, 'roadside'),
-    ...take(f.refunds, 'refunds'),
+    ...take(f.roadside, 'roadside', 'queue'),
+    ...take(f.refunds, 'refunds', 'waiting'),
   ].sort((a, b) => a.at - b.at);
 }
 
@@ -142,13 +203,12 @@ export type HomeMode = 'loading' | 'failed' | 'no-queues' | 'all-clear' | 'rows'
 
 /**
  * What Home puts under "Needs attention". Only a loaded value with at least one attention queue the role can read, all
- * at zero, is "all clear"; a role that reads no queue at all gets its workspaces instead (never a zero or a tick).
+ * at zero, is "all clear"; a role that reads no such queue gets its workspaces instead (never a zero or a tick).
  */
 export function homeMode(value: QueuesValue, allowed: readonly AdminSection[]): HomeMode {
   if (value.status === 'loading') return 'loading';
   if (value.status === 'failed') return 'failed';
-  const visible = value.queues.filter((q) => allowed.includes(q.section));
-  if (visible.length === 0) return 'no-queues';
-  const attention = visible.filter((q) => q.kind === 'attention');
-  return attention.length > 0 && attention.every((q) => q.count === 0) ? 'all-clear' : 'rows';
+  const attention = value.queues.filter((q) => q.kind === 'attention' && allowed.includes(q.section));
+  if (attention.length === 0) return 'no-queues';
+  return attention.every((q) => q.count === 0) ? 'all-clear' : 'rows';
 }

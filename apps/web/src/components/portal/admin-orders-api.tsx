@@ -37,6 +37,7 @@ import { useNow } from './use-now';
 import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
 import { MoreMenu } from './admin-ia/more-menu';
+import { RecordGone, useOpenRecord } from './admin-ia/open-record';
 import { SidePanel } from './admin-ia/side-panel';
 import { Part, useSectionParts } from './admin-ia/sub-sections';
 import { AdminHeaderActions } from './admin-page-header';
@@ -118,7 +119,7 @@ export function OrderRoutingApi() {
   const awaiting = useApiList(awaitingPage, POLL_MS);
   const progress = useApiList(progressPage);
   const closed = useApiList(closedPage);
-  const [open, setOpen] = useState<string | null>(null);
+  const { open, show, close } = useOpenRecord();
   const refresh = useCallback(async () => {
     await Promise.all([needs.reload(), awaiting.reload(), progress.reload(), closed.reload()]);
   }, [needs, awaiting, progress, closed]);
@@ -145,10 +146,14 @@ export function OrderRoutingApi() {
     })),
   ];
   const everything = [...needs.items, ...awaiting.items, ...progress.items, ...closed.items];
-  const current = everything.find((i) => i.code === open) ?? null;
+  // A notice about a new checkout names the checkout; its first order is meant.
+  const current =
+    everything.find((i) => i.code === open) ??
+    (open === null ? null : (everything.find((i) => i.code.startsWith(`${open}-`)) ?? null));
+  const lists = [needs, awaiting, progress, closed];
   const openOrder = (code: string, id: string) => {
     track('click', { id, path: window.location.pathname });
-    setOpen(code);
+    show(code);
   };
 
   // The queues are the section's parts (tabs); the address `?tab=<queue>` opens one, else the first with work.
@@ -197,6 +202,12 @@ export function OrderRoutingApi() {
         shown={groups.reduce((n, g) => n + g.items.length, 0)}
         total={groups.reduce((n, g) => n + g.list.items.length, 0)}
       />
+      <RecordGone
+        open={open}
+        found={current !== null}
+        settled={lists.every((l) => !l.loading && !l.error)}
+        onLeft={close}
+      />
       {groups.map(({ key, list, items }) => (
         <Part key={key} id={key}>
           <section aria-labelledby={`queue-${key}`} className="space-y-3">
@@ -226,13 +237,7 @@ export function OrderRoutingApi() {
           </section>
         </Part>
       ))}
-      <OrderPanel
-        item={current}
-        onClose={() => {
-          setOpen(null);
-        }}
-        onChanged={refresh}
-      />
+      <OrderPanel item={current} onClose={close} onChanged={refresh} />
     </div>
   );
 }

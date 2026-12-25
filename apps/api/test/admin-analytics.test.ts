@@ -6,6 +6,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { AdminFeedDto, AdminOverviewDto, AnalyticsDashboardDto } from '@mechdost/shared/admin-analytics-api';
 import { AudienceDto } from '@mechdost/shared/admin-audience-api';
+import type { RoleKey } from '@mechdost/shared/rbac';
 import { ensureUser, grantRole } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
 import { bearer, buildApp, type ErrorJson } from './helpers';
@@ -15,7 +16,7 @@ const F: Record<string, string> = {};
 let n = 0;
 
 async function person(
-  role: 'super_admin' | 'support_agent' | 'city_manager' | 'seller_owner' | 'workshop_owner' | null,
+  role: RoleKey | null,
   cityId: string | null = null,
   verified = true,
   scope: { shopId?: string; workshopId?: string } = {},
@@ -227,6 +228,41 @@ describe('GET /admin/overview', () => {
       ordersToday: 2,
       gmvTodayPaise: 80000,
       applicationsPending: null,
+    });
+  });
+
+  it('the counts of 2026-12-25 follow their own permissions; numbers without a city need every city', async () => {
+    const get = async (role: Parameters<typeof person>[0], cityId: string | null = null) => {
+      const who = await person(role, cityId);
+      const res = await ctx.app.request('/v1/admin/overview', { headers: who.headers });
+      expect(res.status, String(role)).toBe(200);
+      return AdminOverviewDto.parse(await res.json());
+    };
+    expect(await get('super_admin')).toMatchObject({
+      codRequestsPending: 0,
+      quotesWaiting: 0,
+      workshopChangesPending: 0,
+      verificationsPending: 0,
+      networkReportsOpen: 0,
+      recordFlagsOpen: 0,
+      signupsUnfinished: 0,
+      homeToday: true,
+    });
+    // Until then the overview refused a community manager, and Home said it could not load.
+    expect(await get('community_manager', F.raipur)).toMatchObject({
+      verificationsPending: 0,
+      networkReportsOpen: 0,
+      recordFlagsOpen: null,
+      codRequestsPending: null,
+      quotesWaiting: null,
+      signupsUnfinished: null,
+      ordersToday: null,
+    });
+    expect(await get('finance')).toMatchObject({
+      verificationsPending: null,
+      networkReportsOpen: null,
+      recordFlagsOpen: null,
+      signupsUnfinished: null,
     });
   });
 

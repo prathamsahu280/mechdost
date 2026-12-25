@@ -7,6 +7,7 @@ import { ACTIONS_SLOT_ID, ADMIN_PAGE_TITLE_ID } from '../admin-page-header';
 import { FilterBar } from './filter-bar';
 import { hasOwnListFilters } from './list-filter';
 import { useQueues } from './queues';
+import { queueLabel } from './queues-state';
 import { useSubSections } from './sub-sections';
 
 /**
@@ -31,7 +32,8 @@ export function AdminSectionHeader({ section }: { section: AdminSection }) {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h2
               id={ADMIN_PAGE_TITLE_ID}
-              className="font-heading text-xl leading-tight font-extrabold [overflow-wrap:anywhere] text-ink tab:text-2xl"
+              tabIndex={-1}
+              className="rounded-button outline-none focus-visible:outline-3 focus-visible:outline-focus font-heading text-xl leading-tight font-extrabold [overflow-wrap:anywhere] text-ink tab:text-2xl"
             >
               {section === 'overview' ? s('homeTitle') : t(`nav_${section}`)}
             </h2>
@@ -42,7 +44,7 @@ export function AdminSectionHeader({ section }: { section: AdminSection }) {
                   q.kind === 'attention' ? 'bg-warning-bg text-warning' : 'bg-info-bg text-info'
                 }`}
               >
-                {q.count} {q.labelKey === 'queue_roadside' ? s('queue_roadside') : t(q.labelKey)}
+                {q.count} {queueLabel(q.labelKey, t, s)}
               </span>
             ))}
           </div>

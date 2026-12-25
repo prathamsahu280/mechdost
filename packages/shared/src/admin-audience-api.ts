@@ -53,7 +53,8 @@ export const AudienceDto = z.object({
     activeUsers: Count.nullable(),
   }),
   signInsByRole: z.array(z.object({ role: z.enum(AUDIENCE_ROLES), signIns: Count, users: Count })),
-  series: z.array(z.object({ key: z.string().max(10), visitors: Count, signIns: Count })),
+  /** `signUps` per bucket since 2026-12-25 (Home's seven days); its sum is `totals.signUps`. */
+  series: z.array(z.object({ key: z.string().max(10), visitors: Count, signIns: Count, signUps: Count })),
   topPages: z.array(z.object({ path: z.string().max(200), views: Count, visitors: Count })),
   sources: z.array(
     z.object({

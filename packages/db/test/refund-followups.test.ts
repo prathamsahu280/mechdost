@@ -493,6 +493,13 @@ describe('Overview counts', () => {
     prices: null,
     analytics: null,
     roadside: null,
+    cod: null,
+    quotes: null,
+    workshopChanges: null,
+    verifications: null,
+    networkReports: null,
+    recordFlags: null,
+    signups: null,
     refunds,
   });
 
