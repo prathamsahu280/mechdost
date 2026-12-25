@@ -243,6 +243,17 @@ const CUSTOMER: readonly HindiPage[] = [
     state: { mode: 'home', addresses: 'pinned', listing: 'some' },
     reach: true,
   }),
+  customer(
+    '/workshops',
+    'MechDost आपके पास की जाँची हुई वर्कशॉप चुनता है। वह समय और अनुमानित ख़र्च बताती है।',
+    'API-WS-CHOOSE',
+    { as: 'the pop-up with what is missing', state: { choose: 'empty', form: 'errors' }, reach: true },
+  ),
+  customer('/workshops', 'आप उसे मानेंगे, और काम शुरू होने से पहले हर लाइन मंज़ूर करेंगे।', 'API-WS-CHOOSE', {
+    as: 'the pop-up after sending',
+    state: { choose: 'describe', form: 'sent' },
+    reach: true,
+  }),
   customer('/partners/status', 'MechDost वेरिफ़िकेशन', 'API-USTAAD-PARTNERS-STATUS', {
     state: { verify: 'proof' },
   }),
@@ -282,6 +293,15 @@ const PARTNERS: readonly HindiPage[] = [
   }),
   page('workshop', 'API-WS-MYWORKSHOP', '/partner/workshop/profile', '₹800–₹1,500', {
     state: { myws: 'pending' },
+  }),
+  page('workshop', 'API-WS-LISTING', '/partner/workshop', 'दुकान नंबर और बिल्डिंग', {
+    as: 'finish your listing, the address',
+    state: { listing: 'placeholder', form: 'open' },
+    reach: true,
+  }),
+  page('workshop', 'API-WS-LISTING', '/partner/workshop', 'आपकी भेजी पिछली लोकेशन हम इस्तेमाल नहीं कर पाए:', {
+    as: 'finish your listing, the place was turned down',
+    state: { listing: 'declined', form: 'closed' },
   }),
   page('workshop', 'API-WS-CALENDAR', '/partner/workshop/calendar', '2 में से 2 जगह खाली'),
 ];
@@ -451,6 +471,23 @@ const ADMIN: readonly HindiPage[] = [
   }),
   admin('applications', 'API-ADM-APPS-CARDS', /PIN 492099/, { kind: 'mechanic', status: 'new' }),
   admin('partners', 'API-ADM-SHOPS', 'शर्मा ऑटो पार्ट्स 1', { shops: 'many', panel: 'closed' }),
+  admin(
+    'partners',
+    'API-ADM-WSLISTING',
+    'नक्शे का पिन वर्कशॉप पर नहीं, पिन कोड के बीच में है।',
+    { turn: 'owner' },
+    { ...REACH, as: 'a workshop without its place' },
+  ),
+  admin(
+    'partners',
+    'API-ADM-WSLISTING',
+    'WhatsApp पर भेजी गई।',
+    { turn: 'look' },
+    {
+      ...REACH,
+      as: 'the place a workshop sent',
+    },
+  ),
   admin('catalogue', 'API-ADM-PHOTOS', '2 प्रोडक्ट', { queue: 'items' }),
   admin('customers', 'API-ADM-CUSTOMERS', '3 ग्राहक मिले', { customers: 'results' }, REACH),
   admin(
