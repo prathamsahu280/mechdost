@@ -103,12 +103,22 @@ test.afterAll(async ({ request }) => {
 });
 
 test.describe('the shop pages', () => {
-  /** Measured in the page's own letters: before they are loaded every line is a little higher or lower (1.2 px on a first visit). */
-  const searchTop = (page: Page) =>
-    page.locator('form:has(#shop-q)').evaluate(async (n) => {
+  /**
+   * Measured when the page stands still. The shop's content arrives in a part that is not drawn before all of it is there (everything in
+   * it is 0 px high until then), and then glides up 8 px (`animate-page-in`).
+   */
+  const searchTop = async (page: Page) => {
+    await expect(page.locator('#shop-q')).toBeVisible();
+    return page.locator('form:has(#shop-q)').evaluate(async (n) => {
       await document.fonts.ready;
+      await Promise.all(
+        [...document.querySelectorAll('.animate-page-in')]
+          .flatMap((x) => x.getAnimations())
+          .map((x) => x.finished),
+      );
       return n.getBoundingClientRect().top + window.scrollY;
     });
+  };
 
   for (const [locale, path, words, offers] of [
     ['en', '/shop', ['₹150 off your first order', '₹2,500+ of products'], '/offers'],
@@ -119,28 +129,37 @@ test.describe('the shop pages', () => {
       request,
     }) => {
       await answered(page);
-      for (const width of isPhone() ? [320, 360, 390] : [1024, 1280, 1440]) {
+      for (const width of isPhone() ? [320, 360, 390] : [760, 1023, 1024, 1279, 1280, 1440]) {
         await page.setViewportSize({ width, height: width < 760 ? 844 : 575 });
         await turn(request, { ...runs, spots: { shop: false, cart: true } });
         await page.goto(path);
-        await expect(page.locator('#shop-q')).toBeVisible();
-        await expect(band(page)).toHaveCount(0);
         const without = await searchTop(page);
+        await expect(band(page)).toHaveCount(0);
         await turn(request, runs);
         await page.goto(path);
         for (const text of words) await expect(band(page)).toContainText(text);
-        // Beside the title it pushes nothing down; on a phone it takes one slim row (16 px of room for other letters).
-        const push = (await searchTop(page)) - without;
-        expect(push, `${path} ${String(width)}`).toBeLessThanOrEqual(width < 760 ? 88 : 1);
-        await wider(page);
+        // Beside the title it pushes nothing down; under it, it takes one slim row. The same in wider letters.
+        for (const letters of ['own', 'wider']) {
+          if (letters === 'wider') await wider(page);
+          const push = (await searchTop(page)) - without;
+          expect(push, `${path} ${String(width)} ${letters}`).toBeLessThanOrEqual(width < 1024 ? 88 : 0.5);
+        }
         const box = await band(page).evaluate((n) => ({
           cut: [...n.querySelectorAll('span')].some(
             (x) => x.scrollWidth > x.clientWidth + 1 && x.clientWidth > 1,
           ),
           wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
           height: n.getBoundingClientRect().height,
+          onTheTitle: [...document.querySelectorAll('header:has(> h1) > *')].some((x) => {
+            const words = document.createRange();
+            words.selectNodeContents(x);
+            const own = n.getBoundingClientRect();
+            return [...words.getClientRects()].some(
+              (w) => w.right > own.left && w.left < own.right && w.bottom > own.top && w.top < own.bottom,
+            );
+          }),
         }));
-        expect(box, `${path} ${String(width)}`).toMatchObject({ cut: false, wide: 0 });
+        expect(box, `${path} ${String(width)}`).toMatchObject({ cut: false, wide: 0, onTheTitle: false });
         expect(box.height).toBeGreaterThanOrEqual(44);
       }
       expect((await new AxeBuilder({ page }).include('#shop-offer').analyze()).violations).toEqual([]);
@@ -152,6 +171,32 @@ test.describe('the shop pages', () => {
       await band(page).click();
       await expect(page).toHaveURL(new RegExp(`${offers}$`));
     });
+
+  test('it is drawn in the same frame as the title, never after it', async ({ page, request }) => {
+    await turn(request, runs);
+    await answered(page);
+    await page.addInitScript(() => {
+      const drawn: Record<string, number> = {};
+      Object.assign(window, { drawn });
+      let frame = 0;
+      const look = () => {
+        frame += 1;
+        for (const s of ['h1', '#shop-offer', '[data-offer-line]'])
+          if ((document.querySelector(s)?.getBoundingClientRect().height ?? 0) > 0) drawn[s] ??= frame;
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    for (const [path, offer] of [
+      ['/shop', '#shop-offer'],
+      ['/shop/audit-product-0', '[data-offer-line]'],
+    ] as const) {
+      await page.goto(path);
+      await expect(page.locator(offer)).toBeVisible();
+      const drawn = await page.evaluate(() => (window as unknown as { drawn: Record<string, number> }).drawn);
+      expect(drawn[offer], path).toBe(drawn.h1);
+    }
+  });
 
   test('a category has it too; the longest name and the largest sums fit; the product page says it in one line', async ({
     page,
@@ -191,7 +236,9 @@ test.describe('the shop pages', () => {
       ['md-partner', 'shop'],
     ] as const)
       for (const path of ['/shop', '/shop/audit-product-0']) {
-        // For every page anew: nobody is really signed in here, so the page itself takes the hint back (`syncSignedInHint`).
+        // For every page anew: nobody is really signed in here, so the page itself takes the hint back (`syncSignedInHint`), and one
+        // that is still open would do it to the next one's. So it is closed first.
+        await page.goto('about:blank');
         await page.context().clearCookies();
         await page.context().addCookies([
           { name: 'md-signed-in', value: '1', url: baseURL ?? '' },

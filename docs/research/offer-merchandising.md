@@ -17,7 +17,7 @@ Question of the founder: "make the offer properly branded on the shop or the car
 
 ## What we take
 
-1. **Shop, category and search pages:** one band **with the page's title**, beside it on wide screens and under it on a phone. The search and the filters stand between it and the products, so it is no heading of the list. It pushes nothing down from 1024 px, and 70 px on a phone. Never sticky.
+1. **Shop, category and search pages:** one band **with the page's title**, beside it from 1024 px and under it on anything narrower. The search and the filters stand between it and the products, so it is no heading of the list. It pushes nothing down from 1024 px, and 70 px below that. Never sticky.
 2. **Product page:** one line of text near the price, with the condition in words. No picture, no button.
 3. **Cart:** a card above the products with the missing sum in words and a thin bar; once the minimum is reached the offer is a line of the total with its name.
 4. **The condition always in words beside the promise:** the minimum, "first order" and the last day.
