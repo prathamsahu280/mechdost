@@ -608,6 +608,16 @@ test.describe('Settings shows one thing at a time', () => {
     if (onLaptop()) expect(await top(page)).toBeLessThanOrEqual(178);
   });
 
+  test('a value of its own is one line with the default and the way back to it', async ({ page, open }) => {
+    await open({ ...settings('/admin/settings?cat=orders'), state: { edit: 'clean', city: 'overridden' } });
+    await expect(page.getByText(/default:/)).toHaveCount(0);
+    await page.locator('#settings-city').selectOption('RPR');
+    const [before = ''] = en.adminSettings.cityDefault.split('{value}');
+    const own = rows(page).filter({ hasText: before });
+    await expect(own.first()).toBeVisible();
+    await expect(own.first().getByRole('button', { name: en.adminTier2.set_resetRow })).toBeVisible();
+  });
+
   test('a link to one setting opens its category, also inside a folded group', async ({ page, open }) => {
     await open(settings('/admin/settings#api-setting-api.signed_in_per_minute'));
     await expect(page).toHaveURL(/\?cat=limits#api-setting-api\.signed_in_per_minute$/);

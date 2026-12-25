@@ -53,7 +53,7 @@ const box = (page: Page) => page.locator('dialog[open]').getByRole('combobox');
 const rows = (page: Page) => page.locator('dialog[open] [role="option"]');
 const openSearch = async (page: Page) => {
   // The shell listens for the keys once it is there.
-  await page.locator('[data-admin-shell] [aria-keyshortcuts]').waitFor({ state: 'visible' });
+  await page.locator('[data-admin-shell] [aria-keyshortcuts^="Control+K"]').waitFor({ state: 'visible' });
   await page.keyboard.press('Control+k');
   await expect(box(page)).toBeFocused();
 };

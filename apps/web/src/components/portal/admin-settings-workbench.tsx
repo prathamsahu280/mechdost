@@ -460,7 +460,7 @@ function CategoryList({
   const shell = useTranslations('adminShell');
   const baseId = useId();
   return (
-    <nav aria-label={t('nav_label')} className={`${adminCard} !p-2`}>
+    <nav aria-label={t('nav_label')} className={`${adminCard} !mt-3 !p-2`}>
       <div className="grid gap-x-6 gap-y-2 tab:grid-cols-2">
         {SETTINGS_AREAS.map((area) => {
           const inArea = categories.filter((c) => area.categories.includes(c.id));
