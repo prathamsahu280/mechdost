@@ -39,14 +39,15 @@ const dialog = (page: Page) => page.getByRole('dialog');
 const pinOf = (page: Page) => page.locator('#finder-pin');
 const emptyButton = (page: Page) => page.locator('[data-track="finder_empty_let_mechdost_choose"]');
 const cardButton = (page: Page) => page.locator('[data-track="finder_let_mechdost_choose"]');
-/** By its id: while the list is open, the label "Make" names both the field and the list. */
+/** By their ids: while a list is open, its label names both the field and the list. */
 const makeField = (page: Page) => dialog(page).locator('input[id$="-make"]');
+const modelField = (page: Page) => dialog(page).locator('input[id$="-model"]');
 
 async function pickVehicle(page: Page) {
   const d = dialog(page);
-  await d.getByLabel('Make', { exact: true }).fill('Honda');
+  await makeField(page).fill('Honda');
   await d.getByRole('option', { name: 'Honda', exact: true }).click();
-  await d.getByLabel('Model', { exact: true }).fill('Activa');
+  await modelField(page).fill('Activa');
   await d.getByRole('option', { name: /Activa 6G/ }).click();
 }
 async function fill(page: Page) {
@@ -104,7 +105,7 @@ test('closed by mistake, nothing typed is lost; Back closes it, and the focus re
     await expect(dialog(page).getByLabel('What does the vehicle need?')).toHaveValue(
       'Noise from the front brakes',
     );
-    await expect(dialog(page).getByLabel('Model', { exact: true })).toHaveValue(/Activa 6G/);
+    await expect(modelField(page)).toHaveValue(/Activa 6G/);
     await expect(dialog(page).getByLabel('Preferred time')).toHaveValue('evening');
     await expect(dialog(page).getByLabel('I need pickup and drop')).toBeChecked();
   };
@@ -132,7 +133,7 @@ test('closed by mistake, nothing typed is lost; Back closes it, and the focus re
 
 test('Escape closes an open list first, and only then the pop-up', async ({ page, open }) => {
   await open({ role: 'customer', path: '/workshops?choose=1', row: ROW, own: NOBODY });
-  await dialog(page).getByLabel('Make', { exact: true }).fill('Hon');
+  await makeField(page).fill('Hon');
   await expect(dialog(page).getByRole('option', { name: 'Honda', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog(page).getByRole('listbox')).toHaveCount(0);
