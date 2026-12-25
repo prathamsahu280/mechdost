@@ -374,6 +374,8 @@ Founder: "cant we like make it a pop up or something instead of opening a new fo
 | Nothing found                                  | only the empty state's button ("Workshops near you are joining soon"); no card     |
 | Home visits                                    | nothing; the sentence `homeLetMechdost` as before                                  |
 
+While the finder searches again (another PIN code, a filter), what it found before stays on the page and only the line above it says that it is searching. So no offer comes and goes, and nothing below jumps (review 2026-12-25).
+
 **Ways in** (`entry`, also the code in the events): `empty` the empty state's button, `card` the card's button, `not_sure` "Describe the problem" in the picker, `link` an address with `?choose=1` or the older `?describe=1`. "Find workshops near me" (sheet and service page) does not open the form: it goes to the finder, where the card is on top.
 
 **The address is the state.** A button adds a history entry (`?choose=1`, for "Describe the problem" `?describe=1`) that remembers which button it was; Back, Esc, the close button and a tap outside close it, and the focus returns to the button. From a shared link, closing takes the flag out of the address and stays on the page, and the focus goes to the page's own offer. `?describe=1` starts with an empty concern and the title "Describe the problem"; `?choose=1` after a service starts with the service's name. The class picked on the page (bike or car) starts the form's vehicle type.

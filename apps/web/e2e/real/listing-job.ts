@@ -172,6 +172,9 @@ export function listingJob(start: Partial<WorkshopListing> = {}) {
   return {
     sent,
     mocks,
+    /** The owner's workshop and the request, for a test that needs a second one of them. */
+    profile,
+    change,
     after: (
       step: 'address' | 'place' | 'hours' | 'decide' | 'checked' | 'show',
       then: Partial<WorkshopListing>,

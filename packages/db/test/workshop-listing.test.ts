@@ -399,7 +399,8 @@ describe('the owner is told, once staff have switched it on', () => {
       await db.transaction((tx) =>
         notifyListingIncomplete(tx as unknown as Tx, { workshopId: w.workshopId, now: later(0), chatLink }),
       );
-      return (await outbox(w.owner.id, 'email', 'workshop_listing_incomplete'))[0]!.payload.chat;
+      const [mail] = await outbox(w.owner.id, 'email', 'workshop_listing_incomplete');
+      return (mail!.payload as { chat?: string }).chat;
     };
     expect(await body('https://wa.me/919800000000', 'en')).toBe('https://wa.me/919800000000');
     expect(await body(null, 'en')).toBe('https://mechdost.com/partner/workshop?listing=finish');
@@ -648,6 +649,23 @@ describe('the owner sends the place, staff decide', () => {
     expect(await declined()).toBe('The pin lies in the river.');
     await file(w);
     expect(await declined()).toBeNull();
+  });
+
+  it("a pin set by hand carries no accuracy, whatever the form sent; a phone's own is kept", async () => {
+    const seen = async (source: 'pin' | 'search' | 'gps', accuracyM: number) => {
+      const w = await invisible();
+      const { id } = await requestWorkshopChange(t(), {
+        workshopIds: [w.workshopId],
+        workshopId: w.workshopId,
+        userId: w.owner.id,
+        change: { kind: 'location', ...PLACE, accuracyM, source },
+      });
+      const c = (await listWorkshopChanges(t(), ALL)).find((x) => x.id === id)!;
+      return (c.payload as { accuracyM: number | null }).accuracyM;
+    };
+    expect(await seen('pin', 10)).toBeNull();
+    expect(await seen('search', 100)).toBeNull();
+    expect(await seen('gps', 8)).toBe(8);
   });
 
   it('a place outside Chhattisgarh is refused and tells nobody', async () => {

@@ -92,7 +92,7 @@ it('an application without a place that staff approve after the release: only th
     ...(await db.select({ what: s.notificationOutbox.templateKey }).from(s.notificationOutbox)),
     ...(await db.select({ what: s.notifications.kind }).from(s.notifications)),
   ];
-  expect((await said()).filter((x) => /listing_incomplete/.test(x.what))).toEqual([]);
+  expect((await said()).filter((x) => x.what?.includes('listing_incomplete'))).toEqual([]);
   expect(await runWorkshopListingSweep(t(), { now: NOON })).toMatchObject({ sent: 0 });
-  expect((await said()).filter((x) => /listing_incomplete/.test(x.what))).toEqual([]);
+  expect((await said()).filter((x) => x.what?.includes('listing_incomplete'))).toEqual([]);
 });

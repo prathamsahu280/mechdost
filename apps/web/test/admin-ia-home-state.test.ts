@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AdminOverview } from '@mechdost/shared/admin-analytics-api';
+import { AdminFeedDto, AdminOverviewDto, type AdminOverview } from '@mechdost/shared/admin-analytics-api';
 import {
   feedFromApi,
   homeMode,
@@ -250,6 +250,15 @@ describe('a row of "Waiting for you" opens the record itself (founder 2026-12-25
   ] as const)('%o', (entry, href) => {
     expect(recordHref('', entry)).toBe(href);
     expect(recordHref('/hi', entry)).toBe(`/hi${href}`);
+  });
+
+  it('an API from before this release does not know the new fields: Home still has its counts and its list', () => {
+    const old = { orders: [], tickets: null, applications: null, roadside: null, refunds: null };
+    const feed = AdminFeedDto.parse(old);
+    expect(feed).toMatchObject({ workshopChanges: null, workshopsToFinish: null });
+    expect(feedFromApi(feed)).toEqual([]);
+    const { workshopsToFinish: _new, ...before } = overview();
+    expect(AdminOverviewDto.parse(before).workshopsToFinish).toBeNull();
   });
 
   it('a record without a code of its own is called by what staff know it as, never by its id', () => {

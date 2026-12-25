@@ -3,7 +3,9 @@
  * their phone to "we are checking it". The staff's side is `workshop-listing-staff.api.ts`.
  */
 import type { Page } from '@playwright/test';
+import { WorkshopProfilesDto } from '@mechdost/shared/service-api';
 import { axe } from '../helpers/axe.ts';
+import type { Mock } from '../state-audit/api-mode/mock-api.ts';
 import { CHAT, listingJob } from './listing-job.ts';
 import { expect, test } from './open.ts';
 
@@ -69,6 +71,37 @@ test('from the placeholder to "we are checking it": address, place, hours, one b
       body: { version: 3, hours: { open: '09:00', close: '21:00', days: [1, 2, 3, 4, 5, 6] } },
     },
   ]);
+});
+
+test('the owner of two: each block is whole, no id stands twice, and the chat is not offered', async ({
+  page,
+  open,
+}) => {
+  const j = listingJob({ addressMissing: false });
+  const two: Mock = {
+    method: 'GET',
+    path: /^\/workshop\/profile$/,
+    schema: WorkshopProfilesDto,
+    reply: () => ({
+      body: {
+        chatLink: CHAT,
+        workshops: [
+          j.profile(),
+          { ...j.profile(), workshopId: '00000000-0000-4000-8000-0000000000e9', name: 'Ram Garage' },
+        ],
+      },
+    }),
+  };
+  await open({ role: 'workshop', path: '/partner/workshop', row: ROW, own: [two, ...j.mocks] });
+  await expect(block(page)).toHaveCount(2);
+  await expect(page.getByRole('button', { name: "Set the workshop's location" })).toHaveCount(2);
+  // A location in the chat could be of either.
+  await expect(page.getByRole('link', { name: 'Or send it on WhatsApp' })).toHaveCount(0);
+  const twice = await block(page).evaluateAll((all) => {
+    const ids = all.flatMap((x) => [...x.querySelectorAll('[id]')].map((e) => e.id));
+    return ids.filter((id, i) => ids.indexOf(id) !== i);
+  });
+  expect(twice).toEqual([]);
 });
 
 test('a live workshop sees nothing of it', async ({ page, open }) => {

@@ -4,10 +4,11 @@
  */
 import type { Page } from '@playwright/test';
 import { AdminFeedDto } from '@mechdost/shared/admin-analytics-api';
+import { AdminWorkshopChangeList } from '@mechdost/shared/admin-partners-api';
 import en from '../../../../packages/shared/src/i18n/en.json' with { type: 'json' };
 import { axe } from '../helpers/axe.ts';
 import type { Mock } from '../state-audit/api-mode/mock-api.ts';
-import { CHANGE_ID, listingJob } from './listing-job.ts';
+import { CHANGE_ID, listingJob, NEW_PIN } from './listing-job.ts';
 import { expect, test } from './open.ts';
 
 const ROW = 'API-ADM-SHOPS';
@@ -141,6 +142,97 @@ test('after "Approve" in the list of requests, a link leads to the workshop, whe
   await page.keyboard.press('Escape');
   await expect(note(page)).toBeHidden();
   await expect(page).toHaveURL(/\/admin\/partners$/);
+});
+
+test('several requests: a map opens with a press, not all of them at once', async ({ page, open }) => {
+  const j = listingJob({ addressMissing: false, pinWaiting: true });
+  const several: Mock = {
+    method: 'GET',
+    path: /^\/admin\/workshop-changes$/,
+    schema: AdminWorkshopChangeList,
+    reply: () => ({
+      body: {
+        changes: [1, 2, 3].map((i) => ({ ...j.change(), id: `${CHANGE_ID.slice(0, -1)}${String(i)}` })),
+      },
+    }),
+  };
+  await open({
+    role: 'admin',
+    path: '/admin/partners?tab=changes',
+    row: ROW,
+    state: QUIET,
+    own: [several, ...j.mocks],
+  });
+  const see = page.getByRole('button', { name: 'See the pin on the map' });
+  await expect(see).toHaveCount(3);
+  await expect(page.getByText(/The pin it has now, 3\.\d km away/)).toHaveCount(0);
+  await see.first().click();
+  await expect(page.getByText(/The pin it has now, 3\.\d km away/)).toHaveCount(1);
+  await expect(see).toHaveCount(2);
+});
+
+test('an approved application says what comes next and leads to the workshop', async ({ page, open }) => {
+  const j = listingJob({ addressMissing: false, pinAtPinCentre: false });
+  const code = 'PA-RPR-2026-7K3QWX';
+  let status: 'new' | 'approved' = 'new';
+  const row = () => ({
+    code,
+    kind: 'garage',
+    status,
+    source: 'public',
+    name: 'Raju Sahu',
+    shopName: 'Sahu Auto Works',
+    pincode: '492001',
+    gstStatus: null,
+    createdAt: '2026-12-25T06:30:00.000Z',
+  });
+  const answers: Mock[] = [
+    {
+      method: 'GET',
+      path: /^\/admin\/partner-applications$/,
+      reply: () => ({ body: { items: [row()], nextCursor: null } }),
+    },
+    {
+      method: 'GET',
+      path: new RegExp(`^/admin/partner-applications/${code}$`),
+      reply: () => ({
+        body: {
+          ...row(),
+          version: 1,
+          phone: '+919999900001',
+          email: null,
+          businessName: 'Sahu Auto Works',
+          gstNumber: null,
+          duplicateGstin: false,
+          addressLine: 'Shop 7, Pachpedi Naka Road',
+          landmark: null,
+          location: { ...NEW_PIN, accuracyM: null, source: 'pin' },
+          products: 0,
+          productSlugs: [],
+          reasonCode: null,
+        },
+      }),
+    },
+    {
+      method: 'POST',
+      path: new RegExp(`^/admin/partner-applications/${code}/approve-workshop$`),
+      reply: () => {
+        status = 'approved';
+        return { body: { workshopId: j.profile().workshopId, slug: 'sahu-auto-works' } };
+      },
+    },
+  ];
+  await open({
+    role: 'admin',
+    path: '/admin/applications',
+    row: ROW,
+    state: QUIET,
+    own: [...answers, ...j.mocks],
+  });
+  await page.getByRole('button', { name: en.portal.appApprove, exact: true }).click();
+  await expect(page.getByText(en.portal.api_on_approvedWorkshop)).toBeVisible();
+  await page.getByRole('link', { name: en.portal.wchanges_openWorkshop }).click();
+  await expect(note(page).getByText('Waiting for you: is the pin right?')).toBeVisible();
 });
 
 test('in Hindi, and axe in both themes', async ({ page, open }) => {
