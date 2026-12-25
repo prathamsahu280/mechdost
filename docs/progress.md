@@ -1,3 +1,15 @@
+## 2026-12-25, early morning - feat/whatsapp-analytics (builder; not pushed; no migration)
+
+Founder: "can u make a whatsapp analytics section too? which like tells me which all users the whatsapp sent a message to, and how many users communicated or texted it". **Admin → Analytics → WhatsApp**: figures of what we sent and what people wrote, our own team apart, two day charts, every message type by its name, what became of the messages we received, and the people behind them. Numbers in full and names for super admins only, `98••••••21` for other analytics staff, masked by the API (decision 2026-12-25 "WhatsApp in Analytics", specs 08, 12, 13).
+
+**What the code said that the request did not.** Incoming messages stand in two tables, some in both, and count once by Meta's id. A `failed` row in the outbox can mean "held back on purpose". A STOP is stored as an answer. The assistant's answers are not in "sent".
+
+**On this PC, real build:** its spec and the Links spec 20 of 20, the Hindi crawl of the Analytics tabs 6 of 6, 106 audit rows of three Analytics tabs, JS gate unchanged on all twelve pages (`/checkout` 178.5). The browser found two faults the unit tests could not (a landmark name twice, the focus lost after the last page); a screenshot showed that the phone page was far too long, so tables start short.
+
+**Waits for the founder:** Q-WA-PRIVACY-1 (one sentence for the privacy page; until then the list of people has a switch in Settings, Support) and **Q-WA-KEEP-1: the log of incoming messages (`webhook_events`) keeps texts and numbers with no end date**, although spec 18 says two days for the assistant's list. Not changed here.
+
+**Release:** no migration, no order between API and web that matters: an old API answers the tab with "could not load", an old web does not show it.
+
 ## 2026-12-25, night - feat/links-report made ready to release (builder; not pushed; no migration)
 
 Founder, about 02:30 IST: "u can ship A", "we can do B later and C most probably we wont do" (decision 2026-12-25 "Links section"; Q-LINKS-1 and Q-LINKS-2 closed). Main (`b56e725f8`) is merged in; conflicts were in docs only. Links count from 26 December. The Links tab has a line of its own in the Hindi crawl of the real build.

@@ -1259,4 +1259,5 @@ Founder: "can u make a whatsapp analytics section too? which like tells me which
 - **City-limited staff do not see the tab (B),** like Growth, Audience and Links: most numbers that write have no account, so no city.
 - **Incoming messages are read from the assistant's list and the support requests, not from the webhook log (B).** The log is complete, but it has no index on time and it holds the texts. Reactions and "START NOTIFICATIONS" are therefore not counted.
 - **The list of people can be switched off** (`whatsapp.people_list`, on): the privacy page says nothing yet about staff seeing the number of somebody who writes to us (Q-WA-PRIVACY-1).
+- **Short first (B):** six message types and ten people, the rest on a press. With every type open the tab was 22,000 px high on a phone, and the founder wants figures and charts, not tables.
 - **Rupees are not shown (B):** Meta reports the price group and whether a message is billed, not the amount.

@@ -682,6 +682,8 @@ With the checkout sign-in step (`feat/checkout-signin-first-offer`), KB gz, loca
 | `/checkout` (empty cart) | 178.6                | **178.5**         | 178.6                                     | **178.5**                                 |
 | order page (signed out)  | 176.2                | 175.0             | 175.1                                     | 175.0                                     |
 
+With the WhatsApp tab (`feat/whatsapp-analytics`, 2026-12-25, local) every page weighs the same as in the last column: the tab is a chunk of the admin only.
+
 `/checkout` has the least room: 1.5 KB, 1.4 on GitHub, where every page weighs 0.1 more than here. **The gate's build has browser source maps on, like the image for customers** (`SENTRY_SOURCEMAPS=1`, review 2026-12-24): each script then ends with a line naming its map, 0.4 to 0.6 KB a page. Without it the same code weighs 178.1 on `/checkout`, here and on GitHub (runs of 2026-12-24; the demo build there: 178.7). The maps themselves never reach customers (`apps/web/Dockerfile` deletes them). With all of production's public keys in the build (`STATE_AUDIT_PUBLIC_KEYS=1`) every page is the same or up to 0.2 lighter, so CI's build is a fair stand-in. **The limit in the code is 180**, as it always was; 179.4 was only agreed as the most the checkout change might reach locally, and no check enforces it.
 
 First measurement, before the checkout change:
