@@ -13,9 +13,10 @@ import { useCallback, useEffect, useState, type SyntheticEvent } from 'react';
 import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
 import { formatDate } from '@/lib/format';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
-import { adminCard } from './admin-ui';
+import { adminCard, EmptyState } from './admin-ui';
+import { SectionTabs } from './admin-ia/header-tabs';
+import { QuietQueue } from './admin-ia/quiet-queue';
 import { useTabParam } from './admin-ia/sub-sections';
-import { AdminToolbar } from './admin-page-header';
 import { StarRating } from '../reviews/star-rating';
 
 /**
@@ -61,23 +62,16 @@ export function AdminReviewsApi() {
 
   return (
     <section aria-labelledby="admin-page-title" className="space-y-4">
-      <AdminToolbar label={t('api_admin_filter')}>
-        {REVIEW_STATES.map((s) => (
-          <button
-            key={s}
-            type="button"
-            aria-pressed={tab === s}
-            onClick={() => {
-              setTab(s);
-            }}
-            className={`press min-h-11 rounded-button px-5 text-sm font-bold ${
-              tab === s ? 'bg-accent-soft text-accent-soft-text' : 'bg-pill text-ink'
-            }`}
-          >
-            {t(`api_admin_tab_${s}`)}
-          </button>
-        ))}
-      </AdminToolbar>
+      <SectionTabs
+        label={t('api_admin_filter')}
+        items={REVIEW_STATES.map((id) => ({
+          id,
+          label: t(`api_admin_tab_${id}`),
+          track: `admin_reviews_tab_${id}`,
+        }))}
+        active={tab}
+        onSelect={setTab}
+      />
       {notice ? (
         <p role="status" className="rounded-tile bg-success-bg p-3 text-sm font-bold text-success">
           {notice}
@@ -102,9 +96,19 @@ export function AdminReviewsApi() {
           {p('api_common_loading')}
         </p>
       ) : items.length === 0 ? (
-        <p className="rounded-card border border-line-card bg-surface p-5 text-sm text-muted">
-          {t(`api_admin_empty_${tab}`)}
-        </p>
+        tab === 'pending' ? (
+          <QuietQueue
+            queue="reviews"
+            history={{
+              name: t('api_admin_tab_approved'),
+              onSelect: () => {
+                setTab('approved');
+              },
+            }}
+          />
+        ) : (
+          <EmptyState title={t(`api_admin_empty_${tab}`)} />
+        )
       ) : (
         <>
           <ul className="grid gap-3 xl:grid-cols-2">

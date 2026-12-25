@@ -25,7 +25,9 @@ import {
 } from '@/demo/cod';
 import { accountsSnapshot } from '@/demo/session';
 import { DEMO_CITY } from '@/demo/city';
-import { portalCard, portalField, portalPrimary, portalQuiet } from './portal-styles';
+import { SectionTabs } from './admin-ia/header-tabs';
+import { useTabParam } from './admin-ia/sub-sections';
+import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 
 const REAL = AUTH_MODE === 'firebase';
 const FILTERS: readonly CodRequestState[] = COD_REQUEST_STATES;
@@ -80,7 +82,8 @@ export function AdminCodRequests({ actor }: { actor: string }) {
   const r = useTranslations('codRequest');
   const locale = useLocale();
   const uid = useId();
-  const [status, setStatus] = useState<CodRequestState>('pending');
+  const [chosen, setView] = useTabParam<CodRequestState>(FILTERS, 'pending', 'view');
+  const status = chosen ?? 'pending';
   const [real, setReal] = useState<Load>({ state: 'loading' });
   const [reload, setReload] = useState(0);
   const [form, setForm] = useState<Form>(null);
@@ -230,50 +233,23 @@ export function AdminCodRequests({ actor }: { actor: string }) {
     }).format(new Date(iso));
 
   return (
-    <section className={`${portalCard} mt-6`} aria-labelledby={`${uid}-title`}>
-      <h2 id={`${uid}-title`} className="font-heading text-xl font-extrabold text-ink">
+    <section aria-labelledby={`${uid}-title`}>
+      <h3 id={`${uid}-title`} className="sr-only">
         {t('title')}
-      </h2>
-      <p className="mt-1 max-w-2xl text-sm text-muted">{t('intro')}</p>
-      {REAL ? (
-        <Link
-          href={`${locale === 'hi' ? '/hi' : ''}/admin/settings?cat=payments`}
-          className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-ink underline underline-offset-2"
-        >
-          {t('settingsLink')}
-        </Link>
-      ) : (
-        <DemoSwitches />
-      )}
-
-      <fieldset className="mt-4">
-        <legend className="text-sm font-bold text-ink">{t('filterLabel')}</legend>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {FILTERS.map((f) => (
-            <label
-              key={f}
-              className={`press inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-button border px-3 text-sm font-bold has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${status === f ? 'border-ink bg-ink text-surface' : 'border-input-border text-ink hover:bg-pill'}`}
-            >
-              <input
-                type="radio"
-                name={`${uid}-status`}
-                value={f}
-                checked={status === f}
-                onChange={() => {
-                  setStatus(f);
-                  setForm(null);
-                  setDone(null);
-                  setStale(false);
-                  if (REAL) setReal({ state: 'loading' });
-                }}
-                className="sr-only"
-              />
-              {/* Selected = ink fill (no tick, founder 2026-12-13); the radio keeps the state for screen readers. */}
-              {t(`status_${f}`)}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      </h3>
+      <SectionTabs
+        label={t('filterLabel')}
+        items={FILTERS.map((f) => ({ id: f, label: t(`status_${f}`), track: `admin_cod_tab_${f}` }))}
+        active={status}
+        onSelect={(f) => {
+          setView(f);
+          setForm(null);
+          setDone(null);
+          setStale(false);
+          if (REAL) setReal({ state: 'loading' });
+        }}
+      />
+      <p className="max-w-2xl text-sm text-muted">{t('intro')}</p>
 
       {/* One persistent live region: decision results, else how many requests the filter shows. */}
       <div id={`${uid}-result`} tabIndex={-1} role="status" className="mt-3 text-sm font-bold text-ink">
@@ -316,7 +292,7 @@ export function AdminCodRequests({ actor }: { actor: string }) {
                     </span>
                   </p>
                   {item.ustaadVerified ? (
-                    <span className="rounded-pill bg-pill px-2 py-0.5 text-xs font-bold text-ink">
+                    <span className="rounded-pill bg-pill px-2 py-0.5 text-xs font-bold whitespace-nowrap text-ink">
                       {t('ustaadBadge')}
                     </span>
                   ) : null}
@@ -517,6 +493,16 @@ export function AdminCodRequests({ actor }: { actor: string }) {
           {t('more')}
         </button>
       ) : null}
+      {REAL ? (
+        <Link
+          href={`${locale === 'hi' ? '/hi' : ''}/admin/settings?cat=payments`}
+          className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-ink underline underline-offset-2"
+        >
+          {t('settingsLink')}
+        </Link>
+      ) : (
+        <DemoSwitches />
+      )}
     </section>
   );
 }

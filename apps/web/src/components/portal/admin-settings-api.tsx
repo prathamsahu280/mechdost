@@ -512,24 +512,25 @@ export function SettingsApi() {
       <SettingsWorkbench
         title={t('settings_title')}
         lead={t('api_set_lead')}
+        scope={
+          <CityPicker
+            bare
+            id="settings-city"
+            permission="settings:read"
+            scope={scope}
+            value={city}
+            onChange={(code) => {
+              if (dirtyCount > 0) setPendingCity(code);
+              else setCity(code);
+            }}
+          />
+        }
         toolbar={
-          <>
-            <CityPicker
-              id="settings-city"
-              permission="settings:read"
-              scope={scope}
-              value={city}
-              onChange={(code) => {
-                if (dirtyCount > 0) setPendingCity(code);
-                else setCity(code);
-              }}
-            />
-            {city ? (
-              <p role="note" className="rounded-tile bg-pill px-4 py-3 text-sm text-ink">
-                {c('set_cityNote')}
-              </p>
-            ) : null}
-          </>
+          city ? (
+            <p role="note" className="rounded-tile bg-pill px-4 py-3 text-sm text-ink">
+              {c('set_cityNote')}
+            </p>
+          ) : null
         }
         items={items}
         panels={panels}

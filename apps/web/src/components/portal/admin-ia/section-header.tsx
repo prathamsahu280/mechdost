@@ -54,7 +54,7 @@ export function AdminSectionHeader({ section }: { section: AdminSection }) {
           {chips.map((q) => (
             <span
               key={q.labelKey}
-              className={`rounded-pill px-2.5 py-0.5 text-xs font-bold tabular-nums ${
+              className={`rounded-pill px-2.5 py-0.5 text-xs font-bold whitespace-nowrap tabular-nums ${
                 q.kind === 'attention' ? 'bg-warning-bg text-warning' : 'bg-info-bg text-info'
               }`}
             >

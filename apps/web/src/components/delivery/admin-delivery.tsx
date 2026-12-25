@@ -52,6 +52,8 @@ import type {
 } from '@/lib/delivery/types';
 import { countdown, deliveryErrorKey, deliveryPhotoHref, kmText, ratingFromX10 } from '@/lib/delivery/view';
 import { cityLabel, useScopeCities } from '../portal/admin-city-picker';
+import { SectionTabs } from '../portal/admin-ia/header-tabs';
+import { QuietQueue } from '../portal/admin-ia/quiet-queue';
 import { useTabParam } from '../portal/admin-ia/sub-sections';
 import { PayoutsTab } from './admin-delivery-payouts';
 import { useAdminPanels } from '@/lib/use-admin-permissions';
@@ -78,22 +80,12 @@ export function AdminDelivery() {
   const [tab, setTab] = useTabParam(tabs);
   return (
     <div className="space-y-4">
-      <div role="group" aria-label={t('sectionLabel')} className="flex flex-wrap gap-2">
-        {tabs.map((k) => (
-          <button
-            key={k}
-            type="button"
-            aria-pressed={tab === k}
-            className={tab === k ? portalPrimary : portalQuiet}
-            onClick={() => {
-              setTab(k);
-              track('click', { id: `admin_delivery_tab_${k}`, path: window.location.pathname });
-            }}
-          >
-            {t(`tab_${k}`)}
-          </button>
-        ))}
-      </div>
+      <SectionTabs
+        label={t('sectionLabel')}
+        items={tabs.map((k) => ({ id: k, label: t(`tab_${k}`), track: `admin_delivery_tab_${k}` }))}
+        active={tab}
+        onSelect={setTab}
+      />
       {client?.sample ? <p className="text-xs text-muted">{t('sample')}</p> : null}
       {!client || tab === null ? <div className="skeleton h-64 rounded-card" aria-hidden="true" /> : null}
       {client && tab === 'jobs' ? <JobsTab client={client} /> : null}
@@ -229,11 +221,18 @@ function JobsTab({ client }: { client: AdminDeliveryClient }) {
     const fresh = [...ids].filter((id) => !before.ids.has(id)).length;
     if (fresh > 0) say(t('newJobs', { count: fresh }));
   }, [items, view, say, t]);
+  const quiet = view === 'needs_agent' && items?.length === 0 && Object.values(counts).every((n) => n === 0);
   return (
     <div className="space-y-3">
       {line}
-      {/* Quieter than the section tabs above (one filled button per screen): outlined chips with counts. */}
-      <div role="group" aria-label={t('viewsLabel')} className="flex flex-wrap gap-2">
+      {/* Quieter than the section tabs above: outlined chips with counts. Nothing on its way anywhere: no row of zeros. */}
+      <div
+        role="group"
+        data-queue-views
+        aria-label={t('viewsLabel')}
+        hidden={quiet || !items}
+        className={quiet || !items ? undefined : 'flex flex-wrap gap-2'}
+      >
         {VIEWS.map((v) => (
           <button
             key={v}
@@ -252,16 +251,19 @@ function JobsTab({ client }: { client: AdminDeliveryClient }) {
       </div>
       <ListState failed={failed && !items} loading={!items && !failed} onRetry={reload} />
       {items?.length === 0 ? (
-        <EmptyState
-          title={t(`empty_${view}`)}
-          action={
-            view === 'needs_agent' ? (
-              <LocalLink href="/admin/orders" className={portalQuiet}>
-                {t('emptyAction')}
-              </LocalLink>
-            ) : undefined
-          }
-        />
+        view === 'needs_agent' ? (
+          <QuietQueue
+            queue="delivery"
+            history={{
+              name: t('view_done'),
+              onSelect: () => {
+                setView('done');
+              },
+            }}
+          />
+        ) : (
+          <EmptyState title={t(`empty_${view}`)} />
+        )
       ) : null}
       {items && items.length > 0 ? (
         <AdminTable label={t(`view_${view}`)}>

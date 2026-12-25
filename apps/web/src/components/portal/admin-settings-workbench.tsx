@@ -76,6 +76,8 @@ export interface WorkbenchProps {
   lead: string;
   /** Under the heading: the demo note, the city picker. */
   toolbar?: ReactNode;
+  /** What the values apply to (all cities or one), beside the search. */
+  scope?: ReactNode;
   headerActions?: ReactNode;
   items: readonly SettingItem[];
   panels: readonly SettingsPanel[];
@@ -254,24 +256,21 @@ export function SettingsWorkbench(props: WorkbenchProps) {
 
   return (
     <section aria-labelledby={`${baseId}-title`} className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="sr-only">
-          <h2 id={`${baseId}-title`} className="font-heading text-xl font-extrabold text-ink">
-            {props.title}
-          </h2>
-          <p className="mt-1 max-w-prose text-sm text-muted">{props.lead}</p>
-        </div>
-        {props.headerActions}
+      <div className="sr-only">
+        <h2 id={`${baseId}-title`}>{props.title}</h2>
+        <p>{props.lead}</p>
       </div>
+      {props.headerActions}
       {props.toolbar}
 
       <div className="grid gap-4">
         <div className="min-w-0 space-y-3">
-          <div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {props.scope}
             <label htmlFor={`${baseId}-search`} className="sr-only">
               {t('search_label')}
             </label>
-            <div className="relative">
+            <div className="relative min-w-0 flex-1 basis-56">
               <Search
                 aria-hidden="true"
                 className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted"

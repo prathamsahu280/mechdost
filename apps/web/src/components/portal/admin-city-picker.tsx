@@ -9,7 +9,7 @@ import {
   type AdminScopeCitiesDto,
 } from '@mechdost/shared/admin-config-api';
 import { adminApi } from '@/lib/admin-api';
-import { portalField } from './portal-styles';
+import { portalField, portalFieldBare } from './portal-styles';
 import { adminCard } from './admin-ui';
 
 /** The scope could not be read: no cities to offer, and the screens load as before (the API still decides). */
@@ -54,6 +54,7 @@ export function CityPicker({
   permission = 'settings:write',
   scope: given,
   allowAll = true,
+  bare = false,
 }: {
   id: string;
   value: string;
@@ -63,6 +64,8 @@ export function CityPicker({
   scope?: AdminScopeCitiesDto | null;
   /** False for values that exist per city only (roadside settings): no "All cities" choice. */
   allowAll?: boolean;
+  /** In a toolbar: the choice without a card of its own, its label beside it. */
+  bare?: boolean;
 }) {
   const t = useTranslations('adminTier2');
   const locale = useLocale();
@@ -76,8 +79,8 @@ export function CityPicker({
   }, [mustPick, first, onChange]);
   if (!scope || scope.cities.length === 0) return null;
   return (
-    <div className={adminCard}>
-      <label htmlFor={id} className="text-sm font-bold text-ink">
+    <div className={bare ? 'flex items-center gap-2' : adminCard}>
+      <label htmlFor={id} className="shrink-0 text-sm font-bold text-ink">
         {t('city_label')}
       </label>
       <select
@@ -86,7 +89,7 @@ export function CityPicker({
         onChange={(e) => {
           onChange(e.target.value);
         }}
-        className={`${portalField} mt-1 w-56`}
+        className={bare ? `${portalFieldBare} max-w-56` : `${portalField} mt-1 w-56`}
       >
         {offerAll ? <option value="">{t('city_all')}</option> : null}
         {scope.cities.map((c) => (

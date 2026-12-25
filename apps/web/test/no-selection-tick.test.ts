@@ -118,7 +118,10 @@ describe('no tick marks the selected state (founder 2026-12-13)', { timeout: 30_
     const must: [string, RegExp][] = [
       ['components/delivery/admin-delivery.tsx', /aria-pressed=\{view === v\}/],
       ['components/notices/notice-centre.tsx', /aria-current=\{f === filter/],
-      ['components/portal/admin-cod-requests.tsx', /checked=\{status === f\}/],
+      [
+        'components/portal/admin-ia/header-tabs.tsx',
+        /aria-current=\{i\.id === active \? 'true' : undefined\}/,
+      ],
       ['components/portal/workshop-inspection.tsx', /aria-pressed=\{on\}/],
       ['components/ustaad/jobs/jobs-view.tsx', /aria-current=\{r === role/],
       ['components/catalogue/size-buy-box.tsx', /checked=\{s\.sku === current\.sku\}/],
