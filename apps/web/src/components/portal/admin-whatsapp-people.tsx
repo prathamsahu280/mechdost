@@ -96,12 +96,12 @@ function PeopleList({
       onAccess(res.data.access);
       return {
         ok: true as const,
-        data: { items: res.data.items as WhatsappPerson[], next: res.data.nextCursor },
+        data: { items: res.data.items, next: res.data.nextCursor },
       };
     },
     [locale, from, to, filter, onAccess],
   );
-  const { items, loading, error, next, reload, loadMore } = useApiList(fetchPage);
+  const { items, loading, error, next, reload, loadMore } = useApiList<WhatsappPerson>(fetchPage);
 
   /** The button leaves with the last page, and the focus with it: whoever pressed it goes on from the count above the list. */
   const pressed = useRef(false);

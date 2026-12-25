@@ -77,22 +77,26 @@ const Person = z.object({
   ]),
 });
 
+const FullPerson = Person.extend({ phone: z.string().max(20), name: z.string().nullable() });
+const MaskedPerson = Person.extend({ phone: z.string().regex(MASKED_PHONE), name: z.null() });
+
 /**
  * `full`: an owner. `masked`: everybody else, and the shape itself refuses a full number and a name. `off`: the list is switched off
- * (setting `whatsapp.people_list`), so it carries nobody.
+ * (setting `whatsapp.people_list`), so it carries nobody. No `z.never()` for that: the API description cannot say it, and one shape
+ * it cannot say leaves the whole description empty.
  */
 export const WhatsappPeopleDto = z.discriminatedUnion('access', [
   z.object({
     access: z.literal('full'),
-    items: z.array(Person.extend({ phone: z.string().max(20), name: z.string().nullable() })),
+    items: z.array(FullPerson),
     nextCursor: z.string().nullable(),
   }),
   z.object({
     access: z.literal('masked'),
-    items: z.array(Person.extend({ phone: z.string().regex(MASKED_PHONE), name: z.null() })),
+    items: z.array(MaskedPerson),
     nextCursor: z.string().nullable(),
   }),
-  z.object({ access: z.literal('off'), items: z.array(z.never()).max(0), nextCursor: z.null() }),
+  z.object({ access: z.literal('off'), items: z.array(MaskedPerson).max(0), nextCursor: z.null() }),
 ]);
 export type WhatsappPeople = z.infer<typeof WhatsappPeopleDto>;
 export type WhatsappPerson = WhatsappPeople['items'][number];
