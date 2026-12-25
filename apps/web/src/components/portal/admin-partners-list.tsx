@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AdminMechanicList, type AdminMechanicDto } from '@mechdost/shared/admin-partners-api';
 import { AdminShopList, type AdminShopRowDto } from '@mechdost/shared/shop-api';
 import type { AdminWorkshop } from '@mechdost/shared/service-api';
+import { listingStage } from '@mechdost/shared/workshop-listing';
 import { adminApi } from '@/lib/admin-api';
 import { istDayTime } from '@/lib/admin-shop-form';
 import { track } from '@/lib/analytics';
@@ -41,6 +42,8 @@ export interface PartnerListRow {
   place: string;
   pincode: string | null;
   status: PartnerStatus;
+  /** An approved workshop customers cannot see yet, and whose turn it is (founder 2026-12-25). */
+  listing?: 'owner' | 'decide' | 'check' | 'publish';
 }
 
 /** Kind chips combine as "either", status chips as "either"; the two groups narrow each other. */
@@ -55,7 +58,8 @@ export function partnerMatches(row: PartnerListRow, flags: readonly string[]): b
   const wantsPaused = flags.includes('paused');
   if (wantsPending || wantsPaused) {
     const hit =
-      (wantsPending && row.status === 'pending') ||
+      (wantsPending &&
+        (row.status === 'pending' || (row.listing !== undefined && row.listing !== 'owner'))) ||
       (wantsPaused && (row.status === 'paused' || row.status === 'suspended'));
     if (!hit) return false;
   }
@@ -72,6 +76,12 @@ export const shopRow = (s: AdminShopRowDto, locale: string): PartnerListRow => (
   status: s.status,
 });
 
+/** The stage of a workshop that is on its way to the customers; none for a live or a stopped one. */
+function onItsWay(w: AdminWorkshop): Pick<PartnerListRow, 'listing'> {
+  const stage = w.listing ? listingStage({ ...w, ...w.listing }) : 'live';
+  return stage === 'live' || stage === 'stopped' ? {} : { listing: stage };
+}
+
 export const workshopRow = (w: AdminWorkshop, locale: string): PartnerListRow => ({
   key: `workshop:${w.id}`,
   kind: 'workshop',
@@ -80,6 +90,7 @@ export const workshopRow = (w: AdminWorkshop, locale: string): PartnerListRow =>
   place: locale === 'hi' && w.areaHi ? w.areaHi : w.area,
   pincode: w.pincode,
   status: w.status,
+  ...onItsWay(w),
 });
 
 export const mechanicRow = (m: AdminMechanicDto): PartnerListRow => ({
@@ -113,9 +124,14 @@ export function PartnerRows({
     {
       id: 'status',
       header: s('colStatus'),
-      render: (r) => (
-        <StatusBadge code={STATUS_TONE[r.status]}>{t(`partnersStatus_${r.status}`)}</StatusBadge>
-      ),
+      render: (r) =>
+        r.listing ? (
+          <StatusBadge tone={r.listing === 'owner' ? 'muted' : 'warning'}>
+            {t(`wsl_row_${r.listing}`)}
+          </StatusBadge>
+        ) : (
+          <StatusBadge code={STATUS_TONE[r.status]}>{t(`partnersStatus_${r.status}`)}</StatusBadge>
+        ),
     },
     {
       id: 'name',

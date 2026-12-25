@@ -14,6 +14,42 @@ type Dto<S extends { parse(value: unknown): unknown }> = ReturnType<S['parse']>;
 const WORKSHOP_ID = '00000000-0000-4000-8000-000000000a01';
 const long = (c: AuditCase) => c.state.stress === 'long-text';
 
+type Listing = NonNullable<Dto<typeof WorkshopProfilesDto>['workshops'][number]['state']>;
+/** "Finish your listing" (2026-12-25): where the workshop stands on its way to the customers; no value = nothing is said. */
+const LISTING: Readonly<Record<string, Partial<Listing>>> = {
+  placeholder: {},
+  address: { addressMissing: false },
+  declined: { addressMissing: false, declined: 'The pin lies in the river next to the road.' },
+  'pin-sent': { addressMissing: false, pinWaiting: true, hoursConfirmed: true },
+  checked: { addressMissing: false, pinAtPinCentre: false, hoursConfirmed: true, locationVerified: true },
+  live: {
+    addressMissing: false,
+    pinAtPinCentre: false,
+    hoursConfirmed: true,
+    locationVerified: true,
+    published: true,
+  },
+  paused: { status: 'paused' },
+};
+export function listingState(c: AuditCase): { state?: Listing } {
+  const over = LISTING[c.state.listing ?? ''];
+  return over
+    ? {
+        state: {
+          locationVerified: false,
+          published: false,
+          status: 'approved',
+          addressMissing: true,
+          pinAtPinCentre: true,
+          pinWaiting: false,
+          hoursConfirmed: false,
+          declined: null,
+          ...over,
+        },
+      }
+    : {};
+}
+
 function profile(c: AuditCase): Dto<typeof WorkshopProfilesDto> {
   const state = c.state.myws ?? 'plain';
   const hi = c.locale === 'hi';
@@ -39,6 +75,7 @@ function profile(c: AuditCase): Dto<typeof WorkshopProfilesDto> {
         lng: 81.6296,
         gstin: state === 'plain' ? null : '22AAAAA0000A1Z5',
         hours: { open: '09:00', close: '19:00', days: [1, 2, 3, 4, 5, 6] },
+        ...listingState(c),
         busy: state === 'busy',
         slotCapacity: 2,
         version: 3,

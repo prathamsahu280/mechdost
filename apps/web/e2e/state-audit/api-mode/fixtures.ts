@@ -4,6 +4,8 @@
  * build (`pnpm typecheck`), and every mock carries the schema so a fixture that no longer parses fails the case
  * (and `test/state-audit-api-fixtures.test.ts`). Pure data: no Playwright import, so Vitest runs it.
  */
+import { listingJob } from '../../real/listing-job.ts';
+import { ServiceRequestCreatedDto } from '@mechdost/shared/service-api';
 import { ustaadOrdersMocks, ustaadServicesMocks } from './ustaad-records-fixtures.ts';
 import { AdminContentList, CustomerBlockList } from '@mechdost/shared/admin-config-api';
 import {
@@ -831,6 +833,15 @@ function shopRows(c: AuditCase): AdminShopRowDto[] {
       return [adminShopRow(c, 1)];
   }
 }
+
+/** Where a workshop stands on its way to the customers, by whose turn it is (`API-ADM-WSLISTING`). */
+const LISTING_TURN: Readonly<Record<string, Parameters<typeof listingJob>[0]>> = {
+  owner: {},
+  decide: { addressMissing: false, pinWaiting: true, hoursConfirmed: true },
+  look: { addressMissing: false, pinWaiting: true, hoursConfirmed: true },
+  check: { addressMissing: false, pinAtPinCentre: false, hoursConfirmed: true },
+  publish: { addressMissing: false, pinAtPinCentre: false, hoursConfirmed: true, locationVerified: true },
+};
 
 function adminShopsMocks(): Mock[] {
   return [
@@ -2309,6 +2320,26 @@ export function mocksFor(c: AuditCase): Mock[] {
     case 'API-SVC-HOMEFIND':
     case 'API-WS-VERIFIED-SINCE':
       return homeFinderMocks(c);
+    // The Workshops tab since 2026-12-25: nothing near the PIN opens the pop-up from the empty state, a list from the card.
+    case 'API-WS-PICKER':
+    case 'API-WS-CHOOSE':
+      return [
+        {
+          method: 'POST',
+          path: /^\/service-requests$/,
+          schema: ServiceRequestCreatedDto,
+          reply: (): Reply => ({
+            status: 201,
+            body: { code: 'SR-RPR-2026-7M2P9X', status: 'needs_routing', version: 1 },
+          }),
+        },
+        ...homeFinderMocks({
+          ...c,
+          state: { ...c.state, addresses: 'pinned', listing: c.state.choose === 'card' ? 'some' : 'none' },
+        }),
+      ];
+    case 'API-ADM-WSLISTING':
+      return [...listingJob(LISTING_TURN[c.state.turn ?? 'owner']).mocks, ...adminShopsMocks()];
     case 'API-SVC-HOMEREQ':
       return homeRequestMocks(c);
     case 'API-WS-HOMEJOB':
@@ -2325,6 +2356,7 @@ export function mocksFor(c: AuditCase): Mock[] {
       return exportsMocks();
     case 'API-WS-PHOTOS':
       return [...workshopPhotoMocks(c), ...profileMocks(c)];
+    case 'API-WS-LISTING':
     case 'API-WS-MYWORKSHOP':
       return myWorkshopMocks(c);
     case 'API-SVC-RESCHEDULE':
