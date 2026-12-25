@@ -8,6 +8,7 @@ import { UNFINISHED_SIGNUP } from './code-attempts';
 import type { Tx } from './orders';
 import { QUOTE_WAITS_FOR_US } from './quotes';
 import type { CityScope } from './routing';
+import { globalFlagSetting } from './settings-admin';
 import { num, numOrNull, rowsOf } from './sql-rows';
 
 /**
@@ -718,7 +719,7 @@ async function overviewIn(db: Tx, input: { now: Date; scopes: OverviewScopes }):
     signupsUnfinished: signups,
     ordersToday: todayKpis?.orders ?? null,
     gmvTodayPaise: todayKpis?.gmv ?? null,
-    homeToday: true,
+    homeToday: await globalFlagSetting(db, 'ui.admin_home_today'),
   };
 }
 

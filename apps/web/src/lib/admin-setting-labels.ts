@@ -171,6 +171,7 @@ export const SETTING_LABEL = {
   'garage.vehicle_added_animation': 'api_set_garage_vehicle_added_animation',
   'catalogue.wishlist_heart_animation': 'api_set_catalogue_wishlist_heart_animation',
   'ui.undo_toast_timer_bar': 'api_set_ui_undo_toast_timer_bar',
+  'ui.admin_home_today': 'api_set_ui_admin_home_today',
   'garage_ai.paper_read_enabled': 'api_set_garage_ai_paper_read_enabled',
   'garage_ai.summary_enabled': 'api_set_garage_ai_summary_enabled',
   'garage_ai.ask_enabled': 'api_set_garage_ai_ask_enabled',

@@ -453,6 +453,9 @@ export const OPERATIONAL_SETTINGS = {
   'garage.vehicle_added_animation': { kind: 'boolean', default: true, globalOnly: true },
   /* Small touches 7C: Undo toasts rise in with a thin bar for the Undo time left. Off: the still toasts as before. */
   'ui.undo_toast_timer_bar': { kind: 'boolean', default: true, globalOnly: true },
+  // Admin Home of 2026-12-25 (today's figures, denser waiting rows). Off = the Home before it. Staff only: it reaches the
+  // browser through `GET /v1/admin/overview`, never through a public route.
+  'ui.admin_home_today': { kind: 'boolean', default: true, globalOnly: true },
   /*
    * My Garage AI (decision 2026-11-29). All of it is also off unless GARAGE_AI_ENABLED=true and the key is set; these
    * are the admin's switches and caps on top. One switch per feature; a site-wide daily number of model calls; per-person

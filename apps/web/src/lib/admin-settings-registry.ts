@@ -99,6 +99,8 @@ const KEY_CATEGORY: Partial<Record<string, SettingsCategoryId>> = {
   'garage.vehicle_added_animation': 'catalogue',
   // 7C Undo toast bar sits with the other motion switches.
   'ui.undo_toast_timer_bar': 'store',
+  // The admin's own Home (2026-12-25) stands with the other switches of the interface.
+  'ui.admin_home_today': 'store',
   // The workshop "Verified since {year}" chip (2026-12-03) sits with the other workshop settings.
   'workshops.verified_since_chip': 'service',
   'workshops.example_preview': 'service',

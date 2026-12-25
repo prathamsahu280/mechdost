@@ -2,7 +2,7 @@
  * The counts the admin's Home gained on 2026-12-25 (founder: Home must say what waits): cash-on-delivery requests, bulk
  * quotes that wait for our reply, workshops' changes, Mechanic Network verifications and reports, customers' flags on
  * their vehicle records, and unfinished sign-ups. Each one is null without its permission, stays inside the staff member's cities, equals the list its screen opens with, and is served
- * by an index that already existed (every open admin page asks every 60 seconds).
+ * by an index that already existed (every open admin page asks every 60 seconds). The Home switch travels with them.
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -337,5 +337,16 @@ describe('each new count is served by an index that was there', () => {
     const text = await plan(query);
     expect(text).toContain(index);
     expect(text).not.toContain('Seq Scan');
+  });
+});
+
+describe('the Home switch travels with the counts', () => {
+  it('is on until an admin switches it off', async () => {
+    expect((await counts(NONE)).homeToday).toBe(true);
+    await db.execute(
+      sql`insert into settings (city_id, key, value) values (null, 'ui.admin_home_today', 'false'::jsonb)`,
+    );
+    expect((await counts(NONE)).homeToday).toBe(false);
+    await db.execute(sql`delete from settings where key = 'ui.admin_home_today'`);
   });
 });
