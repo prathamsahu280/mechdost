@@ -479,7 +479,7 @@ Founder: "how do they even turn on whatsapp messages or turn it off"; then "we w
 **WhatsApp phrases** (`packages/shared/src/whatsapp-optout.ts`; handled in the webhook before the bridge and the AI, no model cost; only the sender's own number; a verified account phone only):
 
 - whole message "stop notifications" / "stop updates" / "notifications band karo" / "नोटिफिकेशन बंद करो" and close spellings, any case, with "please" or punctuation: turns updates off. The start equivalents ("start notifications", "notifications chalu karo", "नोटिफिकेशन चालू करो") turn them on. Each gets one confirmation in the language written (en / hi / Hinglish) that says how to switch back.
-- a bare "STOP", "unsubscribe", "band karo", "बंद करो" changes nothing: one explanation that says "STOP NOTIFICATIONS" turns updates off, and sales talk ends for the conversation as before. A lone "start" or "chalu karo" is an ordinary message.
+- a bare "STOP", "unsubscribe", "band karo", "बंद करो" ends **offers and invites** for that number, with or without an account; order and booking updates stay on, and one reply says exactly that and how to turn the updates off too ("STOP NOTIFICATIONS"). Sales talk ends for the conversation as before. (Until 2026-12-25 it changed nothing: see "A bare STOP ends every marketing message" below.) A lone "start" or "chalu karo" is an ordinary message.
 - sentences that merely contain these words ("stop, galat part bheja", "horn band karo", "light chalu nahi ho rahi") are ordinary messages.
 
 **Numbers.** `whatsapp_optouts` holds a KEYED index of the number (HMAC with the data index key, purpose `whatsapp_optout`, `repo/optout-key.ts`), never the number. It is written and cleared together with the account preference for the account's own verified number, and alone for a number with no account. `queueWhatsApp` and the dispatcher's send-time check read both, so a row queued before a stop is not sent after it (a support-thread reply is exempt). A number that said stop and later gets an account (sign-up or an existing account getting or changing its number: `provision` and `ensureUser`) starts switched off and gets no welcome; linking can only turn updates off, never on. With no index key configured, non-service messages are not queued, a held row is retried every 5 minutes, and the code `optout_key_missing` is logged (once a minute); a stop from a number with no account cannot be stored and gets a 5xx so Meta redelivers.
@@ -663,3 +663,39 @@ Details and rules: spec 23 § 12 and § 21-SET. All three are written by the wor
 - While it is on (`ustaad.notify.digest`), `ustaad.likes_digest` (a bell a day per liked post) is not written.
 - **A "once per month" must not live in the bell row:** a removed notice is deleted after 7 days, so the media space warning keeps its
   month in `ustaad_events`.
+
+## WhatsApp campaigns (2026-12-25, founder; migration 0184)
+
+Founder: "We can make it in batches every hour so we send like 100-200 every hour"; the numbers of the first list: "They gave them to us"; "it's fine if it gets flagged as marketing". One approved message to many people, for customers who agreed to offers or for an imported list of numbers. How to run one, and what each number and each pause means: `docs/runbooks/whatsapp-campaigns.md`. Screen: spec 08 "Notifications → Campaigns". Who may, and what is kept: spec 13 "WhatsApp campaigns".
+
+**States** (`state/wa-campaign.ts`): `draft → ready → sending ⇄ paused → done`, and `stopped` from every open state. An owner builds the list, starts, pauses, resumes and ends; the system may only pause, end and finish. Every move is a conditional UPDATE with `version` and writes `wa_campaign_events`.
+
+**The list.** `consenting_customers`: active accounts with a verified phone and the marketing consent for WhatsApp, each in their own language; read once when an owner presses "Make the list". `imported_list`: `pnpm db:outreach:import` from a CSV file (dry run by default, counts only), in the language of the campaign (Hindi by default); left out are numbers on the opt-out list, with an account, with an application of any kind, and numbers that got the same message before. A cell counts only when it holds an Indian mobile number for certain; what reads like a landline of Chhattisgarh (`0771…`) is left out and counted by itself, because a wrong guess is a message to a stranger.
+
+**Sending** (`repo/wa-campaign-batches.ts`, worker sweep every 60 s; it only writes outbox rows, the dispatcher sends them):
+
+- **One batch an hour for our number**, whatever the number of campaigns: they take turns. Size per campaign (10 to 250, default 150). An advisory lock and the claim of the rows make sure that two workers cannot start the same batch.
+- **The first batch is a pilot** of 50 people at most. A larger one starts only when fewer than 8 % of the pilot failed.
+- **A batch is spread over 50 minutes**, so an order update never waits behind it and a pause still catches most of it.
+- **Hours** 10:00 to 19:00 India time by default, never between 21:00 and 09:00, and not on the days left out.
+- **Room under Meta's daily limit:** Meta counts everybody we write to in 24 hours, order updates included, and refuses all of them at the limit. A campaign uses at most 70 % of it, everybody counted; without room it waits and says so.
+- **Before each batch** the quality rating of our number is asked (at most every five minutes). Anything but green pauses; "not known" does not.
+- **Right before each message** the campaign must still be sending, the person must not have said stop, and must not have got an account or an application meanwhile.
+
+**Never twice.** A campaign message is sent at most once: when nobody knows whether it arrived (`network`, `send_timeout`, a lease that ran out, no id in Meta's answer), it counts as failed (`send_unknown`), is not repeated, is not taken back by a pause, and stands in the way of the same message from a later list. After the list is deleted, `wa_campaign_reached` remembers that for a year, by a keyed code instead of the number.
+
+**It pauses itself** when more than 8 % of a batch failed; at a Meta error that says something about us and not about one person; when the rating falls; when Meta restricts the account; when the approval of the message goes. It **ends** when Meta pauses or switches off the message. The lists of codes are in `whatsapp-campaign.ts` with their source, and in the runbook. Owners get `staff.campaign_paused` (urgent, opens the tab). Failures of a campaign do not count in the outage alert "WhatsApp fails": a list of old numbers is no outage.
+
+**What the webhook listens to** (`notify/wa-campaigns.ts`; the fields must be ticked in the Meta app): `account_update` and `phone_number_quality_update` (pause all campaigns), `message_template_status_update` (PAUSED and DISABLED end the campaigns with that message, in that language), `user_preferences` (somebody switched our offers off inside WhatsApp: like a STOP). Each news item counts once, so an old one delivered again cannot undo a person's Resume.
+
+**Which messages.** Only catalogue entries with the mark `campaign` (`whatsapp.ts`): category marketing, a footer that says how to stop, and a button whose link carries `utm_medium=campaign`. They have no switch under Notifications and are never sent by an event; they need Meta's approval on record, always. `outreach.mechanic_invite` is the first. **Its words are a draft of the builder's:** the founder's final text and picture replace them before it goes to Meta. `launch_offer` comes from its own branch and needs the mark (runbook, "A new message for campaigns").
+
+**A bare STOP ends every marketing message** (`whatsapp_optouts.marketing_off_at`; `repo/marketing-optout.ts`). It holds for the number, with or without an account. Three doors: a reply (whole message STOP, "band karo", "बंद करो" and their spellings), Meta's own switch, and Meta's errors 131050 and 130403. It is kept by the keyed index of the number, like STOP NOTIFICATIONS, and both the queue and the dispatcher ask for it before every message whose saved category is marketing: campaigns, offers, cart reminders, price and stock alerts, a welcome Meta counts as marketing. Without the index key nothing of the kind is queued, and a STOP fails and comes again. A person with an account who later turns offers on again in Account ends it with that choice; a new account does not. In the same transaction the number is taken off every campaign, the queued messages included.
+
+**After the end.** Receipts are still written down for 7 days. The numbers are deleted 30 days after the end (`notifications.campaign_list_keep_days`): the rows of the list go, the numbers in the outbox rows are blanked, the counts stay on the campaign. An imported campaign that nobody touched for 30 days ends by itself (`idle`), so its list goes too.
+
+**Settings** (Settings → Notifications): `notifications.campaign_batch_size` 150, `…_window_from_hour` 10, `…_window_to_hour` 19 (what a new campaign starts with), `…_failed_pause_percent` 8, `…_limit_percent` 70, `…_list_keep_days` 30, `…_price_millipaise` 86310 (₹0.8631, for the estimate only).
+
+**Not counted** in "at most two offers a week" (`notifications.promo_per_week`): Q-CAMP-4.
+
+Tests: `packages/shared/test/whatsapp-campaign.test.ts`, `packages/db/test/{wa-campaigns,wa-campaigns-migration,marketing-stop,outreach-import}.test.ts`, `apps/api/test/wa-campaigns.test.ts`, `apps/web/test/admin-campaigns.test.ts`, `apps/web/e2e/real/admin-campaigns.api.ts`.

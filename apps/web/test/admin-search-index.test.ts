@@ -98,6 +98,16 @@ describe('admin sub-items in the header search', () => {
     expect(ids).toContain('delivery.tab.payouts');
     expect(ids).not.toContain('delivery.tab.jobs');
   });
+
+  it('WhatsApp campaigns are found by owners only', () => {
+    const found = (role: keyof typeof ROLES) =>
+      search('en', staff(role), en.adminCampaigns.tab).some((s) => s.sub === 'notifications.tab.campaigns');
+    expect(found('super_admin')).toBe(true);
+    // Marketing may edit the texts, not send to a list.
+    expect(ROLES.marketing.permissions).toContain('notifications:manage');
+    for (const role of ['marketing', 'ops_manager', 'support_agent'] as const)
+      expect(found(role), role).toBe(false);
+  });
 });
 
 describe('the generated index stays complete', () => {
@@ -111,7 +121,8 @@ describe('the generated index stays complete', () => {
       SETTINGS_CATEGORY_IDS.length +
       SETTING_KEYS.length +
       Object.keys(ADMIN_PANEL_ACCESS.delivery).length +
-      Object.keys(ADMIN_PANEL_ACCESS.roadside).length;
+      Object.keys(ADMIN_PANEL_ACCESS.roadside).length +
+      1; // WhatsApp campaigns
     expect(enItems).toHaveLength(expected);
     expect(hiItems).toHaveLength(expected);
   });

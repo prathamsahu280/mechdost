@@ -1,0 +1,379 @@
+'use client';
+
+import { useLocale, useTranslations } from 'next-intl';
+import Image from 'next/image';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { CampaignDetail, CampaignResults } from '@mechdost/shared/admin-campaigns-api';
+import { formatCount } from '@/lib/admin-analytics-view';
+import { fetchCampaign } from '@/lib/admin-campaigns-api';
+import {
+  CAMPAIGN_TONE,
+  importCommand,
+  messageLanguages,
+  messagePrice,
+  metaStatusKey,
+  whyOf,
+} from '@/lib/admin-campaigns-view';
+import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
+import { formatDateTimeIst, formatPrice } from '@/lib/format';
+import { adminCard, AdminSkeleton, StatusBadge } from '../admin-ui';
+import { portalQuiet } from '../portal-styles';
+import { CampaignActions } from './campaign-actions';
+import { Figures } from './panel';
+import { PaceCard } from './pace-card';
+
+/** While it sends, the figures follow by themselves. */
+const REFRESH_MS = 30_000;
+const heading = 'font-heading text-base font-extrabold text-ink';
+
+/** One campaign: what to do next, the people, the message as they see it, the cost, the pace and what happened. */
+export function CampaignView({
+  id,
+  made,
+  brought,
+  onBack,
+}: {
+  id: string;
+  /** It was made a moment ago: say so. */
+  made: boolean;
+  brought: CampaignResults['items'][number] | null;
+  onBack: () => void;
+}) {
+  const t = useTranslations('adminCampaigns');
+  const p = useTranslations('portal');
+  const locale = useLocale();
+  const [c, setC] = useState<CampaignDetail | null>(null);
+  const [error, setError] = useState<CommonErrorKey | null>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+
+  const load = useCallback(async () => {
+    const res = await fetchCampaign(locale, id);
+    if (!res.ok) {
+      setError(commonErrorKey(res.code));
+      return;
+    }
+    setError(null);
+    setC(res.data);
+  }, [locale, id]);
+  useEffect(() => {
+    void load();
+    title.current?.focus();
+  }, [load]);
+  const sending = c?.status === 'sending';
+  useEffect(() => {
+    if (!sending) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') void load();
+    }, REFRESH_MS);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [sending, load]);
+
+  return (
+    <section aria-labelledby="campaign-title" data-list-whole className="min-w-0 space-y-4">
+      <button type="button" data-track="admin_campaign_back" className={portalQuiet} onClick={onBack}>
+        {t('back')}
+      </button>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h2
+          ref={title}
+          id="campaign-title"
+          tabIndex={-1}
+          data-user-content
+          className="font-heading text-lg font-extrabold [overflow-wrap:anywhere] text-ink"
+        >
+          {c?.title ?? t('loading')}
+        </h2>
+        {c ? <StatusBadge tone={CAMPAIGN_TONE[c.status]}>{t(`status_${c.status}`)}</StatusBadge> : null}
+      </div>
+      {error ? (
+        <div role="alert" className={`${adminCard} space-y-3`}>
+          <p className="text-sm font-bold text-error">{p(error)}</p>
+          <button type="button" className={portalQuiet} onClick={() => void load()}>
+            {t('retry')}
+          </button>
+        </div>
+      ) : null}
+      {c === null ? (
+        error ? null : (
+          <AdminSkeleton rows={4} label={t('loading')} />
+        )
+      ) : (
+        <>
+          {c.reason ? (
+            <div className="text-sm font-bold text-ink">
+              {t(`reason_${c.reason}`)}
+              {c.events[0]?.detail && c.reason !== 'staff' ? (
+                <span className="font-normal text-muted"> {why(c.events[0].detail)}</span>
+              ) : null}
+            </div>
+          ) : null}
+          <CampaignActions c={c} made={made} onChanged={load} />
+          {c.status === 'draft' && c.audience === 'imported_list' ? <ImportHelp c={c} /> : null}
+          <div className="grid gap-4 desk:grid-cols-2">
+            <div className="min-w-0 space-y-4">
+              <People c={c} brought={brought} />
+              <div className={adminCard}>
+                <h3 className={heading}>{t('cost_title')}</h3>
+                <div className="mt-1 text-sm text-ink">
+                  <strong>
+                    {t('cost_line', {
+                      cost: formatPrice(c.estimatePaise),
+                      count: formatCount(reachable(c), locale),
+                    })}
+                  </strong>
+                </div>
+                <div className="mt-0.5 text-sm text-muted">
+                  {t('cost_note', { price: messagePrice(c.priceMillipaise) })}
+                </div>
+              </div>
+              <PaceCard c={c} onSaved={load} />
+              <About c={c} />
+            </div>
+            <div className="min-w-0 space-y-4">
+              <Message c={c} />
+              <History c={c} />
+            </div>
+          </div>
+        </>
+      )}
+    </section>
+  );
+
+  function why(reason: string): string {
+    const w = whyOf(reason);
+    return 'code' in w ? t(w.key, { code: w.code }) : t(w.key);
+  }
+}
+
+/** Who can still get it or got it: what the estimate counts. */
+const reachable = ({ counts }: CampaignDetail) =>
+  counts.pending + counts.queued + counts.sent + counts.failed;
+
+/** The list comes from a file on our computer: the command, ready to copy, with this campaign's own words in it. */
+function ImportHelp({ c }: { c: CampaignDetail }) {
+  const t = useTranslations('adminCampaigns');
+  return (
+    <div className={adminCard}>
+      <h3 className={heading}>{t('list_title')}</h3>
+      <div className="mt-1 text-sm text-muted">{t('list_import')}</div>
+      <code
+        lang="en"
+        translate="no"
+        dir="ltr"
+        className="mt-2 block rounded-lg bg-surface-alt p-3 text-[13px] leading-5 [overflow-wrap:anywhere] text-ink"
+      >
+        {importCommand(c)}
+      </code>
+      <div className="mt-2 text-sm text-muted">{t('list_import_apply')}</div>
+    </div>
+  );
+}
+
+const PEOPLE = [
+  'total',
+  'pending',
+  'queued',
+  'sent',
+  'delivered',
+  'read',
+  'failed',
+  'optedOut',
+  'skipped',
+] as const;
+const BROUGHT = ['visits', 'signUps', 'mechanicApplications', 'orders'] as const;
+
+function People({ c, brought }: { c: CampaignDetail; brought: CampaignResults['items'][number] | null }) {
+  const t = useTranslations('adminCampaigns');
+  const locale = useLocale();
+  const n = (v: number) => formatCount(v, locale);
+  return (
+    <div className={adminCard}>
+      <h3 className={heading}>{t('numbers_title')}</h3>
+      <Figures items={PEOPLE.map((k) => ({ label: t(`count_${k}`), value: n(c.counts[k]) }))} />
+      <Reasons title={t('failures_title')} rows={c.failures} />
+      <Reasons title={t('skips_title')} rows={c.skips} />
+      <p className="mt-3 text-sm text-muted">{t('numbers_note')}</p>
+      <h3 className={`mt-5 ${heading}`}>{t('results_title')}</h3>
+      {c.startedAt === null || brought === null ? (
+        <div className="mt-1 text-sm text-muted">{t('results_none')}</div>
+      ) : (
+        <>
+          <Figures items={BROUGHT.map((k) => ({ label: t(k), value: n(brought[k]) }))} />
+          <p className="mt-3 text-sm text-muted">{t('results_note')}</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Reasons({ title, rows }: { title: string; rows: CampaignDetail['failures'] }) {
+  const t = useTranslations('adminCampaigns');
+  const locale = useLocale();
+  if (rows.length === 0) return null;
+  return (
+    <div className="mt-4">
+      <h4 className="text-sm font-bold text-ink">{title}</h4>
+      <ul className="mt-1 space-y-1 text-sm text-ink">
+        {rows.map((r) => {
+          const w = whyOf(r.reason);
+          return (
+            <li key={r.reason} className="flex justify-between gap-4">
+              <span>{'code' in w ? t(w.key, { code: w.code }) : t(w.key)}</span>
+              <span className="font-bold tabular-nums">{formatCount(r.count, locale)}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** The message in both languages, the one that goes out first; exactly the texts Meta has. */
+function Message({ c }: { c: CampaignDetail }) {
+  const t = useTranslations('adminCampaigns');
+  return (
+    <div className={adminCard}>
+      <h3 className={heading}>{t('message_title')}</h3>
+      <div className="mt-3 space-y-4">
+        {messageLanguages(c).map((lang) => {
+          const m = c.message[lang];
+          return (
+            <div key={lang}>
+              <h4 className="text-sm font-bold text-ink">{t(`message_${lang}`)}</h4>
+              <div className="text-sm text-muted">
+                {t('meta_status', { status: t(metaStatusKey(c.templateStatus[lang])) })}
+              </div>
+              <div
+                lang={lang}
+                data-campaign-message={lang}
+                className="mt-2 max-w-sm rounded-card border border-line-card bg-surface-alt p-3 text-sm text-ink"
+              >
+                {m.image ? (
+                  // The very file WhatsApp fetches, as it is.
+                  <Image
+                    unoptimized
+                    src={new URL(m.image).pathname}
+                    alt={t('message_image_alt')}
+                    width={1200}
+                    height={628}
+                    className="mb-2 h-auto w-full rounded-lg"
+                  />
+                ) : null}
+                <WhatsAppText text={m.body} />
+                <div className="mt-2 text-xs text-muted">{m.footer}</div>
+                {m.button ? (
+                  <div className="mt-2 border-t border-line pt-2 text-center font-bold">
+                    <span className="sr-only">{t('message_button')}: </span>
+                    {m.button.label}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** WhatsApp shows *stars* as bold and keeps the line breaks. */
+function WhatsAppText({ text }: { text: string }) {
+  return (
+    <div className="[overflow-wrap:anywhere] whitespace-pre-line">
+      {text
+        .split(/(\*[^*\n]+\*)/u)
+        .map((part, i) =>
+          /^\*[^*\n]+\*$/u.test(part) ? <strong key={i}>{part.slice(1, -1)}</strong> : part,
+        )}
+    </div>
+  );
+}
+
+function About({ c }: { c: CampaignDetail }) {
+  const t = useTranslations('adminCampaigns');
+  const locale = useLocale();
+  const when = (iso: string) => formatDateTimeIst(iso, locale);
+  const rows: [string, string, boolean?][] = [
+    [t('about_audience'), t(`audience_${c.audience}`)],
+    [
+      t('about_language'),
+      c.audience === 'imported_list' ? t(`language_${c.language}`) : t('about_language_own'),
+    ],
+    [t('about_basis'), t(`basis_${c.consentBasis}`)],
+    [t('about_note'), c.consentNote, true],
+  ];
+  return (
+    <div className={adminCard}>
+      <h3 className={heading}>{t('about_title')}</h3>
+      <dl className="mt-2 space-y-2 text-sm">
+        {rows.map(([label, value, typed]) => (
+          <div key={label}>
+            <dt className="text-muted">{label}</dt>
+            <dd
+              className="font-bold [overflow-wrap:anywhere] text-ink"
+              {...(typed ? { 'data-user-content': true } : {})}
+            >
+              {value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-3 space-y-1 text-sm text-muted">
+        <div>{t('about_created', { who: c.createdBy ?? t('somebody'), when: when(c.createdAt) })}</div>
+        {c.startedAt ? (
+          <div>{t('about_started', { who: c.startedBy ?? t('somebody'), when: when(c.startedAt) })}</div>
+        ) : null}
+        {c.audience === 'imported_list' ? (
+          <div>
+            {c.listDeletedAt
+              ? t('keep_done', { when: when(c.listDeletedAt) })
+              : t('keep_note', { days: c.keepDays })}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function History({ c }: { c: CampaignDetail }) {
+  const t = useTranslations('adminCampaigns');
+  const locale = useLocale();
+  const words = (e: CampaignDetail['events'][number]) => {
+    switch (e.kind) {
+      case 'moved':
+        return e.to && e.to !== 'draft' ? t(`ev_moved_${e.to}`) : t('ev_edited');
+      case 'batch_queued':
+        return t('ev_batch_queued', { batch: e.batch ?? 0, count: e.count ?? 0 });
+      case 'list_built':
+        return t('ev_list_built', { count: e.count ?? 0 });
+      case 'list_deleted':
+        return t('ev_list_deleted', { count: e.count ?? 0 });
+      case 'created':
+      case 'edited':
+      case 'held_daily_limit':
+      case 'test_sent':
+        return t(`ev_${e.kind}`);
+    }
+  };
+  return (
+    <div className={adminCard}>
+      <h3 className={heading}>{t('history_title')}</h3>
+      <ol className="mt-2 space-y-2 text-sm">
+        {c.events.map((e) => (
+          <li key={e.id}>
+            <div className="font-bold text-ink">{words(e)}</div>
+            {e.kind === 'moved' && e.reason ? (
+              <div className="text-ink">{t(`reason_${e.reason}`)}</div>
+            ) : null}
+            <div className="text-muted">
+              {formatDateTimeIst(e.at, locale)},{' '}
+              {e.system ? t('by_system') : <span data-user-content>{e.by ?? t('somebody')}</span>}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}

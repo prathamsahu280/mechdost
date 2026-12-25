@@ -385,3 +385,17 @@ New table `auth_code_attempts` (RLS on, no client grants, `none` in `test/rls-in
 Rules held by the database: one open row per number and kind (partial unique index `auth_code_attempts_open_uq`); a row has a number or an account; finished rows have a time and no number; a failure has step and code; a mark is complete. A step is one conditional statement, so reports in any order or at the same moment make one row. The mark is guarded by `mark_version`, not `version`: every report of the browser bumps `version`. No history table: the marks are in `audit_log`, and the attempt itself must be deletable. Retention: 30 days after `requested_at`, all rows (`purgeCodeAttempts`).
 
 Safe before the code (one new empty table, one permission with three grants, one DO block, runs twice) and harmless after a rollback.
+
+## Data model note: WhatsApp campaigns (migration `0184_wa_campaigns`, 2026-12-25)
+
+Four new tables, RLS on, no client grants, `none` in `test/rls-inventory.ts`; written only by `repo/wa-campaign*.ts`. Purpose and rules: spec 10 "WhatsApp campaigns".
+
+- **`wa_campaigns`** `id`; `key` unique, `^[a-z0-9][a-z0-9-]{2,39}$`; `title` 3 to 80; `template_key`, `template_values` jsonb; `audience` `consenting_customers|imported_list`; `consent_basis` `marketing_consent|number_given_to_us|written_opt_in` (CHECK: the first one goes with accounts only); `consent_note` 5 to 300; `language` `en|hi`; `link_source|medium|campaign|content` the tags of its button; `batch_size` 10 to 250; `window_from_hour`, `window_to_hour` (Indian hours, 9 to 21); `skip_dates` date[] at most 31; `status` `draft|ready|sending|paused|done|stopped`; `reason` (code) and `reason_code` (Meta's or ours); `batches`, `last_batch_at`, `resumed_after_batch`, `held_daily_limit`; `created_by`, `started_by`; `started_at`, `ended_at`, `list_deleted_at`; `final_counts` jsonb once the list is gone; `version`, `created_at`, `updated_at`.
+- **`wa_campaign_recipients`** `campaign_id` (cascade), `phone` E.164, `user_id` (accounts only), `language`, `batch_no`, `outbox_id`, `status` `pending|queued|sent|delivered|read|failed|opted_out|skipped`, `reason` (code; always given for failed, stopped and left out), a time for each step, `version`. **Unique (campaign, phone)** and one row per outbox row. Indexes for the next people, for a batch, and for a number across campaigns.
+- **`wa_campaign_reached`** `template_key`, `number_index` (HMAC, own purpose), `created_at`; primary key on the first two; kept a year. No number.
+- **`wa_campaign_events`** append-only (trigger): `kind`, `from_status`, `to_status`, `reason`, `code`, `batch_no`, `count`, `actor_user_id` (empty = by itself), `created_at`. No number.
+- **`whatsapp_optouts.marketing_off_at`** (new, nullable): since when the number wants no more offers. `off` still means every message.
+
+Held by the database: one row per person and campaign; a paused or ended campaign has a reason; a list is deleted only after the end and with its counts kept; the history cannot be changed. Held by one conditional statement each: every change of state (`status`, `version`), the claim of a batch, the end of a message. Two workers: `pg_advisory_xact_lock('wa-campaign-batch')`, then the hour is checked on the rows themselves. **Not proven here:** two real connections at once; the test database has one (`T-ONE-CONNECTION-1225`).
+
+**Apply by hand before the code.** Additive, one DO block, `lock_timeout` 5 s, safe to run twice, harmless after a rollback of the code.

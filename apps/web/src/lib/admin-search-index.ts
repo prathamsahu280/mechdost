@@ -11,8 +11,8 @@ import type { AdminSection } from './sections';
  * Items INSIDE admin pages for the header search (founder 2026-12-06: "under usage and limits there's 'Resend emails
  * this month' — if I search that it doesn't work"). Generated from the registries, so a new meter, monitor, setting or
  * tab is found without touching this file: Usage & limits (every `OPS_MONITORS` check and `USAGE_METRICS` meter),
- * Settings (every category and, with the API, every operational setting) and the tabbed queues of Delivery and
- * Roadside (`ADMIN_PANEL_ACCESS`). Titles come from the locale files (hard rule 10); the other language's title is a
+ * Settings (every category and, with the API, every operational setting), the tabbed queues of Delivery and
+ * Roadside (`ADMIN_PANEL_ACCESS`) and the WhatsApp campaigns. Titles come from the locale files (hard rule 10); the other language's title is a
  * keyword, so an English name still finds the item on `/hi`.
  *
  * Server only (the route `app/api/admin-search/[locale]`): the browser fetches the finished list with the palette, so
@@ -133,5 +133,16 @@ export function buildAdminSubItems(
       `roadside.admin_${tab}`,
       both('portal.nav_roadside'),
     );
+  // WhatsApp campaigns: owners only (founder 2026-12-25), like the tab itself.
+  add(
+    {
+      id: 'notifications.tab.campaigns',
+      section: 'notifications',
+      panel: { section: 'notifications', panel: 'campaigns' },
+      href: '/admin/notifications?tab=campaigns',
+    },
+    'adminCampaigns.tab',
+    [...both('portal.nav_notifications'), 'WhatsApp'],
+  );
   return out;
 }

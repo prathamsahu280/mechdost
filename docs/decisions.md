@@ -1290,3 +1290,21 @@ Founder: "can u make a whatsapp analytics section too? which like tells me which
 - **The list of people can be switched off** (`whatsapp.people_list`, on): the privacy page says nothing yet about staff seeing the number of somebody who writes to us (Q-WA-PRIVACY-1).
 - **Short first (B):** six message types and ten people, the rest on a press. With every type open the tab was 22,000 px high on a phone, and the founder wants figures and charts, not tables.
 - **Rupees are not shown (B):** Meta reports the price group and whether a message is billed, not the amount.
+
+## 2026-12-25 – WhatsApp campaigns in batches; a bare STOP now ends offers and invites
+
+Founder, about 1,711 mechanics of Raipur whose name and mobile number he has in a sheet: "We need to make a really nice, eye catchy message for these mechanics … so we can send it to those mechanics"; how to send it: "We can make it in batches every hour so we send like 100-200 every hour"; where the numbers come from: "They gave them to us"; "it's fine if it gets flagged as marketing"; "yes we can send Hindi to the whole list tho let me still ask me partner". The same machine sends the launch offer to customers. Spec 10 "WhatsApp campaigns", spec 08, 13, 14; runbook `whatsapp-campaigns.md`. Points marked B are the builder's.
+
+- **This ends the ruling of 2026-11-29 for people who gave us their number.** Then: no marketing message to people who never applied, only email and links (`decisions/2026-11.md`, "Rider invite on WhatsApp only after an application"). For delivery riders it still holds. The basis is written on every campaign as a code and a sentence.
+- **A bare STOP ends every marketing message to that number (B, needed for the first point).** On 2026-12-16 the founder ruled that a bare STOP stops nothing, because order updates must not go quiet by accident. They still do not: only offers and invites end, and the reply says so. People without an account have no switch on the site, so for them STOP is the only way out, and Meta lowers our rating when they press Block instead. Asked again on 2026-12-25 the founder assumed that it stops them. Rejected: saying so in the reply without enforcing it (the first version, found in a security review), and ending all messages.
+- **One batch an hour for the number, not for each campaign (B).** The founder's 100 to 200 an hour is what the number carries. Two campaigns take turns.
+- **A pilot of 50 comes first (B).** Meta holds back or drops the first messages of a new text when people dislike it, and 50 people tell enough.
+- **It stops itself early (B):** more than 8 % failed in a batch, a Meta error about us, a falling rating, a restriction. Resume is always a person's press. When Meta pauses the message itself the campaign ends: another try with the same text would cost the number.
+- **At most 70 % of Meta's daily limit (B),** order updates counted, because at the limit Meta refuses those too.
+- **A message that may have arrived is never sent again (B),** also not by a later list, also not after the numbers were deleted. Rejected: the outbox's usual second try. An order update that is lost hurts; an invite that comes twice is reported.
+- **Owners only (B),** by `customers:read_pii` and `notifications:manage`; no new permission. **Numbers are never shown (B):** counts only.
+- **The list is imported on a computer from a CSV file (B).** Rejected: an upload in the admin (personal data would pass through the browser and the site), and reading Excel files directly (a new dependency for one sheet).
+- **A number that could be a landline is left out and counted (B),** because Chhattisgarh's area codes (77…) also begin many mobile numbers. Whoever knows that the column holds only mobiles adds `--keep-lookalikes`.
+- **Numbers are deleted 30 days after the end (B);** a keyed code without the number is kept for a year. Q-CAMP-2.
+- **Failures of a campaign are left out of the outage alert (B):** a list of old numbers would ring the founders' phones at night.
+- **`outreach.mechanic_invite` holds draft words (B).** The founder's text and picture replace them before anything goes to Meta.

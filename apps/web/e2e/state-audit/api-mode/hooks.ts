@@ -686,6 +686,24 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
       await settleApi(page);
     }
   }
+  // Campaigns (founder 2026-12-25): the address opens the tab; one campaign, or a new one, is a press away.
+  if (c.code === 'API-ADM-CAMPAIGNS') {
+    const view = c.state.view ?? 'list';
+    if (!['empty', 'list', 'error'].includes(view)) {
+      const press =
+        view === 'new'
+          ? main.locator('[data-track="admin_campaign_new"]')
+          : main
+              .getByRole('listitem')
+              .filter({ hasText: `, ${view}` })
+              .locator('[data-track="admin_campaign_open"]');
+      if ((await press.count()) === 0) notes.push(`no way to ${view}`);
+      else {
+        await press.first().click();
+        await settleApi(page);
+      }
+    }
+  }
   // The Numbers tab (/partner/workshop/numbers, 2026-11-27 tab split) shows Performance without a toggle.
   if (c.code === 'API-WS-PERFORMANCE') {
     await settleApi(page);

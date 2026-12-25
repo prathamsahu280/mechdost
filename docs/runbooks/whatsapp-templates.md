@@ -340,3 +340,13 @@ then after approval `--status --save` and switches the event on. Lesson: no "ver
 English: "Your MechDost {{1}} application {{2}} was not approved this time. Reason: {{3}}. If something has changed you can apply again, or call us on {{4}} for help." Hindi: "आपका MechDost {{1}} आवेदन {{2}} इस बार मंज़ूर नहीं हुआ। कारण: {{3}}। अगर कुछ बदला है तो आप फिर से आवेदन कर सकते हैं, या मदद के लिए हमें {{4}} पर कॉल करें।" Samples: shop, PA-RPR-2026-7K3QWX, "we do not serve your area yet", 7978776551; button sample
 `seller`. Submit together with the three Mechanic Network staff templates (approved 2026-12-22; the lead submits after the review), then
 `--status --save` and switch the event on in Admin -> Notifications.
+
+## Messages of campaigns (2026-12-25)
+
+Marketing messages an owner sends to many people (`docs/runbooks/whatsapp-campaigns.md`). They carry the mark `campaign` in the catalogue, have a footer ("Reply STOP…") and no switch in Admin → Notifications. The dry run checks them like the others, without the rule against offer wording.
+
+| Event key                  | Meta name         | Purpose                                    | Placeholders | Button (en / hi) → URL                                                                                                                                | Meta status                                                                                                   |
+| -------------------------- | ----------------- | ------------------------------------------ | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `outreach.mechanic_invite` | `mechanic_invite` | Invites mechanics who gave us their number | none         | see the dry run → `https://mechdost.com/partners/apply/mechanic?utm_source=whatsapp&utm_medium=campaign&utm_campaign=mechanic_invite` (Hindi `/hi/…`) | **not submitted; the words are a draft.** Kept asleep: `--submit` skips it unless `--include mechanic_invite` |
+
+Once Meta has a text it cannot be changed under the same name, so the founder's final words and the picture come first.

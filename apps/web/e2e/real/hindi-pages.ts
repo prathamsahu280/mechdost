@@ -8,6 +8,7 @@
  * (3), My Vehicles (6), and the products of other kinds than oil with their comparison (9): the pretend catalogue has only oil.
  */
 import type { Page } from '@playwright/test';
+import hi from '../../../../packages/shared/src/i18n/hi.json' with { type: 'json' };
 import type { AuditCase, Role } from '../state-audit/cases.ts';
 import type { Mock } from '../state-audit/api-mode/mock-api.ts';
 import * as answer from './hindi-answers.ts';
@@ -421,6 +422,15 @@ const admin = (
 ) => page('admin', row, section === '' ? '/admin' : `/admin/${section}`, shows, { state, ...more });
 /** The state is behind a row, a tab or a search. */
 const REACH = { reach: true } as const;
+/** Admin → Notifications → Campaigns (founder 2026-12-25): what only that view says. */
+const CAMPAIGN_SAYS = {
+  list: hi.adminCampaigns.status_draft,
+  new: hi.adminCampaigns.field_note_hint,
+  draft: hi.adminCampaigns.list_title,
+  sending: hi.adminCampaigns.does_pause,
+  paused: hi.adminCampaigns.reason_failed_share,
+  stopped: hi.adminCampaigns.reason_template_paused,
+} as const;
 const ADMIN: readonly HindiPage[] = [
   admin('', 'API-ADM-HOME', 'मंज़ूर करने वाले रिफ़ंड', { home: 'busy', staffrole: 'super_admin' }),
   admin('analytics', 'API-ADM-ANALYTICS', '₹5,28,900', { analytics: 'full' }),
@@ -468,6 +478,15 @@ const ADMIN: readonly HindiPage[] = [
   admin('layout', 'API-ADM-LAYOUT', 'आपका ऑर्डर आप तक कैसे पहुँचता है', { layout: 'custom' }),
   admin('settings?cat=orders', 'API-ADM-SETTINGS', 'ऑर्डर और डिलीवरी', { edit: 'clean' }),
   admin('notifications', 'API-NAV-ADMIN', 'ऑर्डर पक्का हुआ'),
+  ...(['list', 'new', 'draft', 'sending', 'paused', 'stopped'] as const).map((view) =>
+    admin(
+      'notifications?tab=campaigns',
+      'API-ADM-CAMPAIGNS',
+      CAMPAIGN_SAYS[view],
+      { view },
+      { ...REACH, as: `campaigns, ${view}` },
+    ),
+  ),
   admin('staff', 'API-ADM-STAFF', 'भूमिका हटाएँ', { staff: 'several', form: 'closed' }),
   admin('audit', 'API-ADM-AUDIT', 'सेटिंग · delivery.free_over_paise', { audit: 'rows', form: 'closed' }),
   admin('exports', 'API-ADM-EXPORTS', 'CSV डाउनलोड करें', { exports: 'form' }),

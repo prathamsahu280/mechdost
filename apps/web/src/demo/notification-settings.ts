@@ -18,9 +18,15 @@ import {
  */
 export const NOTIFY_KEY = 'mechdost-demo-notifications';
 export type NotifyLocale = 'en' | 'hi';
-/** Staff templates (ops alerts) are never switchable events (2026-12-02); a variant follows its event's switch (2026-12-22). */
+/**
+ * Staff templates (ops alerts) are never switchable events (2026-12-02); a variant follows its event's switch (2026-12-22); a campaign
+ * message has none, a person starts each campaign (2026-12-25).
+ */
 export const WHATSAPP_EVENTS = (Object.keys(WHATSAPP_TEMPLATES) as WhatsAppTemplateKey[]).filter(
-  (k) => WHATSAPP_TEMPLATES[k].audience !== 'staff' && whatsAppSwitchKey(k) === k,
+  (k) =>
+    WHATSAPP_TEMPLATES[k].audience !== 'staff' &&
+    !('campaign' in WHATSAPP_TEMPLATES[k]) &&
+    whatsAppSwitchKey(k) === k,
 );
 
 export interface EventSetting {

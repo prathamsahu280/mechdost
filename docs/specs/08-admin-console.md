@@ -1088,3 +1088,20 @@ Admin > Services > **Service types** (a part of the Services section, `?tab=type
 - **Nobody is called twice.** Two staff who mark the same line: the second is told, and sees the first one's mark. A new attempt of a number that was marked before says so on its line.
 - **API:** `GET /v1/admin/code-attempts?view=unfinished|all&cursor=&limit=`, `POST /v1/admin/code-attempts/{id}/mark {markVersion, mark, note}` (409 `STALE_MARK`). Audit: `code_attempt.marked` (before and after), `code_attempt.numbers_viewed` (which list, how many full numbers); never a number.
 - **States:** loading, empty with what it means, load error with "Try again", refused mark. Audit row `API-ADM-SIGNUPS`; spec `e2e/real/unfinished-signups.api.ts`.
+
+## Notifications → Campaigns (2026-12-25, founder)
+
+One WhatsApp message to many people, in batches (rules: spec 10 "WhatsApp campaigns"; how to: `docs/runbooks/whatsapp-campaigns.md`). A fourth tab on Admin → Notifications, `?tab=campaigns`, **owners only** (`ADMIN_PANEL_ACCESS.notifications.campaigns`: `customers:read_pii` and `notifications:manage`, both for every city). Others do not see the tab, its address opens the first tab for them, and the API answers 403. Found in the admin search by its name.
+
+- **The list:** every campaign with its state, why it stopped, the counts (on the list, sent, delivered, read, failed, said stop) and what its button brought (visits, sign-ups).
+- **One campaign:** the next step, the people, the message, the cost, how it is sent, who it goes to and why we may write to them, and what happened, by whom.
+  - **One main button by state:** Make the list (customers) → Start → Pause → Resume. A draft for an imported list shows the command to run instead. "Send a test to me" and "End for good" stand below, quiet.
+  - Each button says in one line what it does, and asks once more **in the same place**, with the number of people and the cost for Start. No dialog. The focus goes to the question, and back to the button after Cancel; the answer is read out.
+  - While something is in the way (no list, nobody left, no approval) there is no Start, and the page says what.
+  - **The message** is shown as it goes out, in both languages, the campaign's language first: picture, words, footer, button; with Meta's approval of each.
+  - **How it is sent:** people an hour, hours, days left out; changed in the same card until the campaign has ended.
+- **A new campaign** is a form in the page. It makes a draft and sends nothing.
+- **Phone numbers never appear**: not on the page and not in any answer of its API.
+- While a campaign sends, the page reads again every 30 seconds.
+- **API:** `GET|POST /v1/admin/campaigns`, `GET /v1/admin/campaigns/results`, `GET|PATCH /v1/admin/campaigns/{id}`, `POST /v1/admin/campaigns/{id}/{build|start|pause|resume|stop} {version}`, `POST /v1/admin/campaigns/{id}/test {language}` (10 an hour). A change somebody else was faster with: 409 `STALE_CAMPAIGN`. Never cached. Audit rows for every press.
+- **States:** loading, no campaign with one way on, load error with "Try again", refused press, each campaign state. Audit row `API-ADM-CAMPAIGNS`; spec `e2e/real/admin-campaigns.api.ts`; six lines in the Hindi crawl.

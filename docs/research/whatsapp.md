@@ -298,3 +298,14 @@ Third-party (_3P_, used where Meta's INR card file could not be read):
 - SMS OTP prices in India: https://www.authgear.com/post/best-otp-service-providers/ and https://pricingsaas.com/companies/msg91
 - Firebase SMS to India ($0.07): https://blog.logto.io/it/firebase-authentication-pricing and https://magora-systems.com/firebase-pricing/
 - Meta Shops restricted vehicle parts: https://www.godatafeed.com/disapproval/meta-restricted-vehicle-parts-or-accessories
+
+## 13. Sending to many people (read 2026-12-25 for the campaigns, spec 10)
+
+From Meta's own pages (`developers.facebook.com`, WhatsApp Cloud API and Business Messaging; the page names are in the list).
+
+- **Error codes** (Support → Error codes). What says something about us: 4, 80007, 130429 (rate limits), 131048 (too many of our messages were blocked or reported), 131064; 368, 130497, 131031, 132007 (policy); 3, 10, 33, 190, 200 to 299, 131005, 131042 (payment), 131045, 131057, 131063, 133010 (account and access); 100, 131008, 131009, 132000, 132001, 132005, 132012, 132018 (the message); 132015 paused, 132016 disabled. About one person: 131026 not reachable on WhatsApp, 131049 has had enough marketing messages lately, 130472 part of an experiment, 131050 stopped marketing messages from us, 130403 blocked us.
+- **Webhooks.** `user_preferences` tells when somebody stops or resumes our marketing messages inside WhatsApp. `account_update` tells restrictions and violations. `message_template_status_update` tells PAUSED and DISABLED. **`phone_number_quality_update` documents only onboarding and higher throughput today;** FLAGGED and DOWNGRADE, which older notes describe, are no longer there. So the rating has to be asked for (`quality_rating` of the phone number); we do that before every batch.
+- **The limit's name changed:** `messaging_limit_tier` of the phone number is deprecated for `whatsapp_business_manager_messaging_limit`. We read both.
+- **Pacing** (Templates → Template pacing): Meta may hold back part of the first messages of a new marketing template until it has seen how people react, and then send or drop them (132015). The pilot of 50 fits that.
+- **Pausing** (Templates → Template pausing): a message with low quality is paused for 3 hours, then 6, then switched off. We end the campaign at the first pause: the text is the problem.
+- **Not settled:** what share of a hand-collected list is on WhatsApp. 8 % failed messages may be passed by old numbers alone (Q-CAMP-3).

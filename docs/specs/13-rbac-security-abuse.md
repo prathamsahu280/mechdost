@@ -485,3 +485,14 @@ Ruling: "owners see full numbers" (role super_admin); other staff who may open A
 - Every page of full numbers leaves an audit row `whatsapp.numbers_viewed`: who, filter, days, how many.
 
 Tests: `apps/api/test/admin-whatsapp.test.ts` ("role leak"), `packages/db/test/whatsapp-report.test.ts` ("who sees which number"), `admin-access-matrix.test.ts`.
+
+## WhatsApp campaigns (2026-12-25, founder; spec 10)
+
+- **Who:** owners. The API asks for `customers:read_pii` and `notifications:manage`, both for every city (`ADMIN_PANEL_ACCESS.notifications.campaigns`); every other role gets 403, also marketing staff, who may edit message texts. No new permission. The import runs on a computer with the database address and the data keys.
+- **Why we may write (DPDP):** every campaign keeps a code for its basis (`marketing_consent`, `number_given_to_us`, `written_opt_in`) and a sentence how the numbers were collected. An imported list can never carry `marketing_consent`, which means our own consent record. The message itself says why the person gets it and how to stop.
+- **What is personal:** only the phone number, in `wa_campaign_recipients.phone` and, once a message is queued, in `notification_outbox.to`. Names and every other column of the file are not read into the database. RLS is on without policies, no grants to `anon` and `authenticated`.
+- **What an owner sees:** counts. No number is in an API answer, an event, an audit row, a log line, an error or a notice; tests search the raw answers for it. The one place where a number of a campaign can be seen is Analytics → WhatsApp → people, by the rules above, until the list is deleted.
+- **How long:** 30 days after the end (setting, 1 to 365), then the rows are deleted and the outbox numbers blanked. An open imported campaign that nobody touches for 30 days ends by itself. For a year `wa_campaign_reached` keeps an HMAC of the number (data index key, own purpose), so that nobody gets the same message twice; who has the database without the key cannot find or test a number.
+- **STOP is kept by number, not by account** (`whatsapp_optouts`, HMAC). Without the index key nothing marketing is queued. The webhook reads each entry alone, so an entry that cannot be read never costs another person their stop; what could not be read is logged as a count.
+- **Limits:** a test ten times an hour per owner; one batch an hour for the whole number; at most 250 people in it.
+- **The preview's picture** comes from our own site only: the address is made from a file name in the code.

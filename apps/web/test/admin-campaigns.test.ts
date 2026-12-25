@@ -1,0 +1,105 @@
+/** Admin → Notifications → Campaigns, worked out without React (founder 2026-12-25; spec 08): `lib/admin-campaigns-view.ts`. */
+import { describe, expect, it } from 'vitest';
+import { CAMPAIGN_REASONS, CAMPAIGN_STATUSES } from '@mechdost/shared/whatsapp-campaign';
+import en from '@mechdost/shared/i18n/en.json';
+import hi from '@mechdost/shared/i18n/hi.json';
+import {
+  campaignButtons,
+  importCommand,
+  messageLanguages,
+  messagePrice,
+  metaStatusKey,
+  readDays,
+  readPace,
+  whyOf,
+} from '@/lib/admin-campaigns-view';
+
+const buttons = (
+  status: (typeof CAMPAIGN_STATUSES)[number],
+  startProblems: Parameters<typeof campaignButtons>[0]['startProblems'] = [],
+  audience: 'imported_list' | 'consenting_customers' = 'imported_list',
+) => campaignButtons({ status, startProblems, audience });
+
+describe('the buttons of a campaign', () => {
+  it('have one main step each, and never Start while something is in the way', () => {
+    expect(buttons('ready').main).toBe('start');
+    expect(buttons('ready', ['template_not_approved']).main).toBeNull();
+    expect(buttons('paused').main).toBe('resume');
+    expect(buttons('paused', ['template_not_approved']).main).toBeNull();
+    expect(buttons('sending').main).toBe('pause');
+    // The list of customers is one press; an imported one comes from the command line.
+    expect(buttons('draft', ['no_list'], 'consenting_customers').main).toBe('build');
+    expect(buttons('draft', ['no_list']).main).toBeNull();
+  });
+
+  it('an ended campaign has none; every other can be tried and ended', () => {
+    for (const status of CAMPAIGN_STATUSES) {
+      const ended = status === 'done' || status === 'stopped';
+      expect(buttons(status).others, status).toEqual(ended ? [] : ['test', 'stop']);
+      if (ended) expect(buttons(status).main).toBeNull();
+    }
+  });
+});
+
+describe('words', () => {
+  it('every reason, state and button has its words in both languages', () => {
+    for (const words of [en.adminCampaigns, hi.adminCampaigns] as Record<string, string>[]) {
+      for (const reason of CAMPAIGN_REASONS) expect(words[`reason_${reason}`], reason).toBeTruthy();
+      for (const status of CAMPAIGN_STATUSES) expect(words[`status_${status}`], status).toBeTruthy();
+      for (const what of ['build', 'start', 'pause', 'resume', 'stop', 'test'])
+        for (const kind of ['action', 'does', 'sure', 'yes', 'done'])
+          expect(words[`${kind}_${what}`], `${kind}_${what}`).toBeTruthy();
+    }
+    expect(Object.keys(hi.adminCampaigns)).toEqual(Object.keys(en.adminCampaigns));
+  });
+
+  it('a code we know has words, another keeps its number so that it can be looked up', () => {
+    expect(whyOf('meta_131026')).toEqual({ key: 'why_meta_131026' });
+    expect(whyOf('meta_131999')).toEqual({ key: 'why_code', code: '131999' });
+    expect(whyOf('bad_image')).toEqual({ key: 'why_other', code: 'bad_image' });
+    expect(metaStatusKey('approved')).toBe('meta_approved');
+    expect(metaStatusKey('in_appeal')).toBe('meta_pending');
+  });
+
+  it('shows the language of the list first, and Meta’s price with its four decimals', () => {
+    expect(messageLanguages({ audience: 'imported_list', language: 'hi' })).toEqual(['hi', 'en']);
+    expect(messageLanguages({ audience: 'consenting_customers', language: 'hi' })).toEqual(['en', 'hi']);
+    expect(messagePrice(86_310)).toBe('₹0.8631');
+    expect(messagePrice(100_000)).toBe('₹1.00');
+  });
+});
+
+describe('size, hours and days', () => {
+  const read = (over: object) =>
+    readPace({ batch: '150', from: '10', to: '19', skip: '', ...over }, { min: 10, max: 250 });
+
+  it('reads what fits', () => {
+    expect(read({ skip: ' 2027-02-01, 2027-01-26 2027-01-26' })).toEqual({
+      ok: true,
+      pace: { batchSize: 150, windowFromHour: 10, windowToHour: 19, skipDates: ['2027-01-26', '2027-02-01'] },
+    });
+  });
+
+  it('says which field is wrong', () => {
+    for (const batch of ['9', '251', '', '1e2', '-5', '12.5'])
+      expect(read({ batch }), batch).toEqual({ ok: false, problem: 'err_batch' });
+    expect(read({ from: '19' })).toEqual({ ok: false, problem: 'err_hours' });
+    for (const skip of ['26-01-2027', '2027-02-30', 'tomorrow'])
+      expect(read({ skip }), skip).toEqual({ ok: false, problem: 'err_skip' });
+    expect(readDays('')).toEqual([]);
+  });
+});
+
+describe('the import command', () => {
+  it('carries this campaign, and a note cannot break out of its quotes', () => {
+    const command = importCommand({
+      key: 'mechanic-invite-1',
+      consentBasis: 'number_given_to_us',
+      consentNote: 'They "gave" them; $(rm) `x` \\',
+    });
+    expect(command).toContain('--campaign mechanic-invite-1 ');
+    expect(command).toContain('--consent-basis number_given_to_us ');
+    expect(command.endsWith(`--note "They 'gave' them; '(rm) 'x' '"`)).toBe(true);
+    expect(command).not.toContain('--apply');
+  });
+});

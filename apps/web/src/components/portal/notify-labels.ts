@@ -43,6 +43,8 @@ export const EVENT_LABEL = {
   'ustaad.message_request': 'notify_ev_ustaad_message_request',
   'ustaad.question_answered': 'notify_ev_ustaad_question_answered',
   'ustaad.account_notice': 'notify_ev_ustaad_account_notice',
+  // Listed under Campaigns, not among the events: a person starts each one.
+  'outreach.mechanic_invite': 'notify_ev_outreach_mechanic_invite',
   'staff.application_new': 'notify_ev_staff_application_new',
   'staff.order_to_route': 'notify_ev_staff_order_to_route',
   'staff.order_back': 'notify_ev_staff_order_back',

@@ -861,3 +861,21 @@ Read from the tables the messages already stand in; no new table, event or store
 - **Numbers of deleted accounts stand in the list,** without a name: `notification_outbox.recipient` is never cleared (Q-WA-KEEP-1).
 
 **While somebody pages through the people,** who writes in that moment moves to the top: nobody is listed twice, but somebody not yet listed can be missed until the list is opened again.
+
+## WhatsApp campaigns (2026-12-25, spec 10)
+
+Server events, ids, codes and counts only; never a number, a name or a text:
+
+| Event                      | Props                                                                          | When                                                               |
+| -------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `wa_campaign_created`      | `campaignId, template, audience, consentBasis`                                 | an owner made a draft                                              |
+| `wa_campaign_list_built`   | `campaignId, audience, added, hasAccount, hasApplication, optedOut, elsewhere` | the list was made or imported                                      |
+| `wa_campaign_moved`        | `campaignId, from, to, reason, code`                                           | every change of state, by a person or by itself                    |
+| `wa_campaign_batch_queued` | `campaignId, batch, queued, skipped`                                           | a batch went into the outbox                                       |
+| `wa_campaign_test_sent`    | `campaignId, language`                                                         | "Send a test to me"                                                |
+| `wa_campaign_list_deleted` | `campaignId, deleted, kept`                                                    | the numbers were deleted                                           |
+| `wa_marketing_stopped`     | `source: reply \| meta_switch \| meta_error, known`                            | somebody wants no more offers; `known` = the number has an account |
+
+Clicks in the screen carry `data-track="admin_campaign_…"` (open, new, create, back, pace, and each button with its confirmation `_yes`).
+
+**What a campaign brought** is the Links report's own reading (`campaignResults` in the API, "Links report" above) for the tags of its button, from the day it started: visits, visitors, sign-ups, mechanic applications, orders. Two campaigns with the same message share its tags and show the same figures. The button's link is on the list of known links in a group of its own, "campaigns". **Its messages** stand in Analytics → WhatsApp under the name of the template, like every other message.
