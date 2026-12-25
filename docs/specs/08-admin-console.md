@@ -1120,6 +1120,7 @@ with, each on an index that was there; `packages/db/test/admin-overview-counts.t
 | `codRequestsPending`     | `customers:cod_approve` | status pending                                   | `cod_requests (status, id)`                            |
 | `quotesWaiting`          | `quotes:negotiate`      | new, or the customer wrote last                  | `quote_requests (status, city_id, updated_at)`         |
 | `workshopChangesPending` | `partners:approve`      | status pending                                   | `workshop_change_requests (status, created_at)`        |
+| `workshopsToFinish`      | `partners:approve`      | approved, invisible, the owner is done           | `workshops`, a small table read as a whole             |
 | `verificationsPending`   | `ustaad:verify`         | in review: the proofs are there                  | `ustaad_verifications (status, created_at)`            |
 | `networkReportsOpen`     | `ustaad:moderate`       | open or taken up, held posts included            | `ustaad_reports (status, due_at)`                      |
 | `recordFlagsOpen`        | `garage:review`         | open; every city                                 | partial index of open `vehicle_record_flags`           |
@@ -1211,4 +1212,4 @@ Admin > Services > **Service types** (a part of the Services section, `?tab=type
 
 ## Workshops that customers cannot see (2026-12-25)
 
-Admin → Partners says why a workshop is not on the public page and whose turn it is; the steps are in spec 07 "A workshop's place". What an owner sends waits on Home like every other request (one count, `workshopChangesPending`, and a row that opens the request). Setting `notifications.workshop_listing_enabled` (on) switches the owners' bell notices and emails.
+Admin → Partners says why a workshop is not on the public page and whose turn it is; the steps are in spec 07 "A workshop's place". What an owner sends waits on Home like every other request (one count, `workshopChangesPending`, and a row that opens the request). After the owner's part, "Workshops to check or show" counts what still waits for staff. Setting `notifications.workshop_listing_enabled` (starts off) switches the owners' bell notices and emails.

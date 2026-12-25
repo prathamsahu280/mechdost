@@ -7,7 +7,14 @@
 import { createHmac } from 'node:crypto';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq, sql } from '@mechdost/db/testing';
-import { ensureUser, grantRole, listWorkshopChanges, syncRbacCatalogue, type Tx } from '@mechdost/db/repo';
+import {
+  bridgeInboundWhatsApp,
+  ensureUser,
+  grantRole,
+  listWorkshopChanges,
+  syncRbacCatalogue,
+  type Tx,
+} from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
 import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
@@ -87,7 +94,7 @@ async function owner(language: 'en' | 'hi' = 'en') {
     })
     .returning();
   await grantRole(ctx.db, { userId: user.id, role: 'workshop_owner', workshopId: w!.id, grantedBy: null });
-  return { phone, workshopId: w!.id };
+  return { phone, workshopId: w!.id, userId: user.id };
 }
 
 beforeAll(async () => {
@@ -188,6 +195,67 @@ describe('a location in the chat', () => {
     ]);
   });
 
+  it('while staff answer the sender, their location goes to the ticket like every message, without its coordinates', async () => {
+    const phone = '+919700000021';
+    const m = message(phone);
+    await ctx.db.insert(s.supportTickets).values({
+      code: 'REQ-RPR-2026-PLACE2',
+      guestPhone: phone,
+      kind: 'other',
+      status: 'awaiting_customer',
+      channel: 'whatsapp',
+      accessKeyHash: 'a'.repeat(64),
+      slaAckDue: new Date(),
+      slaResolveDue: new Date(),
+    });
+    await deliver([m]);
+    expect(answers).toEqual([]);
+    const [event] = await ctx.db
+      .select()
+      .from(s.webhookEvents)
+      .where(eq(s.webhookEvents.id, `wa:${m.id}`));
+    expect(event).toMatchObject({ type: 'message', status: 'received', payload: { type: 'location' } });
+    expect(JSON.stringify(event!.payload)).not.toMatch(/21\.23|81\.66|Raju|Pachpedi/);
+    await bridgeInboundWhatsApp(t(), { cityCode: 'RPR' });
+    const [ticket] = await ctx.db
+      .select()
+      .from(s.supportTickets)
+      .where(eq(s.supportTickets.code, 'REQ-RPR-2026-PLACE2'));
+    expect(ticket!.status).toBe('in_review');
+    const said = await ctx.db
+      .select({ body: s.ticketMessages.body })
+      .from(s.ticketMessages)
+      .where(eq(s.ticketMessages.ticketId, ticket!.id));
+    expect(said).toEqual([{ body: '[location]' }]);
+  });
+
+  it('the owner of a workshop without a place is heard here, although a ticket of theirs is open', async () => {
+    const o = await owner();
+    await ctx.db.insert(s.supportTickets).values({
+      code: 'REQ-RPR-2026-PLACE3',
+      userId: o.userId,
+      kind: 'other',
+      slaAckDue: new Date(),
+      slaResolveDue: new Date(),
+    });
+    await deliver([message(o.phone)]);
+    expect((await changes()).filter((c) => c.workshopId === o.workshopId)).toHaveLength(1);
+    expect(answers).toHaveLength(1);
+  });
+
+  it('an old message that Meta delivers after a newer one changes nothing and is not answered', async () => {
+    const o = await owner();
+    const now = Math.floor(Date.now() / 1000);
+    await deliver([message(o.phone, { timestamp: String(now) })]);
+    await deliver([
+      message(o.phone, { timestamp: String(now - 60), location: { latitude: 21.3, longitude: 81.7 } }),
+    ]);
+    const mine = (await changes()).filter((c) => c.workshopId === o.workshopId);
+    expect(mine).toHaveLength(1);
+    expect(mine[0]!.payload).toMatchObject({ lat: 21.2335 });
+    expect(answers).toHaveLength(1);
+  });
+
   it('a wrong signature writes nothing', async () => {
     const o = await owner();
     expect((await deliver([message(o.phone)], 'another-secret-0123456789')).status).toBe(401);
@@ -203,7 +271,10 @@ describe('a location in the chat', () => {
 });
 
 it('every answer exists in both languages and ends where the owner can go on', () => {
-  for (const kind of ['several', 'verified', 'stopped', 'outside', 'unreadable'] as const) {
+  // A paused workshop has nothing to do there: its owner writes to us.
+  expect(placeReplyText({ kind: 'stopped' }, 'en')).not.toContain('http');
+  expect(placeReplyText({ kind: 'stopped' }, 'hi')).toMatch(/[\u0900-\u097F]/);
+  for (const kind of ['several', 'live', 'checked', 'outside', 'unreadable'] as const) {
     expect(placeReplyText({ kind }, 'en')).toContain(PORTAL);
     expect(placeReplyText({ kind }, 'hi')).toContain('https://mechdost.com/hi/partner/workshop');
     expect(placeReplyText({ kind }, 'hi')).toMatch(/[\u0900-\u097F]/);

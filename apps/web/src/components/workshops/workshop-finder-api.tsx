@@ -31,11 +31,13 @@ const MAP_SIZE = 'h-[340px] tab:h-[420px] nav:h-[calc(100vh-9rem)] nav:max-h-[70
 
 type VehicleFilter = 'any' | VehicleType;
 type Origin = { lat: number; lng: number; source: 'gps' | 'pin'; pin?: string } | null;
+interface Found {
+  kind: 'ok';
+  workshops: PublicWorkshop[];
+}
+/** While it asks again (another PIN, a filter) `last` stays on the page, so nothing below jumps away and back. */
 type Results =
-  | { kind: 'idle' }
-  | { kind: 'loading' }
-  | { kind: 'error'; code: string }
-  | { kind: 'ok'; workshops: PublicWorkshop[] };
+  { kind: 'idle' } | { kind: 'loading'; last: Found | null } | { kind: 'error'; code: string } | Found;
 
 /**
  * Location-first workshop finder on the API (real data mode; spec 06, Stream E): PIN code or device location →
@@ -114,7 +116,10 @@ export function WorkshopFinderApi({
   const search = useCallback(
     async (q: NearbyQuery) => {
       const mine = ++seq.current;
-      setResults({ kind: 'loading' });
+      setResults((r) => ({
+        kind: 'loading',
+        last: r.kind === 'ok' ? r : r.kind === 'loading' ? r.last : null,
+      }));
       const { fetchNearbyWorkshops } = await import('@/lib/service-api');
       const res = await fetchNearbyWorkshops(locale, q);
       if (mine !== seq.current) return;
@@ -182,7 +187,8 @@ export function WorkshopFinderApi({
     : /^[1-9]\d{5}$/.test(pin)
       ? `?pin=${pin}`
       : '';
-  const list = results.kind === 'ok' ? results.workshops : [];
+  const found = results.kind === 'ok' ? results : results.kind === 'loading' ? results.last : null;
+  const list = found?.workshops ?? [];
   const points: MapPoint[] = useMemo(
     () =>
       list.map((ws) => ({
@@ -198,7 +204,7 @@ export function WorkshopFinderApi({
   );
   const pinUnknown =
     results.kind === 'error' && (results.code === 'PINCODE_UNKNOWN' || results.code === 'VALIDATION');
-  const noneFound = results.kind === 'ok' && list.length === 0;
+  const noneFound = found !== null && list.length === 0;
   const switchMode = (next: ServiceMode) => {
     setMode(next);
     setSelected(null);
@@ -386,7 +392,7 @@ export function WorkshopFinderApi({
             {home ? h('homeFinderStart') : w('api_finderStart')}
           </p>
         ) : null}
-        {results.kind === 'loading' ? (
+        {results.kind === 'loading' && found === null ? (
           <p role="status" className="rounded-card border border-line-card bg-surface p-6 text-muted">
             {home ? h('homeFinderLoading') : w('api_finderLoading')}
           </p>
@@ -407,13 +413,17 @@ export function WorkshopFinderApi({
             ) : null}
           </div>
         ) : null}
-        {results.kind === 'ok' ? (
+        {found !== null ? (
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p role="status" className="text-sm font-bold text-ink">
-              {t('results', { count: list.length })}
+              {results.kind === 'loading'
+                ? home
+                  ? h('homeFinderLoading')
+                  : w('api_finderLoading')
+                : t('results', { count: list.length })}
             </p>
             {/* No sort line over an empty result (audit 2026-12-02): there is nothing to sort. */}
-            {origin && list.length > 0 ? (
+            {origin && results.kind === 'ok' && list.length > 0 ? (
               <p className="text-xs text-muted">
                 {origin.source === 'pin'
                   ? t('sortedByPin', { pin: origin.pin ?? '' })

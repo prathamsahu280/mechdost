@@ -1577,11 +1577,11 @@
     "wsLocationLabel": "नक्शे पर वर्कशॉप की जगह",
     "wsLocationHelp": "ग्राहक इसी पिन से आप तक पहुँचते हैं। वर्कशॉप पर खड़े होकर अपनी लोकेशन लें, या पिन को ठीक जगह पर रखें।",
     "wsLocationButton": "वर्कशॉप की लोकेशन चुनें",
-    "wsLocationDialogTitle": "आपका वर्कशॉप कहाँ है?",
-    "wsLocationSearchLabel": "अपने वर्कशॉप का इलाका खोजें",
+    "wsLocationDialogTitle": "आपकी वर्कशॉप कहाँ है?",
+    "wsLocationSearchLabel": "अपनी वर्कशॉप का इलाका खोजें",
     "wsLocationPin": "वर्कशॉप की लोकेशन का पिन",
-    "wsErrLocation": "नक्शे पर अपने वर्कशॉप की जगह चुनें।",
-    "wsErrLocationOutside": "यह जगह छत्तीसगढ़ के बाहर है। पिन अपने वर्कशॉप पर रखें।",
+    "wsErrLocation": "नक्शे पर अपनी वर्कशॉप की जगह चुनें।",
+    "wsErrLocationOutside": "यह जगह छत्तीसगढ़ के बाहर है। पिन अपनी वर्कशॉप पर रखें।",
     "wsPhoneNote": "इस आवेदन के बारे में आपसे बात करने के लिए हम आपके खाते का मोबाइल नंबर इस्तेमाल करते हैं।",
     "intro": "हमें अपने बारे में बताएँ। हमारी टीम हर आवेदन की समीक्षा करती है और 2 कार्यदिवस में आपको कॉल करती है। इससे अभी कोई लिस्टिंग नहीं बनती।",
     "name": "आपका नाम",
@@ -4288,11 +4288,11 @@
     "wsl_doneChecked": "लोकेशन जाँची हुई मानी गई।",
     "wsl_doneShown": "ग्राहक अब यह वर्कशॉप देख सकते हैं। मालिक को बता दिया जाता है।",
     "wsl_mapFailed": "नक्शा लोड नहीं हुआ। नीचे दिया लिंक इस्तेमाल करें।",
-    "wsl_title": "ग्राहकों को नहीं दिख रहा",
+    "wsl_title": "ग्राहकों को नहीं दिख रही",
     "wsl_noAddress": "अभी पता नहीं है।",
     "wsl_pinCentre": "नक्शे का पिन वर्कशॉप पर नहीं, पिन कोड के बीच में है।",
     "wsl_notChecked": "लोकेशन जाँची नहीं गई।",
-    "wsl_notListed": "पब्लिश नहीं हुआ।",
+    "wsl_notListed": "पब्लिश नहीं हुई।",
     "wsl_turn_owner": "मालिक का इंतज़ार है",
     "wsl_help_owner": "मालिक से पता और लोकेशन माँगी जाती है, वर्कशॉप पोर्टल में और संदेश से। आपके पास हों तो बदलें दबाकर खुद भरें।",
     "wsl_turn_decide": "आपका इंतज़ार है: लोकेशन जाँचें",
@@ -4319,7 +4319,7 @@
     "wsl_accuracy": "लगभग {meters} मीटर तक सही।",
     "wsl_newPincode": "नया पिन कोड: {pin}।",
     "wsl_appNoPlace": "नक्शे पर जगह नहीं है।",
-    "wsl_appHelp": "वर्कशॉप अपने पिन कोड के बीच से शुरू होगा और ग्राहकों को नहीं दिखेगा। मंज़ूरी के बाद मालिक से दोनों माँगे जाएँगे।",
+    "wsl_appHelp": "वर्कशॉप अपने पिन कोड के बीच से शुरू होगी और ग्राहकों को नहीं दिखेगी। मंज़ूरी के बाद मालिक से दोनों माँगे जाएँगे।",
     "wchanges_title": "वर्कशॉप के बदलाव अनुरोध",
     "wchanges_lead": "वर्कशॉप जो अपना मैप पिन हटाना या GSTIN बदलना चाहती हैं। आपके फ़ैसले तक मौजूदा जानकारी ही रहती है।",
     "wchanges_empty": "कोई अनुरोध प्रतीक्षा में नहीं है।",
@@ -4422,7 +4422,11 @@
     "api_set_notifications_staff_wa_ustaad_held_post": "स्टाफ़ व्हाट्सऐप अलर्ट: रोकी गई अड्डा पोस्ट",
     "api_set_notifications_staff_wa_ustaad_verification": "स्टाफ़ व्हाट्सऐप अलर्ट: अड्डे के सत्यापन अनुरोध",
     "api_set_notifications_staff_wa_ustaad_appeal": "स्टाफ़ व्हाट्सऐप अलर्ट: अड्डे की अपीलें",
-    "api_on_errNoCentre": "अनुमोदन से पहले एडमिन › इलाके में इस पिन कोड का नक्शा केंद्र जोड़ें।"
+    "api_on_errNoCentre": "अनुमोदन से पहले एडमिन › इलाके में इस पिन कोड का नक्शा केंद्र जोड़ें।",
+    "wchanges_moved": "पिन बदल गया। ग्राहक यह वर्कशॉप अभी नहीं देखते। आगे: लोकेशन को जाँचा हुआ मानें, फिर ग्राहकों को दिखाएँ।",
+    "wchanges_openWorkshop": "वर्कशॉप खोलें",
+    "api_on_approvedWorkshop": "मंज़ूर हो गया। ग्राहक यह वर्कशॉप अभी नहीं देखते। आगे: उसका पिन जाँचें, फिर ग्राहकों को दिखाएँ।",
+    "api_on_approvedWorkshopOwner": "मंज़ूर हो गया। ग्राहक यह वर्कशॉप अभी नहीं देखते: उसका पता या नक्शे पर जगह बाकी है।"
   },
   "shopGiveUp": {
     "action": "यह ऑर्डर पूरा नहीं कर सकते",
@@ -5165,7 +5169,7 @@
     "tpl_shop_order_cancelled": "दुकान का ऑर्डर रद्द",
     "tpl_workshop_listing_incomplete": "मंज़ूर वर्कशॉप जिसकी लोकेशन नहीं है",
     "tpl_workshop_place_declined": "वर्कशॉप की लोकेशन नामंज़ूर",
-    "tpl_workshop_listed": "वर्कशॉप ग्राहकों को दिखने लगा",
+    "tpl_workshop_listed": "वर्कशॉप ग्राहकों को दिखने लगी",
     "tpl_workshop_booking_cancelled": "वर्कशॉप की बुकिंग रद्द",
     "tpl_partner_warning_issued": "पार्टनर के लिए नोट",
     "tpl_auth_verify_email": "ईमेल पता कन्फ़र्म करें",
@@ -5411,15 +5415,15 @@
       "body": "ऑर्डर {orderCode} रद्द हो गया है। इसे किसी को न सौंपें; सामान अपने स्टॉक में रखें।"
     },
     "workshop_listing_incomplete": {
-      "title": "ग्राहक अभी आपका वर्कशॉप नहीं देख सकते",
-      "body": "{workshop} की लोकेशन नहीं है। उसे वर्कशॉप से WhatsApp पर भेजें, या यहाँ जोड़ें।"
+      "title": "ग्राहक अभी आपकी वर्कशॉप नहीं देख सकते",
+      "body": "{workshop} की लोकेशन नहीं है। उसे वेबसाइट पर जोड़ने या WhatsApp पर भेजने के लिए खोलें।"
     },
     "workshop_place_declined": {
       "title": "कृपया लोकेशन फिर से भेजें",
       "body": "{workshop} के लिए भेजी गई लोकेशन हम इस्तेमाल नहीं कर पाए। कारण देखने के लिए खोलें।"
     },
     "workshop_listed": {
-      "title": "ग्राहक अब आपका वर्कशॉप देख सकते हैं",
+      "title": "ग्राहक अब आपकी वर्कशॉप देख सकते हैं",
       "body": "{workshop} अब MechDost पर है। आपके पास के ग्राहक उसे खोज और बुक कर सकते हैं।"
     },
     "staff_workshop_change": {
@@ -5866,14 +5870,13 @@
     "group_member": "उस्ताद अड्डा के मिस्त्रियों को"
   },
   "waNotices": {
-    "place_saved": "धन्यवाद। हमें आपके वर्कशॉप की लोकेशन मिल गई है और हम उसे जाँचेंगे। हम आपको बताएँगे।",
+    "place_saved": "धन्यवाद। हमें आपकी वर्कशॉप की लोकेशन मिल गई है और हम उसे जाँचेंगे। हम आपको बताएँगे।",
     "place_address": "एक चीज़ अभी बाकी है: लिखा हुआ पता। कृपया उसे यहाँ जोड़ें: {link}",
-    "place_several": "MechDost पर आपके एक से ज़्यादा वर्कशॉप हैं, इसलिए हम नहीं जान सकते कि यह कौन-सा है। कृपया लोकेशन वेबसाइट पर जोड़ें: {link}",
-    "place_verified": "आपका वर्कशॉप पहले से नक्शे पर है। उसकी जगह बदलने के लिए वेबसाइट पर अनुरोध करें: {link}",
-    "place_stopped": "आपका वर्कशॉप अभी रुका हुआ है, इसलिए हमने लोकेशन नहीं ली। कारण यहाँ देखें: {link}",
+    "place_several": "MechDost पर आपकी एक से ज़्यादा वर्कशॉप हैं, इसलिए हम नहीं जान सकते कि यह कौन-सी है। कृपया लोकेशन वेबसाइट पर जोड़ें: {link}",
+    "place_stopped": "आपकी वर्कशॉप अभी रुकी हुई है, इसलिए हमने लोकेशन नहीं ली। इस बारे में कोई सवाल हो तो हमें यहीं लिखें।",
     "place_outside": "यह लोकेशन छत्तीसगढ़ के बाहर है। कृपया वर्कशॉप पर खड़े होकर फिर से भेजें, या वेबसाइट पर जोड़ें: {link}",
     "place_unreadable": "हम यह लोकेशन पढ़ नहीं पाए। कृपया फिर से भेजें, या वेबसाइट पर जोड़ें: {link}",
-    "place_unknown": "इस चैट में भेजी गई लोकेशन हम इस्तेमाल नहीं कर सकते। अपने पास का वर्कशॉप खोजने के लिए: {workshops}। रास्ते में मदद के लिए: {roadside}",
+    "place_unknown": "इस चैट में भेजी गई लोकेशन हम इस्तेमाल नहीं कर सकते। अपने पास की वर्कशॉप खोजने के लिए: {workshops}। रास्ते में मदद के लिए: {roadside}",
     "alsoLose": "आपको {list} भी नहीं मिलेंगे।",
     "alsoLose_hinglish": "Aapko {list} bhi nahi milenge.",
     "lose_shop": "आपकी दुकान के नए ऑर्डर के संदेश",
@@ -5893,7 +5896,9 @@
     "stopped_hinglish": "Done. Ab MechDost aapko orders, bookings aur support ke WhatsApp updates nahi bhejega. Sab kuch aapke account mein dikhta rahega. Inhe wapas chalu karne ke liye START NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein chalu karein.",
     "started_hinglish": "Done. Aapke orders, bookings aur support ke WhatsApp updates chalu hain. Inhe rokne ke liye STOP NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein band karein.",
     "bare_hinglish": "Hum aapko sirf aapke orders, bookings aur support ke baare mein message karte hain. Ye updates rokne ke liye STOP NOTIFICATIONS likhkar bhejein. Account > Notifications mein bhi band kar sakte hain.",
-    "alreadyOff_hinglish": "WhatsApp updates pehle se band hain. Inhe wapas chalu karne ke liye START NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein chalu karein."
+    "alreadyOff_hinglish": "WhatsApp updates pehle se band hain. Inhe wapas chalu karne ke liye START NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein chalu karein.",
+    "place_live": "आपकी वर्कशॉप पहले से नक्शे पर है। उसकी जगह बदलने के लिए वेबसाइट पर अनुरोध करें: {link}",
+    "place_checked": "हम आपकी वर्कशॉप की लोकेशन जाँच चुके हैं। हमारे पब्लिश करते ही ग्राहक आपकी वर्कशॉप देख सकेंगे। लोकेशन गलत हो तो वेबसाइट पर बदलाव का अनुरोध करें: {link}"
   },
   "waPrompt": {
     "orderTitle": "डिलीवरी की जानकारी WhatsApp पर पाएँ",
@@ -7584,16 +7589,16 @@
     "savedHidden": "सेव हो गया। वर्कशॉप दिखने लगने पर ग्राहक इसे देखेंगे।",
     "pinHeading": "नक्शे पर आपके वर्कशॉप की जगह",
     "listing_title": "अपनी लिस्टिंग पूरी करें",
-    "listing_lead": "ग्राहक अभी आपका वर्कशॉप नहीं देख सकते। जो बाकी है उसे जोड़ें, फिर हम उसे आपके पास के ग्राहकों को दिखाएँगे।",
-    "listing_leadChecking": "ग्राहक अभी आपका वर्कशॉप नहीं देख सकते। हम आपकी लोकेशन जाँच रहे हैं। हम आपको बताएँगे।",
-    "listing_stoppedTitle": "आपका वर्कशॉप ग्राहकों को नहीं दिख रहा",
+    "listing_lead": "ग्राहक अभी आपकी वर्कशॉप नहीं देख सकते। जो बाकी है उसे जोड़ें, फिर हम उसे आपके पास के ग्राहकों को दिखाएँगे।",
+    "listing_leadChecking": "ग्राहक अभी आपकी वर्कशॉप नहीं देख सकते। हम आपकी लोकेशन जाँच रहे हैं। हम आपको बताएँगे।",
+    "listing_stoppedTitle": "आपकी वर्कशॉप ग्राहकों को नहीं दिख रही",
     "listing_stopped": "MechDost ने इसे रोका है। कोई सवाल हो तो हमें कॉल करें।",
     "listing_declined": "आपकी भेजी पिछली लोकेशन हम इस्तेमाल नहीं कर पाए:",
     "listing_step_address": "पता लिखें",
     "listing_step_pin": "नक्शे पर जगह चुनें",
     "listing_step_hours": "खुलने का समय सेव करें",
     "listing_step_check": "MechDost लोकेशन जाँचता है",
-    "listing_step_live": "ग्राहक आपका वर्कशॉप देखते हैं",
+    "listing_step_live": "ग्राहक आपकी वर्कशॉप देखते हैं",
     "listing_state_done": "हो गया",
     "listing_state_next": "अब यह करें",
     "listing_state_waiting": "MechDost के पास",
@@ -7607,7 +7612,7 @@
     "listing_errHouse": "दुकान नंबर या बिल्डिंग लिखें।",
     "listing_errStreet": "गली और इलाका लिखें (कम से कम 3 अक्षर)।",
     "listing_errHours": "कम से कम एक खुला दिन चुनें, और बंद होने का समय खुलने के बाद का रखें।",
-    "listing_errOutside": "यह जगह छत्तीसगढ़ के बाहर है। पिन अपने वर्कशॉप पर रखें।",
+    "listing_errOutside": "यह जगह छत्तीसगढ़ के बाहर है। पिन अपनी वर्कशॉप पर रखें।",
     "listing_save": "सेव करें",
     "listing_cancel": "रद्द करें",
     "profileHeading": "आपकी वर्कशॉप के बारे में",
@@ -7681,7 +7686,9 @@
     "err_CAPACITY_BELOW_BOOKED": "इससे ज़्यादा गाड़ियाँ पहले से बुक हैं।",
     "err_CHANGE_PENDING": "इस तरह का आपका एक अनुरोध पहले से इंतज़ार में है।",
     "err_STALE_WORKSHOP": "आपकी वर्कशॉप बीच में बदल गई। नया रूप खुल गया है; देखकर फिर सहेजें।",
-    "err_generic": "यह नहीं हो पाया। थोड़ी देर में फिर कोशिश करें।"
+    "err_generic": "यह नहीं हो पाया। थोड़ी देर में फिर कोशिश करें।",
+    "listing_pinChat": "या WhatsApp पर भेजें",
+    "listing_pinChatHelp": "वर्कशॉप पर खड़े होकर, इसी खाते के मोबाइल नंबर से अपनी लोकेशन वहाँ भेजें।"
   },
   "supportGuest": {
     "title": "MechDost सपोर्ट को लिखें",
@@ -8095,7 +8102,7 @@
     "help_notifications_price_alert_expiry_days": "इतने दिन बाद माँग अपने आप ख़त्म हो जाती है।",
     "help_notifications_price_alert_max_per_person": "एक व्यक्ति एक साथ कितनी चालू अलर्ट माँग रख सकता है।",
     "help_notifications_review_request_bell_enabled": "चालू: डिलीवरी या भुगतान हो चुकी वर्कशॉप बुकिंग के अगले दिन ग्राहक को बेल पर एक सूचना मिलती है (अनुमति दी हो तो पुश भी), जो रिव्यू फ़ॉर्म खोलती है। रिफंड या बताई गई समस्या के बाद कभी नहीं, और एक बार में एक ही ऑर्डर: अगला ऑर्डर एक हफ़्ता रुकता है। बंद: बेल पर नहीं पूछते, पहले से इंतज़ार कर रहे ऑर्डर के लिए भी नहीं; ईमेल वाला चरण अलग से जा सकता है।",
-    "help_notifications_workshop_listing_enabled": "चालू: जिस मंज़ूर वर्कशॉप का पता या नक्शे का पिन नहीं है, उसके मालिकों को मंज़ूरी पर, 3 दिन बाद और 10 दिन बाद बेल पर सूचना और ईमेल जाता है। लोकेशन भेजने पर, और वर्कशॉप के रुके या निलंबित रहने पर यह बंद रहता है। बंद: इनमें से कुछ नहीं। WhatsApp का अपना स्विच सूचनाओं में है।",
+    "help_notifications_workshop_listing_enabled": "चालू: जिस मंज़ूर वर्कशॉप का पता या नक्शे का पिन नहीं है, उसके मालिकों को मंज़ूरी पर, 3 दिन बाद और 10 दिन बाद बेल पर सूचना और ईमेल जाता है। लोकेशन भेजने पर, और वर्कशॉप के रुके या निलंबित रहने पर यह बंद रहता है। बंद: इनमें से कुछ नहीं। WhatsApp का अपना स्विच सूचनाओं में है। शुरू में बंद।",
     "help_notifications_review_request_email_enabled": "चालू: सत्यापित पते पर एक ईमेल, तभी जब ग्राहक ने बेल को अनदेखा किया और कोई रिव्यू नहीं लिखा। इसके बाद उस ऑर्डर के लिए फिर कभी नहीं पूछते। बंद: कोई ईमेल नहीं।",
     "help_notifications_review_request_bell_days": "डिलीवरी या भुगतान के बाद कैलेंडर के दिन। 1 यानी अगले दिन, सुबह 9 बजे से। दिन बढ़ाने पर पहले से इंतज़ार कर रहे अनुरोध भी रुकते हैं; दिन घटाना अब से होने वाली डिलीवरी पर लागू होता है।",
     "help_notifications_review_request_email_days": "डिलीवरी या भुगतान के बाद कैलेंडर के दिन। बेल देर से गई हो तो ईमेल भी उतनी देर रुकता है। दिन बढ़ाने पर पहले से इंतज़ार कर रहे अनुरोध भी रुकते हैं; दिन घटाना अब से होने वाली डिलीवरी पर लागू होता है।",
@@ -14932,6 +14939,7 @@
     "queue_cod": "तय करने वाले कैश ऑन डिलीवरी अनुरोध",
     "queue_quotes": "जवाब देने वाले बल्क कोटेशन",
     "queue_changes": "मंज़ूर करने वाले वर्कशॉप बदलाव",
+    "queue_finish": "जाँचने या दिखाने वाली वर्कशॉप",
     "queue_verify": "वेरिफ़ाई करने वाले मैकेनिक",
     "queue_reports": "उस्ताद अड्डा की शिकायतें जिन पर फ़ैसला बाकी है",
     "queue_flags": "वाहन मालिकों की शिकायतें जिन पर फ़ैसला बाकी है",

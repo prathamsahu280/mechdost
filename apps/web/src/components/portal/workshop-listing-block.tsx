@@ -32,9 +32,12 @@ type Step = 'address' | 'pin' | 'hours';
 export function WorkshopListingBlocks() {
   const locale = useLocale();
   const [rows, setRows] = useState<Profile[]>([]);
+  const [chatLink, setChatLink] = useState<string | null>(null);
   const load = useCallback(async () => {
     const res = await adminApi(locale, '/workshop/profile', WorkshopProfilesDto);
-    if (res.ok) setRows(res.data.workshops);
+    if (!res.ok) return;
+    setRows(res.data.workshops);
+    setChatLink(res.data.chatLink);
   }, [locale]);
   useEffect(() => {
     void load();
@@ -49,6 +52,8 @@ export function WorkshopListingBlocks() {
       state={state}
       named={rows.length > 1}
       first={i === 0}
+      // Our chat cannot tell which of several workshops a location belongs to.
+      chatLink={rows.length === 1 ? chatLink : null}
       onSaved={load}
     />
   ));
@@ -66,12 +71,15 @@ function ListingCard({
   state,
   named,
   first,
+  chatLink,
   onSaved,
 }: {
   w: Profile;
   state: WorkshopListing & { declined?: string | null | undefined };
   named: boolean;
   first: boolean;
+  /** Our WhatsApp chat, as the second way to give the place; null = not offered. */
+  chatLink: string | null;
   onSaved: () => Promise<void>;
 }) {
   const t = useTranslations('workshopTier1');
@@ -192,6 +200,20 @@ function ListingCard({
                 void send(() => place(at), 'pin');
               }}
             />
+            {chatLink ? (
+              <p className="mt-3 text-sm text-muted">
+                <a
+                  href={chatLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-track="workshop_listing_chat"
+                  className="inline-flex min-h-11 items-center font-bold text-accent-soft-text underline underline-offset-2"
+                >
+                  {t('listing_pinChat')}
+                </a>
+                <span className="block">{t('listing_pinChatHelp')}</span>
+              </p>
+            ) : null}
           </div>
         ) : (
           <button

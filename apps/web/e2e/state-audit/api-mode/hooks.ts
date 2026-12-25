@@ -969,6 +969,7 @@ const URGENCY = [
   'queue_verify',
   'kpi_priceRequests',
   'queue_changes',
+  'queue_finish',
   'queue_flags',
   'kpi_reviews',
 ];

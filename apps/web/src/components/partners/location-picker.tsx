@@ -3,7 +3,7 @@
 import { LocateFixed, MapPin, Search } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useLocale, useTranslations } from 'next-intl';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { Location } from '@mechdost/shared/partners';
 import { track } from '@/lib/analytics';
 import type { PickPoint } from './location-map';
@@ -45,6 +45,8 @@ export function LocationPicker({
   const t = useTranslations('apply');
   const locale = useLocale();
   const w = place === 'workshop';
+  // Two pickers can stand on one page (an owner of two workshops).
+  const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState<Location | null>(value);
   const [center, setCenter] = useState<PickPoint | null>(value ? { lat: value.lat, lng: value.lng } : null);
@@ -148,11 +150,11 @@ export function LocationPicker({
 
       <dialog
         ref={dialog}
-        aria-labelledby="location-dialog-title"
+        aria-labelledby={`${id}-title`}
         className="m-auto w-[min(100%-2rem,42rem)] rounded-dialog border border-line-card bg-surface p-0 text-ink shadow-dialog"
       >
         <div className="space-y-4 p-5">
-          <h2 id="location-dialog-title" className="font-heading text-lg font-extrabold">
+          <h2 id={`${id}-title`} className="font-heading text-lg font-extrabold">
             {t(w ? 'wsLocationDialogTitle' : 'locationDialogTitle')}
           </h2>
           <button
@@ -165,11 +167,11 @@ export function LocationPicker({
             {busy === 'gps' ? t('locationLocating') : t('locationUseMine')}
           </button>
           <div role="search" className="flex gap-2">
-            <label htmlFor="location-search" className="sr-only">
+            <label htmlFor={`${id}-search`} className="sr-only">
               {t(w ? 'wsLocationSearchLabel' : 'locationSearchLabel')}
             </label>
             <input
-              id="location-search"
+              id={`${id}-search`}
               type="search"
               value={query}
               minLength={3}
@@ -237,7 +239,8 @@ export function LocationPicker({
               />
             </>
           )}
-          {draft ? (
+          {/* Only a phone measures; a pin set by hand or a search result is a guess. */}
+          {draft?.source === 'gps' ? (
             <p className="text-sm text-muted">{t('locationAccuracy', { meters: draft.accuracyM })}</p>
           ) : null}
           <div className="flex flex-wrap justify-end gap-2">

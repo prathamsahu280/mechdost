@@ -13,8 +13,9 @@ import { MemoryRateLimiter, type RateLimiter, type RateRule } from '../rate-limi
 import type { WhatsAppTextSender } from './whatsapp';
 
 /**
- * A location sent in the WhatsApp chat (founder 2026-12-25; spec 18 "A location in the chat"). Called by the webhook before
- * the support bridge and the assistant, so it costs no model call and never becomes a ticket or a question about a picture.
+ * A location sent in the WhatsApp chat (founder 2026-12-25; spec 18 "A location in the chat"). The webhook asks
+ * `isWorkshopPlaceMessage` first: a location for a person who is helping the sender goes to the support bridge as before. What
+ * comes here costs no model call and never becomes a ticket or a question about a picture.
  * One transaction records Meta's message id and files the place, so a redelivery changes and answers nothing. The reply goes
  * out inside the 24 hours the message itself opens. The stored event and the log carry the outcome as a code: never the
  * coordinates, a name or a number.
@@ -29,7 +30,10 @@ type Words = typeof en.waNotices;
 const text = (locale: 'en' | 'hi', key: keyof Words): string => (locale === 'hi' ? hi : en).waNotices[key];
 
 /** The answer to a place, in the owner's language; a number we do not know gets both. */
-export function placeReplyText(result: WhatsAppPlaceResult, locale: 'en' | 'hi' | null): string {
+export function placeReplyText(
+  result: Exclude<WhatsAppPlaceResult, { kind: 'older' }>,
+  locale: 'en' | 'hi' | null,
+): string {
   if (locale === null) return (['en', 'hi'] as const).map((l) => placeReplyText(result, l)).join('\n\n');
   const base = `${WHATSAPP_BUTTON_ORIGIN}${locale === 'hi' ? '/hi' : ''}`;
   const portal = `${base}/partner/workshop?listing=finish`;
@@ -44,12 +48,19 @@ export function placeReplyText(result: WhatsAppPlaceResult, locale: 'en' | 'hi' 
         .replace('{workshops}', `${base}/workshops`)
         .replace('{roadside}', `${base}/roadside`);
     case 'several':
-    case 'verified':
+    case 'live':
+    case 'checked':
     case 'stopped':
     case 'outside':
     case 'unreadable':
       return text(locale, `place_${result.kind}`).replace('{link}', portal);
   }
+}
+
+/** Meta's own clock, in seconds; without a readable one the message counts as sent now. */
+function sentAt(timestamp: string): Date {
+  const seconds = Number(timestamp);
+  return Number.isFinite(seconds) && seconds > 0 ? new Date(seconds * 1000) : new Date();
 }
 
 export interface PlaceDeps {
@@ -79,15 +90,20 @@ export async function handlePlaceMessage(
     });
     if (!first) return 'duplicate' as const;
     if (!allowed) return 'limited' as const;
-    return proposePlaceFromWhatsApp(tx, { phone, place: m.place });
+    return proposePlaceFromWhatsApp(tx, { phone, place: m.place, sentAt: sentAt(m.timestamp) });
   });
   if (typeof answer === 'string') return answer;
+  const { result } = answer;
+  if (result.kind === 'older') {
+    log('info', 'wa_place', { result: result.kind });
+    return result.kind;
+  }
   try {
-    await deps.send(phone, placeReplyText(answer.result, answer.locale));
+    await deps.send(phone, placeReplyText(result, answer.locale));
   } catch (err) {
     // The place is saved; a failed answer is never retried (Meta may have delivered it).
-    log('warn', 'wa_place_reply_failed', { result: answer.result.kind, ...safeError(err) });
+    log('warn', 'wa_place_reply_failed', { result: result.kind, ...safeError(err) });
   }
-  log('info', 'wa_place', { result: answer.result.kind });
-  return answer.result.kind;
+  log('info', 'wa_place', { result: result.kind });
+  return result.kind;
 }

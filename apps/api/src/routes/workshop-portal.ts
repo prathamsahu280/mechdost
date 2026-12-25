@@ -286,7 +286,10 @@ const profileList = createRoute({
   summary:
     'My workshop: the profile, hours, menu ranges, busy mode and waiting pin or GSTIN requests of your workshops',
   security: sec,
-  responses: { 200: json(z.object({ workshops: z.array(Profile) }), 'Profiles'), ...errorResponses },
+  responses: {
+    200: json(z.object({ chatLink: z.string().nullable(), workshops: z.array(Profile) }), 'Profiles'),
+    ...errorResponses,
+  },
 });
 const profileSave = createRoute({
   method: 'put',
@@ -547,8 +550,11 @@ export function workshopPortalRoutes(deps: AppDeps, cache: SessionCache) {
     })
     .openapi(profileList, async (c) => {
       const rows = await getWorkshopProfiles(deps.db, ids(c, 'service_menu:write'));
+      // "Send it on WhatsApp" is offered only while a place is asked for.
+      const asks = rows.some((p) => p.workshop.listing && !p.workshop.locationVerified);
       return c.json(
         {
+          chatLink: asks ? ((await deps.chatLink?.()) ?? null) : null,
           workshops: rows.map((p) => ({
             workshopId: p.workshop.id,
             slug: p.workshop.slug,

@@ -1,5 +1,4 @@
-import { isVehicleType, type VehicleType } from '@mechdost/shared/vehicles';
-import type { VehiclePick } from '@mechdost/shared/vehicle-catalogue';
+import { ChooseDraftSchema, type ChooseDraft } from '@mechdost/shared/choose-draft';
 import { readDraftEntry, writeDraftEntry } from './checkout-draft';
 
 /**
@@ -9,18 +8,6 @@ import { readDraftEntry, writeDraftEntry } from './checkout-draft';
  * tab, never used after half an hour. Closing the pop-up alone needs none of this: the form stays as it was.
  */
 export const CHOOSE_DRAFT_KEY = 'mechdost-choose-draft';
-
-const SLOTS = ['morning', 'afternoon', 'evening'] as const;
-export interface ChooseDraft {
-  pincode: string;
-  vehicleType: VehicleType | null;
-  pick: VehiclePick | null;
-  concern: string;
-  /** `YYYY-MM-DD`, or empty. */
-  date: string;
-  slot: (typeof SLOTS)[number];
-  pickup: boolean;
-}
 
 export function clearChooseDraft(): void {
   writeDraftEntry(CHOOSE_DRAFT_KEY, null);
@@ -32,8 +19,6 @@ export function saveChooseDraft(owner: string | null, draft: ChooseDraft): void 
   writeDraftEntry(CHOOSE_DRAFT_KEY, { owner, at: Date.now(), values: { ...draft } });
 }
 
-const text = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
-
 export function readChooseDraft(owner: string | null): ChooseDraft | null {
   const e = readDraftEntry(CHOOSE_DRAFT_KEY);
   if (!e) return null;
@@ -41,18 +26,7 @@ export function readChooseDraft(owner: string | null): ChooseDraft | null {
     if (owner !== null) clearChooseDraft();
     return null;
   }
-  const v = e.values;
-  const type = text(v.vehicleType, 2);
-  const pick = v.pick as VehiclePick | null | undefined;
-  const draft: ChooseDraft = {
-    pincode: /^[1-9]\d{5}$/.test(text(v.pincode, 6)) ? text(v.pincode, 6) : '',
-    vehicleType: isVehicleType(type) ? type : null,
-    pick: pick && typeof pick.make === 'string' && typeof pick.model === 'string' ? pick : null,
-    concern: text(v.concern, 500),
-    date: /^\d{4}-\d{2}-\d{2}$/.test(text(v.date, 10)) ? text(v.date, 10) : '',
-    slot: SLOTS.find((s) => s === v.slot) ?? 'morning',
-    pickup: v.pickup === true,
-  };
+  const draft = ChooseDraftSchema.parse(e.values);
   // Typed signed out: from now on it belongs to the person who reads it first.
   if (e.owner === null && owner !== null) saveChooseDraft(owner, draft);
   return draft;

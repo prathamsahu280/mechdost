@@ -132,11 +132,14 @@ export function WorkshopListingNote({
           <ul>
             <WorkshopChangeRow
               change={change}
+              mapOpen
               onDecided={async () => {
                 setChange(null);
                 await onChanged();
               }}
-              onDone={onStep}
+              onDone={(message) => {
+                onStep(message); // the workshop itself is on the screen
+              }}
             />
           </ul>
         ) : (

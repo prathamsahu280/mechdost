@@ -4,6 +4,7 @@
  */
 import type { Page } from '@playwright/test';
 import { NearbyWorkshopsDto, ServiceRequestCreatedDto } from '@mechdost/shared/service-api';
+import en from '../../../../packages/shared/src/i18n/en.json' with { type: 'json' };
 import { axe } from '../helpers/axe.ts';
 import type { Mock, MockCtx } from '../state-audit/api-mode/mock-api.ts';
 import { expect, test } from './open.ts';
@@ -91,6 +92,34 @@ test('nothing found: one offer, and it opens over the page with the PIN filled i
   await page.mouse.wheel(0, 600);
   await page.waitForTimeout(200);
   expect(await page.evaluate(() => window.scrollY)).toBe(at);
+});
+
+test('searching again keeps what was found on the page: no offer comes and goes, nothing jumps', async ({
+  page,
+  open,
+}) => {
+  let asked = 0;
+  const slow: Mock = {
+    method: 'GET',
+    path: /^\/workshops$/,
+    schema: NearbyWorkshopsDto,
+    reply: () => ({
+      body: { origin: { lat: 21.2514, lng: 81.6296 }, workshops: [] },
+      ...((asked += 1) > 1 && { delayMs: 2000 }),
+    }),
+  };
+  await open({ role: 'customer', path: '/workshops', row: ROW, own: [slow] });
+  await pinOf(page).fill('492001');
+  await expect(emptyButton(page)).toBeVisible();
+  const top = () => emptyButton(page).evaluate((b) => b.getBoundingClientRect().top + window.scrollY);
+  const before = await top();
+  await pinOf(page).fill('492004');
+  await expect(page.locator('#finder').getByText(en.workshop.api_finderLoading)).toBeVisible();
+  await expect(emptyButton(page)).toBeVisible();
+  await expect(cardButton(page)).toHaveCount(0);
+  expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(1);
+  await expect(page.getByText('No workshops match')).toBeVisible();
+  expect(asked).toBe(2);
 });
 
 test('closed by mistake, nothing typed is lost; Back closes it, and the focus returns', async ({

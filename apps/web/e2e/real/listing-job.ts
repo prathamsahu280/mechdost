@@ -23,6 +23,8 @@ import type { Mock, MockCtx } from '../state-audit/api-mode/mock-api.ts';
 const ID = '00000000-0000-4000-8000-0000000000e1';
 export const CHANGE_ID = '00000000-0000-4000-8000-0000000000e2';
 const HOURS = { open: '09:00', close: '19:00', days: [1, 2, 3, 4, 5, 6] };
+/** Our own chat, as the API names it. */
+export const CHAT = 'https://wa.me/919800000000';
 export const NEW_PIN = { lat: 21.2335, lng: 81.6612 };
 
 export function listingJob(start: Partial<WorkshopListing> = {}) {
@@ -103,6 +105,7 @@ export function listingJob(start: Partial<WorkshopListing> = {}) {
     version: 1,
     payload: { ...NEW_PIN, pincode: null, accuracyM: null, source: 'whatsapp' },
     current: { lat: base.lat, lng: base.lng },
+    live: facts.published && facts.locationVerified,
     createdAt: '2026-12-25T08:00:00.000Z',
   });
   const mocks: Mock[] = [
@@ -110,7 +113,7 @@ export function listingJob(start: Partial<WorkshopListing> = {}) {
       method: 'GET',
       path: /^\/workshop\/profile$/,
       schema: WorkshopProfilesDto,
-      reply: () => ({ body: { workshops: [profile()] } }),
+      reply: () => ({ body: { chatLink: CHAT, workshops: [profile()] } }),
     },
     {
       method: 'PUT',

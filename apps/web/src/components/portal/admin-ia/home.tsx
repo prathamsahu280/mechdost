@@ -191,7 +191,7 @@ function Feed({ rows }: { rows: readonly FeedEntry[] }) {
     if (f.section === 'orders') return `${t('orders_colPin')} ${f.kind}`;
     if (f.section === 'support' && (SUPPORT_TICKET_KINDS as readonly string[]).includes(f.kind))
       return ticketLabels.kind(f.kind as SupportTicketKind);
-    if (f.section === 'partners') return s('part_changes');
+    if (f.section === 'partners') return s(f.tab === 'changes' ? 'part_changes' : 'queue_finish');
     return null;
   };
   return (

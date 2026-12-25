@@ -90,6 +90,7 @@ test('a row on Home opens the request itself; decided, it leaves the address; la
         workshopChanges: [
           { code: CHANGE_ID, at: '2026-12-25T08:00:00.000Z', kind: 'Sahu Auto Works', amountPaise: null },
         ],
+        workshopsToFinish: null,
       },
     }),
   };
@@ -112,9 +113,34 @@ test('a row on Home opens the request itself; decided, it leaves the address; la
   await expect(card).toHaveCount(0);
   await expect(page.locator('#admin-wchanges-title')).toBeFocused();
   await expect(page).toHaveURL(/\/admin\/partners\?tab=changes$/);
+  // Approved is not yet visible to customers, and this says so.
+  await expect(page.getByRole('status').filter({ hasText: en.portal.wchanges_moved })).toBeVisible();
   // The notice of a colleague still names it.
   await page.goto(`/admin/partners?tab=changes&open=${CHANGE_ID}`);
   await expect(page.getByText(en.adminShell.recordGone)).toBeVisible();
+});
+
+test('after "Approve" in the list of requests, a link leads to the workshop, where the next step waits', async ({
+  page,
+  open,
+}) => {
+  const j = listingJob({ addressMissing: false, pinWaiting: true });
+  j.after('decide', { pinWaiting: false, pinAtPinCentre: false });
+  await open({
+    role: 'admin',
+    path: '/admin/partners?tab=changes',
+    row: ROW,
+    state: QUIET,
+    own: j.mocks,
+  });
+  await page.getByRole('button', { name: 'Approve' }).click();
+  await page.getByRole('link', { name: en.portal.wchanges_openWorkshop }).click();
+  await expect(page).toHaveURL(/\/admin\/partners\?open=[0-9a-f-]{36}$/);
+  await expect(note(page).getByText('Waiting for you: is the pin right?')).toBeVisible();
+  // Closing the panel takes the workshop out of the address again.
+  await page.keyboard.press('Escape');
+  await expect(note(page)).toBeHidden();
+  await expect(page).toHaveURL(/\/admin\/partners$/);
 });
 
 test('in Hindi, and axe in both themes', async ({ page, open }) => {

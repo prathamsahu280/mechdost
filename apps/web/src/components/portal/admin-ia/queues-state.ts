@@ -26,6 +26,7 @@ export type ShellQueueLabelKey =
   | 'queue_cod'
   | 'queue_quotes'
   | 'queue_changes'
+  | 'queue_finish'
   | 'queue_verify'
   | 'queue_reports'
   | 'queue_flags'
@@ -35,6 +36,7 @@ const SHELL_LABELS: ReadonlySet<string> = new Set<ShellQueueLabelKey>([
   'queue_cod',
   'queue_quotes',
   'queue_changes',
+  'queue_finish',
   'queue_verify',
   'queue_reports',
   'queue_flags',
@@ -142,6 +144,7 @@ export function queuesFromOverview(
     row(o.verificationsPending, 'ustaad', 'queue_verify', 'attention', 'verify'),
     row(o.priceRequestsPending, 'partners', 'kpi_priceRequests', 'attention', 'prices'),
     row(o.workshopChangesPending, 'partners', 'queue_changes', 'attention', 'changes'),
+    row(o.workshopsToFinish, 'partners', 'queue_finish', 'attention'),
     row(o.recordFlagsOpen, 'garage', 'queue_flags', 'attention', 'flags'),
     row(o.reviewsPending, 'reviews', 'kpi_reviews', 'attention', 'pending'),
     row(o.ordersAwaitingShop, 'orders', 'kpi_awaitingShop', 'progress', 'awaiting'),
@@ -166,7 +169,7 @@ export function recordHref(prefix: string, entry: Pick<FeedEntry, 'section' | 't
   return `${base}${base.includes('?') ? '&' : '?'}open=${encodeURIComponent(entry.code)}`;
 }
 
-/** What a row is called: its public code. A refund and a workshop's change have none, only an id: their short fact names them. */
+/** What a row is called: its public code. A refund, a workshop and its change have none, only an id: their short fact names them. */
 export const recordName = (f: Pick<FeedEntry, 'section' | 'code' | 'kind'>): string | null =>
   f.section === 'refunds' || f.section === 'partners' ? f.kind : f.code;
 
@@ -188,6 +191,7 @@ export function feedFromApi(f: AdminFeed): FeedEntry[] {
     ...take(f.roadside, 'roadside', 'queue'),
     ...take(f.refunds, 'refunds', 'waiting'),
     ...take(f.workshopChanges, 'partners', 'changes'),
+    ...take(f.workshopsToFinish, 'partners'),
   ].sort((a, b) => a.at - b.at);
 }
 

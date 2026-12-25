@@ -4,9 +4,9 @@
  * the notices, so they never disagree. The facts come from `workshopListingFacts` in `packages/db`.
  */
 export interface WorkshopListingFacts {
-  /** The address is still the "PIN 492001" an approval without an address writes. */
+  /** The address is still a "PIN 492001", as an approval without an address writes it, whatever the PIN code is now. */
   addressMissing: boolean;
-  /** The map pin is the centre of the PIN code, which no one placed there. */
+  /** The map pin stands on the centre of a PIN code and nobody placed it there: no owner, no application, no staff. */
   pinAtPinCentre: boolean;
   /** The owner has sent a place that staff have not decided yet. */
   pinWaiting: boolean;
@@ -21,6 +21,8 @@ export interface WorkshopListing extends WorkshopListingFacts {
 }
 
 export const placeholderAddress = (pincode: string): string => `PIN ${pincode}`;
+/** Matches every placeholder, also after the PIN code was corrected (a regular expression Postgres and JavaScript both read). */
+export const PLACEHOLDER_ADDRESS = '^PIN [1-9][0-9]{5}$';
 
 /**
  * Whose turn it is: `owner` (the address or the place is missing), `decide` (staff look at the place the owner sent), `check`

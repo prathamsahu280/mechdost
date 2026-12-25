@@ -1,7 +1,12 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { recordDeliveryReceipt, recordWebhookEvent, wakeWhatsAppBridge } from '@mechdost/db/repo';
+import {
+  isWorkshopPlaceMessage,
+  recordDeliveryReceipt,
+  recordWebhookEvent,
+  wakeWhatsAppBridge,
+} from '@mechdost/db/repo';
 import { cleanErrorCode, cleanUnsupportedType, parseWaPickId } from '@mechdost/shared/whatsapp-autoreply';
 import { log, safeError } from '../logger';
 import { classifyOptMessage } from '@mechdost/shared/whatsapp-optout';
@@ -190,6 +195,24 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
     let woken = false;
     // A "STOP NOTIFICATIONS" or a workshop's place that could not be stored: Meta must redeliver it (see below), never a silent 200.
     let retry = false;
+    /** For the support bridge and the assistant. Of a location only that there was one: its coordinates are not kept. */
+    const storeInbound = async (m: z.infer<typeof Inbound>) => {
+      await recordWebhookEvent(deps.db, {
+        id: `wa:${m.id}`,
+        provider: 'whatsapp',
+        type: 'message',
+        status: 'received',
+        payload: {
+          from: m.from,
+          type: m.type,
+          timestamp: m.timestamp,
+          text: inboundText(m),
+          ...inboundMedia(m),
+          ...inboundUnsupported(m),
+        },
+      });
+      woken = true;
+    };
     for (const entry of parsed.entry) {
       for (const change of entry.changes) {
         for (const s of change.value.statuses ?? []) {
@@ -249,9 +272,14 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
             }
             continue;
           }
-          // A location: the place of the sender's own workshop, or a plain answer. Never a question for the assistant.
+          // A location: the place of the sender's own workshop, or a plain answer; never a question for the assistant. When a person
+          // is answering this number and no workshop of theirs waits for its place, it goes to the ticket like every message.
           if (m.type === 'location') {
             try {
+              if (!(await isWorkshopPlaceMessage(deps.db, `+${m.from}`))) {
+                await storeInbound(m);
+                continue;
+              }
               await handlePlaceMessage(
                 { db: deps.db, send: createWhatsAppTextSender(cfg), limiter: deps.rateLimiter },
                 {
@@ -285,21 +313,7 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
             }
             continue;
           }
-          await recordWebhookEvent(deps.db, {
-            id: `wa:${m.id}`,
-            provider: 'whatsapp',
-            type: 'message',
-            status: 'received',
-            payload: {
-              from: m.from,
-              type: m.type,
-              timestamp: m.timestamp,
-              text: inboundText(m),
-              ...inboundMedia(m),
-              ...inboundUnsupported(m),
-            },
-          });
-          woken = true;
+          await storeInbound(m);
         }
       }
     }

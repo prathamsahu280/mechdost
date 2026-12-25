@@ -31,6 +31,7 @@ const overview = (over: Partial<AdminOverview> = {}): AdminOverview => ({
   codRequestsPending: 0,
   quotesWaiting: 0,
   workshopChangesPending: 0,
+  workshopsToFinish: 0,
   verificationsPending: 0,
   networkReportsOpen: 0,
   recordFlagsOpen: 0,
@@ -127,6 +128,7 @@ describe('what the Home shows', () => {
     'codRequestsPending',
     'quotesWaiting',
     'workshopChangesPending',
+    'workshopsToFinish',
     'verificationsPending',
     'networkReportsOpen',
     'recordFlagsOpen',
@@ -169,6 +171,7 @@ describe('what the Home shows', () => {
         codRequestsPending: null,
         quotesWaiting: null,
         workshopChangesPending: null,
+        workshopsToFinish: null,
         verificationsPending: null,
         networkReportsOpen: null,
         recordFlagsOpen: null,
@@ -237,6 +240,10 @@ describe('a row of "Waiting for you" opens the record itself (founder 2026-12-25
       '/admin/partners?tab=changes&open=0193a000-0000-7000-8000-000000000501',
     ],
     [
+      { section: 'partners', code: '0193a000-0000-7000-8000-000000000601' },
+      '/admin/partners?open=0193a000-0000-7000-8000-000000000601',
+    ],
+    [
       { section: 'applications', code: 'PA-RPR-2026-ABC123' },
       '/admin/applications#application-PA-RPR-2026-ABC123',
     ],
@@ -261,10 +268,12 @@ describe('a row of "Waiting for you" opens the record itself (founder 2026-12-25
       roadside: null,
       refunds: item('MD-RPR-2026-ABC123'),
       workshopChanges: item('Sahu Auto Works'),
+      workshopsToFinish: item('Ram Garage'),
     });
     expect(rows.map((r) => [r.section, r.tab, recordName(r)])).toEqual([
       ['refunds', 'waiting', 'MD-RPR-2026-ABC123'],
       ['partners', 'changes', 'Sahu Auto Works'],
+      ['partners', undefined, 'Ram Garage'],
     ]);
     expect(recordName({ section: 'orders', code: 'MD-RPR-2026-ABC123-1', kind: '492001' })).toBe(
       'MD-RPR-2026-ABC123-1',

@@ -1340,9 +1340,12 @@ Founder: "is their real location not there?"; "we need to somehow notify those w
 
 - **The application asks for the address and the place on the map,** and the approval uses them. Older applications keep the placeholder. Publishing and checking stay with staff.
 - **Look, checked, shown are three presses (lead).** Approving a pin no longer marks the location as checked; before, one press did both. A checked workshop that moves its pin stays checked and live.
-- **Three notices at most: at once, after 3 days, after 10 days (lead).** The steps stand in the audit log instead of a new table (B): it is never changed, it is indexed by workshop, and this needs no migration.
+- **Nothing goes out by a deploy (standing rule; review 2026-12-25).** The switch for bell and email starts off. It is switched on together with the WhatsApp event, after the founder approved the texts (Q-WSLIST-1) and Meta the template.
+- **Three notices at most on each channel: at once, after 3 days, after 10 days (lead).** The steps stand in the audit log instead of a new table (B): it is never changed, it is indexed by workshop, and this needs no migration.
 - **"You will hear from us" is kept (B):** the owner is told when a place was turned down, with the reason, and when customers can see the workshop.
-- **Whose workshop a location in the chat belongs to comes only from the sender's own confirmed number,** and only when they own exactly one workshop that is not checked. In every other case: a plain answer, nothing written.
+- **Whose workshop a location in the chat belongs to comes only from the sender's own confirmed number,** and only when they own exactly one workshop that is not checked. In every other case nothing is written: a location for somebody whom staff are helping goes to their ticket as before, everybody else gets a plain answer.
+- **Approved, then forgotten, must not happen again (review 2026-12-25):** Home counts workshops that wait to be checked or shown, and every approval on the way says what is still to do.
+- **The API takes an application without a place (B; review 2026-12-25),** because it is deployed before the website; the form asks for it.
 - **An address sent as chat text is not taken (B):** it would have to be guessed from ordinary text and could end up on a public page. The answer sends the link.
 - **Opening hours are not in the application (B):** there is no column for them. The owner confirms them in the portal; they never hold a workshop back.
 - **Follow-ups with the next migration:** a CHECK that a new garage application has an address and a place, as `not valid` or from a date on, because older rows have none; a column for the hours if the application should ask for them. The Garage Malik fast track asks for neither yet.

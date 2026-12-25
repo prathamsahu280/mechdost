@@ -75,12 +75,12 @@ export default function HomeBefore({ allowed }: { allowed: readonly AdminSection
   const audience = useAudienceToday(locale);
   const ticketLabels = useTicketLabels();
   /** The feed's short fact in words: a PIN code, or a ticket kind. Other codes are shown by their section only. */
-  const kindText = (f: { section: AdminSection; kind: string | null }): string | null => {
+  const kindText = (f: { section: AdminSection; tab?: string; kind: string | null }): string | null => {
     if (f.kind === null) return null;
     if (f.section === 'orders') return `${t('orders_colPin')} ${f.kind}`;
     if (f.section === 'support' && (SUPPORT_TICKET_KINDS as readonly string[]).includes(f.kind))
       return ticketLabels.kind(f.kind as SupportTicketKind);
-    if (f.section === 'partners') return s('part_changes');
+    if (f.section === 'partners') return s(f.tab === 'changes' ? 'part_changes' : 'queue_finish');
     return null;
   };
   const badges = useBadges();

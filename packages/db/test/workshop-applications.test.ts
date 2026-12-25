@@ -239,7 +239,7 @@ describe('the place of a workshop, from its application to the workshop', () => 
     expect(seen.location).toEqual({ lat: 21.2335, lng: 81.6612, accuracyM: 12, source: 'gps' });
   });
 
-  it('a place outside Chhattisgarh is refused, also with a Chhattisgarh PIN (swapped numbers, another city)', async () => {
+  it('a place outside Chhattisgarh is refused, also with a Chhattisgarh PIN (Delhi, Mumbai, and numbers the wrong way round)', async () => {
     for (const at of [
       { lat: 28.61, lng: 77.2 },
       { lat: 19.07, lng: 72.87 },
@@ -247,6 +247,10 @@ describe('the place of a workshop, from its application to the workshop', () => 
       await expect(submit({ location: { ...at, accuracyM: 20, source: 'pin' } })).rejects.toMatchObject({
         code: 'LOCATION_OUTSIDE_REGION',
       });
+    // The wrong way round: no place in India has such numbers.
+    await expect(
+      submit({ location: { lat: 81.6612, lng: 21.2335, accuracyM: 20, source: 'pin' } }),
+    ).rejects.toMatchObject({ code: 'APPLICATION_INVALID' });
   });
 
   it('approval puts the workshop at that address and pin, still unpublished and not checked', async () => {

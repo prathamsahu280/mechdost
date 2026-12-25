@@ -29,6 +29,7 @@ const EVERY_COUNT = {
   codRequestsPending: 1,
   quotesWaiting: 1,
   workshopChangesPending: 1,
+  workshopsToFinish: 1,
   verificationsPending: 1,
   networkReportsOpen: 1,
   recordFlagsOpen: 1,
@@ -529,6 +530,7 @@ test.describe('a waiting record opens itself', () => {
             roadside: null,
             refunds: null,
             workshopChanges: null,
+            workshopsToFinish: null,
             applications: [
               { code, at: application.createdAt, kind: 'mechanic', amountPaise: null },
               { code: 'PA-RPR-2026-ZZZZZZ', at: '2026-11-21T06:30:00.000Z', kind: 'shop', amountPaise: null },

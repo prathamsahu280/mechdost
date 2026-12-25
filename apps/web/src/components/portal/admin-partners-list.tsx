@@ -19,6 +19,7 @@ import { AdminHeaderActions } from './admin-page-header';
 import { useAdminWorkshops, WorkshopEditor, WorkshopRow } from './admin-workshops-api';
 import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
+import { RecordMissing, useOpenRecord } from './admin-ia/open-record';
 import { MoreMenu } from './admin-ia/more-menu';
 import { SidePanel } from './admin-ia/side-panel';
 import { ApiListState, LoadMore } from './api-list-state';
@@ -242,7 +243,14 @@ export function AdminPartnersList() {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState(false);
   const last = useRef<PartnerListRow | null>(null);
-  const current = all.find((r) => r.key === open) ?? null;
+  // A row on Home, a hint after an approval: `?open=<id>` names a partner of this list.
+  const { open: named, close: closeNamed } = useOpenRecord();
+  const forget = () => {
+    if (named !== null) closeNamed();
+  };
+  const inList = named === null ? null : (all.find((r) => r.id === named) ?? null);
+  const settled = !shops.loading && workshopLoad.kind !== 'loading';
+  const current = all.find((r) => r.key === open) ?? (creating ? null : inList);
   if (current) last.current = current;
   const refresh = useCallback(async () => {
     await Promise.all([shops.reload(), reloadWorkshops(), reloadMechanics()]);
@@ -251,9 +259,11 @@ export function AdminPartnersList() {
     track('click', { id, path: window.location.pathname });
     setEditing(false);
     setCreating(false);
+    forget();
     setOpen(key);
   };
   const close = () => {
+    forget();
     setOpen(null);
     setCreating(false);
     setEditing(false);
@@ -277,6 +287,7 @@ export function AdminPartnersList() {
             data-disclosure-trigger="workshop-new"
             onClick={() => {
               track('click', { id: 'admin_partners_add_workshop', path: window.location.pathname });
+              forget();
               setOpen(null);
               setCreating(true);
             }}
@@ -319,6 +330,7 @@ export function AdminPartnersList() {
         total={all.length}
         searchPlaceholder={t('partners_searchPlaceholder')}
       />
+      <RecordMissing missing={named !== null && settled && inList === null} />
       <ApiListState
         loading={loading}
         error={error}

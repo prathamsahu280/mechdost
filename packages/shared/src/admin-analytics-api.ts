@@ -150,6 +150,8 @@ export const AdminOverviewDto = z.object({
   quotesWaiting: Count.nullable(),
   /** Workshops' pin and GSTIN changes (`partners:approve`). */
   workshopChangesPending: Count.nullable(),
+  /** Approved workshops customers cannot see although their owner is done: staff check the pin, then show them (`partners:approve`). */
+  workshopsToFinish: Count.nullable().default(null),
   /** Mechanic Network verification requests whose proofs are complete, for a reviewer to decide (`ustaad:verify`). */
   verificationsPending: Count.nullable(),
   /** Reports of the Mechanic Network to decide, held posts among them; each has a due time (`ustaad:moderate`). */
@@ -190,6 +192,8 @@ export const AdminFeedDto = z.object({
   roadside: z.array(FeedItem).nullable(),
   refunds: z.array(FeedItem).nullable(),
   /** Pins and GSTINs workshops asked to change: the records behind `workshopChangesPending`. */
-  workshopChanges: z.array(FeedItem).nullable(),
+  workshopChanges: z.array(FeedItem).nullable().default(null),
+  /** Workshops to check or show: the records behind `workshopsToFinish`, by the workshop's id. */
+  workshopsToFinish: z.array(FeedItem).nullable().default(null),
 });
 export type AdminFeed = z.infer<typeof AdminFeedDto>;

@@ -15,12 +15,12 @@ import {
   type SyntheticEvent,
 } from 'react';
 import { flushSync } from 'react-dom';
+import type { ChooseDraft } from '@mechdost/shared/choose-draft';
 import { vehiclePickText, type VehiclePick } from '@mechdost/shared/vehicle-catalogue';
 import type { ServiceMode } from '@mechdost/shared/state';
 import { useSession } from '@/demo/session';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { track } from '@/lib/analytics';
-import type { ChooseDraft } from '@/lib/choose-draft';
 import { firstTouchProps } from '@/lib/first-touch';
 import { formatPrice } from '@/lib/format';
 import { homeErrorKey, signedInForBooking } from '@/lib/home-service-views';

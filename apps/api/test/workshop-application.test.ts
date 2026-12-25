@@ -134,9 +134,13 @@ describe('POST /v1/me/workshop-application', () => {
       { ...FORM, details: 'short' },
       { ...FORM, vehicles: [] },
       { ...FORM, applicantRole: 'cleaner' },
-      { ...FORM, addressLine: undefined },
-      { ...FORM, location: undefined },
       { ...FORM, location: { ...FORM.location, source: 'guess' } },
+      // Latitude and longitude the wrong way round.
+      { ...FORM, location: { ...FORM.location, lat: FORM.location.lng, lng: FORM.location.lat } },
+      // Nobody publishes, checks or approves their own workshop by adding a field.
+      { ...FORM, published: true },
+      { ...FORM, locationVerified: true },
+      { ...FORM, status: 'approved' },
     ])
       expect((await apply(who.headers, bad)).status).toBe(400);
     const rows = await ctx.db
@@ -172,6 +176,29 @@ describe('POST /v1/me/workshop-application', () => {
     expect(bad.status).toBe(422);
     expect(bad.body.error.code).toBe('PINCODE_OUTSIDE_REGION');
     expect((await apply(who.headers)).status).toBe(201);
+  });
+
+  it('a page from before this release sends no address and no place: accepted, and the approval starts at the PIN code', async () => {
+    const who = await login();
+    const { addressLine: _a, landmark: _l, location: _p, ...old } = FORM;
+    const sent = await apply(who.headers, old);
+    expect(sent.status).toBe(201);
+    const [row] = await ctx.db
+      .select()
+      .from(s.partnerApplications)
+      .where(eq(s.partnerApplications.applicantUserId, who.userId));
+    expect(row).toMatchObject({ addressLine: null, location: null, locationSource: null });
+    const staff = await login('super_admin');
+    const d = (await (await detail(staff.headers, row!.code)).json()) as { version: number };
+    const res = await admin(staff.headers, row!.code, 'approve-workshop', { version: d.version });
+    expect(res.status).toBe(200);
+    const { workshopId } = (await res.json()) as { workshopId: string };
+    const [w] = await ctx.db.select().from(s.workshops).where(eq(s.workshops.id, workshopId));
+    expect(w).toMatchObject({
+      addressLine: `PIN ${FORM.pincode}`,
+      published: false,
+      locationVerified: false,
+    });
   });
 
   it('a place outside Chhattisgarh is 422 and does not use up the day', async () => {

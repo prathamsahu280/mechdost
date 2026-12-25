@@ -34,6 +34,7 @@ import { createGeminiCorrection } from './ustaad/correction/gemini';
 import { createFirebaseEmailActionLinks } from './auth/email-actions';
 import { createFirebaseVerifier } from './auth/firebase-verifier';
 import { createAuthHttp } from './auth/keepalive-http';
+import { chatLinkReader } from './notify/wa-chat-link';
 import { openGeoIp } from './auth/geoip';
 import { createFirebasePasswordAuthority } from './auth/password-authority';
 import { qaTurnstileBypassFromEnv } from './auth/qa-turnstile-bypass';
@@ -212,6 +213,7 @@ const app = createApp({
   ...(signInThrottleSelfTest ? { signInThrottleSelfTest } : {}),
   // Device list places (decision 2026-11-28): null without GEOIP_CITY_DB or when the file cannot be read.
   geoip: await openGeoIp(config.geoipCityDb),
+  chatLink: chatLinkReader(config.whatsapp),
   assistant: config.assistant ? createAnthropicAssistant(config.assistant) : null,
   // My Garage AI (decision 2026-11-29): the model, and the owner's own garage as the only records it may read.
   garageAi: config.garageAi ? createAnthropicGarageAi({ ...config.garageAi, meter: ai.meter }) : null,

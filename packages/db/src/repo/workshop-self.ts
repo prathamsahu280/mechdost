@@ -35,8 +35,38 @@ interface PlacePayload {
   lat: number;
   lng: number;
   pincode: string | null;
+  /** Only what a phone measured: a pin set by hand or found by a search has no accuracy, whatever the form sent. */
   accuracyM: number | null;
   source: WorkshopPlaceSource | null;
+  /** When the message was sent, for a place from the chat (ISO). */
+  sentAt?: string;
+}
+
+/** Audit row and event of a place or GSTIN an owner asked for, also when it takes the place of one that waits. */
+export async function recordPlaceRequested(
+  tx: Tx,
+  input: {
+    userId: string;
+    workshopId: string;
+    cityId: string;
+    kind: 'location' | 'gstin';
+    via: 'portal' | 'whatsapp';
+    replaced?: true;
+  },
+): Promise<void> {
+  await tx.insert(auditLog).values({
+    actorUserId: input.userId,
+    actorRole: 'workshop',
+    action: 'workshop.change_requested',
+    entity: 'workshop',
+    entityId: input.workshopId,
+    after: { kind: input.kind, via: input.via, ...(input.replaced && { replaced: true }) },
+  });
+  await recordServerEvent(tx, 'workshop_change_requested', {
+    userId: input.userId,
+    cityId: input.cityId,
+    props: { workshopId: input.workshopId, kind: input.kind, via: input.via },
+  });
 }
 
 /** The owner's part is done, or the workshop needs nothing from them: their open notices are answered. */
@@ -176,6 +206,8 @@ export async function requestWorkshopChange(
     change: WorkshopChangeInput;
     /** The chat the place came from; a request from the portal names its own way of placing the pin. */
     via?: 'whatsapp';
+    /** When that message was sent. */
+    sentAt?: Date;
   },
 ): Promise<{ id: string }> {
   if (!input.workshopIds.includes(input.workshopId)) throw new NotFoundError('Workshop not found');
@@ -186,8 +218,9 @@ export async function requestWorkshopChange(
           lat: c.lat,
           lng: c.lng,
           pincode: c.pincode ?? null,
-          accuracyM: c.accuracyM ?? null,
+          accuracyM: c.source === 'gps' ? (c.accuracyM ?? null) : null,
           source: input.via ?? c.source ?? null,
+          ...(input.sentAt && { sentAt: input.sentAt.toISOString() }),
         }
       : { gstin: c.gstin };
   return db.transaction(async (tx) => {
@@ -219,18 +252,12 @@ export async function requestWorkshopChange(
       }
     }
     if (!row) throw new ConflictError('Could not file the request', 'CHANGE_FAILED');
-    await tx.insert(auditLog).values({
-      actorUserId: input.userId,
-      actorRole: 'workshop',
-      action: 'workshop.change_requested',
-      entity: 'workshop',
-      entityId: w.id,
-      after: { kind: c.kind, via: input.via ?? 'portal' },
-    });
-    await recordServerEvent(tx, 'workshop_change_requested', {
+    await recordPlaceRequested(tx, {
       userId: input.userId,
+      workshopId: w.id,
       cityId: w.cityId,
-      props: { workshopId: w.id, kind: c.kind, via: input.via ?? 'portal' },
+      kind: c.kind,
+      via: input.via ?? 'portal',
     });
     await queueStaffNotice(tx, {
       kind: 'staff.workshop_change',
@@ -273,6 +300,8 @@ export interface ChangeRequestRow {
   payload: unknown;
   /** The pin the workshop has now. */
   current: { lat: number; lng: number };
+  /** Customers see the workshop: an approved pin is live at once. Otherwise two more steps are needed. */
+  live: boolean;
   status: 'pending' | 'approved' | 'rejected';
   version: number;
   createdAt: Date;
@@ -289,6 +318,7 @@ export async function listWorkshopChanges(db: Tx, scope: CityScope): Promise<Cha
       payload: workshopChangeRequests.payload,
       lat: sql<number>`ST_Y(${workshops.location}::geometry)`,
       lng: sql<number>`ST_X(${workshops.location}::geometry)`,
+      live: sql<boolean>`(${workshops.published} and ${workshops.locationVerified} and ${workshops.status} = 'approved')`,
       status: workshopChangeRequests.status,
       version: workshopChangeRequests.version,
       createdAt: workshopChangeRequests.createdAt,
@@ -326,6 +356,8 @@ export async function decideWorkshopChange(
     note: string | null;
     version: number;
     staffUserId: string;
+    /** `https://wa.me/<our number>`, for the message to an owner whose place was turned down. */
+    chatLink?: string | null;
   },
 ): Promise<{ status: 'approved' | 'rejected' }> {
   return db.transaction(async (tx) => {
@@ -420,6 +452,7 @@ export async function decideWorkshopChange(
           workshopId: c.workshopId,
           version: c.id,
           reason: note,
+          chatLink: input.chatLink ?? null,
         });
     }
     return { status: input.approve ? 'approved' : 'rejected' };

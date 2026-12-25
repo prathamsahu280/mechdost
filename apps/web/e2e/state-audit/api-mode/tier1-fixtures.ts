@@ -61,6 +61,7 @@ function profile(c: AuditCase): Dto<typeof WorkshopProfilesDto> {
       ? 'होम गैराज 1'
       : 'Home Garage 1';
   return {
+    chatLink: 'https://wa.me/919800000000',
     workshops: [
       {
         workshopId: WORKSHOP_ID,

@@ -256,6 +256,8 @@ const ListingFacts = z.object({
 
 /** `GET /v1/workshop/profile`: "My workshop" (workshops tier 1). */
 export const WorkshopProfilesDto = z.object({
+  /** The link to our WhatsApp chat, while a workshop here still needs its place; null = not offered. */
+  chatLink: z.string().nullable().default(null),
   workshops: z.array(
     z.object({
       workshopId: z.string(),

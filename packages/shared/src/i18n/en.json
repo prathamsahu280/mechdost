@@ -4422,7 +4422,11 @@
     "api_set_notifications_staff_wa_ustaad_held_post": "WhatsApp staff alert: held network posts",
     "api_set_notifications_staff_wa_ustaad_verification": "WhatsApp staff alert: network verification requests",
     "api_set_notifications_staff_wa_ustaad_appeal": "WhatsApp staff alert: network appeals",
-    "api_on_errNoCentre": "Add this PIN code's map centre in Admin › Areas before approving."
+    "api_on_errNoCentre": "Add this PIN code's map centre in Admin › Areas before approving.",
+    "wchanges_moved": "Pin moved. Customers do not see this workshop yet. Next: mark the location as checked, then show it to customers.",
+    "wchanges_openWorkshop": "Open the workshop",
+    "api_on_approvedWorkshop": "Approved. Customers do not see the workshop yet. Next: check its pin, then show it to customers.",
+    "api_on_approvedWorkshopOwner": "Approved. Customers do not see the workshop yet: its address or its place on the map is missing."
   },
   "shopGiveUp": {
     "action": "Can't fulfil this order",
@@ -5412,7 +5416,7 @@
     },
     "workshop_listing_incomplete": {
       "title": "Customers cannot see your workshop yet",
-      "body": "The location of {workshop} is missing. Send it from your workshop on WhatsApp, or add it here."
+      "body": "The location of {workshop} is missing. Open to add it on the website or to send it on WhatsApp."
     },
     "workshop_place_declined": {
       "title": "Please send the location again",
@@ -5869,8 +5873,7 @@
     "place_saved": "Thank you. We received your workshop's location and will check it. You will hear from us.",
     "place_address": "One thing is still missing: the written address. Please add it here: {link}",
     "place_several": "You have more than one workshop on MechDost, so we cannot tell which one this is. Please add the location on the website: {link}",
-    "place_verified": "Your workshop is already on the map. To move it, ask for the change on the website: {link}",
-    "place_stopped": "Your workshop is paused at the moment, so we did not take the location. You can see why here: {link}",
+    "place_stopped": "Your workshop is paused at the moment, so we did not take the location. If you have a question about it, write to us here.",
     "place_outside": "This location is outside Chhattisgarh. Please stand at your workshop and send it again, or add it on the website: {link}",
     "place_unreadable": "We could not read this location. Please send it again, or add it on the website: {link}",
     "place_unknown": "We cannot use a location sent in this chat. To find a workshop near you: {workshops}. For help on the road: {roadside}",
@@ -5893,7 +5896,9 @@
     "bare": "We only message you about your orders, bookings and support. To stop these updates, reply STOP NOTIFICATIONS. You can also turn them off in Account > Notifications.",
     "bare_hinglish": "Hum aapko sirf aapke orders, bookings aur support ke baare mein message karte hain. Ye updates rokne ke liye STOP NOTIFICATIONS likhkar bhejein. Account > Notifications mein bhi band kar sakte hain.",
     "alreadyOff": "WhatsApp updates are already off. To switch them back on, reply START NOTIFICATIONS or turn them on in Account > Notifications.",
-    "alreadyOff_hinglish": "WhatsApp updates pehle se band hain. Inhe wapas chalu karne ke liye START NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein chalu karein."
+    "alreadyOff_hinglish": "WhatsApp updates pehle se band hain. Inhe wapas chalu karne ke liye START NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein chalu karein.",
+    "place_live": "Your workshop is already on the map. To move it, ask for the change on the website: {link}",
+    "place_checked": "We have already checked your workshop's location. Customers see your workshop as soon as we publish it. If the location is wrong, ask for the change on the website: {link}"
   },
   "waPrompt": {
     "orderTitle": "Get delivery updates on WhatsApp",
@@ -7681,7 +7686,9 @@
     "err_CAPACITY_BELOW_BOOKED": "More vehicles are already booked than that.",
     "err_CHANGE_PENDING": "You already have a request of this kind waiting.",
     "err_STALE_WORKSHOP": "Your workshop changed meanwhile. The latest is loaded; check it and save again.",
-    "err_generic": "That did not work. Try again in a moment."
+    "err_generic": "That did not work. Try again in a moment.",
+    "listing_pinChat": "Or send it on WhatsApp",
+    "listing_pinChatHelp": "Stand at your workshop and send your location there, from the mobile number of this account."
   },
   "supportGuest": {
     "title": "Write to MechDost support",
@@ -8095,7 +8102,7 @@
     "help_notifications_price_alert_expiry_days": "After this many days the request ends by itself.",
     "help_notifications_price_alert_max_per_person": "Active alert requests one person may hold at once.",
     "help_notifications_review_request_bell_enabled": "On: the day after a delivery or a paid workshop booking the customer gets one bell notice (and a push, if they allowed it) that opens the review form. Never after a refund or a reported problem, and one order at a time: the next order waits a week. Off: the bell does not ask, also not for orders already waiting; the email step can still go out on its own.",
-    "help_notifications_workshop_listing_enabled": "On: the owners of an approved workshop whose address or map pin is missing get a bell notice and an email when it is approved, after 3 days and after 10 days. It stops when they send the location, and while the workshop is paused or suspended. Off: none of these. WhatsApp has its own switch in Notifications.",
+    "help_notifications_workshop_listing_enabled": "On: the owners of an approved workshop whose address or map pin is missing get a bell notice and an email when it is approved, after 3 days and after 10 days. It stops when they send the location, and while the workshop is paused or suspended. Off: none of these. WhatsApp has its own switch in Notifications. Starts switched off.",
     "help_notifications_review_request_email_enabled": "On: one email to a verified address, only if the customer ignored the bell and wrote no review. After it we never ask again for that order. Off: no email.",
     "help_notifications_review_request_bell_days": "Calendar days after the delivery or the paid booking. 1 is the next day, from 9 am. A longer wait also applies to requests already waiting; a shorter one to deliveries from now on.",
     "help_notifications_review_request_email_days": "Calendar days after the delivery or the paid booking. If the bell went out late, the email waits longer too. A longer wait also applies to requests already waiting; a shorter one to deliveries from now on.",
@@ -14932,6 +14939,7 @@
     "queue_cod": "Cash-on-delivery requests to decide",
     "queue_quotes": "Bulk quotes to answer",
     "queue_changes": "Workshop changes to approve",
+    "queue_finish": "Workshops to check or show",
     "queue_verify": "Mechanics to verify",
     "queue_reports": "Mechanic Network reports to decide",
     "queue_flags": "Vehicle owners' flags to decide",

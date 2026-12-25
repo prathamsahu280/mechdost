@@ -247,8 +247,9 @@ export const OPERATIONAL_SETTINGS = {
   /**
    * An approved workshop without its address or its place on the map (founder 2026-12-25; spec 10): its owners get the bell and
    * an email when it is approved, after 3 days and after 10. Off: none of them. WhatsApp has its own switch (Admin > Notifications).
+   * Off at the release: a deploy writes to nobody. Staff switch it on once the founder has approved the texts.
    */
-  'notifications.workshop_listing_enabled': { kind: 'boolean', default: true, globalOnly: true },
+  'notifications.workshop_listing_enabled': { kind: 'boolean', default: false, globalOnly: true },
   /** Most active alert requests one person may hold. */
   'notifications.price_alert_max_per_person': {
     kind: 'int',

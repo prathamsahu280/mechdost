@@ -8,8 +8,8 @@ import {
   clearChooseDraft,
   readChooseDraft,
   saveChooseDraft,
-  type ChooseDraft,
 } from '../src/lib/choose-draft';
+import type { ChooseDraft } from '@mechdost/shared/choose-draft';
 import { claimCheckoutDraft } from '../src/lib/checkout-draft';
 import { adoptRealAccount, SESSION, sessionSnapshot } from '../src/demo/session';
 import { forgetAccountOnDevice, signOutEverywhere } from '../src/lib/auth/sign-out';
@@ -116,6 +116,42 @@ describe('the draft of "Let MechDost choose"', () => {
     }
     saveChooseDraft('u1', { ...DRAFT, vehicleType: 'tank' as '4W', slot: 'night' as 'evening', date: 'x' });
     expect(readChooseDraft('u1')).toMatchObject({ vehicleType: null, slot: 'morning', date: '' });
+  });
+  it('every field is checked again when it is read: what does not fit is as if it was never typed', () => {
+    const empty = {
+      pincode: '',
+      vehicleType: null,
+      pick: null,
+      concern: '',
+      date: '',
+      slot: 'morning',
+      pickup: false,
+    };
+    const put = (values: unknown) => {
+      data.set(CHOOSE_DRAFT_KEY, JSON.stringify({ owner: 'u1', at: Date.now(), values }));
+      return readChooseDraft('u1');
+    };
+    expect(
+      put({
+        pincode: 492001,
+        vehicleType: 4,
+        pick: 'x',
+        concern: {},
+        date: '2026-13-40',
+        slot: 1,
+        pickup: 'yes',
+      }),
+    ).toEqual(empty);
+    for (const wrong of [
+      { ...DRAFT.pick, year: '2023' },
+      { ...DRAFT.pick, fuel: 'steam' },
+      { ...DRAFT.pick, type: 'tank' },
+      { ...DRAFT.pick, custom: 1 },
+      { ...DRAFT.pick, make: '' },
+      { make: 'Tata', model: 'Punch' },
+    ])
+      expect(put({ ...DRAFT, pick: wrong }), JSON.stringify(wrong)).toEqual({ ...DRAFT, pick: null });
+    expect(put({ ...DRAFT, concern: 'a'.repeat(900) })?.concern).toHaveLength(500);
   });
 });
 

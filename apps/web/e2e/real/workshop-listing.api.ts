@@ -4,7 +4,7 @@
  */
 import type { Page } from '@playwright/test';
 import { axe } from '../helpers/axe.ts';
-import { listingJob } from './listing-job.ts';
+import { CHAT, listingJob } from './listing-job.ts';
 import { expect, test } from './open.ts';
 
 const ROW = 'API-WS-MASTERDETAIL';
@@ -41,6 +41,8 @@ test('from the placeholder to "we are checking it": address, place, hours, one b
   await expect(step(page, 'address')).toHaveAttribute('data-state', 'done');
   await expect(step(page, 'pin')).toHaveAttribute('data-state', 'next');
 
+  // The second way: our own chat, with the number the API reads from Meta.
+  await expect(b.getByRole('link', { name: 'Or send it on WhatsApp' })).toHaveAttribute('href', CHAT);
   await b.getByRole('button', { name: "Set the workshop's location" }).click();
   const map = page.getByRole('dialog');
   await map.getByRole('button', { name: 'Use my location' }).click();
@@ -48,6 +50,7 @@ test('from the placeholder to "we are checking it": address, place, hours, one b
   await map.getByRole('button', { name: 'Confirm this location' }).click();
   await expect(step(page, 'pin')).toHaveAttribute('data-state', 'done');
   await expect(step(page, 'check')).toHaveAttribute('data-state', 'waiting');
+  await expect(b.getByRole('link')).toHaveCount(0);
 
   await b.getByRole('button', { name: 'Check your opening hours' }).click();
   await b.getByLabel('Closes').fill('21:00');

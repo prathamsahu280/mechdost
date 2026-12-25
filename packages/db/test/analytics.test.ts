@@ -651,6 +651,7 @@ describe('admin overview queues', () => {
       codRequestsPending: null,
       quotesWaiting: null,
       workshopChangesPending: null,
+      workshopsToFinish: null,
       verificationsPending: null,
       networkReportsOpen: null,
       recordFlagsOpen: null,
@@ -719,6 +720,7 @@ describe('admin Home feed', () => {
       feed.roadside,
       feed.refunds,
       feed.workshopChanges,
+      feed.workshopsToFinish,
     ])
       expect((q ?? []).length).toBeLessThanOrEqual(1);
   });
