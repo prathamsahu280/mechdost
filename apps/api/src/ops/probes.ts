@@ -71,7 +71,11 @@ interface DebugToken {
   data?: { expires_at?: number; is_valid?: boolean };
 }
 
-type MetaNumber = { phoneNumberId: string; accessToken: string; apiVersion: string };
+interface MetaNumber {
+  phoneNumberId: string;
+  accessToken: string;
+  apiVersion: string;
+}
 
 /** Fields of our number on Meta's side; null = no answer. */
 async function numberFields<T>(cfg: MetaNumber, fields: string, fetchImpl: typeof fetch): Promise<T | null> {

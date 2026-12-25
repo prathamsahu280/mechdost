@@ -10,6 +10,8 @@ Founder, about 1,711 mechanics whose numbers "they gave to us": "We can make it 
 
 **Changed on the way after three security reviews:** a landline is never read as a mobile, and an ordinary 77… or 78… mobile is never left out for its first digits; a message that may have arrived is not sent again after a pause; an entry of a webhook that cannot be read no longer costs the others their stop (statuses and messages too); the command on the page holds nothing anybody typed.
 
+**Checked with `main` 48143455e merged in, light runs only (25 December, evening):** the message, campaign, STOP and import tests of shared, db and api, the web tests around the screen, types of shared, db and api, lint of the changed files there. **Still to run:** web types, lint and build, the browser specs, the Hindi crawl, the audit rows, first load, the four whole suites.
+
 **Not proven here:** two workers at the same moment on two real connections (the test database has one); Meta's real answers; how many of the numbers are on WhatsApp.
 
 ## 2026-12-25, afternoon - feat/launch-offer (builder; not pushed; no migration)

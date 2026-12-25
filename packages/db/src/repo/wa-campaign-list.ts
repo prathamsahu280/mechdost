@@ -16,7 +16,7 @@ import { marketingRefused, numberStances } from './marketing-optout';
 import type { Tx } from './orders';
 import { cityScopeFrom } from './routing';
 import { globalIntSetting } from './settings-admin';
-import { num, rowsOf } from './sql-rows';
+import { rowsOf } from './sql-rows';
 import { isTestUserSql } from './test-accounts';
 import { findPasswordAccount } from './users';
 import { campaignCounts } from './wa-campaign-counts';
