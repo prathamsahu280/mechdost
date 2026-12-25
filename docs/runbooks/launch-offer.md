@@ -2,7 +2,9 @@
 
 The launch offer is the coupon `FIRSTORDER` (spec 03 "First order offer" and "The launch offer on the site"). Who: staff with `coupons:write` (marketing, super admin). No developer and no release is needed for any step below. Changes show on the website at the next page view.
 
-## Start it
+**It runs since 25 December 2026, 16:15 IST**, switched on by the lead: "Launch offer", ₹100 from ₹2,000, Raipur, until 5 January 2027, 11:59 pm. **Once, after the release of 25 December:** Admin → Coupons → `FIRSTORDER` → Edit → Save, with nothing changed. The old form had stored the end as 23:59:00; this save makes it the whole last minute.
+
+## Start it (another time)
 
 1. **Admin → Catalogue & offers → Coupons.** On the row `FIRSTORDER` press **Edit**.
 2. **Name (English)** `Launch offer`, **Name (Hindi)** `लॉन्च ऑफ़र`.

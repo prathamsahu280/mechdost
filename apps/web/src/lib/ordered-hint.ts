@@ -9,5 +9,20 @@ export const ORDERED_HINT = 'md-ordered';
 export function writeOrderedHint(on: boolean): void {
   if (typeof document === 'undefined') return;
   document.cookie = `${ORDERED_HINT}=1; path=/; max-age=${on ? '31536000' : '0'}; samesite=lax; secure`;
-  document.documentElement.toggleAttribute('data-ordered', on);
+  markOrdered(on);
+}
+
+/** The mark itself, without what is remembered for the next page. */
+export function markOrdered(on: boolean): void {
+  if (on) document.documentElement.setAttribute('data-ordered', '');
+  else document.documentElement.removeAttribute('data-ordered');
+}
+
+/** The API was asked in this tab (`first-order-runtime.ts`). */
+export const ORDERED_ASKED = 'mechdost-first-order-asked';
+
+/** At every sign-in and sign-out: neither the answer nor "already asked" is the next person's. */
+export function forgetOrdered(): void {
+  writeOrderedHint(false);
+  if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(ORDERED_ASKED);
 }

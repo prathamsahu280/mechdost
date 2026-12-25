@@ -292,9 +292,9 @@ describe('the launch offer (founder 2026-12-25)', () => {
   const [en, hi] = buildMetaTemplates().filter((t) => t.key === 'offer.launch');
 
   it('is one MARKETING template in two languages: picture, words, the opt-out, one link to the shop', () => {
-    for (const [t, path, label] of [
-      [en, '/shop', 'Shop products'],
-      [hi, '/hi/shop', 'प्रोडक्ट ख़रीदें'],
+    for (const [t, path, label, footer] of [
+      [en, '/shop', 'Shop products', 'Reply STOP to stop offers'],
+      [hi, '/hi/shop', 'प्रोडक्ट ख़रीदें', 'ऑफ़र बंद करने के लिए STOP लिखें'],
     ] as const) {
       expect(t?.payload).toMatchObject({
         name: 'launch_offer',
@@ -302,8 +302,8 @@ describe('the launch offer (founder 2026-12-25)', () => {
         components: [
           { type: 'HEADER', format: 'IMAGE' },
           { type: 'BODY' },
-          // "STOP" alone changes nothing (spec 10), so the message must not promise it.
-          { type: 'FOOTER', text: expect.stringContaining('stop notifications') as string },
+          // True with `feat/wa-outreach`: a bare STOP then ends offers for that number (founder's ruling, 2026-12-25).
+          { type: 'FOOTER', text: footer },
           {
             type: 'BUTTONS',
             buttons: [

@@ -68,8 +68,10 @@
   letter-spacing: -0.02em;
 }
 
-/* Devanagari hangs lower than Latin letters: with their line height the vowel of "छूट" ran into the next line. */
+/* Devanagari hangs lower than Latin letters: with their line height the vowel of "छूट" ran into the next line. The Hindi words
+   are longer too: a little smaller on a phone, so the saving stays on one line. */
 :lang(hi) .big {
+  font-size: clamp(40px, 13.4vw, 60px);
   line-height: 1.32;
   letter-spacing: 0;
 }
@@ -131,7 +133,8 @@
       radial-gradient(circle at 0 100%, #0000 var(--notch), #000 calc(var(--notch) + 0.7px));
   }
 
-  .big {
+  .big,
+  :lang(hi) .big {
     font-size: clamp(60px, 6.4vw, 84px);
   }
 

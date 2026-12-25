@@ -32,6 +32,8 @@ test('is in the footer while staff filled the address, and only then', async ({ 
   /** The page as it is once the website renewed it (the first visit after a change may still get the old copy). */
   const settled = async (path: string, count: number) => {
     await expect(async () => {
+      // As a first visit: the language of the visit before would answer `/` in Hindi.
+      await page.context().clearCookies();
       await page.goto(path);
       await expect(link).toHaveCount(count, { timeout: 1_000 });
     }).toPass({ timeout: 30_000 });

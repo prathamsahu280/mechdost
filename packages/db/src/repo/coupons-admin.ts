@@ -352,9 +352,9 @@ export async function updateCoupon(
     const cityId = await resolveCity(tx, input.scope, input.coupon.city);
     await checkShop(tx, input.coupon, cityId);
     const next = valuesFrom(input.coupon, cityId, await resolveCategory(tx, input.coupon.categorySlug));
-    // The same minute as before keeps the stored instant: an end saved before 2026-12-25 has no seconds, and moving it by
-    // them would ask a funding shop to accept unchanged terms again.
-    if (before.endsAt && input.coupon.endsAtIst === dateToIstLocal(before.endsAt))
+    // A shop agreed to the instant it saw: an unchanged minute keeps it, or saving the form of a coupon from before 2026-12-25
+    // (its end has no seconds) would ask the shop again. Our own offers get the whole last minute with the next save.
+    if (before.funder === 'shop' && before.endsAt && input.coupon.endsAtIst === dateToIstLocal(before.endsAt))
       next.endsAt = before.endsAt;
     if (
       before.usedCount > 0 &&

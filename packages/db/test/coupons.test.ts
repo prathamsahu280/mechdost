@@ -727,6 +727,21 @@ describe('security review: the shop accepts exactly what it was shown', () => {
     expect(more.shopTerms).toBe('pending');
   });
 
+  it('an end saved without seconds before 2026-12-25 is not moved by a save: the shop keeps the terms it accepted', async () => {
+    const { shopId, c } = await setup();
+    const old = new Date('2030-01-05T18:29:00.000Z');
+    await db.update(s.coupons).set({ endsAt: old }).where(eq(s.coupons.id, c.id));
+    await db
+      .update(s.couponShopTerms)
+      .set({ terms: sql`terms || jsonb_build_object('endsAt', ${old.toISOString()}::text)` })
+      .where(eq(s.couponShopTerms.couponId, c.id));
+    const terms = { funder: 'shop', shopId, kind: 'flat', value: 1_000 } as const;
+    const same = await edit(c, c.version, { ...terms, endsAtIst: '2030-01-05T23:59' });
+    expect(same).toMatchObject({ endsAt: old.toISOString(), shopTerms: 'accepted' });
+    const later = await edit(c, same.version, { ...terms, endsAtIst: '2030-01-06T23:59' });
+    expect(later).toMatchObject({ endsAt: '2030-01-06T18:29:59.999Z', shopTerms: 'pending' });
+  });
+
   it('flipping the funder away and back never revives an old acceptance', async () => {
     const { shopId, c } = await setup();
     const away = await edit(c, c.version, { funder: 'mechdost', shopId: null, kind: 'flat', value: 1_000 });

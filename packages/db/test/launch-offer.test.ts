@@ -193,14 +193,20 @@ describe('"5 January" means the whole of 5 January in India', () => {
     expect(c.endsAtIst).toBe('2027-01-05T23:59');
   });
 
-  it('an end saved before without seconds is not moved by saving the form again', async () => {
+  it('an end saved before without seconds gets its last minute with the next Save, as the live row needs it', async () => {
     const c = await offer();
-    const old = new Date('2027-01-05T18:29:00.000Z');
-    await db.update(s.coupons).set({ endsAt: old }).where(eq(s.coupons.id, c.id));
+    // How the live row stands since 25 December 2026, 16:15: 23:59:00.
+    await db
+      .update(s.coupons)
+      .set({ endsAt: new Date('2027-01-05T18:29:00.000Z') })
+      .where(eq(s.coupons.id, c.id));
+    await clock('2027-01-05T23:59:30+05:30');
+    expect((await preview(await newUser())).ok).toBe(false);
+    await clock('2027-01-04T12:00:00+05:30');
     await run();
-    expect((await offer()).endsAt).toBe(old.toISOString());
-    await run({ endsAtIst: '2027-01-05T23:58' });
-    expect((await offer()).endsAt).toBe('2027-01-05T18:28:59.999Z');
+    expect((await offer()).endsAt).toBe('2027-01-05T18:29:59.999Z');
+    await clock('2027-01-05T23:59:30+05:30');
+    expect((await preview(await newUser())).ok).toBe(true);
   });
 
   it('at 23:59:59 it is advertised and comes off; at 00:00:00 it is neither', async () => {

@@ -284,9 +284,10 @@ export const META_TEMPLATE_COPY: Record<
   'garage.km_update': {
     button: { label: { en: 'Update the km', hi: 'किलोमीटर अपडेट करें' }, path: '/garage?vehicle={{1}}' },
   },
-  // The launch offer (founder 2026-12-25). The footer is the opt-out that works: a bare "STOP" changes nothing (spec 10).
+  // The launch offer (founder 2026-12-25). A bare "STOP" ends offers for a number from `feat/wa-outreach` on; before that it changes
+  // nothing, so this template must not go out earlier (that branch is also what sends it).
   'offer.launch': {
-    footer: WELCOME_CHROME.footer,
+    footer: { en: 'Reply STOP to stop offers', hi: 'ऑफ़र बंद करने के लिए STOP लिखें' },
     button: {
       label: { en: 'Shop products', hi: 'प्रोडक्ट ख़रीदें' },
       path: '/shop?utm_source=whatsapp&utm_medium=message&utm_campaign=launch-offer',

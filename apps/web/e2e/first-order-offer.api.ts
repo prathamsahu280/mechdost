@@ -479,7 +479,12 @@ test.describe('the block at every size', () => {
                   parseFloat(style.lineHeight) + 1
                 );
               });
+              // The saving is one line, so it is read in one look.
+              const broken = [...el.querySelectorAll<HTMLElement>('h2 span')].filter(
+                (n) => n.getBoundingClientRect().height > parseFloat(getComputedStyle(n).lineHeight) * 1.5,
+              );
               return {
+                broken: broken.map((n) => n.textContent),
                 spills: spills.map((n) => n.textContent),
                 cut,
                 small: [...el.querySelectorAll<HTMLElement>('a, summary')]
@@ -489,7 +494,7 @@ test.describe('the block at every size', () => {
                 shift: (window as unknown as { shifts: number[] }).shifts.reduce((a, b) => a + b, 0),
               };
             });
-            expect(measured, at).toMatchObject({ cut: [], spills: [], small: [], wide: 0 });
+            expect(measured, at).toMatchObject({ cut: [], broken: [], spills: [], small: [], wide: 0 });
             expect(measured.shift, at).toBeLessThan(0.05);
             if (width === 390 || width === 1280) {
               const axe = await new AxeBuilder({ page }).include('#first-order-offer').analyze();

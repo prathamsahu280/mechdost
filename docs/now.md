@@ -14,7 +14,7 @@ State on 2026-12-24, 14:00 IST. **Rewritten at every release, never appended to,
 - Demo removal stage 2 (`chore/demo-removal-2`): reviewed, fixes under way; CI before the merge, then part (a).
 - Links report ("Links" tab in Admin, Analytics): on `main`, **to be shipped** (founder, 25 December). Staff-made links later.
 - WhatsApp report (`feat/whatsapp-analytics`): a "WhatsApp" tab beside it. Built, waits for review; no migration.
-- Launch offer (`feat/launch-offer`, no migration): after the deploy staff rename FIRSTORDER, set 5 January, press Resume (`runbooks/launch-offer.md`).
+- Launch offer: the coupon is **live** until 5 January; its home block (`feat/launch-offer`) waits for release (`runbooks/launch-offer.md`).
 - QR designs (`docs/design/brand-kit-2026-12-24`, not committed): nothing is printed before a phone test.
 - Next for checkout: two double-order cases, two-tab sign-in.
 

@@ -22,7 +22,7 @@ import { onboardedSellerApplications, shopSlugForApplication } from './shops';
 import { demoRoleFor, type RealMe, type SignedInMe } from '@/lib/auth/real-account';
 import { demoStorage } from './store';
 import { clearUstaadReaderHint, writeSignedInHint, writeStaffHint } from '@/lib/signed-in-hint';
-import { writeOrderedHint } from '@/lib/ordered-hint';
+import { forgetOrdered } from '@/lib/ordered-hint';
 import { partnerKindsOf, writePartnerHint } from '@/lib/partner-kinds';
 import { partnerKindsFromRoles } from '@/lib/partner-space';
 import { clearSessionEnded } from '@/lib/auth/session-ended-flag';
@@ -78,7 +78,7 @@ function startSession(accountId: string) {
   // Another account may sign in on this browser: the staff-reader menu guess belongs to the one before.
   clearUstaadReaderHint();
   // So does "has ordered before"; the home page asks again.
-  writeOrderedHint(false);
+  forgetOrdered();
   const account = accountsSnapshot().find((a) => a.id === accountId) ?? null;
   writeStaffHint(isStaffAccount(account));
   writePartnerHint(partnerKindsOf(account));
@@ -300,7 +300,7 @@ export function signOut() {
   writeSignedInHint(false);
   writeStaffHint(false);
   clearUstaadReaderHint();
-  writeOrderedHint(false);
+  forgetOrdered();
   writePartnerHint([]);
 }
 
