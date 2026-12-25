@@ -286,7 +286,8 @@ export function SettingsWorkbench(props: WorkbenchProps) {
               <ChevronLeft aria-hidden="true" className="size-4 shrink-0" />
               {t('back_to_list')}
             </a>
-            <h3 data-settings-switch className="min-w-0">
+            {/* A heading may not hold a menu’s box, so the role says it. */}
+            <div role="heading" aria-level={3} data-settings-switch className="min-w-0">
               <TitleSwitch
                 heading
                 label={t('other_categories')}
@@ -302,7 +303,7 @@ export function SettingsWorkbench(props: WorkbenchProps) {
                     },
                   }))}
               />
-            </h3>
+            </div>
           </>
         ) : null}
         {props.scope && props.scopeFor?.(activeId) ? props.scope : null}

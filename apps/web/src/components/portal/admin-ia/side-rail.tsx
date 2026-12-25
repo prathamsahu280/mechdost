@@ -255,7 +255,7 @@ export function SideRail({
                   onClick={(e) => {
                     if (e.target instanceof Element && e.target.closest('a, button')) close(g.id);
                   }}
-                  className="fixed z-40 max-h-[calc(100dvh-68px)] w-64 overflow-y-auto rounded-tile border border-line-card bg-surface p-2 shadow-float transition-opacity duration-150 motion-reduce:transition-none starting:opacity-0"
+                  className="fixed z-40 max-h-[calc(100dvh-68px)] w-64 overflow-y-auto overscroll-contain rounded-tile border border-line-card bg-surface p-2 shadow-float transition-opacity duration-150 motion-reduce:transition-none starting:opacity-0"
                 >
                   <p aria-hidden="true" className="px-2 pb-1 text-xs font-bold text-muted">
                     {g.label}
