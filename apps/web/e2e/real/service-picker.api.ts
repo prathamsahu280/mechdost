@@ -34,6 +34,15 @@ const GROUPS = {
   'Comfort and looks': ['Wash and detailing', 'EV basic check'],
 } as const;
 
+// The build had no API, so its page has no services. The first visitor of a language is still given that one, while the
+// website makes the next (`setup.ts`): ask until the services are there.
+test.beforeAll(async ({ request }) => {
+  for (const path of ['/workshops', '/hi/workshops'])
+    await expect(async () => {
+      expect(await (await request.get(path)).text()).toContain('id="services"');
+    }).toPass({ timeout: 30_000 });
+});
+
 test('one heading, one set of tiles, no service twice, and every group behind its chip', async ({
   page,
   open,

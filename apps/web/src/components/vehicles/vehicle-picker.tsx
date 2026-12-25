@@ -182,6 +182,11 @@ export function VehiclePicker({
       customTracked.current[which] = true;
       track('vehicle_picker_custom_used', { surface, type: state.type, field: which });
     }
+    focusField(which);
+  }
+  /** The list and the text field are two controls with one id: after a swap the focus goes to the new one. */
+  function focusField(which: 'make' | 'model') {
+    window.requestAnimationFrame(() => document.getElementById(`${base}-${which}`)?.focus());
   }
 
   const label = (x: { name: string; nameHi: string | null }) =>
@@ -239,7 +244,7 @@ export function VehiclePicker({
                   value={state.makeText}
                   maxLength={40}
                   placeholder={t('makePlaceholder')}
-                  error={error && !result ? error : undefined}
+                  error={error && !result && state.makeText.trim() === '' ? error : undefined}
                   onText={(text) => {
                     if (!state.makeOther) dispatch({ kind: 'makeOther' });
                     dispatch({ kind: 'makeText', text });
@@ -249,6 +254,7 @@ export function VehiclePicker({
                       ? undefined
                       : () => {
                           dispatch({ kind: 'reset' });
+                          focusField('make');
                         }
                   }
                   backLabel={t('backToList')}
@@ -262,7 +268,7 @@ export function VehiclePicker({
                   selected={state.make}
                   itemLabel={label}
                   itemNote={() => null}
-                  error={error && !result ? error : undefined}
+                  error={error && !result && state.make === null ? error : undefined}
                   onPick={(m) => {
                     dispatch({ kind: 'make', make: { id: m.id, name: m.name } });
                   }}
@@ -292,6 +298,7 @@ export function VehiclePicker({
                       ? undefined
                       : () => {
                           dispatch({ kind: 'modelList' });
+                          focusField('model');
                         }
                   }
                   backLabel={t('backToList')}
@@ -412,12 +419,19 @@ function TypedField({
         autoComplete="off"
         data-user-content
         aria-invalid={error ? true : undefined}
-        aria-describedby={hint ? `${id}-hint` : undefined}
+        aria-describedby={
+          [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(' ') || undefined
+        }
         onChange={(e) => {
           onText(e.currentTarget.value);
         }}
         className={`mt-1 ${field}`}
       />
+      {error ? (
+        <p id={`${id}-error`} className="mt-1 text-xs font-bold text-error">
+          {error}
+        </p>
+      ) : null}
       {hint ? (
         <p id={`${id}-hint`} className="mt-1 text-xs text-muted">
           {hint}
@@ -506,6 +520,12 @@ function Combo<I extends ComboItem>({
     }
   }
 
+  // The highlighted row stays in sight: the focus is in the field, so the browser does not scroll for it.
+  const activeId = open ? optionId(active) : null;
+  useEffect(() => {
+    if (activeId !== null) document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' });
+  }, [activeId]);
+
   const picked = selected ? items?.find((x) => x.id === selected.id) : undefined;
   const value = open ? query : picked ? itemLabel(picked) : (selected?.name ?? query);
 
@@ -529,7 +549,13 @@ function Combo<I extends ComboItem>({
         value={value}
         onFocus={() => {
           setOpen(true);
-          setActive(0);
+          // Back in a chosen field: its own row is highlighted, so Enter does not swap the choice.
+          setActive(
+            Math.max(
+              0,
+              shown.findIndex((x) => x.id === selected?.id),
+            ),
+          );
         }}
         onClick={() => {
           setOpen(true);

@@ -28,11 +28,15 @@ export function WorkshopHoursFields({
   idPrefix,
   hours,
   invalid,
+  errorId,
 }: {
   idPrefix: string;
   hours: HoursValue;
   invalid: boolean;
+  /** The message to read with the fields while they are wrong. */
+  errorId?: string;
 }) {
+  const said = invalid ? errorId : undefined;
   const t = useTranslations('workshopTier1');
   return (
     <>
@@ -48,27 +52,31 @@ export function WorkshopHoursFields({
               type="time"
               defaultValue={hours[k]}
               aria-invalid={invalid ? true : undefined}
+              aria-describedby={said}
               className={portalField}
             />
           </div>
         ))}
       </div>
-      <div role="group" aria-label={t('daysLegend')} className="flex flex-wrap gap-2">
-        {WEEK.map((d) => (
-          <label
-            key={d}
-            className="inline-flex min-h-11 items-center gap-2 rounded-pill bg-pill px-3 text-sm font-bold text-ink"
-          >
-            <input
-              type="checkbox"
-              name={`day${String(d)}`}
-              defaultChecked={hours.days.includes(d)}
-              className="size-6"
-            />
-            {t(`day_${d}` as 'day_0')}
-          </label>
-        ))}
-      </div>
+      <fieldset aria-describedby={said}>
+        <legend className="text-xs font-bold text-muted">{t('daysLegend')}</legend>
+        <div className="mt-1 flex flex-wrap gap-2">
+          {WEEK.map((d) => (
+            <label
+              key={d}
+              className="inline-flex min-h-11 items-center gap-2 rounded-pill bg-pill px-3 text-sm font-bold text-ink"
+            >
+              <input
+                type="checkbox"
+                name={`day${String(d)}`}
+                defaultChecked={hours.days.includes(d)}
+                className="size-6"
+              />
+              {t(`day_${d}` as 'day_0')}
+            </label>
+          ))}
+        </div>
+      </fieldset>
     </>
   );
 }

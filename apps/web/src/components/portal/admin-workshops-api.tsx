@@ -62,11 +62,17 @@ export function WorkshopRow({
   const t = useTranslations('portal');
   const locale = useLocale();
   const [panel, setPanel] = useState<'none' | 'standing' | 'member'>('none');
+  const [said, setSaid] = useState('');
   return (
     <article className={adminCard}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-heading text-lg font-extrabold text-ink">
+          <p
+            id={`ws-name-${w.id}`}
+            tabIndex={-1}
+            data-dialog-title
+            className="font-heading text-lg font-extrabold text-ink"
+          >
             {locale === 'hi' && w.nameHi ? w.nameHi : w.name}
           </p>
           <p className="text-sm text-muted">
@@ -140,7 +146,18 @@ export function WorkshopRow({
           {t('ws_api_addMember')}
         </button>
       </div>
-      <WorkshopListingNote workshop={w} onChanged={onChanged} />
+      <WorkshopListingNote
+        workshop={w}
+        onChanged={onChanged}
+        onStep={(message) => {
+          // The step's button is gone, at the end the whole box: say it here, and keep the reader's place.
+          setSaid(message);
+          document.getElementById(`ws-name-${w.id}`)?.focus();
+        }}
+      />
+      <p role="status" className="mt-2 text-sm font-bold text-ink empty:hidden">
+        {said}
+      </p>
       {panel === 'standing' ? (
         <div data-panel-for={`standing-${w.id}`}>
           <StandingForm

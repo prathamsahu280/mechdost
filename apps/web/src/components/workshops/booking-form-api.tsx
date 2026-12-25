@@ -14,6 +14,7 @@ import {
   type ReactNode,
   type SyntheticEvent,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { vehiclePickText, type VehiclePick } from '@mechdost/shared/vehicle-catalogue';
 import type { ServiceMode } from '@mechdost/shared/state';
 import { useSession } from '@/demo/session';
@@ -84,6 +85,8 @@ export interface BookingPanel {
   onDraft: (draft: ChooseDraft) => void;
   /** The pop-up shows the outcome itself; the form goes to no other page. */
   onSent: (code: string) => void;
+  /** The sign-in ended while the form was open: this new, empty one says at once that a sign-in is needed. */
+  sessionEnded: boolean;
   /** Pressed, but not sent: something is missing, the person has to sign in or verify, or the API said no. */
   onStopped: (why: 'invalid' | 'sign_in' | 'verify' | 'refused') => void;
 }
@@ -114,6 +117,7 @@ export function BookingFormApi({
   const t = useTranslations('workshop');
   const r = useTranslations('request');
   const h = useTranslations('homeService');
+  const vp = useTranslations('vehiclePicker');
   const locale = useLocale();
   const router = useRouter();
   const formId = useId();
@@ -150,7 +154,9 @@ export function BookingFormApi({
       ? h(homeErrorKey(code) as 'err_FEE_CHANGED')
       : r(serviceErrorKey(code) as 'api_err_generic');
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
-  const [note, setNote] = useState<{ text: string; link?: 'sign_in' | 'verify' } | null>(null);
+  const [note, setNote] = useState<{ text: string; link?: 'sign_in' | 'verify' } | null>(
+    panel?.sessionEnded ? { text: t('api_signIn'), link: 'sign_in' } : null,
+  );
   const [submitting, setSubmitting] = useState(false);
   const started = useRef(false);
   const form = useRef<HTMLFormElement>(null);
@@ -202,8 +208,23 @@ export function BookingFormApi({
     keep.current();
   }, [pin, vehicleType, pick, concern]);
 
+  /** The errors are in the page before the focus arrives, so a field is read with its reason; of a group, the wrong part. */
+  function showErrors(next: Partial<Record<Field, string>>, first: Field) {
+    flushSync(() => {
+      setErrors(next);
+      setNote(null);
+    });
+    const box = document.getElementById(fid(first));
+    (box?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? box)?.focus();
+  }
+  /** Corrected: the field is no longer called wrong. */
+  const settle = (f: Field) => {
+    if (errors[f]) setErrors(({ [f]: _gone, ...rest }) => rest);
+  };
+
   async function onSubmit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (submitting) return;
     const data = new FormData(e.currentTarget);
     const value = (k: string) => {
       const v = data.get(k);
@@ -215,20 +236,20 @@ export function BookingFormApi({
     const next: Partial<Record<Field, string>> = {};
     if (home && !address) next.address = h('err_ADDRESS_REQUIRED');
     else if (!home && !/^[1-9]\d{5}$/.test(pincode)) next.pincode = t('api_errPincode');
-    if (!pick) next.vehicle = t('errVehicle');
+    if (!pick) next.vehicle = vp('errPick');
     if (choose && said.length < 3) next.concern = t('api_errConcern');
     if (home && chosen.length === 0) next.services = h('err_SERVICE_REQUIRED');
     else if (!choose && chosen.length === 0 && said.length < 3) next.services = t('api_errServicesOrConcern');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || (today && date < today) || (lastDay && date > lastDay))
       next.date = t('api_errDate');
-    setErrors(next);
-    setNote(null);
     const first = (Object.keys(next) as Field[])[0];
     if (first) {
       panel?.onStopped('invalid');
-      document.getElementById(fid(first))?.focus();
+      showErrors(next, first);
       return;
     }
+    setErrors({});
+    setNote(null);
     const slot: Slot = SLOTS.find((s) => s === value('slot')) ?? 'morning';
     setSubmitting(true);
     attemptKey.current ??= newIdempotencyKey();
@@ -284,8 +305,7 @@ export function BookingFormApi({
     );
     const field = FIELD_OF[res.code];
     if (field) {
-      setErrors({ [field]: message(res.code) });
-      document.getElementById(fid(field))?.focus();
+      showErrors({ [field]: message(res.code) }, field);
       return;
     }
     setNote(
@@ -335,7 +355,10 @@ export function BookingFormApi({
         name="pincode"
         autoComplete="postal-code"
         value={pin}
-        onPinChange={setPin}
+        onPinChange={(next) => {
+          setPin(next);
+          settle('pincode');
+        }}
         className={inputClass}
       />
       {err('pincode')}
@@ -345,12 +368,13 @@ export function BookingFormApi({
   const kind =
     types.length > 1 ? (
       <fieldset id={fid('vehicleType')} tabIndex={-1}>
-        <legend className="text-sm font-bold text-ink">{t('vehicleType')}</legend>
-        <div className="mt-2 flex flex-wrap gap-2">
+        {/* The same line height and gap as the label of the field beside it. */}
+        <legend className="text-sm leading-6 font-bold text-ink">{t('vehicleType')}</legend>
+        <div className="mt-1 flex flex-wrap gap-2">
           {types.map((v) => (
             <label
               key={v}
-              className={`press inline-flex min-h-11 cursor-pointer items-center rounded-button border px-5 text-sm font-bold ${
+              className={`press relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-button border px-5 text-sm font-bold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus ${
                 vehicleType === v
                   ? 'border-accent-button bg-accent-soft text-accent-soft-text'
                   : 'border-input-border text-ink'
@@ -398,7 +422,7 @@ export function BookingFormApi({
       <div
         className={
           panel
-            ? 'min-h-0 flex-1 scroll-py-12 space-y-5 overflow-y-auto overscroll-contain px-5 pt-1 pb-6 tab:px-7'
+            ? 'min-h-0 flex-1 scroll-py-12 space-y-5 overflow-y-auto overscroll-contain px-5 pt-1 pb-6 tab:px-7 [@media(max-height:420px)]:flex-none [@media(max-height:420px)]:overflow-visible'
             : 'space-y-5'
         }
       >
@@ -416,7 +440,7 @@ export function BookingFormApi({
         ) : null}
 
         {panel ? (
-          <div className="grid gap-5 tab:grid-cols-2">
+          <div className="grid gap-x-3 gap-y-5 tab:grid-cols-2">
             {where}
             {kind}
           </div>
@@ -505,6 +529,7 @@ export function BookingFormApi({
             value={concern}
             onChange={(e) => {
               setConcern(e.currentTarget.value);
+              settle('concern');
             }}
             rows={3}
             maxLength={500}
@@ -523,6 +548,9 @@ export function BookingFormApi({
               {...aria('date')}
               name="date"
               type="date"
+              onChange={() => {
+                settle('date');
+              }}
               key={today ?? 'prerendered'}
               min={today}
               max={lastDay}
@@ -601,8 +629,8 @@ export function BookingFormApi({
           {panel ? <p className="flex-1 text-xs text-muted max-tab:hidden">{t('api_accountNote')}</p> : null}
           <button
             type="submit"
-            disabled={submitting}
-            className={`press inline-flex min-h-12 w-full items-center justify-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover disabled:opacity-70 btn-shine ${panel ? 'tab:w-56 tab:shrink-0' : ''}`}
+            aria-disabled={submitting || undefined}
+            className={`press inline-flex min-h-12 w-full items-center justify-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover aria-disabled:cursor-wait aria-disabled:opacity-70 btn-shine ${panel ? 'tab:w-56 tab:shrink-0' : ''}`}
           >
             {submitting ? t('submitting') : t('submit')}
           </button>

@@ -654,13 +654,15 @@ Founder: "is their real location not there?" and "we need to somehow notify thos
 
 **Approval** copies the address (with the landmark behind it) and the pin into the workshop, still unpublished and not checked. An older application without them starts at the PIN code's centre with "PIN <code>", as before, and its owner is told in the same transaction.
 
-**Owner: "Finish your listing"** at the top of the portal's Today tab (`workshop-listing-block.tsx`), for every workshop customers cannot see: five steps (address, place on the map, opening hours, MechDost checks the location, customers see your workshop), each with a word and a fill (done = soft orange circle and "Done", next = navy circle and bold, with MechDost = amber, later = outline; never a tick), and **one** button for the next step. The place goes in with "Use my location" or by moving the pin; it is filed as a change request. After that: "We are checking your location. You will hear from us." A place that was turned down shows the staff's reason. Paused and suspended workshops see that they are paused. A live workshop sees nothing of it. **My workshop** uses the same map step; before, it asked the owner to type latitude and longitude.
+**Owner: "Finish your listing"** at the top of the portal's Today tab (`workshop-listing-block.tsx`), for every workshop customers cannot see: five steps (address, place on the map, opening hours, MechDost checks the location, customers see your workshop), each with a word and a fill (done = soft orange circle and "Done", next = navy circle and bold, with MechDost = amber, later = outline, no visible word; never a tick), and **one** button for the next step. The place goes in with "Use my location" or by moving the pin; it is filed as a change request. After that: "We are checking your location. You will hear from us." A place that was turned down shows the staff's reason. Paused and suspended workshops see that they are paused. A live workshop sees nothing of it. **My workshop** uses the same map step; before, it asked the owner to type latitude and longitude.
 
 **Staff** (Admin → Partners): the table says "No location yet", "Check the location", "Is the pin right?" or "Ready to be shown" instead of "Approved"; the filter "Pending" finds the last three. The workshop's own card lists what is missing in plain words, says whose turn it is and offers one step at a time:
 
-1. **Look at the location**: the new pin beside the old one on a map, how it was sent, how exact it is. Approve, or turn down with a reason the owner reads.
+1. **Look at the location**: the address, the new pin (orange) beside the old one (ink) on a map, how it was sent, how exact it is, its coordinates. Approve, or turn down with a reason the owner reads.
 2. **Mark location as checked.**
 3. **Show to customers.** The owner is told, once.
+
+After each step a line on the card says what happened, and the focus stands at the workshop's name, because the button that was pressed is gone.
 
 **Changed:** approving a pin used to mark the location as checked at the same time. Now it only moves the pin; the check keeps the value it had. So a live workshop that moves stays live, and a new one needs step 2 and step 3. The approval card says before the approval when an application has no address or no place.
 

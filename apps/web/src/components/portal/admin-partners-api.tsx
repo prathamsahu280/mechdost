@@ -394,16 +394,21 @@ export function WorkshopChangeRow({
     });
     setBusy(false);
     if (!res.ok) {
-      setError(res.code === 'ALREADY_DECIDED' ? 'wchanges_errDecided' : 'wchanges_errSave');
-      if (res.code === 'ALREADY_DECIDED') await onDecided();
+      if (res.code !== 'ALREADY_DECIDED') {
+        setError('wchanges_errSave');
+        return;
+      }
+      // A colleague was first: this row goes away with the reload, so its parent says it.
+      await onDecided();
+      onDone(t('wchanges_errDecided'));
       return;
     }
     track('click', {
       id: approve ? 'admin_workshop_change_approve' : 'admin_workshop_change_reject',
       path: window.location.pathname,
     });
-    onDone(approve ? t('wchanges_approved') : t('wchanges_rejected'));
     await onDecided();
+    onDone(approve ? t('wchanges_approved') : t('wchanges_rejected'));
   }
 
   return (

@@ -2089,6 +2089,7 @@ html[data-admin-ui][data-ia-density='compact'] [data-portal-section] .mt-4 {
 }
 @media (min-width: 760px) {
   .chip-row {
+    overflow: visible; /* they wrap: nothing scrolls, and the focus ring is not cut */
     padding-inline-end: 0;
     -webkit-mask-image: none;
     mask-image: none;
@@ -2169,4 +2170,6 @@ html [data-dialog-title]:focus-visible {
 html:has(.choose-sheet[open]) {
   overflow: hidden;
   scrollbar-gutter: stable;
+  /* The empty place of the scrollbar takes the colour of the dimmed page beside it, not a light strip. */
+  background: color-mix(in srgb, #0a1424 60%, var(--color-bg));
 }

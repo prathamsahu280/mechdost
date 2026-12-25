@@ -229,7 +229,8 @@ export function WorkshopFinderApi({
           data-track="finder_let_mechdost_choose"
           onPointerEnter={loadChoose}
           onFocus={loadChoose}
-          onClick={() => {
+          onClick={(e) => {
+            e.currentTarget.focus(); // Safari does not focus a pressed button, and the focus has to come back here
             openChoose('card');
           }}
           className="press mt-4 inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover btn-shine"
@@ -245,7 +246,12 @@ export function WorkshopFinderApi({
         aria-labelledby="finder-title"
         className="rounded-card border border-line-card bg-surface p-5 shadow-card tab:p-6"
       >
-        <h2 id="finder-title" className="font-heading text-lg font-extrabold text-ink">
+        <h2
+          id="finder-title"
+          tabIndex={-1}
+          data-dialog-title
+          className="font-heading text-lg font-extrabold text-ink"
+        >
           {t('title')}
         </h2>
         <div className="mt-4">
@@ -437,7 +443,8 @@ export function WorkshopFinderApi({
           <button
             type="button"
             data-track={home ? 'finder_empty_book_at_workshop' : 'finder_empty_let_mechdost_choose'}
-            onClick={() => {
+            onClick={(e) => {
+              e.currentTarget.focus();
               if (home) {
                 switchMode('workshop');
                 return;

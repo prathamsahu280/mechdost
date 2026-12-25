@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AdminWorkshopChangeList, type AdminWorkshopChangeDto } from '@mechdost/shared/admin-partners-api';
 import { WorkshopSavedDto, type AdminWorkshop } from '@mechdost/shared/service-api';
 import { listingStage } from '@mechdost/shared/workshop-listing';
@@ -13,6 +13,8 @@ import { portalPrimary, portalQuiet } from './portal-styles';
 import { ServiceApiError } from './service-api-error';
 
 const AdminPlaceMap = lazy(() => import('./admin-place-map'));
+/** Not `disabled` while a step runs: the focus would fall off the button, and a failed step could not be tried again. */
+const primary = `${portalPrimary} aria-disabled:cursor-wait aria-disabled:opacity-60`;
 
 /**
  * Why customers do not see this workshop, and whose turn it is (founder 2026-12-25: staff were left wondering). In plain
@@ -22,9 +24,12 @@ const AdminPlaceMap = lazy(() => import('./admin-place-map'));
 export function WorkshopListingNote({
   workshop: w,
   onChanged,
+  onStep,
 }: {
   workshop: AdminWorkshop;
   onChanged: () => Promise<void>;
+  /** What a step did, for the card around this box: the box itself may be gone by then. */
+  onStep: (message: string) => void;
 }) {
   const t = useTranslations('portal');
   const locale = useLocale();
@@ -33,6 +38,12 @@ export function WorkshopListingNote({
   const [looking, setLooking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  const changeId = change?.id ?? null;
+  // "Look at the location" became the location: read on from the box's title.
+  useEffect(() => {
+    if (changeId !== null) title.current?.focus();
+  }, [changeId]);
   if (!w.listing) return null;
   const stage = listingStage({ ...w, ...w.listing });
   if (stage === 'live' || stage === 'stopped') return null;
@@ -44,6 +55,7 @@ export function WorkshopListingNote({
   ];
 
   async function look() {
+    if (busy) return;
     setBusy(true);
     setError(null);
     const res = await adminApi(locale, '/admin/workshop-changes', AdminWorkshopChangeList);
@@ -53,11 +65,14 @@ export function WorkshopListingNote({
       return;
     }
     const mine = res.data.changes.find((c) => c.workshopId === w.id && c.kind === 'location') ?? null;
-    if (!mine) await onChanged(); // decided meanwhile by a colleague
     setChange(mine);
+    if (mine) return;
+    await onChanged(); // decided meanwhile by a colleague
+    onStep(t('wchanges_errDecided'));
   }
 
   async function set(patch: { locationVerified: true } | { published: true }) {
+    if (busy) return;
     setBusy(true);
     setError(null);
     const res = await adminApi(locale, `/admin/workshops/${w.id}`, WorkshopSavedDto, {
@@ -75,6 +90,7 @@ export function WorkshopListingNote({
     });
     setLooking(false);
     await onChanged();
+    onStep(t('published' in patch ? 'wsl_doneShown' : 'wsl_doneChecked'));
   }
 
   return (
@@ -84,9 +100,15 @@ export function WorkshopListingNote({
       className="mt-4 space-y-3 rounded-tile border border-line-card bg-surface-alt p-4"
     >
       <div>
-        <h4 id={`wsl-${w.id}`} className="font-heading text-base font-extrabold text-ink">
+        <h3
+          id={`wsl-${w.id}`}
+          ref={title}
+          tabIndex={-1}
+          data-dialog-title
+          className="font-heading text-base font-extrabold text-ink"
+        >
           {t('wsl_title')}
-        </h4>
+        </h3>
         <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink">
           {missing.map((k) => (
             <li key={k}>{t(k)}</li>
@@ -95,6 +117,15 @@ export function WorkshopListingNote({
       </div>
       <p className="text-sm font-bold text-ink">{t(`wsl_turn_${stage}`)}</p>
       <p className="text-sm text-muted">{t(`wsl_help_${stage}`)}</p>
+      {/* What the pin is compared with. */}
+      {(stage === 'decide' || stage === 'check') && !w.listing.addressMissing ? (
+        <p className="text-sm text-ink">
+          <span className="font-bold">{t('appAddress')}:</span>{' '}
+          <span data-user-content>
+            {(locale === 'hi' && w.addressLineHi) || w.addressLine}, {w.pincode}
+          </span>
+        </p>
+      ) : null}
 
       {may && stage === 'decide' ? (
         change ? (
@@ -105,11 +136,11 @@ export function WorkshopListingNote({
                 setChange(null);
                 await onChanged();
               }}
-              onDone={() => undefined}
+              onDone={onStep}
             />
           </ul>
         ) : (
-          <button type="button" disabled={busy} className={portalPrimary} onClick={() => void look()}>
+          <button type="button" aria-disabled={busy} className={primary} onClick={() => void look()}>
             {t('wsl_look')}
           </button>
         )
@@ -117,16 +148,11 @@ export function WorkshopListingNote({
 
       {may && stage === 'check' ? (
         <>
-          {looking ? (
-            <Suspense fallback={<div className="skeleton h-64 rounded-card" aria-hidden="true" />}>
-              <AdminPlaceMap place={{ lat: w.lat, lng: w.lng }} before={null} />
-            </Suspense>
-          ) : null}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              disabled={busy}
-              className={portalPrimary}
+              aria-disabled={busy}
+              className={primary}
               onClick={() => void set({ locationVerified: true })}
             >
               {t('wsl_markChecked')}
@@ -134,7 +160,6 @@ export function WorkshopListingNote({
             <button
               type="button"
               className={portalQuiet}
-              aria-expanded={looking}
               onClick={() => {
                 setLooking((v) => !v);
               }}
@@ -142,14 +167,19 @@ export function WorkshopListingNote({
               {t(looking ? 'wsl_hideMap' : 'wsl_showMap')}
             </button>
           </div>
+          {looking ? (
+            <Suspense fallback={<div className="skeleton h-64 rounded-card" aria-hidden="true" />}>
+              <AdminPlaceMap place={{ lat: w.lat, lng: w.lng }} before={null} />
+            </Suspense>
+          ) : null}
         </>
       ) : null}
 
       {may && stage === 'publish' ? (
         <button
           type="button"
-          disabled={busy}
-          className={portalPrimary}
+          aria-disabled={busy}
+          className={primary}
           onClick={() => void set({ published: true })}
         >
           {t('wsl_show')}

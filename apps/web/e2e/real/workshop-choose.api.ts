@@ -127,7 +127,7 @@ test('Escape closes an open list first, and only then the pop-up', async ({ page
   await dialog(page).getByLabel('Make', { exact: true }).fill('Hon');
   await expect(dialog(page).getByRole('option', { name: 'Honda', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(dialog(page).getByRole('option')).toHaveCount(0);
+  await expect(dialog(page).getByRole('listbox')).toHaveCount(0);
   await expect(dialog(page)).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog(page)).toBeHidden();
@@ -159,6 +159,18 @@ test('a shared link opens it, and closing stays on the page', async ({ page, ope
   await dialog(page).getByRole('button', { name: 'Close', exact: true }).click();
   await expect(dialog(page)).toBeHidden();
   await expect(page).toHaveURL(/\/workshops$/);
+  // No button opened it, so the focus goes to the page's own offer and not to the top of the page.
+  await expect(cardButton(page)).toBeFocused();
+});
+
+test('on a phone held sideways the whole sheet scrolls, down to the button', async ({ page, open }) => {
+  await page.setViewportSize({ width: 740, height: 360 });
+  await open({ role: 'customer', path: '/workshops?choose=1', row: ROW, own: NOBODY });
+  const send = dialog(page).getByRole('button', { name: 'Send request' });
+  await expect(send).not.toBeInViewport();
+  await dialog(page).getByLabel('PIN code where the vehicle is').hover();
+  await page.mouse.wheel(0, 2000);
+  await expect(send).toBeInViewport({ ratio: 1 });
 });
 
 test('after a service was picked the offer stands on top and names the service', async ({ page, open }) => {
@@ -186,9 +198,15 @@ test('what is missing is said at the field; then it is sent, once, and the outco
   await emptyButton(page).click();
   const send = dialog(page).getByRole('button', { name: 'Send request' });
   await send.click();
-  await expect(dialog(page).getByText('Describe the problem in a few words.')).toBeVisible();
+  const concern = 'Describe the problem in a few words.';
+  await expect(dialog(page).getByText(concern)).toBeVisible();
   expect(r.sent).toEqual([]);
+  // The focus stands in the first wrong field, which is read with its reason.
+  const make = dialog(page).getByLabel('Make', { exact: true });
+  await expect(make).toBeFocused();
+  await expect(make).toHaveAccessibleDescription(/^Choose the make and model/);
   await fill(page);
+  await expect(dialog(page).getByText(concern)).toHaveCount(0); // corrected, so no longer called wrong
   await send.click();
   await expect(dialog(page).getByLabel('PIN code where the vehicle is')).toBeFocused();
   await send.click();
@@ -269,6 +287,15 @@ test('keyboard only: in, through the form, and out again', async ({ page, open }
     });
     expect(where, `Tab ${String(i + 1)}`).not.toBe('behind');
   }
+  // "Other" swaps the list for a text field, and back: the focus goes along.
+  const make = dialog(page).getByLabel('Make', { exact: true });
+  await make.fill('zzz');
+  await page.keyboard.press('Enter');
+  await expect(make).not.toHaveRole('combobox');
+  await expect(make).toBeFocused();
+  await dialog(page).getByRole('button', { name: 'Choose from the list' }).click();
+  await expect(make).toHaveRole('combobox');
+  await expect(make).toBeFocused();
 });
 
 for (const theme of ['light', 'dark'] as const)

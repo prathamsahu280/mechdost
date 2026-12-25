@@ -88,8 +88,15 @@ export function ServiceGridController() {
       url.searchParams.delete('open');
       router.replace(`${url.pathname}${url.search}`, { scroll: false });
       window.requestAnimationFrame(() => {
-        document.getElementById('finder')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        window.setTimeout(() => document.getElementById('finder-pin')?.focus({ preventScroll: true }), 350);
+        const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        document
+          .getElementById('finder')
+          ?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+        window.setTimeout(() => {
+          // With "At my home" chosen the PIN field is not there: the finder's title then.
+          const pin = document.getElementById('finder-pin');
+          (pin?.offsetParent ? pin : document.getElementById('finder-title'))?.focus({ preventScroll: true });
+        }, 350);
       });
     };
     const onClick = (e: MouseEvent) => {
@@ -130,7 +137,9 @@ export function ServiceGridController() {
         track('service_full_details_opened', { serviceKey: details.dataset.serviceDetails });
         return;
       }
-      if (target.closest('[data-service-describe]')) {
+      const describe = target.closest<HTMLElement>('[data-service-describe]');
+      if (describe) {
+        describe.focus(); // Safari does not focus a pressed button, and the focus has to come back here
         openChoose('not_sure', vehicle());
         return;
       }
@@ -138,7 +147,11 @@ export function ServiceGridController() {
       if (veh) {
         const v: Vehicle = veh.dataset.serviceVehicle === '4W' ? '4W' : '2W';
         track('service_vehicle_selected', { vehicleType: v });
+        const before = root.dataset.group;
         setVehicle(v);
+        const said = root.querySelector('[data-service-said]');
+        const now = chips().find((c) => c.dataset.serviceGroup === root.dataset.group);
+        if (said) said.textContent = before === root.dataset.group ? '' : (now?.textContent ?? '');
         try {
           window.localStorage.setItem(KEY, v);
         } catch {
@@ -151,6 +164,7 @@ export function ServiceGridController() {
     };
     const onKey = (e: KeyboardEvent) => {
       if (!(e.target instanceof HTMLElement) || !e.target.dataset.serviceGroup) return;
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return; // Alt + Left is the browser's Back
       const all = chips();
       const at = all.indexOf(e.target);
       const to =

@@ -29,7 +29,8 @@ export async function ServiceGrid({
 }) {
   const t = await getTranslations({ locale: locale === 'hi' ? 'hi' : 'en', namespace: 'serviceGrid' });
   const { chips, tiles } = servicePicker(services);
-  const first = chips[0]?.id ?? 'popular';
+  // The page starts with a bike: the first chip that has something for one.
+  const first = (chips.find((c) => c.only !== '4W') ?? chips[0])?.id ?? 'popular';
   return (
     <section
       id="services"
@@ -41,7 +42,7 @@ export async function ServiceGrid({
     >
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
-          <h2 id="services-title" className="font-heading text-2xl font-extrabold text-ink">
+          <h2 id="services-title" className="font-heading text-2xl font-extrabold text-balance text-ink">
             {t('title')}
           </h2>
           <p className="mt-1 text-sm text-muted">{t('lead')}</p>
@@ -64,7 +65,7 @@ export async function ServiceGrid({
       <div
         role="tablist"
         aria-label={t('groupsLabel')}
-        className="chip-row -mx-[5vw] mt-4 flex gap-2 px-[5vw] py-1 tab:mx-0 tab:flex-wrap tab:px-0"
+        className="chip-row -mx-[5vw] mt-3.5 flex gap-2 px-[5vw] py-1.5 tab:mx-0 tab:flex-wrap tab:px-0"
       >
         {chips.map(({ id, only: o }) => (
           <button
@@ -110,6 +111,8 @@ export async function ServiceGrid({
         </button>
       </div>
 
+      {/* Said when the vehicle switch takes the chosen group away (the controller writes the new one here). */}
+      <p role="status" data-service-said className="sr-only" />
       {services.map((s) => (
         <ServiceSheet key={s.key} service={s} />
       ))}

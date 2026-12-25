@@ -649,7 +649,14 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
   if (c.code === 'API-WS-LISTING' && c.state.form === 'open')
     await clickIfPresent(main.locator('[data-track="workshop_listing_address"]'), notes, 'no address button');
   if (c.code === 'API-ADM-WSLISTING') {
-    await clickIfPresent(main.getByText(/Sahu Auto Works|साहू ऑटो वर्क्स/).first(), notes, 'no workshop row');
+    await clickIfPresent(
+      main
+        .getByText(/Sahu Auto Works|साहू ऑटो वर्क्स/)
+        .filter({ visible: true })
+        .first(),
+      notes,
+      'no workshop row',
+    );
     await settleApi(page);
     if (c.state.turn === 'look')
       await clickIfPresent(

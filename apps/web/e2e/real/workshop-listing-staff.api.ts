@@ -11,7 +11,7 @@ const ROW = 'API-ADM-SHOPS';
 const QUIET = { shops: 'none', panel: 'closed' };
 const note = (page: Page) => page.locator('section[data-listing-stage]');
 async function openWorkshop(page: Page) {
-  await page.getByText('Sahu Auto Works').first().click();
+  await page.getByText('Sahu Auto Works').filter({ visible: true }).first().click();
   await expect(note(page)).toBeVisible();
 }
 
@@ -20,7 +20,7 @@ test('the owner has not acted: what is missing is said, and nothing is offered t
   open,
 }) => {
   await open({ role: 'admin', path: '/admin/partners', row: ROW, state: QUIET, own: listingJob().mocks });
-  await expect(page.getByText('No location yet')).toBeVisible();
+  await expect(page.getByText('No location yet').filter({ visible: true })).toBeVisible();
   await openWorkshop(page);
   for (const said of [
     'Not shown to customers',
@@ -40,7 +40,7 @@ test('from the place sent on WhatsApp to live: look, approve, checked, shown', a
   j.after('checked', { locationVerified: true });
   j.after('show', { published: true });
   await open({ role: 'admin', path: '/admin/partners', row: ROW, state: QUIET, own: j.mocks });
-  await expect(page.getByText('Check the location', { exact: true })).toBeVisible();
+  await expect(page.getByText('Check the location', { exact: true }).filter({ visible: true })).toBeVisible();
   await openWorkshop(page);
   await expect(note(page).getByText('Waiting for you: check the location')).toBeVisible();
   await note(page).getByRole('button', { name: 'Look at the location' }).click();
@@ -48,11 +48,17 @@ test('from the place sent on WhatsApp to live: look, approve, checked, shown', a
   await expect(note(page).getByText(/The pin it has now, 3\.\d km away/)).toBeVisible();
   await note(page).getByRole('button', { name: 'Approve' }).click();
 
+  await expect(page.locator('[id^="ws-name-"]')).toBeFocused();
   await expect(note(page).getByText('Waiting for you: is the pin right?')).toBeVisible();
   await note(page).getByRole('button', { name: 'Mark location as checked' }).click();
   await expect(note(page).getByText('Ready to be shown')).toBeVisible();
   await note(page).getByRole('button', { name: 'Show to customers' }).click();
+  // The box is gone: what happened is said, and the reader stands at the workshop's name.
   await expect(note(page)).toHaveCount(0);
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Customers can see this workshop now.' }),
+  ).toBeVisible();
+  await expect(page.locator('[id^="ws-name-"]')).toBeFocused();
 
   expect(j.sent).toEqual([
     { step: 'decide', body: { approve: true, note: null, version: 1 } },
@@ -64,7 +70,7 @@ test('from the place sent on WhatsApp to live: look, approve, checked, shown', a
 test('in Hindi, and axe in both themes', async ({ page, open }) => {
   const own = listingJob({ addressMissing: false, pinWaiting: true }).mocks;
   await open({ role: 'admin', path: '/admin/partners', row: ROW, state: QUIET, locale: 'hi', own });
-  await page.getByText('साहू ऑटो वर्क्स').first().click();
+  await page.getByText('साहू ऑटो वर्क्स').filter({ visible: true }).first().click();
   await expect(note(page).getByText('ग्राहकों को नहीं दिख रहा')).toBeVisible();
   await note(page).getByRole('button', { name: 'लोकेशन देखें' }).click();
   await expect(note(page).getByText('WhatsApp पर भेजी गई।')).toBeVisible();

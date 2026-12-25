@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { flushSync } from 'react-dom';
 import {
   WorkshopChangeFiledDto,
   WorkshopProfilesDto,
@@ -90,6 +91,7 @@ function ListingCard({
   }, [first]);
 
   async function send(run: () => Promise<{ ok: true } | { ok: false; code: string }>, step: Step) {
+    if (busy) return;
     setBusy(true);
     setError(null);
     const res = await run();
@@ -163,8 +165,13 @@ function ListingCard({
               >
                 {t(`listing_step_${step}`)}
               </span>
+              {/* "Later" four times over says nothing to somebody who sees the empty circles. */}
               <span
-                className={`shrink-0 text-sm font-bold ${s === 'waiting' ? 'text-warning' : 'text-muted'}`}
+                className={
+                  s === 'later'
+                    ? 'sr-only'
+                    : `shrink-0 text-sm font-bold ${s === 'waiting' ? 'text-warning' : 'text-muted'}`
+                }
               >
                 {t(`listing_state_${s}`)}
               </span>
@@ -238,7 +245,11 @@ function Buttons({ id, busy, onCancel }: { id: string; busy: boolean; onCancel: 
   const t = useTranslations('workshopTier1');
   return (
     <div className="flex flex-wrap gap-2">
-      <button type="submit" disabled={busy} className={portalPrimary}>
+      <button
+        type="submit"
+        aria-disabled={busy || undefined}
+        className={`${portalPrimary} aria-disabled:cursor-wait aria-disabled:opacity-60`}
+      >
         {busy ? t('saving') : t('listing_save')}
       </button>
       <button type="button" data-panel-cancel={id} onClick={onCancel} className={portalQuiet}>
@@ -271,7 +282,9 @@ function AddressForm({
     };
     // The PIN is not asked here: a valid one stands in, so only the two parts are judged.
     const errors = addressPartErrors({ house: value('house'), street: value('street'), pincode: '492001' });
-    setWrong(errors);
+    flushSync(() => {
+      setWrong(errors);
+    });
     const first = errors[0];
     if (first) document.getElementById(`${id}-${first}`)?.focus();
     else onSend(composeAddressWithLandmark(value('house'), value('street'), value('landmark')).slice(0, 200));
@@ -321,18 +334,23 @@ function HoursForm({
 }) {
   const t = useTranslations('workshopTier1');
   const [invalid, setInvalid] = useState(false);
+  useEffect(() => {
+    document.getElementById(`${id}-open`)?.focus();
+  }, [id]);
   function onSubmit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     const hours = hoursFrom(new FormData(e.currentTarget));
-    setInvalid(hours === null);
+    flushSync(() => {
+      setInvalid(hours === null);
+    });
     if (hours) onSend(hours);
     else document.getElementById(`${id}-open`)?.focus();
   }
   return (
     <form noValidate onSubmit={onSubmit} className="mt-4 space-y-3 border-t border-line pt-4">
-      <WorkshopHoursFields idPrefix={id} hours={w.hours} invalid={invalid} />
+      <WorkshopHoursFields idPrefix={id} hours={w.hours} invalid={invalid} errorId={`${id}-hours-err`} />
       {invalid ? (
-        <p role="alert" className="text-xs font-bold text-error">
+        <p id={`${id}-hours-err`} role="alert" className="text-xs font-bold text-error">
           {t('listing_errHours')}
         </p>
       ) : null}

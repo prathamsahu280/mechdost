@@ -69,6 +69,7 @@ export function PinAreaInput({ value, onPinChange, onAreaPick, className, ...res
           if (!answer.ok) {
             setResults([]);
             setPhase('failed');
+            setAnnounce(t('failed'));
             return;
           }
           setResults(answer.results);
@@ -150,6 +151,10 @@ export function PinAreaInput({ value, onPinChange, onAreaPick, className, ...res
   useEffect(() => {
     if (showList) inputRef.current?.scrollIntoView({ block: 'center' });
   }, [showList]);
+  useEffect(() => {
+    if (showList && active >= 0)
+      document.getElementById(`${listId}-o${String(active)}`)?.scrollIntoView({ block: 'nearest' });
+  }, [showList, active, listId]);
   const optionId = (i: number) => `${listId}-o${String(i)}`;
   const label = (r: LocalityResultDto) => {
     const o = optionParts(r);

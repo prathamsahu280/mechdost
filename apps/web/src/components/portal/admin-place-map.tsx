@@ -13,8 +13,8 @@ export interface PlacePin {
   lng: number;
 }
 
-/** Orange is the place to look at, navy the one before it (the brand's own two colours, as on the other maps). */
-const COLOUR = { now: '#ea5728', before: '#101f34' } as const;
+/** Orange is the place to look at; the one before it takes the ink of the theme, so it shows on the dark map too. */
+const NOW = '#ea5728';
 
 /**
  * Where a workshop says it is, for the person who checks it (founder 2026-12-25): the place it sent beside the one it has.
@@ -62,14 +62,14 @@ export default function AdminPlaceMap({ place, before }: { place: PlacePin; befo
           if (map) m.addTo(map);
         };
         if (v.before) {
-          pin(v.before, COLOUR.before, v.was);
+          pin(v.before, getComputedStyle(document.documentElement).getPropertyValue('--color-ink'), v.was);
           map.fitBounds(new maplibre.LngLatBounds().extend(v.place).extend(v.before), {
             padding: 60,
             maxZoom: 16,
             animate: false,
           });
         }
-        pin(v.place, COLOUR.now, v.now);
+        pin(v.place, NOW, v.now);
         map.on('error', () => {
           if (map && !map.loaded()) setFailed(true);
         });
@@ -86,7 +86,11 @@ export default function AdminPlaceMap({ place, before }: { place: PlacePin; befo
   const apart = before ? distanceM(place, before) / 1000 : null;
   return (
     <div className="space-y-2">
-      {failed ? null : (
+      {failed ? (
+        <p role="status" className="text-sm text-muted">
+          {t('wsl_mapFailed')}
+        </p>
+      ) : (
         <div
           ref={box}
           className="h-64 w-full overflow-hidden rounded-card border border-line-card tab:h-80"
@@ -94,16 +98,17 @@ export default function AdminPlaceMap({ place, before }: { place: PlacePin; befo
       )}
       <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink">
         <li className="flex items-center gap-2">
-          <span aria-hidden="true" className="size-3 rounded-full" style={{ background: COLOUR.now }} />
-          {t('wsl_pinNew')}
+          <span aria-hidden="true" className="size-3 rounded-full" style={{ background: NOW }} />
+          <span>
+            {t('wsl_pinNew')}{' '}
+            <span className="text-muted tabular-nums">
+              ({place.lat.toFixed(5)}, {place.lng.toFixed(5)})
+            </span>
+          </span>
         </li>
         {before && apart !== null ? (
           <li className="flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              className="size-3 rounded-full ring-1 ring-line-card"
-              style={{ background: COLOUR.before }}
-            />
+            <span aria-hidden="true" className="size-3 rounded-full bg-ink" />
             {t('wsl_pinOldAt', { km: apart.toFixed(1) })}
           </li>
         ) : null}

@@ -22,7 +22,7 @@ Both came from applications without an address and without a place on the map. T
 
 Open **Admin → Partners**, choose the workshop, and read the box "Not shown to customers".
 
-1. **"Waiting for you: check the location"** → **Look at the location.** Orange is the place the owner sent, navy the pin the workshop has now. Compare it with the address. **Approve** moves the pin and nothing else. **Turn down** asks for a reason; the owner reads it word for word.
+1. **"Waiting for you: check the location"** → **Look at the location.** Orange is the place the owner sent, the other pin is the one the workshop has now (dark, or white in the dark theme). Compare it with the address, which stands above the map. **Approve** moves the pin and nothing else. **Turn down** asks for a reason; the owner reads it word for word.
 2. **"Waiting for you: is the pin right?"** → **Mark location as checked.** Press it only when you are sure, for example after a call: customers see "Verified" from then on.
 3. **"Ready to be shown"** → **Show to customers.** The workshop appears on /workshops within a minute, and its owner is told.
 

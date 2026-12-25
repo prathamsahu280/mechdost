@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { VehicleType } from '@mechdost/shared/vehicles';
 import { track } from '@/lib/analytics';
+import { useSessionEnded } from '@/lib/auth/session-ended-flag';
 import { clearChooseDraft, readChooseDraft, saveChooseDraft } from '@/lib/choose-draft';
 import { useKeyboardLift } from '@/lib/use-keyboard-lift';
 import { chooseEntry, closeChoose, type ChooseEntry } from '@/lib/workshop-choose';
@@ -50,6 +51,7 @@ export default function ChooseDialog({
   const entry = useRef<ChooseEntry | null>(null);
   const pressedOutside = useRef(false);
   const [draft] = useState(() => readChooseDraft(owner));
+  const sessionEnded = useSessionEnded() && owner === null;
   const [form, setForm] = useState(0);
   const [sent, setSent] = useState<string | null>(null);
   useKeyboardLift(dialog, '--c-kb', '--c-vvh');
@@ -59,6 +61,13 @@ export default function ChooseDialog({
     track('workshop_choose_closed', { entry: entry.current, how, sent: sent !== null });
     entry.current = null;
     dialog.current?.close(); // at once; the browser gives the focus back to the button
+    // Opened by its address there was no button: the page's own offer then.
+    if (document.activeElement === document.body)
+      document
+        .querySelector<HTMLElement>(
+          '[data-track="finder_let_mechdost_choose"], [data-track="finder_empty_let_mechdost_choose"]',
+        )
+        ?.focus({ preventScroll: true });
     if (how !== 'back') closeChoose();
     if (sent === null) return;
     setSent(null);
@@ -108,7 +117,7 @@ export default function ChooseDialog({
         // Not when a text selection that began in a field ends outside.
         if (e.target === e.currentTarget && pressedOutside.current) left('backdrop');
       }}
-      className="softask-sheet choose-sheet m-0 mt-auto mb-[var(--c-kb,0px)] max-h-[min(94dvh,var(--c-vvh,100dvh))] w-full max-w-none flex-col rounded-t-hero border border-line bg-surface p-0 text-ink shadow-dialog backdrop:bg-[#0a142499] open:flex tab:m-auto tab:max-h-[calc(100dvh-32px)] tab:max-w-[640px] tab:rounded-dialog"
+      className="softask-sheet choose-sheet m-0 mt-auto mb-[var(--c-kb,0px)] max-h-[min(94dvh,var(--c-vvh,100dvh))] w-full max-w-none flex-col rounded-t-hero border border-line bg-surface p-0 text-ink shadow-dialog backdrop:bg-[#0a142499] open:flex tab:bottom-[var(--c-kb,0px)] tab:m-auto tab:max-h-[min(calc(100dvh-32px),calc(var(--c-vvh,100dvh)-16px))] tab:max-w-[640px] tab:rounded-dialog"
     >
       <div className="flex shrink-0 items-center gap-4 px-5 pt-5 pb-3 tab:px-7 tab:pt-6">
         <KindTile kind="workshop" size="md" />
@@ -134,7 +143,7 @@ export default function ChooseDialog({
       </div>
       {sent !== null ? (
         <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pt-1 pb-[max(24px,env(safe-area-inset-bottom))] tab:px-7 tab:pb-7">
-          <p id={leadId} className="text-[15px] text-muted">
+          <p id={leadId} className="text-[15px] text-pretty text-muted">
             {t('choose_sentBody', { code: sent })}
           </p>
           <ol className="mt-5 grid gap-4">
@@ -171,11 +180,12 @@ export default function ChooseDialog({
           defaultVehicleType={vehicleType}
           panel={{
             intro: (
-              <p id={leadId} className="text-[15px] text-muted">
+              <p id={leadId} className="text-[15px] text-pretty text-muted">
                 {t('choose_lead')}
               </p>
             ),
             draft: form === 0 ? draft : null,
+            sessionEnded,
             onDraft: (d) => {
               saveChooseDraft(owner, d);
             },
