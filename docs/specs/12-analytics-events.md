@@ -874,7 +874,7 @@ Server events, ids, codes and counts only; never a number, a name or a text:
 | `wa_campaign_moved`        | `campaignId, from, to, reason, code`                                           | every change of state, by a person or by itself                    |
 | `wa_campaign_batch_queued` | `campaignId, batch, queued, skipped`                                           | a batch went into the outbox                                       |
 | `wa_campaign_test_sent`    | `campaignId, language`                                                         | "Send a test to me"                                                |
-| `wa_campaign_list_deleted` | `campaignId, deleted, kept`                                                    | the numbers were deleted                                           |
+| `wa_campaign_list_deleted` | `campaignId, deleted`                                                          | the numbers were deleted                                           |
 | `wa_marketing_stopped`     | `source: reply \| meta_switch \| meta_error, known`                            | somebody wants no more offers; `known` = the number has an account |
 
 Clicks in the screen carry `data-track="admin_campaign_…"` (open, new, create, back, pace, and each button with its confirmation `_yes`).

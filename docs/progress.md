@@ -1,4 +1,4 @@
-## 2026-12-25, afternoon - feat/wa-outreach (builder; not pushed; **migration 0184 by hand, before the code**)
+## 2026-12-25, afternoon - feat/wa-outreach (builder; not pushed; **migration 0183 by hand, before the code**)
 
 Founder, about 1,711 mechanics whose numbers "they gave to us": "We can make it in batches every hour so we send like 100-200 every hour". **Admin → Notifications → Campaigns** (owners only) sends one approved WhatsApp message to many people: one batch an hour for our number, the first of 50 at most, 10:00 to 19:00, never twice to one number, and it pauses itself when more than 8 % fail, when Meta minds, or when our rating falls. A list comes in with `pnpm db:outreach:import` (counts only; the file stays on the PC). **A bare STOP now ends offers and invites for that number, with or without an account**; order updates stay on. Decision, spec 08, 10, 12, 13, 14, runbook `whatsapp-campaigns.md`.
 
@@ -6,11 +6,11 @@ Founder, about 1,711 mechanics whose numbers "they gave to us": "We can make it 
 
 **The invite** is the founder's (picture A, Hindi only, with the offer): `outreach.mechanic_invite`, Meta name `mechanic_network_invite`, submitted by the lead (id 1917425666057484, waiting). Refused from 6 January 2027 on. **The policy line** he asked for stands in the terms and the privacy notice.
 
-**Order of the release:** migration 0184 by hand (after 0183; make the snapshot again on the merge), deploy, look at the live policy pages (a text published in the admin would hide the new line), tick four webhook fields at Meta, `wa:templates --status --save` once Meta approved, then the runbook. `launch_offer` from its own branch needs the campaign mark (runbook, "A new message for campaigns").
+**Order of the release:** migration `0183_wa_campaigns` by hand, deploy, look at the live policy pages (a text published in the admin would hide the new line), tick four webhook fields at Meta, `wa:templates --status --save` once Meta approved, then the runbook. `launch_offer` from its own branch needs the campaign mark (runbook, "A new message for campaigns").
 
-**Changed on the way after three security reviews:** a landline is never read as a mobile; a message that may have arrived is not sent again after a pause; an entry of a webhook that cannot be read no longer costs the others their stop (statuses and messages too); the command on the page holds nothing anybody typed.
+**Changed on the way after three security reviews:** a landline is never read as a mobile, and an ordinary 77… or 78… mobile is never left out for its first digits; a message that may have arrived is not sent again after a pause; an entry of a webhook that cannot be read no longer costs the others their stop (statuses and messages too); the command on the page holds nothing anybody typed.
 
-**Not proven here:** two workers at the same moment on two real connections (the test database has one); Meta's real answers; how many of the numbers are on WhatsApp. **Found, not changed:** the API refuses a webhook delivery above 1 MB, and Meta says a delivery can hold up to 3 MB; ours have been far smaller.
+**Not proven here:** two workers at the same moment on two real connections (the test database has one); Meta's real answers; how many of the numbers are on WhatsApp.
 
 ## 2026-12-25, evening - fix/admin-usability-1-ci (builder; not pushed; no migration)
 

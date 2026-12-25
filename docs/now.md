@@ -16,7 +16,7 @@ State on 2026-12-24, 14:00 IST. **Rewritten at every release, never appended to,
 - WhatsApp report: on `main` too.
 - Admin usability 1 (`feat/admin-usability-1`): reviewed, ready.
 - QR designs (`docs/design/brand-kit-2026-12-24`, not committed): phone test before printing.
-- WhatsApp campaigns (`feat/wa-outreach`): waits for review; migration 0184 first.
+- WhatsApp campaigns (`feat/wa-outreach`): waits for review; migration 0183 first.
 - Next for checkout: two double-order cases, the two-tab sign-in bug.
 
 ## Waits on the founder

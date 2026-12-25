@@ -1217,11 +1217,12 @@ One WhatsApp message to many people, in batches (rules: spec 10 "WhatsApp campai
 - **One campaign:** the next step, the people, the message, the cost, how it is sent, who it goes to and why we may write to them, and what happened, by whom.
   - **One main button by state:** Make the list (customers) → Start → Pause → Resume. A draft for an imported list shows the command to run instead; the command holds the campaign's name and nothing anybody typed, because a person pastes it into a shell. The reason and the sentence stay on the campaign. "Send a test to me" and "End for good" stand below, quiet.
   - Each button says in one line what it does, and asks once more **in the same place**, with the number of people and the cost for Start. No dialog. The focus goes to the question, and back to the button after Cancel; the answer is read out.
-  - While something is in the way (no list, nobody left, no approval) there is no Start, and the page says what.
+  - While something is in the way (no list, nobody left, no test that reached WhatsApp, no approval) there is no Start, and the page says what. The server also looks whether the picture is on the site when Start is pressed.
+  - **How long it takes** stands above the pace: what Meta allows our number a day, how many days the list needs and until when, the last day of the message, and that people not reached by then stay unsent.
   - **The message** is shown as it goes out, in every language it has, the campaign's language first: picture, words, footer, button; with Meta's approval of each and the last day of its words when it has one.
   - **How it is sent:** people an hour, hours, days left out; changed in the same card until the campaign has ended.
 - **A new campaign** is a form in the page. It makes a draft and sends nothing.
 - **Phone numbers never appear**: not on the page and not in any answer of its API.
 - While a campaign sends, the page reads again every 30 seconds.
-- **API:** `GET|POST /v1/admin/campaigns`, `GET /v1/admin/campaigns/results`, `GET|PATCH /v1/admin/campaigns/{id}`, `POST /v1/admin/campaigns/{id}/{build|start|pause|resume|stop} {version}`, `POST /v1/admin/campaigns/{id}/test {language}` (10 an hour). A change somebody else was faster with: 409 `STALE_CAMPAIGN`. Never cached. Audit rows for every press.
+- **API:** `GET|POST /v1/admin/campaigns`, `GET /v1/admin/campaigns/results`, `GET|PATCH /v1/admin/campaigns/{id}`, `POST /v1/admin/campaigns/{id}/{build|start|pause|resume|stop} {version}`, `POST /v1/admin/campaigns/{id}/test {language}` (10 an hour). A change somebody else was faster with: 409 `STALE_CAMPAIGN`. Pause and End take no version and never answer 409. Never cached. Audit rows for every press.
 - **States:** loading, no campaign with one way on, load error with "Try again", refused press, each campaign state. Audit row `API-ADM-CAMPAIGNS`; spec `e2e/real/admin-campaigns.api.ts`; six lines in the Hindi crawl.
