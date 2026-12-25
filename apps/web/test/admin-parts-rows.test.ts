@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildCases } from '../e2e/state-audit/cases.ts';
 import { ADMIN_PARTS } from '../e2e/state-audit/model-api.ts';
 import {
-  NOTIFICATION_PARTS,
+  NOTIFICATION_TABS,
   ORDER_PARTS,
   PARTNER_PARTS,
 } from '../src/components/portal/admin-ia/section-parts';
@@ -13,7 +13,7 @@ describe('API-ADM-TABS row', () => {
   const parts = new Set<string>(ADMIN_PARTS);
   it('lists the parts the code exports', () => {
     for (const p of ORDER_PARTS) expect(parts.has(`orders/${p}`)).toBe(true);
-    for (const p of NOTIFICATION_PARTS) expect(parts.has(`notifications/${p}`)).toBe(true);
+    for (const p of NOTIFICATION_TABS) expect(parts.has(`notifications/${p}`)).toBe(true);
     for (const p of PARTNER_PARTS.filter((x) => x !== 'history'))
       expect(parts.has(`partners/${p}`)).toBe(true);
     for (const v of ADMIN_REFUND_VIEWS) expect(parts.has(`refunds/${v}`)).toBe(true);

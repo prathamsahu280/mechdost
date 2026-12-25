@@ -2,6 +2,8 @@
  * View helpers for Support in real sign-in builds (spec 09; Stream D 2026-11-14): map the API's tickets to what the
  * thread shows, its error codes to the screen's messages, and the response-time state for the inbox.
  */
+import type { SupportInboxItemDto, SupportInboxTicketDto } from '@mechdost/shared/support-api';
+
 export interface ApiMessage {
   id: string;
   role: string;
@@ -120,4 +122,29 @@ export function isActive(status: string): boolean {
 /** Every order code of the customer's `GET /v1/orders` answer, newest first, without repeats. */
 export function orderCodes(groups: readonly { orders: readonly { code: string }[] }[]): string[] {
   return [...new Set(groups.flatMap((g) => g.orders.map((o) => o.code)))];
+}
+
+/** A request read by itself, as a row of the inbox: its panel opens also when the loaded list does not have it. */
+export function inboxItemOf(ticket: SupportInboxTicketDto): SupportInboxItemDto {
+  const { staff } = ticket;
+  return {
+    code: ticket.code,
+    kind: ticket.kind,
+    status: ticket.status,
+    channel: ticket.channel,
+    orderCode: ticket.orderCode,
+    issueCode: ticket.issueCode,
+    slaAckDue: ticket.slaAckDue,
+    slaResolveDue: ticket.slaResolveDue,
+    createdAt: ticket.createdAt,
+    version: ticket.version,
+    acknowledged: acknowledged(ticket),
+    serviceCode: ticket.serviceCode,
+    firstRepliedAt: staff.firstRepliedAt,
+    sla: staff.sla,
+    customerName: staff.customerName,
+    customerPhoneMasked: staff.customerPhoneMasked,
+    isGuest: staff.isGuest,
+    assignee: staff.assignee,
+  };
 }

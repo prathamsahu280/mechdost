@@ -92,16 +92,23 @@ export const ADMIN_PARTS = [
     (p) => `orders/${p}`,
   ),
   ...['waiting', 'overdue', 'in_progress', 'attention', 'closed'].map((p) => `refunds/${p}`),
-  ...['needs_routing', 'awaiting', 'active', 'closed'].map((p) => `services/${p}`),
+  ...['needs_routing', 'awaiting', 'active', 'closed', 'types'].map((p) => `services/${p}`),
   ...['queue', 'settings'].map((p) => `roadside/${p}`),
   ...['active', 'done'].map((p) => `support/${p}`),
   ...['list', 'invites', 'prices', 'agreement', 'changes', 'payouts'].map((p) => `partners/${p}`),
-  ...['customer', 'shop', 'staff', 'budget', 'history'].map((p) => `notifications/${p}`),
-  ...['products', 'segments', 'synonyms', 'vehicles', 'reco'].map((p) => `catalogue/${p}`),
+  ...['whatsapp', 'emails', 'notices'].map((p) => `notifications/${p}`),
+  ...['products', 'segments', 'synonyms', 'vehicles', 'reco', 'boosts'].map((p) => `catalogue/${p}`),
   ...['texts', 'policies'].map((p) => `content/${p}`),
   ...['home', 'search'].map((p) => `layout/${p}`),
   ...['accounts', 'cod', 'signups'].map((p) => `customers/${p}`),
   ...['adjust', 'activity'].map((p) => `coins/${p}`),
+  // Screens with a tab row of their own: the address opens the tab since 2026-12-25.
+  ...['jobs', 'applications', 'agents', 'payouts', 'requests', 'settings'].map((p) => `delivery/${p}`),
+  ...['waiting', 'active', 'offered', 'expiring', 'closed'].map((p) => `quotes/${p}`),
+  ...['pending', 'approved', 'hidden'].map((p) => `reviews/${p}`),
+  ...['flags', 'odometer', 'photos', 'parts', 'papers'].map((p) => `garage/${p}`),
+  ...['suggestions', 'answers', 'notes'].map((p) => `chatbot/${p}`),
+  ...['overview', 'workshops', 'growth', 'links', 'whatsapp'].map((p) => `analytics/${p}`),
 ] as const;
 
 const adminPath = (s: string) => (s === 'overview' ? '/admin' : `/admin/${s}`);
@@ -1826,13 +1833,28 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-ADM-HOME',
     page: 'Admin Home, real sign-in',
     component:
-      'Home: ranked waiting rows, work feed, in progress and workspaces; states loading, empty, busy, failed, feed failed; all seven staff roles; 390, 768, 1024 and 1366 px, both themes, English and Hindi',
+      'Home: today’s figures with their seven days, ranked waiting rows (two columns from 1024 px), work feed, in progress and workspaces; states loading, empty, busy, seven kinds, only an application, failed, feed failed, days failed, and the Home before (switch off); all eight staff roles with their real permissions; 390, 768, 1024 and 1366 px, both themes, English and Hindi',
     path: () => '/admin',
     scope: 'main',
     strategy: 'pairwise',
     params: [
       { name: 'width', values: [390, 768, 1024, 1366] },
-      { name: 'home', values: ['loading', 'empty', 'busy', 'failed', 'feedfailed'] },
+      {
+        name: 'home',
+        values: [
+          'loading',
+          'empty',
+          'busy',
+          'failed',
+          'feedfailed',
+          // 2026-12-25: seven kinds of work (the fold is measured with them), one kind only (never "all clear"), the
+          // days before today missing, and the switch `ui.admin_home_today` off.
+          'seven',
+          'onlyapps',
+          'daysfailed',
+          'before',
+        ],
+      },
       {
         name: 'staffrole',
         values: [
@@ -1843,6 +1865,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
           'city_manager',
           'catalogue_manager',
           'marketing',
+          'community_manager',
         ],
       },
       theme,
@@ -1936,13 +1959,14 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-NAV-ADMIN',
     page: 'Navigation, real sign-in',
     component:
-      'Admin section bar with every real-mode section (Analytics, Refunds, Errors included): current item, scroll, walk',
+      'The side tree of the admin on a laptop, on every section: Home and the open group, one current item, every item of the group opens its screen (walk)',
     path: (r) => adminPath(String(r.section)),
-    scope: 'main nav.overflow-x-auto',
+    // The bar above the page went on 2026-12-13; until 2026-12-25 this row still looked for it.
+    scope: '[data-admin-shell] aside nav',
     strategy: 'cross',
     cross: ['width', 'section'],
     params: [
-      { name: 'width', values: WIDTHS },
+      { name: 'width', values: [1024, 1366, 1920] },
       { name: 'section', values: REAL_ADMIN_SECTIONS },
       theme,
       locale,

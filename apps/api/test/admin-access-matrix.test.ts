@@ -81,8 +81,29 @@ const PANEL_PROBES: {
 } = {
   analytics: {
     audience: [{ path: '/admin/analytics/audience' }],
+    growth: [{ path: '/admin/analytics/growth' }],
     links: [{ path: '/admin/analytics/links' }],
     whatsapp: [{ path: '/admin/analytics/whatsapp' }, { path: '/admin/analytics/whatsapp/people' }],
+  },
+  garage: {
+    flags: [{ path: '/admin/garage/flags' }],
+    odometer: [{ path: '/admin/garage/odometer-reviews' }],
+    photos: [{ path: '/admin/garage/owner-photos' }],
+    parts: [{ path: '/admin/garage/parts?segment=2W' }],
+    papers: [{ path: '/admin/garage/paper-rules' }],
+  },
+  ustaad: {
+    queue: [{ path: '/admin/ustaad/moderation/reports?queue=open' }],
+    holds: [{ path: '/admin/ustaad/moderation/reports?queue=held' }],
+    appeals: [{ path: '/admin/ustaad/moderation/reports?queue=appealed' }],
+    verify: [{ path: '/admin/ustaad/verifications' }],
+    members: [{ path: '/admin/ustaad/members' }],
+    legal: [{ path: '/admin/ustaad/legal' }],
+    names: [{ path: '/admin/ustaad/reserved-names' }],
+    pinned: [{ path: '/admin/ustaad/pinned' }],
+    analytics: [{ path: '/admin/ustaad/analytics' }],
+    month: [{ path: '/admin/ustaad/month/shortlist?city=RPR' }],
+    settings: [{ path: '/admin/ustaad/settings' }],
   },
   customers: {
     accounts: [{ path: '/admin/customers/search?q=abcd' }],

@@ -30,6 +30,7 @@ import {
 import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
 import { MoreMenu, type MenuAction } from './admin-ia/more-menu';
+import { RecordMissing, useNamedRecord, useOpenRecord } from './admin-ia/open-record';
 import { SidePanel } from './admin-ia/side-panel';
 import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
 import { AdminHeaderActions } from './admin-page-header';
@@ -44,6 +45,8 @@ type List =
   | { kind: 'ok'; items: AdminRefund[]; nextCursor: string | null };
 
 const POLL_MS = 20_000;
+/** A refund has no code of its own: Home names it by its id. */
+const REFUND_ID = /^[0-9a-f]{8}-[0-9a-f-]{27}$/i;
 const click = (id: string) => {
   track('click', { id, path: window.location.pathname });
 };
@@ -66,7 +69,7 @@ export function RefundQueueApi() {
   const view: AdminRefundView = ADMIN_REFUND_VIEWS.find((v) => v === part) ?? 'waiting';
   const [list, setList] = useState<List>({ kind: 'loading' });
   const [counts, setCounts] = useState<{ waiting: number; overdue: number } | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  const { open: selected, show, close } = useOpenRecord();
   const filterDefs = useMemo<FlagFilter[]>(
     () => REFUND_FLAGS.map((id) => ({ id, label: t(`filter_${id}`) })),
     [t],
@@ -92,7 +95,6 @@ export function RefundQueueApi() {
   );
 
   useEffect(() => {
-    setSelected(null);
     setList({ kind: 'loading' });
   }, [view]);
 
@@ -106,13 +108,6 @@ export function RefundQueueApi() {
     };
   }, [load]);
 
-  const replace = (next: AdminRefund) => {
-    setList((prev) =>
-      prev.kind === 'ok' ? { ...prev, items: prev.items.map((i) => (i.id === next.id ? next : i)) } : prev,
-    );
-    void load();
-  };
-
   const all = list.kind === 'ok' ? list.items : [];
   const visible = all.filter(
     (r) =>
@@ -122,12 +117,39 @@ export function RefundQueueApi() {
         filters.state,
       ),
   );
-  const current = all.find((i) => i.id === selected) ?? null;
+  const { record, missing, acted } = useNamedRecord<AdminRefund>({
+    open: selected,
+    close,
+    // Home names the refund; a notice only knows the order it belongs to, and its address carries the right view.
+    inList:
+      selected === null
+        ? null
+        : (all.find((i) => i.id === selected) ??
+          all.find((i) => i.groupCode === selected || i.orderCode === selected) ??
+          null),
+    settled: list.kind === 'ok',
+    // A checkout can have several refunds: the panel is bound to the one it opened.
+    idOf: (r) => r.id,
+    show,
+    fetchOne: async (id) => {
+      if (!REFUND_ID.test(id)) return null;
+      const { fetchRefund } = await import('@/lib/refunds-api');
+      const res = await fetchRefund(locale, id);
+      return res.ok ? res.data : null;
+    },
+  });
+  const replace = async (next: AdminRefund) => {
+    setList((prev) =>
+      prev.kind === 'ok' ? { ...prev, items: prev.items.map((i) => (i.id === next.id ? next : i)) } : prev,
+    );
+    await load();
+    acted();
+  };
   const nextCursor = list.kind === 'ok' ? list.nextCursor : null;
   const hasNext = nextCursor !== null;
   const open = (id: string, trigger: string) => {
     click(trigger);
-    setSelected(id);
+    show(id);
   };
   const menu: MenuAction[] = [
     {
@@ -182,6 +204,7 @@ export function RefundQueueApi() {
         shown={visible.length}
         total={all.length}
       />
+      <RecordMissing missing={missing} />
       {list.kind === 'loading' ? (
         <p role="status" className="text-sm text-muted">
           {t('loading')}
@@ -218,11 +241,11 @@ export function RefundQueueApi() {
         </button>
       ) : null}
       <RefundPanel
-        refund={current}
-        onClose={() => {
-          setSelected(null);
+        refund={record}
+        onClose={close}
+        onChanged={(next) => {
+          void replace(next);
         }}
-        onChanged={replace}
       />
     </div>
   );

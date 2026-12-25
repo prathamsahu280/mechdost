@@ -113,6 +113,11 @@ const queue = createRoute({
       locale: Locale,
       /** `1`: only courier orders outside our delivery cities ("Outside delivery area"). */
       remote: z.enum(['1']).optional(),
+      /** One order, or the orders of a checkout, by code: a notice or a row on Home names it; `view` is not asked then. */
+      code: z
+        .string()
+        .regex(/^MD-[A-Z]{3}-\d{4}-[0-9A-HJKMNP-TV-Z]{6}(-\d{1,2})?$/)
+        .optional(),
     }),
   },
   responses: {
@@ -284,6 +289,7 @@ export function adminOrderRoutes(deps: AppDeps, cache: SessionCache) {
         locale: q.locale,
         remoteOnly: q.remote === '1',
         sellOnOrder: q.sellOnOrder === undefined ? null : q.sellOnOrder === 'true',
+        code: q.code ?? null,
       });
       return c.json(
         {

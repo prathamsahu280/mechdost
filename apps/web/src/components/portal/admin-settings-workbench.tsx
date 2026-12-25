@@ -1,6 +1,7 @@
 'use client';
 
 import { Search } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Switch } from '@/components/ui/switch';
@@ -126,17 +127,19 @@ export function SettingsWorkbench(props: WorkbenchProps) {
   const [pendingFocus, setPendingFocus] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
 
-  // `?cat=orders` opens that category once it exists (the API's settings arrive after the first paint).
-  const deepLink = useRef(true);
+  // `?cat=orders` opens that category once it exists (the API's settings arrive after the first paint), and again when the
+  // search names another one while Settings is open.
+  const wantedCat = useSearchParams().get('cat');
+  const deepLink = useRef<string | null>(null);
   useEffect(() => {
-    if (!deepLink.current) return;
-    const wanted = new URLSearchParams(window.location.search).get('cat');
-    const found = visible.find((c) => c.id === wanted);
+    if (wantedCat === null || deepLink.current === wantedCat) return;
+    const found = visible.find((c) => c.id === wantedCat);
     if (found) {
-      deepLink.current = false;
+      deepLink.current = wantedCat;
+      setQuery('');
       setChosen(found.id);
     }
-  }, [visible]);
+  }, [visible, wantedCat]);
 
   // The header search links to one setting (`#api-setting-<key>`, founder 2026-12-06): open its category once the
   // settings have loaded; the admin frame then scrolls to it (`useHashTarget`).
@@ -147,7 +150,7 @@ export function SettingsWorkbench(props: WorkbenchProps) {
     const item = items.find((i) => i.id === wantedHash.id);
     if (!item) return;
     hashDone.current = wantedHash;
-    deepLink.current = false;
+    deepLink.current = item.category;
     setQuery('');
     setChosen(item.category);
   }, [wantedHash, items]);
@@ -231,12 +234,12 @@ export function SettingsWorkbench(props: WorkbenchProps) {
   }, [pendingFocus, active, query]);
 
   function pick(id: SettingsCategoryId, via: Via) {
-    deepLink.current = false;
+    deepLink.current = id;
     setQuery('');
     setChosen(id);
     // The address keeps the category (a refresh or a shared link opens it) without a navigation.
     try {
-      window.history.replaceState(window.history.state, '', `?cat=${id}`);
+      window.history.replaceState(null, '', `?cat=${id}`);
     } catch {
       // The address bar is a convenience only.
     }

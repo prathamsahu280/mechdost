@@ -124,7 +124,9 @@ describe('staff see the admin sections their permissions open (founder 2026-12-0
   it('the palette filters admin sections with the permission table, and never while permissions are unknown', () => {
     const palette = src('components/site/header-search.tsx');
     expect(palette).toContain('buildNavCandidates(');
-    expect(palette).toContain("permissions: api ? permissions : ('all' as const)");
+    expect(palette).toContain("permissions: api ? (access?.permissions ?? null) : ('all' as const)");
+    // The rule "every city" needs the second list (review 2026-12-25).
+    expect(palette).toContain('allCities: access?.allCities');
     expect(palette).toContain("adminApi(locale, '/me'");
   });
   it('a support agent sees support and orders, not staff or settings (the permission table)', () => {

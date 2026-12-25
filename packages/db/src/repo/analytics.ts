@@ -4,8 +4,11 @@ import { analyticsDays, type AnalyticsRange } from '@mechdost/shared/analytics-r
 import { istDateString } from '@mechdost/shared/time';
 import type { ServiceRequestStatus } from '@mechdost/shared/state';
 import { catalogueHasMatch } from './catalogue';
+import { UNFINISHED_SIGNUP } from './code-attempts';
 import type { Tx } from './orders';
+import { QUOTE_WAITS_FOR_US } from './quotes';
 import type { CityScope } from './routing';
+import { globalFlagSetting } from './settings-admin';
 import { num, numOrNull, rowsOf } from './sql-rows';
 
 /**
@@ -527,6 +530,20 @@ export interface OverviewScopes {
   refunds: CityScope | null;
   /** Roadside requests that need dispatch (`roadside:read`). */
   roadside: CityScope | null;
+  /** Cash-on-delivery requests to decide (`customers:cod_approve`). */
+  cod: CityScope | null;
+  /** Bulk quotes waiting for our reply (`quotes:negotiate`). */
+  quotes: CityScope | null;
+  /** Workshops' pin and GSTIN changes to decide (`partners:approve`). */
+  workshopChanges: CityScope | null;
+  /** Mechanic Network verification requests (`ustaad:verify`), by the member's city. */
+  verifications: CityScope | null;
+  /** Mechanic Network reports to decide (`ustaad:moderate`), by the city of the reported item. */
+  networkReports: CityScope | null;
+  /** Customers' flags on their vehicle records (`garage:review`): vehicles have no city, all-cities grants only. */
+  recordFlags: CityScope | null;
+  /** Sign-ups that did not finish (`signups:follow_up`): numbers have no city, counted only with an all-cities grant. */
+  signups: CityScope | null;
   analytics: CityScope | null;
 }
 
@@ -539,7 +556,11 @@ async function count(db: Tx, query: SQL): Promise<number> {
  * Live work queues for the admin Overview (real sign-in). Each count uses the index of its queue:
  * `orders (status, city_id, placed_at)`, `service_requests (status, city_id, created_at)`,
  * `support_tickets (city_id, status)` / `(status, sla_ack_due)`, `reviews (status, created_at, id)`,
- * `partner_applications (status, created_at)`, `shop_price_requests (status, created_at)`.
+ * `partner_applications (status, created_at)`, `shop_price_requests (status, created_at)`, `cod_requests (status, id)`,
+ * `quote_requests (status, city_id, updated_at)`, `workshop_change_requests (status, created_at)`,
+ * `ustaad_verifications (status, created_at)`, `ustaad_reports (status, due_at)`, the partial index of open
+ * `vehicle_record_flags`, `auth_code_attempts (id)` for open sign-ups (its partial index) with
+ * `(phone, id)` for "a newer one exists". Each new one counts exactly the rows its screen opens with.
  */
 export async function adminOverviewCounts(
   db: Tx,
@@ -618,6 +639,51 @@ async function overviewIn(db: Tx, input: { now: Date; scopes: OverviewScopes }):
           where q.status in ('requested', 'offered') and ${scopeFilter('q.city_id', scopes.roadside)}`,
       )
     : null;
+  const cod = scopes.cod
+    ? await count(
+        db,
+        sql`select count(*) as n from cod_requests r
+          where r.status = 'pending' and ${scopeFilter('r.city_id', scopes.cod)}`,
+      )
+    : null;
+  const quotes = scopes.quotes
+    ? await count(
+        db,
+        sql`select count(*) as n from quote_requests q
+          where ${QUOTE_WAITS_FOR_US} and ${scopeFilter('q.city_id', scopes.quotes)}`,
+      )
+    : null;
+  const workshopChanges = scopes.workshopChanges
+    ? await count(
+        db,
+        sql`select count(*) as n from workshop_change_requests c join workshops w on w.id = c.workshop_id
+          where c.status = 'pending' and ${scopeFilter('w.city_id', scopes.workshopChanges)}`,
+      )
+    : null;
+  // The list the console opens with: the proofs are there and a reviewer decides. `requested` still waits for the member's
+  // proofs (their owner or fellow mechanics).
+  const verifications = scopes.verifications
+    ? await count(
+        db,
+        sql`select count(*) as n from ustaad_verifications v join ustaad_members m on m.id = v.member_id
+          where v.status = 'in_review' and ${scopeFilter('m.city_id', scopes.verifications)}`,
+      )
+    : null;
+  // The console's queue: open or taken up, held posts included. An appeal is a support request and counts there.
+  const networkReports = scopes.networkReports
+    ? await count(
+        db,
+        sql`select count(*) as n from ustaad_reports r
+          where r.status in ('open', 'in_review') and ${scopeFilter('r.city_id', scopes.networkReports)}`,
+      )
+    : null;
+  const recordFlags = scopes.recordFlags?.all
+    ? await count(db, sql`select count(*) as n from vehicle_record_flags f where f.status = 'open'`)
+    : null;
+  // A number only: unlike the list, it reads nobody's phone number, so it leaves no audit row.
+  const signups = scopes.signups?.all
+    ? await count(db, sql`select count(*) as n from auth_code_attempts a where ${UNFINISHED_SIGNUP}`)
+    : null;
   const today = istDateString(input.now);
   const day = analyticsDays({ fromDate: today, toDate: today, days: 1 });
   // A date range on order_groups: an explicit city list so `(city_id, created_at)` is used for every city too.
@@ -644,8 +710,16 @@ async function overviewIn(db: Tx, input: { now: Date; scopes: OverviewScopes }):
     refundsWaiting: refundCounts ? num(refundCounts.waiting) : null,
     refundsNeedChecking: refundCounts ? num(refundCounts.checking) : null,
     roadsideNeedDispatch: roadside,
+    codRequestsPending: cod,
+    quotesWaiting: quotes,
+    workshopChangesPending: workshopChanges,
+    verificationsPending: verifications,
+    networkReportsOpen: networkReports,
+    recordFlagsOpen: recordFlags,
+    signupsUnfinished: signups,
     ordersToday: todayKpis?.orders ?? null,
     gmvTodayPaise: todayKpis?.gmv ?? null,
+    homeToday: await globalFlagSetting(db, 'ui.admin_home_today'),
   };
 }
 
@@ -706,7 +780,8 @@ async function feedIn(db: Tx, input: { scopes: OverviewScopes; limit: number }):
           order by q.created_at asc limit ${limit}`)
       : null,
     refunds: scopes.refunds
-      ? await run(sql`select r.id::text as code, r.created_at as at, null as kind, r.amount_paise as amount
+      ? await run(sql`select r.id::text as code, r.created_at as at,
+            coalesce(g.code, sr.code, rq.code) as kind, r.amount_paise as amount
           from refunds r
           left join order_groups g on g.id = r.group_id
           left join service_bills sb on sb.id = r.bill_id

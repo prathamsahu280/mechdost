@@ -45,7 +45,8 @@ describe('smart search stays out of the first load', () => {
     'components/site/header.tsx', // Server Component: titles and the build's list, no client code
     'lib/site-nav-available.ts', // server-only helper of the header
     'lib/site-nav-candidates.ts', // used only by the lazy palette
-    'lib/admin-search-items.ts', // admin page items: read only by the lazy palette
+    'lib/admin-search-items.ts', // admin page items: read only by the lazy palettes
+    'lib/admin-palette-search.ts', // the admin's own search, loaded when its box opens (checked below)
     'lib/site-config-content.ts', // Server Components only
     'app/api/admin-search/[locale]/route.ts', // a route handler: server only
   ]);
@@ -60,6 +61,18 @@ describe('smart search stays out of the first load', () => {
     }
     expect(offenders).toEqual([]);
   }, 30_000);
+
+  it('the admin loads its search with import() only, and the words of its tabs never leave the server', () => {
+    const palette = read('components/portal/admin-ia/palette.tsx');
+    expect(palette).toMatch(/import\('@\/lib\/admin-palette-search'\)/);
+    expect(valueImports(palette)).not.toContain('@/lib/admin-palette-search');
+    const readers = files(root)
+      .filter((f) =>
+        /admin-search-(places|index)'/.test(valueImports(readFileSync(f, 'utf8')).join("'\n") + "'"),
+      )
+      .map((f) => relative(root, f).replace(/\\/g, '/'));
+    expect(readers.sort()).toEqual(['app/api/admin-search/[locale]/route.ts', 'lib/admin-search-index.ts']);
+  });
 
   it('the shop loads the panel and the matcher with import() only', () => {
     const shop = read('components/catalogue/shop-browser.tsx');

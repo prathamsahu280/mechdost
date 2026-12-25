@@ -625,6 +625,13 @@ describe('admin overview queues', () => {
         prices: null,
         refunds: null,
         roadside: null,
+        cod: null,
+        quotes: null,
+        workshopChanges: null,
+        verifications: null,
+        networkReports: null,
+        recordFlags: null,
+        signups: null,
         analytics: { all: false, cityIds: [f.raipur] },
       },
     });
@@ -641,8 +648,16 @@ describe('admin overview queues', () => {
       refundsWaiting: null,
       refundsNeedChecking: null,
       roadsideNeedDispatch: null,
+      codRequestsPending: null,
+      quotesWaiting: null,
+      workshopChangesPending: null,
+      verificationsPending: null,
+      networkReportsOpen: null,
+      recordFlagsOpen: null,
+      signupsUnfinished: null,
       ordersToday: 0,
       gmvTodayPaise: 0,
+      homeToday: true,
     });
   });
 });
@@ -657,6 +672,13 @@ describe('admin Home feed', () => {
     prices: null,
     refunds: null,
     roadside: null,
+    cod: null,
+    quotes: null,
+    workshopChanges: null,
+    verifications: null,
+    networkReports: null,
+    recordFlags: null,
+    signups: null,
     analytics: null,
   };
 

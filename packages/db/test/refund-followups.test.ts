@@ -448,6 +448,8 @@ describe('staff alerts', () => {
     expect((await noticesOf(bob)).length).toBe(before + 1);
     const list = await listNotices(t(), bob, { limit: 50 });
     expect(list.notices.some((x) => x.kind === 'staff.refund_alert')).toBe(true);
+    // The notice opens this refund itself: a checkout can have several.
+    expect((await noticesOf(bob)).map((x) => x.link)).toContain(`/admin/refunds?tab=attention&open=${id}`);
   });
 
   it('a Razorpay refund we never asked for alerts finance (unexpected_provider_refund)', async () => {
@@ -493,6 +495,13 @@ describe('Overview counts', () => {
     prices: null,
     analytics: null,
     roadside: null,
+    cod: null,
+    quotes: null,
+    workshopChanges: null,
+    verifications: null,
+    networkReports: null,
+    recordFlags: null,
+    signups: null,
     refunds,
   });
 

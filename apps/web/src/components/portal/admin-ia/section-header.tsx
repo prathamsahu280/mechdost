@@ -1,18 +1,20 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import type { AdminSection } from '@/lib/sections';
 import { ACTIONS_SLOT_ID, ADMIN_PAGE_TITLE_ID } from '../admin-page-header';
-import { FilterBar } from './filter-bar';
-import { hasOwnListFilters } from './list-filter';
+import { DetailsSwitch, FilterBar } from './filter-bar';
+import { hasListToFilter, hasOwnListFilters } from './list-filter';
 import { useQueues } from './queues';
+import { queueLabel } from './queues-state';
 import { useSubSections } from './sub-sections';
 
 /**
  * The one section header (spec 08 "Admin shell"): title, one line of purpose, the section's waiting counts as chips,
  * the single primary action in the header slot (`AdminHeaderActions` portals into it), the section's declared parts as
- * one tab row, and the list filter row. Sticky under the top bar so title, action, tabs and filter stay in reach on a
+ * one tab row, and the list filter row where the screen has a list. Sticky under the top bar so title, action, tabs and filter stay in reach on a
  * long page. Selected tab = fill and underline, never a tick.
  */
 export function AdminSectionHeader({ section }: { section: AdminSection }) {
@@ -21,6 +23,12 @@ export function AdminSectionHeader({ section }: { section: AdminSection }) {
   const { queues } = useQueues();
   const { items, active, select } = useSubSections();
   const chips = queues.filter((q) => q.section === section && q.count > 0);
+  // Settings has its own search; a screen without a list has nothing to filter (`hasListToFilter`).
+  const ownFilters = section === 'overview' || hasOwnListFilters(section, AUTH_MODE === 'firebase', active);
+  // The Mechanic Network names its places itself (`?section=`).
+  const place = useSearchParams().get('section');
+  const part = section === 'ustaad' ? place : active;
+  const list = hasListToFilter(section, part);
   return (
     <header
       data-admin-header
@@ -31,7 +39,8 @@ export function AdminSectionHeader({ section }: { section: AdminSection }) {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h2
               id={ADMIN_PAGE_TITLE_ID}
-              className="font-heading text-xl leading-tight font-extrabold [overflow-wrap:anywhere] text-ink tab:text-2xl"
+              tabIndex={-1}
+              className="rounded-button outline-none focus-visible:outline-3 focus-visible:outline-focus font-heading text-xl leading-tight font-extrabold [overflow-wrap:anywhere] text-ink tab:text-2xl"
             >
               {section === 'overview' ? s('homeTitle') : t(`nav_${section}`)}
             </h2>
@@ -42,13 +51,16 @@ export function AdminSectionHeader({ section }: { section: AdminSection }) {
                   q.kind === 'attention' ? 'bg-warning-bg text-warning' : 'bg-info-bg text-info'
                 }`}
               >
-                {q.count} {q.labelKey === 'queue_roadside' ? s('queue_roadside') : t(q.labelKey)}
+                {q.count} {queueLabel(q.labelKey, t, s)}
               </span>
             ))}
           </div>
           <p className="mt-0.5 max-w-2xl text-sm text-muted">{t(`adminHeader_${section}`)}</p>
         </div>
-        <div id={ACTIONS_SLOT_ID} className="flex flex-wrap items-center gap-2 empty:hidden" />
+        <div className="flex flex-wrap items-center gap-2 empty:hidden">
+          {ownFilters || list ? null : <DetailsSwitch />}
+          <div id={ACTIONS_SLOT_ID} className="flex flex-wrap items-center gap-2 empty:hidden" />
+        </div>
       </div>
       {items.length >= 2 ? (
         <nav aria-label={s('onThisPage')} className="nav:hidden">
@@ -83,10 +95,8 @@ export function AdminSectionHeader({ section }: { section: AdminSection }) {
           </ul>
         </nav>
       ) : null}
-      {section === 'overview' || hasOwnListFilters(section, AUTH_MODE === 'firebase', active) ? null : (
-        <FilterBar
-          toggleOnly={section === 'settings' || (section === 'orders' && AUTH_MODE === 'firebase')}
-        />
+      {ownFilters || !list ? null : (
+        <FilterBar key={section === 'ustaad' ? part : 'list'} toggleOnly={section === 'settings'} />
       )}
     </header>
   );

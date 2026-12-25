@@ -36,6 +36,11 @@ export function analyticsPreset(preset: AnalyticsPreset, now: Date): { from: str
   return rangePreset(preset, now);
 }
 
+/** The preset an address names (`/admin/analytics?range=today`: Home's figures open the day they show). */
+export function presetFromAddress(value: string | null): AnalyticsPreset | null {
+  return ANALYTICS_PRESETS.find((p) => String(p) === value) ?? null;
+}
+
 /** The preset whose days are exactly `from`..`to`, or null for a custom range. */
 export function matchPreset(range: { from: string; to: string }, now: Date): AnalyticsPreset | null {
   return (

@@ -35,7 +35,12 @@ const today: Audience = AudienceDto.parse({
     { role: 'delivery', signIns: 0, users: 0 },
     { role: 'staff', signIns: 3, users: 1 },
   ],
-  series: Array.from({ length: 24 }, (_, h) => ({ key: String(h), visitors: h, signIns: h % 3 })),
+  series: Array.from({ length: 24 }, (_, h) => ({
+    key: String(h),
+    visitors: h,
+    signIns: h % 3,
+    signUps: 0,
+  })),
   topPages: [{ path: '/shop', views: 120, visitors: 60 }],
   sources: [
     { group: 'whatsapp', source: 'wa.me', visitors: 14 },
@@ -73,6 +78,7 @@ describe('AudienceView', () => {
       key: `2026-11-${String(i + 1).padStart(2, '0')}`,
       visitors: i,
       signIns: 1,
+      signUps: 0,
     }));
     const html = render({
       ...today,

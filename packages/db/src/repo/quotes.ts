@@ -1254,9 +1254,12 @@ export async function declineQuote(
 /** `ADMIN_QUOTE_VIEWS` of `@mechdost/shared/quote-api`, imported as a type only (no Zod at runtime here, L101). */
 export type { AdminQuoteView };
 
+/** Needs our reply: a new request, or the customer wrote last (`quote_requests q`). Also the count on the admin's Home. */
+export const QUOTE_WAITS_FOR_US = sql`q.status in ('open','negotiating')
+  and (q.status = 'open' or q.last_message_by = 'customer')`;
+
 const VIEW_FILTER: Record<AdminQuoteView, SQL> = {
-  // Needs our reply: a new request, or the customer wrote last.
-  waiting: sql`q.status in ('open','negotiating') and (q.status = 'open' or q.last_message_by = 'customer')`,
+  waiting: QUOTE_WAITS_FOR_US,
   active: sql`q.status in ('open','negotiating','offered')`,
   offered: sql`q.status = 'offered'`,
   // Offers that run out within 24 hours (or already ran out and wait for the sweep).

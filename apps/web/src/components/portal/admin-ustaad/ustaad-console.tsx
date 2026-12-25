@@ -1,5 +1,6 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useId, useState } from 'react';
 import { ConsoleCapsDto, type ConsoleCaps } from '@mechdost/shared/ustaad/dto/console';
@@ -60,15 +61,21 @@ export function AdminUstaadConsole() {
     }
     setLoadError(null);
     setCaps(res.data);
-    const q = new URLSearchParams(window.location.search);
-    // An older settings link (`?sec=mod`, G1) still opens that settings section.
-    const asked = q.get('section') ?? (q.get('sec') ? 'settings' : null);
-    const p: ConsolePlace = parseConsoleSection(asked, res.data);
+  }, [locale]);
+
+  // The place the address names: on arrival and when the admin's search picks another one on the open page.
+  const params = useSearchParams();
+  const sec = params.get('sec');
+  // An older settings link (`?sec=mod`, G1) still opens that settings section.
+  const asked = params.get('section') ?? (sec ? 'settings' : null);
+  useEffect(() => {
+    if (!caps) return;
+    const p: ConsolePlace = parseConsoleSection(asked, caps);
     if (p === 'settings') {
-      setPlace({ kind: 'settings', section: sectionFromQuery(q.get('sec')) });
+      setPlace({ kind: 'settings', section: sectionFromQuery(sec) });
       setSettingsOpened(true);
     } else setPlace({ kind: 'community', section: p });
-  }, [locale]);
+  }, [caps, asked, sec]);
 
   useEffect(() => {
     void load();
@@ -92,7 +99,8 @@ export function AdminUstaadConsole() {
     try {
       const q =
         next.kind === 'settings' ? `?section=settings&sec=${next.section}` : `?section=${next.section}`;
-      window.history.replaceState(window.history.state, '', q);
+      // `null`, not Next's own state object: `useSearchParams` then follows, and the search can ask for the same place twice.
+      window.history.replaceState(null, '', q);
     } catch {
       // The address bar is a convenience only.
     }

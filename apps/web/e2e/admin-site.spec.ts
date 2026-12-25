@@ -43,8 +43,8 @@ test.describe('admin site customisation (spec 08)', () => {
     page,
   }) => {
     await signInAsAdmin(page, '/admin/layout');
-    // The shared list bar shows the first rows only (calm lists, spec 08); "Show all" lists every home section.
-    await page.getByRole('button', { name: /^Show all/ }).click();
+    // The home sections are a form, not a list to filter: every row is there at once (founder 2026-12-25, spec 08).
+    await expect(page.getByRole('button', { name: /^Show all/ })).toHaveCount(0);
     // Hide the FAQ, move workshops to the top.
     await page.getByRole('listitem').filter({ hasText: 'Questions (FAQ)' }).getByLabel('Show').uncheck();
     for (let i = 0; i < 5; i++)
