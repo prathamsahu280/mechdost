@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
 import { MoreMenu } from './admin-ia/more-menu';
-import { RecordGone, useOpenRecord } from './admin-ia/open-record';
+import { RecordMissing, useNamedRecord, useOpenRecord } from './admin-ia/open-record';
 import { SidePanel } from './admin-ia/side-panel';
 import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
 import { AdminHeaderActions } from './admin-page-header';
@@ -143,7 +143,17 @@ function Queue() {
       roadsideMatches(r, filters.state.flags) &&
       rowMatches(`${r.code} ${r.pincode} ${r.vehicleType} ${r.workshopName ?? ''}`, filters.state),
   );
-  const current = rows.find((r) => r.code === open) ?? null;
+  // The chips filter what is loaded, so none of them can take the request away. The API has no answer for one request alone.
+  const { record, missing, acted } = useNamedRecord<RoadsideQueueItem>({
+    open,
+    close,
+    inList: rows.find((r) => r.code === open) ?? null,
+    settled: loaded,
+  });
+  const done = async () => {
+    await load();
+    acted();
+  };
   const manage = (code: string, id: string) => {
     track('click', { id, path: window.location.pathname });
     show(code);
@@ -192,7 +202,7 @@ function Queue() {
           {t(roadsideErrorKey(error) as 'err_generic')}
         </p>
       ) : null}
-      <RecordGone open={open} found={current !== null} settled={loaded} onLeft={close} />
+      <RecordMissing missing={missing} />
       {rows.length === 0 ? <p className="text-sm text-muted">{t('admin_queueEmpty')}</p> : null}
       <p role="status" className="sr-only">
         {t('admin_queueCount', { count: rows.length })}
@@ -205,7 +215,7 @@ function Queue() {
           }}
         />
       ) : null}
-      <DispatchPanel item={current} onClose={close} onDone={() => void load()} />
+      <DispatchPanel item={record} onClose={close} onDone={() => void done()} />
     </section>
   );
 }

@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
 import { MoreMenu } from './admin-ia/more-menu';
-import { RecordGone, useOpenRecord } from './admin-ia/open-record';
+import { RecordMissing, useNamedRecord, useOpenRecord } from './admin-ia/open-record';
 import { SidePanel } from './admin-ia/side-panel';
 import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
 import {
@@ -40,7 +40,9 @@ import { track } from '@/lib/analytics';
 import { formatDate } from '@/lib/format';
 import {
   bodyError,
+  inboxItemOf,
   inboxSla,
+  isActive,
   supportErrorKey,
   threadFromApi,
   type SupportErrorKey,
@@ -101,9 +103,13 @@ export function AdminSupportApi() {
   const [error, setError] = useState<CommonErrorKey | null>(null);
   const { open: openCode, show, close } = useOpenRecord();
 
+  // The remembered chips come one render after the first, so two answers are on their way: only the newest may write.
+  const seq = useRef(0);
   const load = useCallback(async () => {
+    const mine = ++seq.current;
     const query = assignee === 'all' ? '' : `&assignee=${assignee}`;
     const res = await adminApi(locale, `/admin/support/tickets?view=${filter}${query}`, SupportInbox);
+    if (mine !== seq.current) return;
     if (!res.ok) {
       setError(commonErrorKey(res.code));
       return;
@@ -138,7 +144,26 @@ export function AdminSupportApi() {
         filters.state,
       ),
   );
-  const current = (items ?? []).find((i) => i.code === openCode) ?? null;
+  // "Mine" and "Not assigned" are remembered and answered by the API: a request that Home or the bell names is often in neither.
+  const { record, missing, acted } = useNamedRecord<SupportInboxItemDto>({
+    open: openCode,
+    close,
+    inList: (items ?? []).find((i) => i.code === openCode) ?? null,
+    settled: items !== null && error === null,
+    fetchOne: async (code) => {
+      const res = await adminApi(
+        locale,
+        `/admin/support/tickets/${encodeURIComponent(code)}`,
+        SupportInboxTicket,
+      );
+      return res.ok ? inboxItemOf(res.data) : null;
+    },
+    staysOpen: (i) => isActive(i.status) === (filter === 'active'),
+  });
+  const changed = async () => {
+    await load();
+    acted();
+  };
   const openTicket = (code: string, id: string) => {
     track('click', { id, path: window.location.pathname });
     show(code);
@@ -180,12 +205,7 @@ export function AdminSupportApi() {
         shown={visible.length}
         total={items?.length ?? 0}
       />
-      <RecordGone
-        open={openCode}
-        found={current !== null}
-        settled={items !== null && error === null}
-        onLeft={close}
-      />
+      <RecordMissing missing={missing} />
       {canned.canEdit ? <CannedRepliesEditor replies={canned.replies} onChanged={loadCanned} /> : null}
       {error ? (
         <div role="alert" className={`${adminCard} space-y-3`}>
@@ -217,7 +237,13 @@ export function AdminSupportApi() {
           }}
         />
       ) : null}
-      <TicketPanel item={current} agents={agents} canned={canned.replies} onClose={close} onChanged={load} />
+      <TicketPanel
+        item={record}
+        agents={agents}
+        canned={canned.replies}
+        onClose={close}
+        onChanged={changed}
+      />
     </section>
   );
 }

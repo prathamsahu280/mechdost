@@ -30,11 +30,13 @@ import { InviteSchema } from '@mechdost/shared/partners';
 import { OPERATIONAL_SETTINGS } from '@mechdost/shared/settings';
 import { adminApi, type ResponseSchema } from '@/lib/admin-api';
 import { commonErrorKey } from '@/lib/api-error-key';
-import { adminAnchor } from '@/lib/admin-anchors';
+import { adminAnchor, applicationOf } from '@/lib/admin-anchors';
+import { useHashId } from '@/lib/admin-hash-target';
 import { track } from '@/lib/analytics';
 import { formatDate, formatMrp, formatPrice } from '@/lib/format';
 import { parseCoverage } from '@/lib/partner-onboarding-view';
 import { AdminApplicationProducts } from './admin-application-products';
+import { RecordMissing, useNamedRecord } from './admin-ia/open-record';
 import { GenuineClauseButton } from './genuine-clause';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { StatusBadge, adminCard } from './admin-ui';
@@ -159,12 +161,39 @@ export function MoreButton({
 
 /* ───────────────────────────── Applications ───────────────────────────── */
 
+const stay = () => undefined;
+
 export function ApplicationsApi() {
   const t = useTranslations('portal');
+  const locale = useLocale();
   const list = usePaged<ApplicationRowDto>('/admin/partner-applications', ApplicationPage);
+  // A row on Home names an application (`#application-<code>`). The newest stand first here, so an old one that still waits is
+  // often on a later page: it is asked for by itself and stands above the list.
+  const named = applicationOf(useHashId()?.id ?? null);
+  const inList = list.items.find((a) => a.code === named) ?? null;
+  const { record, missing } = useNamedRecord<ApplicationRowDto>({
+    open: named,
+    close: stay,
+    inList,
+    settled: !list.loading && list.error === null,
+    fetchOne: async (code) => {
+      const res = await adminApi(
+        locale,
+        `/admin/partner-applications/${encodeURIComponent(code)}`,
+        ApplicationDetail,
+      );
+      return res.ok && res.data.kind !== undefined ? { ...res.data, kind: res.data.kind } : null;
+    },
+  });
   return (
     <section aria-labelledby="admin-page-title">
       <UstaadMechanicNotice />
+      <RecordMissing missing={missing} />
+      {record !== null && inList === null ? (
+        <ul className="mt-3 grid gap-3 xl:grid-cols-2">
+          <ApplicationCard key={record.code} row={record} onChanged={list.reload} />
+        </ul>
+      ) : null}
       <ListState
         loading={list.loading}
         error={list.error}

@@ -1,4 +1,6 @@
+import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { oldTabOf } from './admin-anchors';
 
 /**
  * Arriving at an item inside an admin page from the header search (founder 2026-12-06): `/admin/usage#ops-…`. The
@@ -7,7 +9,8 @@ import { useEffect, useState } from 'react';
  * move focus there and mark it for a moment (`data-search-hit`, globals.css).
  *
  * Picking another item on the page already open changes only the hash, which the app router does not announce, so the
- * palette sends `HASH_TARGET_EVENT` with the id.
+ * palette sends `HASH_TARGET_EVENT` with the id. A link to another screen (a row on Home) changes the path, and the hash is
+ * read again then: the admin frame stays mounted, and nothing else would tell it.
  */
 export const HASH_TARGET_EVENT = 'mechdost:hash-target';
 const HIT_ATTR = 'data-search-hit';
@@ -27,11 +30,12 @@ function wantedId(e?: Event): string | null {
 }
 
 /**
- * The wanted id now and on every request (hash change or the palette's event); a new object each time, so asking for
+ * The wanted id now and on every request (another screen, hash change or the palette's event); a new object each time, so asking for
  * the same item again brings it back into view.
  */
 export function useHashId(): { id: string } | null {
   const [wanted, setWanted] = useState<{ id: string } | null>(null);
+  const pathname = usePathname();
   useEffect(() => {
     const read = (e?: Event) => {
       const id = wantedId(e);
@@ -44,7 +48,7 @@ export function useHashId(): { id: string } | null {
       window.removeEventListener('hashchange', read);
       window.removeEventListener(HASH_TARGET_EVENT, read);
     };
-  }, []);
+  }, [pathname]);
   return wanted;
 }
 
@@ -69,6 +73,12 @@ export function useHashTarget(): void {
   useEffect(() => {
     if (wanted === null) return undefined;
     const { id } = wanted;
+    const tab = oldTabOf(id);
+    if (tab !== null) {
+      // `null`, not Next's own state object: `useSearchParams` then follows, and the screen opens the tab.
+      window.history.replaceState(null, '', `${window.location.pathname}?tab=${tab}`);
+      return undefined;
+    }
     let undo: (() => void) | null = null;
     const find = (): boolean => {
       const el = document.getElementById(id);

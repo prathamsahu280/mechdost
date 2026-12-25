@@ -30,7 +30,7 @@ import {
 import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
 import { MoreMenu, type MenuAction } from './admin-ia/more-menu';
-import { RecordGone, useOpenRecord } from './admin-ia/open-record';
+import { RecordMissing, useNamedRecord, useOpenRecord } from './admin-ia/open-record';
 import { SidePanel } from './admin-ia/side-panel';
 import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
 import { AdminHeaderActions } from './admin-page-header';
@@ -45,6 +45,8 @@ type List =
   | { kind: 'ok'; items: AdminRefund[]; nextCursor: string | null };
 
 const POLL_MS = 20_000;
+/** A refund has no code of its own: Home names it by its id. */
+const REFUND_ID = /^[0-9a-f]{8}-[0-9a-f-]{27}$/i;
 const click = (id: string) => {
   track('click', { id, path: window.location.pathname });
 };
@@ -106,13 +108,6 @@ export function RefundQueueApi() {
     };
   }, [load]);
 
-  const replace = (next: AdminRefund) => {
-    setList((prev) =>
-      prev.kind === 'ok' ? { ...prev, items: prev.items.map((i) => (i.id === next.id ? next : i)) } : prev,
-    );
-    void load();
-  };
-
   const all = list.kind === 'ok' ? list.items : [];
   const visible = all.filter(
     (r) =>
@@ -122,12 +117,31 @@ export function RefundQueueApi() {
         filters.state,
       ),
   );
-  // Home names the refund; a notice only knows the order it belongs to.
-  const current =
-    all.find((i) => i.id === selected) ??
-    (selected === null
-      ? null
-      : (all.find((i) => i.groupCode === selected || i.orderCode === selected) ?? null));
+  const { record, missing, acted } = useNamedRecord<AdminRefund>({
+    open: selected,
+    close,
+    // Home names the refund; a notice only knows the order it belongs to, and its address carries the right view.
+    inList:
+      selected === null
+        ? null
+        : (all.find((i) => i.id === selected) ??
+          all.find((i) => i.groupCode === selected || i.orderCode === selected) ??
+          null),
+    settled: list.kind === 'ok',
+    fetchOne: async (id) => {
+      if (!REFUND_ID.test(id)) return null;
+      const { fetchRefund } = await import('@/lib/refunds-api');
+      const res = await fetchRefund(locale, id);
+      return res.ok ? res.data : null;
+    },
+  });
+  const replace = async (next: AdminRefund) => {
+    setList((prev) =>
+      prev.kind === 'ok' ? { ...prev, items: prev.items.map((i) => (i.id === next.id ? next : i)) } : prev,
+    );
+    await load();
+    acted();
+  };
   const nextCursor = list.kind === 'ok' ? list.nextCursor : null;
   const hasNext = nextCursor !== null;
   const open = (id: string, trigger: string) => {
@@ -187,7 +201,7 @@ export function RefundQueueApi() {
         shown={visible.length}
         total={all.length}
       />
-      <RecordGone open={selected} found={current !== null} settled={list.kind === 'ok'} onLeft={close} />
+      <RecordMissing missing={missing} />
       {list.kind === 'loading' ? (
         <p role="status" className="text-sm text-muted">
           {t('loading')}
@@ -223,7 +237,13 @@ export function RefundQueueApi() {
           {t('loadMore')}
         </button>
       ) : null}
-      <RefundPanel refund={current} onClose={close} onChanged={replace} />
+      <RefundPanel
+        refund={record}
+        onClose={close}
+        onChanged={(next) => {
+          void replace(next);
+        }}
+      />
     </div>
   );
 }

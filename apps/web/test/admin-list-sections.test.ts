@@ -701,6 +701,11 @@ describe('The interim filter bar stands only over a list (founder 2026-12-25)', 
     expect(hasListToFilter(section, null)).toBe(false);
     expect(hasListToFilter(section, 'anything')).toBe(false);
   });
+  it('the Mechanic Network: only on its two plain lists, the reserved names and the own actions', () => {
+    for (const place of ['names', 'audit']) expect(hasListToFilter('ustaad', place), place).toBe(true);
+    for (const place of ['queue', 'holds', 'members', 'verify', 'analytics', 'settings'])
+      expect(hasListToFilter('ustaad', place), place).toBe(false);
+  });
   it.each(LISTS)('%s has a list', (section) => {
     expect(hasListToFilter(section, null)).toBe(true);
   });
@@ -745,7 +750,7 @@ describe('Side panel wiring (guards; the behaviour is the shared SidePanel)', ()
     expect(read('admin-roadside.tsx')).toContain('last.current');
     expect(read('admin-orders-api.tsx')).toContain('last.current');
     expect(read('admin-services-api.tsx')).toContain('last.current');
-    expect(read('admin-refunds-api.tsx')).toMatch(/<RefundPanel\s+refund=\{current\}/);
+    expect(read('admin-refunds-api.tsx')).toMatch(/<RefundPanel\s+refund=\{record\}/);
   });
 });
 

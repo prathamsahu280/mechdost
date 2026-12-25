@@ -86,7 +86,6 @@ export function hasOwnListFilters(section: string, signedIn: boolean, part: stri
  */
 const NO_LIST: Readonly<Partial<Record<string, true | readonly string[]>>> = {
   analytics: true,
-  ustaad: true,
   usage: true,
   ai_cost: true,
   exports: true,
@@ -97,7 +96,12 @@ const NO_LIST: Readonly<Partial<Record<string, true | readonly string[]>>> = {
   roadside: ['settings'],
 };
 
+/** The Mechanic Network's console: its places are cards, forms and figures, but for two plain lists. */
+const NETWORK_LISTS: readonly (string | null)[] = ['names', 'audit'];
+
+/** `part` is the open tab; in the Mechanic Network the place of its console (`?section=`). */
 export function hasListToFilter(section: string, part: string | null): boolean {
+  if (section === 'ustaad') return NETWORK_LISTS.includes(part);
   const none = NO_LIST[section];
   return none === undefined || (none !== true && (part === null || !none.includes(part)));
 }

@@ -132,6 +132,11 @@ export async function listRoutingQueue(
     remoteOnly?: boolean;
     /** true = only sell-on-order parts, false = only the others, null/absent = all. */
     sellOnOrder?: boolean | null;
+    /**
+     * One order by its code, in whatever queue it stands (`view` is not asked). A checkout's code means its first order:
+     * its code is the checkout's with `-1`, so the unique index on the code serves both.
+     */
+    code?: string | null;
   },
 ): Promise<{ items: QueueItem[]; next: { placedAt: string; id: string } | null }> {
   const limit = Math.min(Math.max(opts.limit ?? 50, 1), 100);
@@ -174,7 +179,9 @@ export async function listRoutingQueue(
       left join lateral (
         select s.name as shop_name, s.name_hi as shop_name_hi, a.expires_at from order_assignments a
         join shops s on s.id = a.shop_id where a.order_id = o.id and a.status = 'offered' limit 1) cur on true
-      where o.status in (${statuses}) and ${inScope(scope)} and ${after}
+      where ${
+        opts.code ? sql`o.code in (${opts.code}, ${`${opts.code}-1`})` : sql`o.status in (${statuses})`
+      } and ${inScope(scope)} and ${after}
         ${opts.remoteOnly ? sql`and o.remote_delivery` : sql``}
         and ${opts.sellOnOrder === null || opts.sellOnOrder === undefined ? sql`true` : sql`o.sell_on_order = ${opts.sellOnOrder}`}
         and exists (select 1 from order_groups g where g.id = o.group_id

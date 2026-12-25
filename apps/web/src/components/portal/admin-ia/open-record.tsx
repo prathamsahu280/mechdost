@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { replaceParam } from './sub-sections';
 
 /**
@@ -20,38 +20,106 @@ export function useOpenRecord(): { open: string | null; show: (code: string) => 
   return { open, show, close };
 }
 
+interface Kept<T> {
+  code: string;
+  item: T;
+}
+
 /**
- * An address can name a record that has left the list since: somebody dealt with it, or it is far down. Then the screen
- * says so instead of showing nothing. A record that leaves while its own panel is open (routed, cancelled) needs no
- * message: the person did it, so only the address is cleaned.
+ * The record the address names, wherever it is. The loaded list is only one place to find it: a remembered filter ("Mine"), a
+ * page that is not loaded or another tab leaves it out while it still waits. So a record that is not in the list is asked for by
+ * itself, and an open panel never closes because a list changed under it. It closes when the person closes it, or when their own
+ * action finished the record (`acted`, called after the lists have loaded again).
  */
-export function RecordGone({
+export function useNamedRecord<T>({
   open,
-  found,
+  close,
+  inList,
   settled,
-  onLeft,
+  fetchOne,
+  staysOpen,
 }: {
   open: string | null;
-  found: boolean;
-  /** The lists have answered: only then "not there" is true. */
+  close: () => void;
+  /** The record as the loaded lists have it. */
+  inList: T | null;
+  /** The lists have answered: only then it is worth asking for the record by itself. */
   settled: boolean;
-  onLeft: () => void;
-}) {
-  const s = useTranslations('adminShell');
-  const [seen, setSeen] = useState<string | null>(null);
+  /** The record by itself; null when the API does not know it. Screens without such an answer leave this out. */
+  fetchOne?: (code: string) => Promise<T | null>;
+  /** After the person's own action: does this record still belong on the screen? Without it, a record that left is done. */
+  staysOpen?: (item: T) => boolean;
+}): { record: T | null; missing: boolean; acted: () => void } {
+  const [kept, setKept] = useState<Kept<T> | null>(null);
+  const [missed, setMissed] = useState<string | null>(null);
+  const [action, setAction] = useState(0);
+  const now = useRef({ open, inList, fetchOne, staysOpen, close });
+  now.current = { open, inList, fetchOne, staysOpen, close };
+  const known = kept !== null && kept.code === open;
+
   useEffect(() => {
-    if (open === null) return;
-    if (found) setSeen(open);
-    else if (settled && seen === open) onLeft();
-  }, [open, found, settled, seen, onLeft]);
-  const gone = open !== null && !found && settled && seen !== open;
+    if (open === null) {
+      setKept(null);
+      setMissed(null);
+    } else if (inList !== null) {
+      setKept({ code: open, item: inList });
+      setMissed(null);
+    }
+  }, [open, inList]);
+
+  useEffect(() => {
+    if (open === null || inList !== null || known || !settled || missed === open) return;
+    const ask = now.current.fetchOne;
+    let live = true;
+    void (ask ? ask(open) : Promise.resolve(null)).then((item) => {
+      if (!live) return;
+      if (item === null) setMissed(open);
+      else setKept({ code: open, item });
+    });
+    return () => {
+      live = false;
+    };
+  }, [open, inList, known, settled, missed]);
+
+  // The person did something to the record and the lists are loaded again.
+  useEffect(() => {
+    const { open: code, inList: there, fetchOne: ask, staysOpen: stays, close: shut } = now.current;
+    if (action === 0 || code === null || there !== null) return;
+    if (!ask || !stays) {
+      shut();
+      return;
+    }
+    let live = true;
+    void ask(code).then((item) => {
+      if (!live || now.current.open !== code) return;
+      if (item !== null && stays(item)) setKept({ code, item });
+      else now.current.close();
+    });
+    return () => {
+      live = false;
+    };
+  }, [action]);
+
+  const acted = useCallback(() => {
+    setAction((n) => n + 1);
+  }, []);
+  const record = open === null ? null : (inList ?? (known ? kept.item : null));
+  return { record, missing: open !== null && record === null && missed === open, acted };
+}
+
+/**
+ * An address can name a record that this screen does not find: somebody dealt with it, or it stands further down than what is
+ * loaded. Then the screen says so instead of showing nothing.
+ */
+export function RecordMissing({ missing }: { missing: boolean }) {
+  const s = useTranslations('adminShell');
   // Always there, so a screen reader hears the words when they come.
   return (
     <p
       role="status"
-      className={gone ? 'rounded-tile bg-info-bg px-4 py-3 text-sm font-bold text-info' : 'sr-only'}
+      className={missing ? 'rounded-tile bg-info-bg px-4 py-3 text-sm font-bold text-info' : 'sr-only'}
     >
-      {gone ? s('recordGone') : ''}
+      {missing ? s('recordGone') : ''}
     </p>
   );
 }

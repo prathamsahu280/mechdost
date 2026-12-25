@@ -9,3 +9,17 @@ export const adminAnchor = {
   /** A partner application's card (a row on Home opens it). */
   application: (code: string) => `application-${code}`,
 } as const;
+
+const APPLICATION = adminAnchor.application('');
+/** The application an address names (`#application-PA-…`), or null. */
+export const applicationOf = (hash: string | null): string | null =>
+  hash?.startsWith(APPLICATION) === true && hash.length > APPLICATION.length
+    ? hash.slice(APPLICATION.length)
+    : null;
+
+/**
+ * The tab an address from before 2026-12-25 means (`/admin/delivery#admin-delivery-tab-payouts`, bookmarks): tabs are in the
+ * query now (`?tab=payouts`), under the same codes.
+ */
+export const oldTabOf = (hash: string): string | null =>
+  /^admin-(?:delivery|roadside)-tab-([a-z_]+)$/.exec(hash)?.[1] ?? null;

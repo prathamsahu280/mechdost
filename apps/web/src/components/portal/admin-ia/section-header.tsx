@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import type { AdminSection } from '@/lib/sections';
 import { ACTIONS_SLOT_ID, ADMIN_PAGE_TITLE_ID } from '../admin-page-header';
@@ -24,7 +25,10 @@ export function AdminSectionHeader({ section }: { section: AdminSection }) {
   const chips = queues.filter((q) => q.section === section && q.count > 0);
   // Settings has its own search; a screen without a list has nothing to filter (`hasListToFilter`).
   const ownFilters = section === 'overview' || hasOwnListFilters(section, AUTH_MODE === 'firebase', active);
-  const list = hasListToFilter(section, active);
+  // The Mechanic Network names its places itself (`?section=`).
+  const place = useSearchParams().get('section');
+  const part = section === 'ustaad' ? place : active;
+  const list = hasListToFilter(section, part);
   return (
     <header
       data-admin-header
@@ -91,7 +95,9 @@ export function AdminSectionHeader({ section }: { section: AdminSection }) {
           </ul>
         </nav>
       ) : null}
-      {ownFilters || !list ? null : <FilterBar toggleOnly={section === 'settings'} />}
+      {ownFilters || !list ? null : (
+        <FilterBar key={section === 'ustaad' ? part : 'list'} toggleOnly={section === 'settings'} />
+      )}
     </header>
   );
 }
