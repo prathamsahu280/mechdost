@@ -99,7 +99,7 @@ test('staff who are no owner see masked numbers and no name; nothing in the page
   await expect(section.getByText(en.adminWhatsapp.people_masked)).toBeVisible();
   await expect(
     section
-      .getByText(/^98•{6}\d{2}$/)
+      .getByText(/^•{6}\d{4}$/)
       .filter({ visible: true })
       .first(),
   ).toBeVisible();

@@ -2730,7 +2730,7 @@ Admin → Analytics → Links shows what each poster, QR code and tagged link br
 
 ### WhatsApp in Analytics (builder, 2026-12-25)
 
-Admin → Analytics → WhatsApp shows whom we sent a message and who wrote to us. You two see the numbers in full, other staff see `98••••••21`.
+Admin → Analytics → WhatsApp shows whom we sent a message and who wrote to us. You two see the numbers in full, other staff see `••••••4321`.
 
 - **Q-WA-PRIVACY-1 (P1; default: nothing changed on the privacy page, the list is on).** The privacy page does not say that our team can see the number of somebody who writes to us on WhatsApp, also without an account. May this sentence go under "Who sees it"? English: "If you write to us on WhatsApp, our own team can see your number and when you wrote, also when you have no account, so that we can help you and see how WhatsApp is used." Hindi: "अगर आप हमें WhatsApp पर लिखते हैं, तो हमारी टीम आपका नंबर और लिखने का समय देख सकती है, चाहे आपका खाता न हो, ताकि हम मदद कर सकें और देख सकें कि WhatsApp का इस्तेमाल कैसे हो रहा है।" Until then the list can be switched off under Settings, Support.
 - **Q-WA-KEEP-1 (P1; default: unchanged).** Our notes say that what people write to us on WhatsApp is deleted after two days. That is true for the assistant's own list, but the log of incoming messages (`webhook_events`) keeps the text and the number with no end date. May we clear both there after some days (suggestion: the text after 2 days, the number after 90, like the assistant's list)? A message that waits for support would be left alone. The new screen does not show any text and does not claim that it is deleted.

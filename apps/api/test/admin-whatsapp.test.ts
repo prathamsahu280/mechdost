@@ -116,15 +116,7 @@ describe('who may open it', () => {
 });
 
 describe('role leak: full numbers and names are for the owners', () => {
-  const SECRETS = [
-    ASHA.phone,
-    ASHA.phone.slice(3),
-    ASHA.phone.slice(-4),
-    ASHA.name,
-    'Asha',
-    WRITER.slice(3),
-    WRITER.slice(-4),
-  ];
+  const SECRETS = [ASHA.phone, ASHA.phone.slice(3), ASHA.name, 'Asha', WRITER.slice(3)];
 
   it('an owner gets both, written down in the audit log without them', async () => {
     const owner = await person('super_admin');
@@ -165,7 +157,7 @@ describe('role leak: full numbers and names are for the owners', () => {
       }
       const page = WhatsappPeopleDto.parse(await (await get(PEOPLE, headers)).json());
       expect(page.access, role).toBe('masked');
-      expect(page.items.map((p) => p.phone).sort()).toEqual(['97••••••33', '98••••••21']);
+      expect(page.items.map((p) => p.phone).sort()).toEqual(['••••••4433', '••••••5621']);
     }
   });
 

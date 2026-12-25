@@ -1255,6 +1255,7 @@ Founder: "can u make a whatsapp analytics section too? which like tells me which
 - **Our own team is left out on both sides and shown in a line of its own (B).** In the last 30 days half of our messages were alerts to staff. Told apart by number, not by message type: an owner's own order confirmation is no customer reached either.
 - **A message we held back on purpose is neither sent nor failed (B).**
 - **Owners are recognised by `customers:read_pii` (B),** as on every other screen with contact details; no new permission and no migration. Rejected: asking for the role by name (one more rule beside the permissions), and a permission of its own (a second lock on the same numbers, which super_admin can open in Customers anyway).
+- **The mask is the house mask, the last four digits (lead, after the review).** The first version showed two digits at each end; together with another screen that was six of ten digits.
 - **Counts and people are two answers (B),** because the counts are kept for two minutes and shared between viewers.
 - **City-limited staff do not see the tab (B),** like Growth, Audience and Links: most numbers that write have no account, so no city.
 - **Incoming messages are read from the assistant's list and the support requests, not from the webhook log (B).** The log is complete, but it has no index on time and it holds the texts. Reactions and "START NOTIFICATIONS" are therefore not counted.

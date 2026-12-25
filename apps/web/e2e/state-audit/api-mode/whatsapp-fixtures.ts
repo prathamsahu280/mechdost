@@ -11,14 +11,10 @@ import {
   type WhatsappReport,
 } from '@mechdost/shared/admin-whatsapp-api';
 import { shiftDate } from '@mechdost/shared/analytics-range';
+import { maskPhone } from '@mechdost/shared/contact-mask';
 import { istDateString } from '@mechdost/shared/time';
 import { WHATSAPP_TEMPLATES } from '@mechdost/shared/whatsapp';
-import {
-  maskReportPhone,
-  WA_RECEIVED_KINDS,
-  WA_RESULTS,
-  type WaPeopleFilter,
-} from '@mechdost/shared/whatsapp-report';
+import { WA_RECEIVED_KINDS, WA_RESULTS, type WaPeopleFilter } from '@mechdost/shared/whatsapp-report';
 import type { AuditCase } from '../cases.ts';
 import type { Mock, Reply } from './mock-api.ts';
 
@@ -145,7 +141,7 @@ export function whatsappPeopleBody(
   return access === 'masked'
     ? {
         access: 'masked',
-        items: items.map((p) => ({ ...p, phone: maskReportPhone(p.phone), name: null })),
+        items: items.map((p) => ({ ...p, phone: maskPhone(p.phone) ?? '', name: null })),
         nextCursor,
       }
     : { access: 'full', items: items satisfies WhatsappPerson[], nextCursor };

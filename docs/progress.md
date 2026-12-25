@@ -1,6 +1,6 @@
 ## 2026-12-25, early morning - feat/whatsapp-analytics (builder; not pushed; no migration)
 
-Founder: "can u make a whatsapp analytics section too? which like tells me which all users the whatsapp sent a message to, and how many users communicated or texted it". **Admin → Analytics → WhatsApp**: figures of what we sent and what people wrote, our own team apart, two day charts, every message type by its name, what became of the messages we received, and the people behind them. Numbers in full and names for super admins only, `98••••••21` for other analytics staff, masked by the API (decision 2026-12-25 "WhatsApp in Analytics", specs 08, 12, 13).
+Founder: "can u make a whatsapp analytics section too? which like tells me which all users the whatsapp sent a message to, and how many users communicated or texted it". **Admin → Analytics → WhatsApp**: figures of what we sent and what people wrote, our own team apart, two day charts, every message type by its name, what became of the messages we received, and the people behind them. Numbers in full and names for super admins only, `••••••4321` for other analytics staff, masked by the API (decision 2026-12-25 "WhatsApp in Analytics", specs 08, 12, 13).
 
 **What the code said that the request did not.** Incoming messages stand in two tables, some in both, and count once by Meta's id. A `failed` row in the outbox can mean "held back on purpose". A STOP is stored as an answer. The assistant's answers are not in "sent".
 

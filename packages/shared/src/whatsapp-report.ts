@@ -68,17 +68,3 @@ export type WaPeopleFilter = (typeof WA_PEOPLE_FILTERS)[number];
 /** What somebody's last message was: typed, a photo, another file or voice note, or one that went straight to support. */
 export const WA_RECEIVED_KINDS = ['text', 'photo', 'media', 'support'] as const;
 export type WaReceivedKind = (typeof WA_RECEIVED_KINDS)[number];
-
-const DOT = '•';
-/**
- * A number for staff who are not owners (founder ruling 2026-12-25): the first two and the last two digits, `98••••••21`. Of a number
- * from another country the plus sign stays, so it is not taken for an Indian one.
- */
-export function maskReportPhone(phone: string): string {
-  const indian = /^\+91(\d{10})$/.exec(phone)?.[1];
-  const digits = indian ?? /^\+(\d{8,15})$/.exec(phone)?.[1];
-  if (!digits) return DOT.repeat(10);
-  return `${indian ? '' : '+'}${digits.slice(0, 2)}${DOT.repeat(digits.length - 4)}${digits.slice(-2)}`;
-}
-/** What `maskReportPhone` writes: never more than two digits together. */
-export const MASKED_PHONE = /^(\+?\d{2}•{4,11}\d{2}|•{10})$/;

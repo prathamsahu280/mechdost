@@ -4,7 +4,8 @@
  * WhatsApp, founder 2026-12-25; what is counted: `packages/db/src/repo/whatsapp-report.ts`, spec 12 "WhatsApp report".
  */
 import { z } from 'zod';
-import { MASKED_PHONE, WA_PEOPLE_FILTERS, WA_RECEIVED_KINDS, WA_RESULTS } from './whatsapp-report';
+import { MASKED_PHONE } from './contact-mask';
+import { WA_PEOPLE_FILTERS, WA_RECEIVED_KINDS, WA_RESULTS } from './whatsapp-report';
 
 const Count = z.number().int().min(0);
 const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);

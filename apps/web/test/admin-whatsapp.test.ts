@@ -221,7 +221,7 @@ const full = WhatsappPeopleDto.parse({
 });
 const masked = WhatsappPeopleDto.parse({
   access: 'masked',
-  items: full.items.map((p, i) => ({ ...p, phone: `98••••••2${String(i)}`, name: null })),
+  items: full.items.map((p, i) => ({ ...p, phone: `••••••562${String(i)}`, name: null })),
   nextCursor: null,
 });
 const people = (data: typeof full, locale: 'en' | 'hi' = 'en') =>
@@ -243,7 +243,7 @@ describe('PeopleRows', () => {
 
   it('a masked number stands as it came: no name, no "without a name", nothing guessed', () => {
     const html = people(masked);
-    expect(html).toContain('98••••••20');
+    expect(html).toContain('••••••5620');
     expect(html).toContain('Has an account');
     expect(html).not.toContain('Account without a name');
     expect(html).not.toContain('Asha');

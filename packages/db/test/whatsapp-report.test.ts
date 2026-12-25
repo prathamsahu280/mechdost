@@ -608,7 +608,7 @@ describe('who sees which number', () => {
     expect(await audits()).toHaveLength(before + 1);
   });
 
-  it('anybody else gets two digits at each end and no name, and nothing in the answer says more', async () => {
+  it('anybody else gets the last four digits and no name, and nothing in the answer says more', async () => {
     const asha = await person({ name: 'Asha Verma' });
     const support = await person({ name: 'Ravi', role: 'support_agent' });
     await update(asha.phone, { userId: asha.id });
@@ -618,18 +618,11 @@ describe('who sees which number', () => {
     const page = await people({ full: false, viewer: support.id });
     expect(page.access).toBe('masked');
     expect(page.items.map((p) => [p.phone, p.name])).toEqual([
-      [`98••••••${asha.phone.slice(-2)}`, null],
-      [`98••••••${support.phone.slice(-2)}`, null],
+      [`••••••${asha.phone.slice(-4)}`, null],
+      [`••••••${support.phone.slice(-4)}`, null],
     ]);
     const text = JSON.stringify(page);
-    for (const secret of [
-      asha.phone.slice(3),
-      support.phone.slice(3),
-      asha.phone.slice(-4),
-      'Asha',
-      'Ravi',
-      'wamid',
-    ])
+    for (const secret of [asha.phone.slice(3), support.phone.slice(3), 'Asha', 'Ravi', 'wamid'])
       expect(text).not.toContain(secret);
     expect(await audits()).toHaveLength(before);
   });

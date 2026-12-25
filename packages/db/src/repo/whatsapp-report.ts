@@ -1,10 +1,10 @@
 import { sql, type SQL } from 'drizzle-orm';
 import type { WhatsappPeople, WhatsappReport, WhatsappSent } from '@mechdost/shared/admin-whatsapp-api';
 import { analyticsDays, shiftDate, type AnalyticsRange } from '@mechdost/shared/analytics-range';
+import { maskPhone } from '@mechdost/shared/contact-mask';
 import { istDateString } from '@mechdost/shared/time';
 import { whatsAppSwitchKey, WHATSAPP_TEMPLATES } from '@mechdost/shared/whatsapp';
 import {
-  maskReportPhone,
   WA_RESULTS,
   waResultOf,
   type WaPeopleFilter,
@@ -286,7 +286,7 @@ export async function whatsappPeople(
   if (!full)
     return {
       access: 'masked',
-      items: page.map((r) => ({ ...facts(r), phone: maskReportPhone(r.phone), name: null })),
+      items: page.map((r) => ({ ...facts(r), phone: maskPhone(r.phone) ?? '', name: null })),
       nextCursor,
     };
   // Written before the numbers leave: who, which list, how many. Never a number or a name.
