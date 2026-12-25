@@ -284,11 +284,27 @@ test('a new campaign is a draft: the first wrong field gets the focus, then it o
   ]);
 });
 
-test('Back opens the list again at the same campaign', async ({ page, open }) => {
+test('back to the list, by our button or the browser’s, is back at the same campaign; its address opens it', async ({
+  page,
+  open,
+}) => {
   await open(ROW);
+  const done = page.locator(`#campaign-${campaignBody('done').id}`);
   await openOne(page, 'done');
   await press(page.locator(ONE), c.back);
-  await expect(page.locator(`#campaign-${campaignBody('done').id}`)).toBeFocused();
+  await expect(done).toBeFocused();
+  await openOne(page, 'done');
+  await expect(page.locator('#campaign-title')).toBeFocused();
+  await page.goBack();
+  await expect(done).toBeFocused();
+  await page.goForward();
+  await expect(page.locator('#campaign-title')).toHaveText(campaignBody('done').title);
+  // Anything else in the address is the list, and nothing of it reaches the API.
+  const asked: string[] = [];
+  page.on('request', (r) => asked.push(new URL(r.url()).pathname));
+  await page.goto('/admin/notifications?tab=campaigns&campaign=../results');
+  await expect(done).toBeVisible();
+  expect(asked.filter((p) => p.endsWith('/admin/campaigns/..') || p.endsWith('/admin/results'))).toEqual([]);
 });
 
 test('who may only edit the texts has no Campaigns, not even by its address', async ({ page, open }) => {

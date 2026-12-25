@@ -1,9 +1,5 @@
 import { and, asc, eq, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
-import {
-  CAMPAIGN_IDLE_DAYS,
-  CAMPAIGN_MEMORY_DAYS,
-  type CampaignConsentBasis,
-} from '@mechdost/shared/whatsapp-campaign';
+import { CAMPAIGN_IDLE_DAYS, CAMPAIGN_MEMORY_DAYS } from '@mechdost/shared/whatsapp-campaign';
 import { ROLES } from '@mechdost/shared/rbac';
 import {
   auditLog,
@@ -92,6 +88,7 @@ async function numbersOnLists(
 
 /**
  * Puts a list of numbers on a campaign that has not started (`pnpm db:outreach:import`). `phones` are clean and unique (`readPhoneColumn`).
+ * Why we may write to them stands on the campaign, as the owner wrote it in the admin (CHECK: never our own consent record for a list).
  * A dry run counts exactly the same and writes nothing. Without the opt-out key it refuses: nobody could say who wrote STOP.
  */
 export async function importCampaignList(
@@ -99,8 +96,6 @@ export async function importCampaignList(
   input: {
     key: string;
     phones: readonly string[];
-    consentBasis: CampaignConsentBasis;
-    note: string;
     dryRun: boolean;
   },
 ): Promise<ListCounts> {
@@ -151,9 +146,10 @@ export async function importCampaignList(
           .onConflictDoNothing();
     }
     if (input.dryRun) return counts;
+    // A new version: an admin page that shows the shorter list has to look again before it can start.
     const [saved] = await tx
       .update(waCampaigns)
-      .set({ consentBasis: input.consentBasis, consentNote: input.note })
+      .set({ updatedAt: sql`now()` })
       .where(eq(waCampaigns.id, c.id))
       .returning();
     if (saved) await listBuilt(tx, saved, counts, null);

@@ -1,4 +1,5 @@
 import type { CampaignAction, CampaignDetail, CampaignSummary } from '@mechdost/shared/admin-campaigns-api';
+import { CAMPAIGN_KEY } from '@mechdost/shared/whatsapp-campaign';
 import type { BadgeTone } from './admin-status-tone';
 
 /** What the Campaigns screens show, worked out without React (tests: apps/web/test/admin-campaigns.test.ts). */
@@ -118,6 +119,11 @@ export function readPace(
   return { ok: true, pace: { batchSize, windowFromHour, windowToHour, skipDates } };
 }
 
-/** The command that imports the list, ready to copy; the file and the column are the reader's to change. */
-export const importCommand = (c: Pick<CampaignDetail, 'key' | 'consentBasis' | 'consentNote'>): string =>
-  `pnpm db:outreach:import --campaign ${c.key} --file "list.csv" --phone-column "Mobile Number" --consent-basis ${c.consentBasis} --note "${c.consentNote.replace(/["$`\\]/gu, "'")}"`;
+/**
+ * The command that imports the list, ready to copy; null for a name the API would never give. The name is all it takes from the campaign:
+ * a person pastes this into a shell, so nothing anybody typed may stand in it (security review 2026-12-25).
+ */
+export const importCommand = (key: string): string | null =>
+  CAMPAIGN_KEY.test(key)
+    ? `pnpm db:outreach:import --campaign ${key} --file "list.csv" --phone-column "Mobile Number"`
+    : null;

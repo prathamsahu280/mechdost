@@ -1093,9 +1093,10 @@ Admin > Services > **Service types** (a part of the Services section, `?tab=type
 
 One WhatsApp message to many people, in batches (rules: spec 10 "WhatsApp campaigns"; how to: `docs/runbooks/whatsapp-campaigns.md`). A fourth tab on Admin → Notifications, `?tab=campaigns`, **owners only** (`ADMIN_PANEL_ACCESS.notifications.campaigns`: `customers:read_pii` and `notifications:manage`, both for every city). Others do not see the tab, its address opens the first tab for them, and the API answers 403. Found in the admin search by its name.
 
+- **Three views, one address each:** the list, `&campaign=new`, `&campaign=<id>`. The browser's Back leads from a campaign to the list, at the same campaign.
 - **The list:** every campaign with its state, why it stopped, the counts (on the list, sent, delivered, read, failed, said stop) and what its button brought (visits, sign-ups).
 - **One campaign:** the next step, the people, the message, the cost, how it is sent, who it goes to and why we may write to them, and what happened, by whom.
-  - **One main button by state:** Make the list (customers) → Start → Pause → Resume. A draft for an imported list shows the command to run instead. "Send a test to me" and "End for good" stand below, quiet.
+  - **One main button by state:** Make the list (customers) → Start → Pause → Resume. A draft for an imported list shows the command to run instead; the command holds the campaign's name and nothing anybody typed, because a person pastes it into a shell. The reason and the sentence stay on the campaign. "Send a test to me" and "End for good" stand below, quiet.
   - Each button says in one line what it does, and asks once more **in the same place**, with the number of people and the cost for Start. No dialog. The focus goes to the question, and back to the button after Cancel; the answer is read out.
   - While something is in the way (no list, nobody left, no approval) there is no Start, and the page says what.
   - **The message** is shown as it goes out, in both languages, the campaign's language first: picture, words, footer, button; with Meta's approval of each.

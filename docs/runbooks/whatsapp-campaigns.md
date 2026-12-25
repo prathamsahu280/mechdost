@@ -19,7 +19,7 @@ Built 2026-12-25 (founder: "We can make it in batches every hour so we send like
    - A list of numbers: open the file in Excel, save it as "CSV UTF-8 (Comma delimited)" outside the repository, and run the command the page shows. It is a dry run and prints counts only:
 
      ```
-     pnpm db:outreach:import --campaign <key of the page> --file "C:\path\list.csv" --phone-column "Mobile Number" --consent-basis number_given_to_us --note "They gave them to us"
+     pnpm db:outreach:import --campaign <key of the page> --file "C:\path\list.csv" --phone-column "Mobile Number"
      ```
 
      Read the counts, then run it again with `--apply --yes`. It needs `DATABASE_URL`, `DATA_ENCRYPTION_KEYS`, `DATA_ENCRYPTION_KEY_ID` and `DATA_INDEX_KEY` with the server's values; without them it refuses, because it could not tell who wrote STOP. Delete the CSV file afterwards.

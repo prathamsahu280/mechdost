@@ -2,8 +2,7 @@
  * Puts a list of numbers people gave us on a WhatsApp campaign (founder 2026-12-25; docs/runbooks/whatsapp-campaigns.md). Dry run by
  * default. Prints counts only, never a number or the connection string; the file is read here and stored nowhere.
  *
- *   pnpm db:outreach:import --campaign <key> --file <list.csv> --phone-column "Mobile Number" --consent-basis number_given_to_us
- *     --note "They gave them to us" [--apply --yes]
+ *   pnpm db:outreach:import --campaign <name> --file <list.csv> --phone-column "Mobile Number" [--keep-lookalikes] [--apply --yes]
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

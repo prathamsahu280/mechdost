@@ -1,7 +1,8 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CampaignList, CampaignResults, CampaignSummary } from '@mechdost/shared/admin-campaigns-api';
 import { formatCount } from '@/lib/admin-analytics-view';
 import { fetchCampaignResults, fetchCampaigns } from '@/lib/admin-campaigns-api';
@@ -13,13 +14,13 @@ import { CampaignView } from './campaign-view';
 import { CreateForm } from './create-form';
 
 const nextFrame = (run: () => void) => void window.requestAnimationFrame(run);
-const focusOn = (id: string) => {
-  nextFrame(() => document.getElementById(id)?.focus());
-};
+/** What the address may name: a campaign, or the form of a new one. */
+const VIEW = /^(?:new|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/u;
 
 /**
  * Admin → Notifications → Campaigns (founder 2026-12-25; spec 08, spec 10 "Campaigns"). Three views in one place, no dialog: the list, a new
- * campaign, one campaign. Owners only; the API refuses everybody else. Counts everywhere, a number nowhere. Lazy chunk.
+ * campaign, one campaign. The address names the view, so Back leads from a campaign to the list. Owners only; the API refuses everybody
+ * else. Counts everywhere, a number nowhere. Lazy chunk.
  */
 export function CampaignsPanel() {
   const t = useTranslations('adminCampaigns');
@@ -28,11 +29,10 @@ export function CampaignsPanel() {
   const [data, setData] = useState<CampaignList | null>(null);
   const [results, setResults] = useState<CampaignResults['items']>([]);
   const [error, setError] = useState<CommonErrorKey | null>(null);
-  const [view, setView] = useState<{ at: 'list' } | { at: 'new' } | { at: 'one'; id: string; made: boolean }>(
-    {
-      at: 'list',
-    },
-  );
+  const wanted = useSearchParams().get('campaign') ?? '';
+  const view = VIEW.test(wanted) ? wanted : null;
+  const [made, setMade] = useState<string | null>(null);
+  const before = useRef(view);
 
   const load = useCallback(async () => {
     const list = await fetchCampaigns(locale);
@@ -52,21 +52,31 @@ export function CampaignsPanel() {
     void load();
   }, [load]);
 
-  const backTo = (id: string) => {
-    setView({ at: 'list' });
+  function go(to: string | null) {
+    const at = to === null ? '' : `&campaign=${to}`;
+    window.history.pushState(null, '', `${window.location.pathname}?tab=campaigns${at}`);
+  }
+  // Back on the list, by our button or the browser's: look again, and go on where the reader was.
+  useEffect(() => {
+    const left = before.current;
+    before.current = view;
+    if (view !== null || left === null) return;
     void load();
-    focusOn(id);
-  };
+    nextFrame(() => {
+      const there = document.getElementById(`campaign-${left}`) ?? document.getElementById('campaigns-title');
+      there?.focus();
+    });
+  }, [view, load]);
 
-  if (view.at === 'one')
+  if (view !== null && view !== 'new')
     return (
       <CampaignView
-        key={view.id}
-        id={view.id}
-        made={view.made}
-        brought={results.find((r) => r.id === view.id) ?? null}
+        key={view}
+        id={view}
+        made={view === made}
+        brought={results.find((r) => r.id === view) ?? null}
         onBack={() => {
-          backTo(`campaign-${view.id}`);
+          go(null);
         }}
       />
     );
@@ -80,14 +90,14 @@ export function CampaignsPanel() {
           </h2>
           <p className="mt-0.5 text-sm text-muted">{t('intro')}</p>
         </div>
-        {view.at === 'list' && data && data.items.length > 0 ? (
+        {view === null && data && data.items.length > 0 ? (
           <button
             type="button"
             id="campaign-new"
             data-track="admin_campaign_new"
             className={portalPrimary}
             onClick={() => {
-              setView({ at: 'new' });
+              go('new');
             }}
           >
             {t('new')}
@@ -108,14 +118,15 @@ export function CampaignsPanel() {
         </div>
       ) : data === null ? (
         <AdminSkeleton rows={3} label={t('loading')} />
-      ) : view.at === 'new' ? (
+      ) : view === 'new' ? (
         <CreateForm
           data={data}
           onCancel={() => {
-            backTo(data.items.length > 0 ? 'campaign-new' : 'campaigns-title');
+            go(null);
           }}
           onMade={(id) => {
-            setView({ at: 'one', id, made: true });
+            setMade(id);
+            go(id);
           }}
         />
       ) : data.items.length === 0 ? (
@@ -128,7 +139,7 @@ export function CampaignsPanel() {
               data-track="admin_campaign_new"
               className={portalPrimary}
               onClick={() => {
-                setView({ at: 'new' });
+                go('new');
               }}
             >
               {t('new')}
@@ -143,7 +154,8 @@ export function CampaignsPanel() {
                 c={c}
                 brought={results.find((r) => r.id === c.id) ?? null}
                 onOpen={() => {
-                  setView({ at: 'one', id: c.id, made: false });
+                  setMade(null);
+                  go(c.id);
                 }}
               />
             </li>

@@ -95,8 +95,6 @@ const importList = (key: string, list: string[], dryRun = false) =>
   importCampaignList(t(), {
     key,
     phones: list,
-    consentBasis: 'number_given_to_us',
-    note: 'They gave them to us.',
     dryRun,
   });
 const campaign = async (id: string) =>

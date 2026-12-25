@@ -11,18 +11,7 @@ let client: Awaited<ReturnType<typeof createTestDb>>['client'];
 let owner = '';
 const t = () => db as unknown as Tx;
 
-const ARGV = [
-  '--campaign',
-  'mechanic-invite-1',
-  '--file',
-  'list.csv',
-  '--phone-column',
-  'Mobile Number',
-  '--consent-basis',
-  'number_given_to_us',
-  '--note',
-  'They gave them to us',
-];
+const ARGV = ['--campaign', 'mechanic-invite-1', '--file', 'list.csv', '--phone-column', 'Mobile Number'];
 const args = (over: Partial<OutreachArgs> = {}): OutreachArgs => {
   const parsed = outreachArgs(ARGV);
   if (typeof parsed === 'string') throw new Error(parsed);
@@ -60,7 +49,7 @@ beforeEach(async () => {
       templateValues: {},
       audience: 'imported_list',
       consentBasis: 'number_given_to_us',
-      consentNote: 'To be written by the import',
+      consentNote: 'They gave them to us',
       language: 'hi',
       batchSize: 150,
       windowFromHour: 10,
@@ -79,15 +68,33 @@ describe('the arguments', () => {
     expect(outreachArgs([...ARGV, '--apply', '--yes'])).toMatchObject({ apply: true });
   });
 
-  it('refuses an Excel file, a basis that is our own consent record, a missing note and an unknown word', () => {
-    const swap = (from: string, to: string) => outreachArgs(ARGV.map((a) => (a === from ? to : a)));
+  const swap = (from: string, to: string) => outreachArgs(ARGV.map((a) => (a === from ? to : a)));
+
+  it('refuses an Excel file and an unknown word', () => {
     expect(swap('list.csv', 'list.xlsx')).toMatch(/CSV UTF-8/u);
-    expect(swap('number_given_to_us', 'marketing_consent')).toMatch(
-      /one of: number_given_to_us, written_opt_in/u,
-    );
-    expect(swap('They gave them to us', ' ')).toMatch(/how the numbers were collected/u);
     expect(outreachArgs([...ARGV, '--phone', 'x'])).toBeTypeOf('string');
     expect(outreachArgs([])).toMatch(/^Usage/u);
+  });
+
+  it('takes no reason and no note: they stand on the campaign, written in the admin (security review 2026-12-25)', () => {
+    for (const option of ['--note', '--consent-basis'])
+      expect(outreachArgs([...ARGV, option, 'number_given_to_us']), option).toBeTypeOf('string');
+  });
+
+  it('refuses a campaign name with any other character than a to z, 0 to 9 and "-"', () => {
+    for (const key of [
+      'Invite',
+      'a b c',
+      'abc;rm',
+      'abc$(x)',
+      'abc"',
+      'abc\ndef',
+      '-abc',
+      'नाम-1',
+      'ab',
+      'a'.repeat(41),
+    ])
+      expect(swap('mechanic-invite-1', key), key).toMatch(/--campaign/u);
   });
 });
 
@@ -115,7 +122,12 @@ describe('the import', () => {
       /Ramesh|Suresh/u,
     );
     const [c] = await db.select().from(s.waCampaigns).where(eq(s.waCampaigns.key, 'mechanic-invite-1'));
-    expect(c).toMatchObject({ status: 'ready', consentNote: 'They gave them to us' });
+    // Why we may write to them is what the owner wrote in the admin, unchanged.
+    expect(c).toMatchObject({
+      status: 'ready',
+      consentBasis: 'number_given_to_us',
+      consentNote: 'They gave them to us',
+    });
   });
 
   it('takes the numbers that only look like a landline when a person says so', async () => {

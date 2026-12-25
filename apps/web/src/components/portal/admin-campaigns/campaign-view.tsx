@@ -151,7 +151,7 @@ export function CampaignView({
 const reachable = ({ counts }: CampaignDetail) =>
   counts.pending + counts.queued + counts.sent + counts.failed;
 
-/** The list comes from a file on our computer: the command, ready to copy, with this campaign's own words in it. */
+/** The list comes from a file on our computer: the command, ready to copy. */
 function ImportHelp({ c }: { c: CampaignDetail }) {
   const t = useTranslations('adminCampaigns');
   return (
@@ -164,7 +164,7 @@ function ImportHelp({ c }: { c: CampaignDetail }) {
         dir="ltr"
         className="mt-2 block rounded-lg bg-surface-alt p-3 text-[13px] leading-5 [overflow-wrap:anywhere] text-ink"
       >
-        {importCommand(c)}
+        {importCommand(c.key)}
       </code>
       <div className="mt-2 text-sm text-muted">{t('list_import_apply')}</div>
     </div>

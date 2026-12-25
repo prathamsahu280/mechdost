@@ -1,4 +1,5 @@
 /** Admin → Notifications → Campaigns, worked out without React (founder 2026-12-25; spec 08): `lib/admin-campaigns-view.ts`. */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CAMPAIGN_REASONS, CAMPAIGN_STATUSES } from '@mechdost/shared/whatsapp-campaign';
 import en from '@mechdost/shared/i18n/en.json';
@@ -91,15 +92,35 @@ describe('size, hours and days', () => {
 });
 
 describe('the import command', () => {
-  it('carries this campaign, and a note cannot break out of its quotes', () => {
-    const command = importCommand({
-      key: 'mechanic-invite-1',
-      consentBasis: 'number_given_to_us',
-      consentNote: 'They "gave" them; $(rm) `x` \\',
-    });
-    expect(command).toContain('--campaign mechanic-invite-1 ');
-    expect(command).toContain('--consent-basis number_given_to_us ');
-    expect(command.endsWith(`--note "They 'gave' them; '(rm) 'x' '"`)).toBe(true);
-    expect(command).not.toContain('--apply');
+  const campaign = {
+    key: 'mechanic-invite-1',
+    title: '$(rm) "x"',
+    consentNote: 'They “gave” them; `x` %PATH% !!\n--apply',
+  };
+
+  it('names the campaign and nothing anybody typed (security review 2026-12-25)', () => {
+    expect(importCommand(campaign.key)).toBe(
+      'pnpm db:outreach:import --campaign mechanic-invite-1 --file "list.csv" --phone-column "Mobile Number"',
+    );
+    // The screen hands over the name alone: there is no way in for a title or a note.
+    const screen = readFileSync('src/components/portal/admin-campaigns/campaign-view.tsx', 'utf8');
+    expect(screen.match(/importCommand\([^)]*\)/gu)).toEqual(['importCommand(c.key)']);
+  });
+
+  it('a name with odd characters gives no command at all', () => {
+    for (const key of [
+      '',
+      'Invite',
+      'a b c',
+      'abc;rm',
+      'abc$(x)',
+      'abc"',
+      'abc”',
+      'abc\ndef',
+      'abc%x%',
+      '--apply',
+      'नाम-1',
+    ])
+      expect(importCommand(key), key).toBeNull();
   });
 });

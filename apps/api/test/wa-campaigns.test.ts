@@ -82,8 +82,6 @@ async function sending(count: number) {
   await importCampaignList(t(), {
     key: c.key,
     phones,
-    consentBasis: 'number_given_to_us',
-    note: 'They gave them to us.',
     dryRun: false,
   });
   const [row] = await ctx.db.select().from(s.waCampaigns).where(eq(s.waCampaigns.id, c.id));
@@ -624,8 +622,6 @@ describe('the admin routes', () => {
     await importCampaignList(t(), {
       key,
       phones,
-      consentBasis: 'number_given_to_us',
-      note: 'They gave them to us.',
       dryRun: false,
     });
     const read = async () => {

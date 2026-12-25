@@ -5,22 +5,19 @@
 import { extname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { parseCsv } from '@mechdost/shared/catalogue-import';
-import { IMPORT_CONSENT_BASES, readPhoneColumn } from '@mechdost/shared/whatsapp-campaign';
+import { CAMPAIGN_KEY, readPhoneColumn } from '@mechdost/shared/whatsapp-campaign';
 import { importCampaignList, type ListCounts, type Tx } from './repo';
 
 export const OUTREACH_USAGE = [
-  'Usage: pnpm db:outreach:import --campaign <key> --file <list.csv> --phone-column "Mobile Number"',
-  `         --consent-basis <${IMPORT_CONSENT_BASES.join('|')}> --note "<how the numbers were collected>" [--keep-lookalikes] [--apply --yes]`,
+  'Usage: pnpm db:outreach:import --campaign <name> --file <list.csv> --phone-column "Mobile Number" [--keep-lookalikes] [--apply --yes]',
+  'The campaign is made in Admin, Notifications, Campaigns; why we may write to these people stands there.',
   'Without --apply --yes nothing is written: it reads the file, compares it with the database and prints the counts.',
 ].join('\n');
 
-type Basis = (typeof IMPORT_CONSENT_BASES)[number];
 export interface OutreachArgs {
   key: string;
   file: string;
   column: string;
-  basis: Basis;
-  note: string;
   keepLookalikes: boolean;
   apply: boolean;
 }
@@ -35,8 +32,6 @@ export function outreachArgs(argv: readonly string[]): OutreachArgs | string {
         campaign: { type: 'string' },
         file: { type: 'string' },
         'phone-column': { type: 'string' },
-        'consent-basis': { type: 'string' },
-        note: { type: 'string' },
         'keep-lookalikes': { type: 'boolean', default: false },
         apply: { type: 'boolean', default: false },
         yes: { type: 'boolean', default: false },
@@ -45,13 +40,10 @@ export function outreachArgs(argv: readonly string[]): OutreachArgs | string {
   } catch (error) {
     return error instanceof Error ? error.message : 'Bad arguments';
   }
-  const { campaign: key, file, 'phone-column': column, note } = values;
-  const basis = IMPORT_CONSENT_BASES.find((b) => b === values['consent-basis']);
+  const { campaign: key, file, 'phone-column': column } = values;
   if (!key || !file || !column) return OUTREACH_USAGE;
-  if (!basis) return `--consent-basis is one of: ${IMPORT_CONSENT_BASES.join(', ')}`;
-  const said = note?.trim() ?? '';
-  if (said.length < 5 || said.length > 300)
-    return '--note says in 5 to 300 characters how the numbers were collected';
+  if (!CAMPAIGN_KEY.test(key))
+    return '--campaign is the name on the page of the campaign: only a to z, 0 to 9 and "-"';
   if (extname(file).toLowerCase() !== '.csv')
     return 'Only CSV is read. In Excel: File, Save as, "CSV UTF-8 (Comma delimited)", then pass that file.';
   if (values.apply && !values.yes) return '--apply needs --yes (leave both out for the dry run)';
@@ -59,8 +51,6 @@ export function outreachArgs(argv: readonly string[]): OutreachArgs | string {
     key,
     file,
     column,
-    basis,
-    note: said,
     keepLookalikes: values['keep-lookalikes'],
     apply: values.apply,
   };
@@ -82,8 +72,6 @@ export async function runOutreachImport(
   const c: ListCounts = await importCampaignList(db, {
     key: args.key,
     phones: sheet.phones,
-    consentBasis: args.basis,
-    note: args.note,
     dryRun: !args.apply,
   });
   const lines = [
