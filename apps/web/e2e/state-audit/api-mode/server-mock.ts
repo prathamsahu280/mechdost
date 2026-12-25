@@ -68,6 +68,34 @@ const auditOffer = (locale: AuditLocale) => ({
   shopName: null,
 });
 
+/** 11:59 pm in India, `days` from today: a real date, so the mock never runs out. */
+export const endOfIstDay = (days: number, now = Date.now()): string => {
+  const ist = 330 * 60_000;
+  const day = Math.floor((now + ist) / 86_400_000) + days;
+  return new Date((day + 1) * 86_400_000 - ist - 1).toISOString();
+};
+
+/** The first order offer as staff run it (founder 2026-12-25): the home block, the cart's line, `/raipur` and `/offers`. */
+export const launchOffer = (locale: AuditLocale) => ({
+  id: '01790000-0000-7000-8000-000000000001',
+  code: null,
+  title: locale === 'hi' ? 'लॉन्च ऑफ़र' : 'Launch offer',
+  terms:
+    locale === 'hi'
+      ? 'पहला ऑर्डर यानी इसी अकाउंट से इससे पहले कोई ऑर्डर नहीं हुआ। रद्द हुआ ऑर्डर नहीं गिना जाता। मैकेनिक दाम पर बचत कम हो सकती है। यह किसी दूसरे ऑफ़र के साथ नहीं जुड़ता।'
+      : 'A first order means no earlier order on the same account. A cancelled order does not count. With mechanic prices the saving can be lower. It does not add up with another offer.',
+  kind: 'flat',
+  value: 10_000,
+  minSubtotalPaise: 200_000,
+  maxDiscountPaise: null,
+  endsAt: endOfIstDay(10),
+  firstOrderOnly: true,
+  automatic: true,
+  categoryName: null,
+  funder: 'mechdost',
+  shopName: null,
+});
+
 export function serverReply(method: string, pathname: string, query: URLSearchParams): ServerReply {
   if (method !== 'GET')
     return { status: 405, body: { error: { code: 'METHOD_NOT_ALLOWED', message: method } } };
@@ -78,10 +106,13 @@ export function serverReply(method: string, pathname: string, query: URLSearchPa
   // The Mechanic Network is open for the member rows (Learn, Jobs, Saved): the server guard would 404 otherwise.
   if (path === '/ustaad-access') return { status: 200, body: { access: 'open' } };
 
-  // One offer and the starting list of workshop services (2026-12-24, for the Hindi crawl): without them `/offers` showed
+  // Two offers and the starting list of workshop services (2026-12-24, for the Hindi crawl): without them `/offers` showed
   // "could not load" and a service's page was not found.
   if (path === '/offers')
-    return { status: 200, body: PublicOffersDto.parse({ offers: [auditOffer(locale)] }) };
+    return {
+      status: 200,
+      body: PublicOffersDto.parse({ offers: [launchOffer(locale), auditOffer(locale)] }),
+    };
   if (path === '/service-types')
     return {
       status: 200,

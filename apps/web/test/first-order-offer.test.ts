@@ -4,16 +4,20 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createElement } from 'react';
+import { runInNewContext } from 'node:vm';
+import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { NextIntlClientProvider } from 'next-intl';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CouponInputSchema, type AdminCoupon, type PublicOffer } from '@mechdost/shared/coupon-api';
 import en from '../../../packages/shared/src/i18n/en.json';
 import hi from '../../../packages/shared/src/i18n/hi.json';
+import { CartOfferHint, offerMissingPaise } from '@/components/commerce/cart-offer-hint';
+import { FirstOrderOfferBand } from '@/components/home/first-order-offer';
 import { RaipurOffer } from '@/components/raipur/raipur-offer';
-import { couponStatus, formFromCoupon, inputFromForm } from '@/lib/coupon-view';
-import { firstOrderOffer, type FirstOrderOffer } from '@/lib/first-order-offer';
+import { couponEnd, couponStatus, formEndsAt, formFromCoupon, inputFromForm } from '@/lib/coupon-view';
+import { firstOrderOffer, offerEnd, type FirstOrderOffer } from '@/lib/first-order-offer';
+import { offerOverScript } from '@/lib/offer-over';
 import { REVALIDATE_TAGS, revalidateProfile, type RevalidateTag } from '@/lib/revalidate-request';
 
 const ssrFetch = vi.hoisted(() => vi.fn());
@@ -35,23 +39,43 @@ const running: PublicOffer = {
   funder: 'mechdost',
   shopName: null,
 };
-const html = (locale: 'en' | 'hi', offer: FirstOrderOffer | null) =>
+/** The offer as the pages get it. */
+const offerOf = (over: Partial<FirstOrderOffer> = {}): FirstOrderOffer => ({
+  id: running.id,
+  title: 'Launch offer',
+  terms: null,
+  amountPaise: 10_000,
+  minimumPaise: 200_000,
+  endsAt: null,
+  ...over,
+});
+const render = (locale: 'en' | 'hi', children: ReactNode) =>
   renderToStaticMarkup(
-    createElement(NextIntlClientProvider, {
-      locale,
-      messages: locale === 'en' ? en : hi,
-      children: createElement(RaipurOffer, { offer }),
-    }),
+    createElement(NextIntlClientProvider, { locale, messages: locale === 'en' ? en : hi, children }),
   );
+const html = (locale: 'en' | 'hi', offer: FirstOrderOffer | null) =>
+  render(locale, createElement(RaipurOffer, { offer }));
+const home = (locale: 'en' | 'hi', over: Partial<FirstOrderOffer> = {}) =>
+  render(locale, createElement(FirstOrderOfferBand, { offer: offerOf(over) }));
+const words = (markup: string) =>
+  markup
+    .replace(/<script>.*?<\/script>/g, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ');
+/** 5 January 2027, 11:59 pm in India, as the coupon form stores it. */
+const END = '2027-01-05T18:29:59.999Z';
 
 describe('which coupon may be advertised as "₹X off your first order"', () => {
   it('is the running automatic one, with the admin’s own amount and minimum', () => {
-    expect(firstOrderOffer([running])).toEqual({
+    expect(firstOrderOffer([{ ...running, terms: 'Once per account.' }])).toEqual({
+      id: running.id,
+      title: 'First order offer',
+      terms: 'Once per account.',
       amountPaise: 10_000,
       minimumPaise: 200_000,
       endsAt: null,
     });
-    expect(firstOrderOffer([{ ...running, value: 15_050, minSubtotalPaise: 0 }])).toEqual({
+    expect(firstOrderOffer([{ ...running, value: 15_050, minSubtotalPaise: 0 }])).toMatchObject({
       amountPaise: 15_050,
       minimumPaise: 0,
       endsAt: null,
@@ -106,20 +130,18 @@ describe('the card on the page', () => {
   });
 
   it('with an offer says the admin’s numbers, how it comes off and where the conditions are', () => {
-    const page = html('en', { amountPaise: 15_000, minimumPaise: 250_000, endsAt: null });
+    const page = html('en', offerOf({ amountPaise: 15_000, minimumPaise: 250_000 }));
     expect(page).toContain('₹150 off your first order');
-    expect(page).toContain('On orders of ₹2,500 or more');
+    expect(page).toContain('On products worth ₹2,500 or more');
     expect(page).toContain('href="/offers"');
-    const hindi = html('hi', { amountPaise: 15_000, minimumPaise: 250_000, endsAt: null });
+    const hindi = html('hi', offerOf({ amountPaise: 15_000, minimumPaise: 250_000 }));
     expect(hindi).toContain('पहले ऑर्डर पर ₹150 की छूट');
     expect(hindi).toContain('href="/hi/offers"');
-    expect(html('en', { amountPaise: 15_000, minimumPaise: 0, endsAt: null })).not.toMatch(
-      /On orders of|Until/,
-    );
+    expect(html('en', offerOf({ minimumPaise: 0 }))).not.toMatch(/On products worth|Until/);
   });
 
   it('with an end says it (India time), so a page opened from an old copy is still true', () => {
-    const offer = { amountPaise: 10_000, minimumPaise: 200_000, endsAt: '2026-12-31T18:29:00.000Z' };
+    const offer = offerOf({ endsAt: '2026-12-31T18:29:00.000Z' });
     expect(html('en', offer)).toMatch(/Until 31 Dec 2026, 11:59\s?pm/i);
     expect(html('hi', offer)).toMatch(/31 दिस॰ 2026.*तक/);
   });
@@ -132,7 +154,152 @@ describe('the card on the page', () => {
   });
 });
 
+describe('the end in words, India time', () => {
+  const on = (iso: string) => new Date(iso);
+  it.each([
+    ['en', { day: '5 January', time: null, today: false }],
+    ['hi', { day: '5 जनवरी', time: null, today: false }],
+  ] as const)('11:59 pm is the whole day (%s)', (locale, said) => {
+    expect(offerEnd(END, locale, on('2026-12-26T10:00:00+05:30'))).toEqual(said);
+  });
+
+  it('is "today" from midnight to midnight in India, whatever the date is in London', () => {
+    expect(offerEnd(END, 'en', on('2027-01-04T23:59:59+05:30')).today).toBe(false);
+    expect(offerEnd(END, 'en', on('2027-01-05T00:00:00+05:30')).today).toBe(true);
+    expect(offerEnd(END, 'en', on('2027-01-05T23:59:59+05:30')).today).toBe(true);
+  });
+
+  it('says the hour when the day is not whole, and the year when it is far away', () => {
+    const evening = '2027-01-05T12:30:59.999Z'; // 6:00 pm
+    expect(offerEnd(evening, 'en', on('2027-01-01T10:00:00+05:30')).time).toMatch(/^6:00\s?pm$/i);
+    expect(offerEnd('2028-01-05T18:29:59.999Z', 'en', on('2027-01-01T10:00:00+05:30')).day).toBe(
+      '5 January 2028',
+    );
+  });
+});
+
+describe('the block on the home page', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const at = (iso: string) => vi.useFakeTimers({ now: new Date(iso), toFake: ['Date'] });
+
+  it('says everything from the coupon: name, saving, condition, end, conditions; one button to the shop', () => {
+    at('2026-12-26T10:00:00+05:30');
+    const page = home('en', { amountPaise: 15_000, minimumPaise: 250_000, endsAt: END, terms: 'Once.' });
+    const text = words(page);
+    expect(text).toContain('Launch offer');
+    expect(text).toContain('₹150 off your first order');
+    expect(text).toContain('On products worth ₹2,500 or more. It comes off by itself at checkout.');
+    expect(text).toContain('Till 5 January');
+    // What the minimum counts, before the coupon's own conditions.
+    expect(text).toMatch(
+      /Offer conditions What counts is the price of the products .*without the delivery charge\. Once\./,
+    );
+    // Drawn over the sentence when the offer ends in view; hidden until then (`first-order-offer.module.css`).
+    expect(text).toContain('This offer has ended.');
+    expect(page.match(/<a /g)).toHaveLength(1);
+    expect(page).toContain('href="/shop"');
+    const hindi = home('hi', { title: 'लॉन्च ऑफ़र', endsAt: END });
+    expect(words(hindi)).toMatch(/पहले ऑर्डर पर ₹100 की छूट.*5 जनवरी तक.*₹2,000 या उससे ज़्यादा के सामान पर।/);
+    expect(hindi).toContain('href="/hi/shop"');
+  });
+
+  it('draws any amount small enough for the tag, and a screen reader hears the sentence once', () => {
+    const size = (amountPaise: number) =>
+      Number(/font-size="(\d+)" letter-spacing="-\d+">₹/.exec(home('en', { amountPaise }))?.[1]);
+    expect(size(10_000)).toBeGreaterThan(200);
+    expect(size(150_050)).toBeLessThan(size(150_000));
+    expect(size(150_000)).toBeLessThan(size(10_000));
+    const page = home('en');
+    expect(page).toMatch(/<svg[^>]*aria-hidden="true"/);
+    expect(page.match(/₹100 off your first order/g)).toHaveLength(1);
+  });
+
+  it('on the last day says "Ends today"; without an end or a minimum says neither', () => {
+    at('2027-01-05T09:00:00+05:30');
+    expect(home('en', { endsAt: END })).toContain('Ends today');
+    expect(home('hi', { endsAt: END })).toContain('आज आख़िरी दिन');
+    expect(words(home('en', { minimumPaise: 0 }))).not.toMatch(/Till|Ends|worth/);
+  });
+
+  it('carries its own end: the script of the page marks it as over from the first moment after it', () => {
+    const marked = (iso: string) => {
+      const attributes: string[] = [];
+      runInNewContext(offerOverScript(END), {
+        Date: { now: () => Date.parse(iso) },
+        document: { documentElement: { setAttribute: (name: string) => attributes.push(name) } },
+      });
+      return attributes;
+    };
+    expect(marked('2027-01-05T23:59:59+05:30')).toEqual([]);
+    expect(marked('2027-01-06T00:00:00+05:30')).toEqual(['data-offer-over']);
+    at('2026-12-26T10:00:00+05:30');
+    // Before the block, so nothing of it is drawn first.
+    const page = home('en', { endsAt: END });
+    expect(page.indexOf('<script>')).toBeGreaterThan(-1);
+    expect(page.indexOf('<script>')).toBeLessThan(page.indexOf('<section'));
+    expect(home('en')).not.toContain('<script>');
+  });
+
+  it('is hidden by one rule when it is over, for an account that ordered before and for a shop account', () => {
+    const css = readFileSync(join(__dirname, '../src/app/[locale]/globals.css'), 'utf8');
+    expect(css).toContain("html:is([data-offer-over], [data-ordered], [data-partner~='shop']) .first-offer,");
+    for (const markup of [home('en'), html('en', offerOf()), hint(100_000)])
+      expect(markup).toMatch(/class="[^"]*\bfirst-offer\b/);
+  });
+});
+
+const hint = (subtotalPaise: number) =>
+  render(
+    'en',
+    createElement(CartOfferHint, {
+      locale: 'en',
+      subtotalPaise,
+      offer: {
+        title: 'Launch offer',
+        minimumPaise: 200_000,
+        endsAt: null,
+        below: 'Add {more} more to get ₹100 off your first order.',
+        reached: '₹100 off your first order. It comes off at checkout.',
+      },
+    }),
+  );
+
+describe('the line in the cart', () => {
+  it('counts what is missing to the minimum, to the paisa', () => {
+    expect(offerMissingPaise(200_000, 164_950)).toBe(35_050);
+    expect(offerMissingPaise(200_000, 199_999)).toBe(1);
+    expect(offerMissingPaise(200_000, 200_000)).toBe(0);
+    expect(offerMissingPaise(200_000, 350_000)).toBe(0);
+    expect(offerMissingPaise(0, 100)).toBe(0);
+  });
+
+  it('says it, and from the minimum on that the money comes off at the checkout', () => {
+    expect(hint(164_950)).toContain('Add ₹350.50 more to get ₹100 off your first order.');
+    expect(hint(164_950)).toContain('data-cart-offer="below_minimum"');
+    expect(hint(200_000)).toContain('It comes off at checkout.');
+    expect(hint(200_000)).not.toContain('Add ');
+  });
+});
+
 describe('the admin’s coupon form', () => {
+  it('a day alone is the whole day; an empty day is no end; the end reads as staff expect', () => {
+    expect(formEndsAt({ endsDate: '2027-01-05', endsTime: '' })).toBe(END);
+    expect(formEndsAt({ endsDate: '2027-01-05', endsTime: '18:00' })).toBe('2027-01-05T12:30:59.999Z');
+    expect(formEndsAt({ endsDate: '', endsTime: '23:59' })).toBeNull();
+    const before = new Date('2027-01-05T23:59:59+05:30');
+    const after = new Date('2027-01-06T00:00:00+05:30');
+    const text = (live: boolean, now: Date) => {
+      const { key, date } = couponEnd({ endsAt: END, live }, now, 'en');
+      return en.coupons[key].replace('{date}', date);
+    };
+    expect(text(true, before)).toMatch(/^Live until 5 Jan 2027, 11:59\s?pm \(IST\)$/i);
+    expect(text(false, before)).toMatch(/^Set to end 5 Jan 2027/);
+    expect(text(true, after)).toMatch(/^Ended 5 Jan 2027/);
+    expect(couponEnd({ endsAt: null, live: true }, before, 'en').key).toBe('a_end_none');
+  });
+
   it('opens the seeded row as paused and saves a new amount and minimum the API accepts', () => {
     const sql = readFileSync(
       join(__dirname, '../../../packages/db/drizzle/0181_first_order_offer.sql'),
@@ -175,7 +342,21 @@ describe('the admin’s coupon form', () => {
     };
     expect(couponStatus(row, new Date('2026-12-25T00:00:00Z'))).toBe('paused');
     const form = formFromCoupon(row);
-    expect(form).toMatchObject({ value: '100', minRupees: '2000', city: 'RPR' });
+    expect(form).toMatchObject({
+      value: '100',
+      minRupees: '2000',
+      city: 'RPR',
+      endsDate: '',
+      endsTime: '23:59',
+    });
+    // Renamed, with a last day and no time chosen, as for the launch offer (founder 2026-12-25).
+    const launch = inputFromForm({ ...form, title: 'Launch offer', endsDate: '2027-01-05' });
+    if (!launch.ok) throw new Error(launch.error);
+    expect(launch.input).toMatchObject({ title: 'Launch offer', endsAtIst: '2027-01-05T23:59' });
+    expect(inputFromForm({ ...form, endsDate: '2026-12-01' })).toMatchObject({
+      ok: false,
+      error: 'f_err_dates',
+    });
     const saved = inputFromForm({ ...form, value: '150', minRupees: '2500' });
     if (!saved.ok) throw new Error(`${saved.field}: ${saved.error}`);
     expect(CouponInputSchema.parse(saved.input)).toMatchObject({

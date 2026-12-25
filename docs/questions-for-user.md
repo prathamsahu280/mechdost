@@ -20,7 +20,7 @@ They block work, or touch money or the law.
 7. **Q-MOTUL-1, Q-SKF-2** (sales): the discount on Motul, and which vehicles VKWY 63000 fits. Both stay unsold until then.
 8. **Q-LADDER-1, Q-COINS-1** (money): the percentage of the mechanic price, and the guard before orders earn Coins. Both are off.
 9. **Q-RSA-MECH-1** (money): how a mechanic is paid for a roadside job.
-10. **Q-DEMO-1, Q-FIRST-4** (work): may the made-up site go, and does the ₹100 offer get a limit before it starts?
+10. **Q-DEMO-1** (work): may the made-up site go?
 
 ## Open questions, newest first
 
@@ -2696,7 +2696,6 @@ The offer is built and **off**. To turn it on: Admin → Coupons → FIRSTORDER 
 - **Q-FIRST-1 (default: website orders only).** The Raipur page asks people to order on WhatsApp, but the ₹100 comes off only at the website checkout. The page says "Comes off by itself at checkout on mechdost.com". Orders your team takes on WhatsApp do not get it unless they take it off by hand. Is that fine, or should WhatsApp orders be sent to the checkout by link while the offer runs?
 - **Q-FIRST-2 — BUILT 2026-12-24 (review: fix before the offer is switched on).** A new buyer whose online payment failed or was closed keeps the ₹100 when they try again, also with cash or another address: the unpaid order is closed when the new one is placed. If they still pay the old one in another window, that money goes to your refund list. ~~The ₹100 was held for 30 minutes.~~
 - **Q-FIRST-3 (default: as built).** A mechanic who buys at mechanic prices may get less than ₹100: the discount never goes below what the shop is paid. The offer's conditions say so. Fine for the Raipur mechanics, or should they get the full ₹100 at MechDost's cost?
-- **Q-FIRST-4 (default: no limit).** The offer has no total budget and no end date: every new account in Raipur gets it until you pause it. Set a cap before Resume (for example 100 uses, or an end date)? Both are fields under Edit.
 - **Q-FIRST-5 (default: included).** Courier orders to other towns are priced under Raipur, so a first order from there gets the Raipur offer too. Wanted, or only for PIN codes we deliver to ourselves? The second needs a small build.
 - **Q-FIRST-6 (default: accepted).** The offer is per account. Someone with a second phone number can make a second account and gets it again. The order must still be ₹2,000 or more. Acceptable, or should the same delivery address be checked too (a small build)?
 - **Q-PAYAUTH-1 (your action, 2 minutes; default: off, nothing breaks).** In the Razorpay Dashboard → Webhooks, open our webhook and tick **`payment.authorized`** as well. Then we know at once that a payment is on its way. A customer who orders the same products again in that moment keeps the order they paid for, instead of getting a refund and a second order. The money is safe either way: without it, it lands in Admin → Refunds.
@@ -2743,3 +2742,8 @@ One message to many people in hourly batches: Admin → Notifications → Campai
 - **Q-CAMP-2 (P2; default: 30 days).** How long should the numbers of an imported list stay after the campaign ended? Shorter is safer; you need them only to see who answered. It is a setting.
 - **Q-CAMP-3 (P1; default: 8 %).** A campaign pauses when more than 8 % of a batch fail. In a sheet collected by hand more numbers than that may not be on WhatsApp at all, so the pilot of 50 may already pause it (5 failures are enough). You then see the reason and press Resume, or raise the share in Settings. Raise it now to 15 %?
 - **Q-CAMP-4 (P2; default: not counted).** Customers get at most two offers a week from us. A campaign such as the launch offer comes on top. Should it count as one of the two?
+
+### The launch offer (builder `feat/launch-offer`, 2026-12-25)
+
+- **Q-LAUNCH-OFFER-1 (default: Coins may be used on top).** The conditions say the offer "does not add up with another offer". MechDost Coins are not an offer in that sense: somebody with Coins can still use them on the same order, on what is left after the ₹100 (up to 10 % of the products). Keep it, or say it in the conditions?
+- **Q-LAUNCH-OFFER-2 (default: as built).** When one part of an order is rejected, the other part keeps its share of the ₹100, also when what is left is below ₹2,000. The buyer did nothing wrong. Fine?

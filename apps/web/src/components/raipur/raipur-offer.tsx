@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
+import { OfferEndGuard } from '@/components/site/offer-end-guard';
 import type { FirstOrderOffer } from '@/lib/first-order-offer';
 import { formatDateTimeIst, formatPrice } from '@/lib/format';
 import { localePath } from '@/lib/locale-path';
@@ -16,7 +17,9 @@ export function RaipurOffer({ offer }: { offer: FirstOrderOffer | null }) {
   return (
     <div className="rounded-hero bg-accent-button p-6 text-white tab:p-7">
       {offer ? (
-        <div data-first-order-offer>
+        <div data-first-order-offer className="first-offer">
+          <OfferEndGuard endsAt={offer.endsAt} />
+          <p className="mb-1 text-[17px] font-bold">{offer.title}</p>
           <p className={BIG}>{t('offerBig', { amount: formatPrice(offer.amountPaise) })}</p>
           {offer.minimumPaise > 0 ? (
             <p className="mt-1.5 text-[17px] font-semibold">

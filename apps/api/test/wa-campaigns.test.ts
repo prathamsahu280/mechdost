@@ -8,6 +8,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { eq, sql, TEST_KEYRING } from '@mechdost/db/testing';
 import { NO_DAILY_LIMIT } from '@mechdost/shared/whatsapp-campaign';
 import {
+  buildCustomerList,
   configureNumberIndex,
   type CampaignHealth,
   createCampaign,
@@ -19,6 +20,7 @@ import {
   moveCampaign,
   runCampaignSweep,
   saveWhatsAppTemplateStatuses,
+  setNoticePreferences,
   type OutboxRow,
   type Tx,
 } from '@mechdost/db/repo';
@@ -223,7 +225,11 @@ beforeEach(async () => {
   );
   for (const table of ['notification_outbox', 'whatsapp_optouts', 'notifications', 'webhook_events'])
     await ctx.db.execute(sql`delete from ${sql.raw(table)}`);
-  await saveWhatsAppTemplateStatuses(t(), { [INVITE]: { en: 'approved', hi: 'approved' } });
+  await saveWhatsAppTemplateStatuses(t(), {
+    [INVITE]: { en: 'approved', hi: 'approved' },
+    'offer.launch': { en: 'approved', hi: 'approved' },
+    'offer.launch_parts': { hi: 'approved' },
+  });
 });
 
 describe('from the batch to Meta', () => {
@@ -442,6 +448,47 @@ describe('the message Meta gets', () => {
     });
     expect(sent).not.toContain('campaign');
   });
+
+  // The whole way: the list, the batch, the queue's row as it is, the real sender. A row the sender refuses would pause the campaign.
+  it.each([
+    ['offer.launch', { en: 'offers/launch-en.png', hi: 'offers/launch-hi.png' }],
+    ['offer.launch_parts', { en: 'offers/launch-parts-hi.png', hi: 'offers/launch-parts-hi.png' }],
+  ] as const)(
+    '%s reaches customers with its own picture, in a language it has',
+    async (template, pictures) => {
+      const readers = [await staff(null), await staff(null)] as const;
+      await ctx.db.update(s.users).set({ language: 'hi' }).where(eq(s.users.id, readers[1].id));
+      for (const { id } of readers) await setNoticePreferences(t(), id, { promotions: true }, 'v1', 'prompt');
+      const c = await createCampaign(t(), {
+        input: { ...body, template, audience: 'consenting_customers', consentBasis: 'marketing_consent' },
+        staffUserId: owner.id,
+      });
+      await buildCustomerList(t(), { id: c.id, version: c.version, staffUserId: owner.id });
+      await tested(c.id);
+      const { version } = await campaign(c.id);
+      await moveCampaign(t(), {
+        id: c.id,
+        action: 'start',
+        version,
+        staffUserId: owner.id,
+        now: at('09:30'),
+      });
+      await sweep(at('10:00'));
+      const sent = new Map<string | null, string>();
+      for (const { recipientUserId, recipient, templateKey, locale, payload } of await queuedRows())
+        sent.set(
+          recipientUserId,
+          await post({
+            recipient,
+            templateKey,
+            locale: locale === 'hi' ? 'hi' : 'en',
+            payload: payload as OutboxRow['payload'],
+          }),
+        );
+      expect(sent.get(readers[0].id)).toContain(`"https://mechdost.com/wa/${pictures.en}"`);
+      expect(sent.get(readers[1].id)).toContain(`"https://mechdost.com/wa/${pictures.hi}"`);
+    },
+  );
 
   it('is refused by the sender once its last day is over, whoever asks', async () => {
     vi.setSystemTime(new Date('2027-01-05T23:59:00+05:30'));
@@ -780,11 +827,12 @@ describe('Meta’s rating and daily limit, asked before a batch', () => {
   });
 
   it('no answer to either of the two is no answer at all, and is asked again at once', async () => {
-    for (const broken of [
+    const answers: Record<string, string | null>[] = [
       { quality_rating: null },
       { [NEW]: null, [OLD]: null },
       { [NEW]: 'TIER_OF_TOMORROW', [OLD]: '' },
-    ]) {
+    ];
+    for (const broken of answers) {
       const n = number({ ...GOOD, ...broken });
       expect(await n.ask()).toBeNull();
       const asked = n.urls.length;

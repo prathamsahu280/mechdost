@@ -18,7 +18,11 @@ import {
   whatsAppRowStillWanted,
   type Tx,
 } from '../src/repo';
-import { WHATSAPP_TEMPLATES, type WhatsAppTemplateKey } from '@mechdost/shared/whatsapp';
+import {
+  WHATSAPP_TEMPLATES,
+  whatsAppTemplateLanguageFor,
+  type WhatsAppTemplateKey,
+} from '@mechdost/shared/whatsapp';
 import * as s from '../src/schema';
 import { createTestDb, TEST_KEYRING, type TestDb } from '../src/testing';
 
@@ -51,8 +55,14 @@ interface Someone {
   phone: string;
 }
 
+/** In a language the message has: in another one the queue would refuse it, STOP or no STOP. */
 const queue = (key: WhatsAppTemplateKey, who: Someone, dedupeKey = `${key}:${randomUUID()}`) =>
-  queueWhatsApp(t(), { event: key, dedupeKey, to: { ...who, locale: 'en' }, payload: { x: 'y' } });
+  queueWhatsApp(t(), {
+    event: key,
+    dedupeKey,
+    to: { ...who, locale: whatsAppTemplateLanguageFor(key, 'en') },
+    payload: { x: 'y' },
+  });
 const stop = (who: Someone, at?: Date) =>
   applyWhatsAppOptMessage(t(), { phone: who.phone, message: 'bare_stop', ...(at ? { at } : {}) });
 /** The question the dispatcher asks for each waiting row right before Meta is called. */
@@ -65,7 +75,7 @@ const stillWanted = async (who: Someone) => {
   for (const r of rows)
     out[r.templateKey] = await whatsAppRowStillWanted(t(), {
       templateKey: r.templateKey,
-      locale: r.locale as 'en',
+      locale: r.locale as 'en' | 'hi',
       recipientUserId: r.recipientUserId,
       recipient: r.recipient,
       payload: r.payload as Record<string, unknown>,
@@ -90,7 +100,9 @@ beforeEach(async () => {
   await db.execute(sql`delete from whatsapp_optouts`);
   await saveWhatsAppTemplateStatuses(
     t(),
-    Object.fromEntries([...MARKETING, UPDATE, 'account.welcome'].map((k) => [k, { en: 'approved' }])),
+    Object.fromEntries(
+      [...MARKETING, UPDATE, 'account.welcome'].map((k) => [k, { en: 'approved', hi: 'approved' }]),
+    ),
     new Date(),
     { [UPDATE]: { en: 'utility' }, 'account.welcome': { en: 'marketing' } },
   );

@@ -2,6 +2,7 @@
  * WhatsApp campaigns (founder 2026-12-25; spec 10 "Campaigns"): the pure rules. Who may be written to, when a batch may go, what Meta's
  * codes mean for the whole campaign, and what a number in a spreadsheet looks like.
  */
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ActorNotAllowedError, IllegalTransitionError } from '../src/state/machine';
 import { waCampaignMachine } from '../src/state/wa-campaign';
@@ -17,6 +18,7 @@ import {
   dailyAllowance,
   campaignAlarm,
   campaignCostPaise,
+  campaignImageUrl,
   campaignTemplate,
   campaignTemplateKeys,
   campaignWindowOpen,
@@ -35,6 +37,7 @@ import {
   WHATSAPP_TEMPLATES,
   whatsAppEventsFor,
   whatsAppParamProblem,
+  whatsAppTemplateLanguageFor,
   whatsAppTemplateLanguages,
 } from '../src/whatsapp';
 import { campaignLinkTags, campaignMessage } from '../src/whatsapp-meta';
@@ -431,7 +434,24 @@ describe('numbers in a spreadsheet', () => {
 
 describe('templates a campaign may send', () => {
   it('are marked in the catalogue: marketing, a fixed button, values that hold for everybody', () => {
-    expect(campaignTemplateKeys().length).toBeGreaterThan(0);
+    expect(Object.fromEntries(campaignTemplateKeys().map((key) => [key, campaignTemplate(key)]))).toEqual({
+      'outreach.mechanic_invite': {
+        audiences: ['imported_list'],
+        once: 'mechanic_invite',
+        image: 'outreach/mechanic-invite',
+      },
+      // One offer under two pictures: one group, so nobody gets both.
+      'offer.launch': {
+        audiences: ['consenting_customers'],
+        once: 'launch_offer',
+        image: 'offers/launch',
+      },
+      'offer.launch_parts': {
+        audiences: ['consenting_customers'],
+        once: 'launch_offer',
+        image: 'offers/launch-parts',
+      },
+    });
     for (const key of campaignTemplateKeys()) {
       const t = WHATSAPP_TEMPLATES[key];
       expect(t.category, key).toBe('marketing');
@@ -450,6 +470,32 @@ describe('templates a campaign may send', () => {
       'nothing.here',
     ])
       expect(campaignTemplate(key), key).toBeNull();
+  });
+
+  it('go to nobody in a language they do not have', () => {
+    expect(whatsAppTemplateLanguageFor('offer.launch', 'en')).toBe('en');
+    expect(whatsAppTemplateLanguageFor('offer.launch', 'hi')).toBe('hi');
+    for (const key of campaignTemplateKeys())
+      for (const own of ['en', 'hi', 'fr'])
+        expect(whatsAppTemplateLanguages(key), `${key} ${own}`).toContain(
+          whatsAppTemplateLanguageFor(key, own),
+        );
+  });
+
+  it('have their picture in the repository, for every language', () => {
+    for (const key of campaignTemplateKeys())
+      for (const language of whatsAppTemplateLanguages(key)) {
+        const image = campaignTemplate(key)?.image ?? '';
+        expect(
+          existsSync(
+            new URL(
+              `../../../apps/web/public${new URL(campaignImageUrl(image, language)).pathname}`,
+              import.meta.url,
+            ),
+          ),
+          `${key} ${language}`,
+        ).toBe(true);
+      }
   });
 
   it('carry the same link tags in both languages, and we know the link by name', () => {

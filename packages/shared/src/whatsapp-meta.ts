@@ -9,6 +9,7 @@ import {
   isWhatsAppTemplateKey,
   placeholderProblem,
   utilityTemplateProblem,
+  whatsAppSwitchKey,
   whatsAppTemplateLanguages,
   type WhatsAppLocale,
   type WhatsAppTemplateKey,
@@ -184,6 +185,19 @@ const staffLogin = (adminPath: string): { path: string; pathHi: string } => ({
   pathHi: `/hi/login?next=${encodeURIComponent(`/hi${adminPath}`)}`,
 });
 
+/**
+ * The launch offer (founder 2026-12-25), the same under both pictures. What the footer promises is true since migration 0183: a bare
+ * "STOP" ends offers for that number.
+ */
+const LAUNCH_OFFER_COPY: { button: ButtonCopy; footer: Record<WhatsAppLocale, string> } = {
+  footer: { en: 'Reply STOP to stop offers', hi: 'ऑफ़र बंद करने के लिए STOP लिखें' },
+  button: {
+    label: { en: 'Shop now', hi: 'अभी ख़रीदें' },
+    path: '/shop?utm_source=whatsapp&utm_medium=message&utm_campaign=launch-offer',
+    pathHi: '/hi/shop?utm_source=whatsapp&utm_medium=message&utm_campaign=launch-offer',
+  },
+};
+
 /** Button per catalogue entry with a `urlParam` (labels ≤ 25 characters). Partner templates have none. */
 export const META_TEMPLATE_COPY: Record<
   WhatsAppTemplateKey,
@@ -290,6 +304,8 @@ export const META_TEMPLATE_COPY: Record<
   'garage.km_update': {
     button: { label: { en: 'Update the km', hi: 'किलोमीटर अपडेट करें' }, path: '/garage?vehicle={{1}}' },
   },
+  'offer.launch': LAUNCH_OFFER_COPY,
+  'offer.launch_parts': LAUNCH_OFFER_COPY,
   // Cart reminders and alerts (founder 2026-12-21): the opt-out phrase in the footer, like the welcomes.
   'cart.reminder': {
     footer: WELCOME_CHROME.footer,
@@ -424,6 +440,7 @@ const BODIES: Record<
     ops: Record<string, string>;
     staff: Record<string, string>;
     outreach: Record<string, string>;
+    offer: Record<string, string>;
   }
 > = {
   en,
@@ -447,10 +464,15 @@ export function whatsAppBodyText(key: WhatsAppTemplateKey, locale: WhatsAppLocal
       | 'ops'
       | 'staff'
       | 'outreach'
+      | 'offer'
     ),
     string,
   ];
-  return BODIES[locale][group][event] ?? '';
+  const own = BODIES[locale][group][event];
+  if (own !== undefined) return own;
+  // A variant without words of its own says those of its event (`offer.launch_parts`: another picture, the same message).
+  const base = whatsAppSwitchKey(key);
+  return base !== key && isWhatsAppTemplateKey(base) ? whatsAppBodyText(base, locale) : '';
 }
 
 /** The link tags of a campaign template's button, the same in both languages; null when it has none (then no visit can be counted). */
@@ -689,6 +711,8 @@ export function whatsAppTemplateApproved(
   key: string,
   locale: WhatsAppLocale,
 ): boolean {
+  // A template that does not exist in a language is never sent in it, synced or not.
+  if (isWhatsAppTemplateKey(key) && !whatsAppTemplateLanguages(key).includes(locale)) return false;
   if (statuses === null) return true;
   if (!isWhatsAppTemplateKey(key)) return false;
   const byKey = statuses as Readonly<Record<string, Readonly<Partial<Record<string, string>>> | undefined>>;

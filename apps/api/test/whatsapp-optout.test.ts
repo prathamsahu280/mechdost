@@ -248,10 +248,10 @@ describe('a lone STOP and ordinary sentences', () => {
   ] as const)(
     '"%s" really ends them: nothing marketing leaves afterwards, order updates do',
     async (word, style) => {
-      await saveWhatsAppTemplateStatuses(
-        t(),
-        Object.fromEntries(['outreach.mechanic_invite', 'quote.message'].map((k) => [k, { en: 'approved' }])),
-      );
+      await saveWhatsAppTemplateStatuses(t(), {
+        'outreach.mechanic_invite': { hi: 'approved' },
+        'quote.message': { en: 'approved' },
+      });
       const customer = await person();
       n += 1;
       const stranger = `9198455${String(10_000 + n)}`;
@@ -263,7 +263,8 @@ describe('a lone STOP and ordinary sentences', () => {
         queueWhatsApp(t(), {
           event,
           dedupeKey: `${event}:${randomUUID()}`,
-          to: { ...who, locale: 'en' },
+          // The invite exists in Hindi only; in English the queue refuses it, STOP or no STOP.
+          to: { ...who, locale: event === 'quote.message' ? 'en' : 'hi' },
           payload: event === 'quote.message' ? { quoteCode: 'Q-1' } : {},
         });
       // The first campaign has queued its message and an order update waits beside it when the STOP arrives.

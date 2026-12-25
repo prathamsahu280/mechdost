@@ -333,6 +333,8 @@ const myOrder = createRoute({
         business: z.object({ gstin: z.string(), businessName: z.string() }).nullable(),
         /** MechDost Coins used at checkout (spec 20); null when none. */
         coins: z.object({ coins: z.number().int(), discountPaise: z.number().int() }).nullable(),
+        /** The offer or coupon that came off, by its name when the order was placed; null when none. */
+        offer: z.object({ title: z.string(), discountPaise: z.number().int() }).nullable(),
         orders: z.array(Tracked),
         /** Admin switch `checkout.receipt_print_animation` (decision 2026-12-04): the order-placed receipt prints. */
         receiptPrint: z.boolean(),

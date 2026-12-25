@@ -634,6 +634,35 @@ describe('admin coupons (coupons:write): CRUD, pause, scope, audit', () => {
     expect(JSON.stringify(events)).toContain('admin_coupon_saved');
   });
 
+  it('another name or other conditions are in the audit log, and no shop is asked again for them', async () => {
+    const shopId = (await db.select({ id: s.shops.id }).from(s.shops).limit(1))[0]?.id ?? '';
+    const c = await make({ kind: 'flat', value: 1_000, funder: 'shop', shopId });
+    const words = { title: 'Launch offer', titleHi: 'लॉन्च ऑफ़र', terms: 'Once.', termsHi: 'एक बार।' };
+    await updateCoupon(t(), {
+      couponId: c.id,
+      expectedVersion: c.version,
+      staffUserId: staff,
+      scope: ALL,
+      coupon: couponInput({ code: c.code, kind: 'flat', value: 1_000, funder: 'shop', shopId, ...words }),
+    });
+    const [saved] = await db
+      .select()
+      .from(s.auditLog)
+      .where(and(eq(s.auditLog.entityId, c.id), eq(s.auditLog.action, 'coupon.updated')));
+    const logged = {
+      title: words.title,
+      titleHi: words.titleHi,
+      conditions: 'Once.',
+      conditionsHi: 'एक बार।',
+    };
+    expect(saved?.before).toMatchObject({ title: c.title, titleHi: c.titleHi });
+    expect(saved?.before).not.toMatchObject(logged);
+    expect(saved?.after).toMatchObject({ ...logged, reaskedShop: false });
+    const terms = (saved?.after as { terms: Record<string, unknown> }).terms;
+    expect(Object.keys(terms)).not.toContain('title');
+    expect((saved?.before as { terms: unknown }).terms).toEqual(terms);
+  });
+
   it('a total limit below the times already used is its own error, not a vague COUPON_RULE (Q-AUDIT-1 item 6)', async () => {
     const c = await make({ kind: 'flat', value: 1_000, usageLimitTotal: 10 });
     await db.update(s.coupons).set({ usedCount: 3 }).where(eq(s.coupons.id, c.id));
@@ -725,6 +754,21 @@ describe('security review: the shop accepts exactly what it was shown', () => {
     expect(same.shopTerms).toBe('accepted');
     const more = await edit(c, same.version, { funder: 'shop', shopId, kind: 'flat', value: 9_000 });
     expect(more.shopTerms).toBe('pending');
+  });
+
+  it('an end saved without seconds before 2026-12-25 is not moved by a save: the shop keeps the terms it accepted', async () => {
+    const { shopId, c } = await setup();
+    const old = new Date('2030-01-05T18:29:00.000Z');
+    await db.update(s.coupons).set({ endsAt: old }).where(eq(s.coupons.id, c.id));
+    await db
+      .update(s.couponShopTerms)
+      .set({ terms: sql`terms || jsonb_build_object('endsAt', ${old.toISOString()}::text)` })
+      .where(eq(s.couponShopTerms.couponId, c.id));
+    const terms = { funder: 'shop', shopId, kind: 'flat', value: 1_000 } as const;
+    const same = await edit(c, c.version, { ...terms, endsAtIst: '2030-01-05T23:59' });
+    expect(same).toMatchObject({ endsAt: old.toISOString(), shopTerms: 'accepted' });
+    const later = await edit(c, same.version, { ...terms, endsAtIst: '2030-01-06T23:59' });
+    expect(later).toMatchObject({ endsAt: '2030-01-06T18:29:59.999Z', shopTerms: 'pending' });
   });
 
   it('flipping the funder away and back never revives an old acceptance', async () => {

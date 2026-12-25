@@ -47,3 +47,41 @@ describe('support phone and WhatsApp number are admin settings (Q-AUDIT-1 item 7
     expect(contactFor(waOnly, BUILT_IN)).toEqual({ ...BUILT_IN, whatsapp: '919123456789' });
   });
 });
+
+describe('the Instagram page is an admin setting (founder 2026-12-25)', () => {
+  const page = (instagramUrl: string) => cleanCompany({ instagramUrl });
+
+  it('is empty until filled, and an empty field is allowed', () => {
+    expect(EMPTY_COMPANY.instagramUrl).toBe('');
+    expect(page('  ')).toMatchObject({ ok: true, details: { instagramUrl: '' } });
+  });
+
+  it.each([
+    'https://www.instagram.com/some.page',
+    'https://instagram.com/Some.Page/',
+    ' https://www.instagram.com/some.page/?igsh=MTc4&utm_source=qr ',
+  ])('keeps the address of the page and nothing else: %s', (typed) => {
+    expect(page(typed)).toMatchObject({
+      ok: true,
+      details: { instagramUrl: 'https://www.instagram.com/some.page/' },
+    });
+  });
+
+  it.each([
+    'some.page',
+    '@some.page',
+    'http://www.instagram.com/some.page',
+    'https://instagram.com.evil.example/some.page',
+    'https://evil.example/instagram.com/some.page',
+    'https://www.instagram.com@evil.example/some.page',
+    'https://user:pass@www.instagram.com/some.page',
+    'https://www.instagram.com:8443/some.page',
+    'https://www.instagram.com/',
+    'https://www.instagram.com/p/Cxyz123/',
+    'https://www.instagram.com/explore',
+    'https://www.instagram.com/some page',
+    'javascript:alert(1)//www.instagram.com/some.page',
+  ])('refuses %s', (typed) => {
+    expect(page(typed)).toEqual({ ok: false, field: 'instagramUrl', problem: 'format' });
+  });
+});

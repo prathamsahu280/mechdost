@@ -28,8 +28,8 @@ describe('WhatsApp templates (decision 2026-11-02: Meta direct, cheapest)', () =
       // Marketing: the cart reminder (WhatsApp policy, 2026-12-21) and the two alerts, which Meta bills that way (2026-12-22).
       expect(t.category, key).toBe(MARKETING.has(key) ? 'marketing' : 'utility');
       expect(t.name).toMatch(/^[a-z0-9_]{1,512}$/);
-      // Only the verification-approved notice has no variable (static text and button; Meta takes no sample for it).
-      // A campaign says the same to everybody.
+      // The verification-approved notice has no variable (static text and button; Meta takes no sample for it), and a campaign says the
+      // same to everybody.
       if (key !== 'ustaad.verified' && !('campaign' in t)) expect(t.params.length).toBeGreaterThan(0);
       // The button suffix is a body param, except the garage vehicle id: it only builds the link (an id in the text
       // reads badly), and the adapter reads it from the payload on its own (2026-11-29).

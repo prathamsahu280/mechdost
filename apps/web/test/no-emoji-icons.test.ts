@@ -44,14 +44,17 @@ const isTypographic = (cp: number) => TYPOGRAPHIC.has(cp) || (cp >= 0x2190 && cp
 
 /**
  * WhatsApp chat message text, not UI icons: the card message (decision 2026-12-09, WhatsApp cards) uses one check mark
- * and one truck on purpose, as a chat message does. Only the `srv_wa_card_` locale keys are exempt (and the two picture
- * welcome bodies below).
+ * and one truck on purpose, as a chat message does. Only the `srv_wa_card_` locale keys are exempt (and the
+ * picture messages below).
  */
 const ALLOW_LINES: readonly RegExp[] = [
   /^\s*"srv_wa_card_[a-z_]+": /,
   // The two picture welcomes' WhatsApp bodies (founder 2026-12-17, approved text submitted to Meta): chat message text with
   // one emoji per line of the list, exactly as approved; not UI icons.
   /^\s*"(?:welcome_photo|mechanic_welcome)": /,
+  // The launch offer's WhatsApp message (founder 2026-12-25: "in the message u can add lil icons and emojis"), words he picked and
+  // Meta reviews: this message by its first words, not every line called "launch".
+  /^\s*"launch": "(?:Battery slow on these cold mornings|ठंडी सुबह में बैटरी)/,
 ];
 
 const FILES = /\.(tsx?|css|json|mjs)$/;

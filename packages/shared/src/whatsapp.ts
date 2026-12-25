@@ -9,7 +9,7 @@ import type { CampaignTemplate } from './whatsapp-campaign';
  *   A promo inside a utility template makes Meta reclassify it as marketing (≈ ₹0.863) and can cost the whole
  *   account its utility status, so `utilityTemplateProblem` refuses offer wording.
  * - WhatsApp is used only where the person must know or act; everything else is in-app/email (free).
- * - Params are positional (`{{1}}`, `{{2}}` …) in the order listed; every template exists in `en` and `hi`.
+ * - Params are positional (`{{1}}`, `{{2}}` …) in the order listed; every template exists in `en` and `hi` unless its `languages` say otherwise.
  * Template names must match what is registered in WhatsApp Manager (lowercase, digits, underscores).
  */
 export type WhatsAppCategory = 'utility' | 'authentication' | 'marketing';
@@ -51,13 +51,14 @@ export interface WhatsAppTemplate {
   switchedBy?: string;
   /**
    * May be sent as a campaign (founder 2026-12-25, `whatsapp-campaign.ts`): marketing, a button that is the same for everybody, no
-   * value about one person. It has no switch in Admin -> Notifications: a person starts each campaign. Meta must have approved it.
+   * value about one person, and its own picture, the only one it goes out with. No event of the site sends it, so it has no switch in
+   * Admin -> Notifications: a person starts each campaign. Meta must have approved it.
    */
   campaign?: CampaignTemplate;
   /** The last day its fixed words are true (`YYYY-MM-DD`, India): the sender refuses it from the next day on. */
   lastDay?: string;
-  /** The languages it exists in at Meta, when not both (the invite to mechanics, 2026-12-25: Hindi only). */
-  languages?: readonly ('en' | 'hi')[];
+  /** The languages it exists in; both when absent. One language only is for a campaign. */
+  languages?: readonly WhatsAppLocale[];
 }
 
 /** What a tapped quick-reply button does (the token's action code is the short form in `STAFF_WA_ACTION_CODE`). */
@@ -565,6 +566,35 @@ export const WHATSAPP_TEMPLATES = {
     languages: ['hi'],
     lastDay: '2027-01-05',
   },
+  /**
+   * The launch offer (founder 2026-12-25: "make a nice lil template on WhatsApp, which is really eye catchy ... it's fine if it gets
+   * flagged as marketing"; picture D and these words picked the same day), for customers who agreed to offers. Meta keeps the text as
+   * approved: its amounts and its date must be the coupon's when it is sent, and it is NEVER sent after 5 January 2027 (`lastDay`).
+   */
+  'offer.launch': {
+    name: 'launch_offer',
+    category: 'marketing',
+    params: [],
+    audience: 'customer',
+    header: 'image',
+    campaign: { audiences: ['consenting_customers'], once: 'launch_offer', image: 'offers/launch' },
+    lastDay: '2027-01-05',
+  },
+  /**
+   * The same message with the other picture he likes, the number made of parts, in Hindi only (founder 2026-12-25). The same group as the
+   * first (`once`): nobody gets the offer under both pictures.
+   */
+  'offer.launch_parts': {
+    name: 'launch_offer_parts',
+    category: 'marketing',
+    params: [],
+    audience: 'customer',
+    header: 'image',
+    switchedBy: 'offer.launch',
+    campaign: { audiences: ['consenting_customers'], once: 'launch_offer', image: 'offers/launch-parts' },
+    lastDay: '2027-01-05',
+    languages: ['hi'],
+  },
 } as const satisfies Record<string, WhatsAppTemplate>;
 
 /**
@@ -603,6 +633,19 @@ export function hasWhatsAppSwitch(key: WhatsAppTemplateKey): boolean {
   return def.audience !== 'staff' && !def.campaign && !def.switchedBy;
 }
 
+/** The languages a template exists in: both, unless its entry names fewer. */
+export function whatsAppTemplateLanguages(key: WhatsAppTemplateKey): readonly WhatsAppLocale[] {
+  const def: WhatsAppTemplate = WHATSAPP_TEMPLATES[key];
+  return def.languages ?? ['en', 'hi'];
+}
+
+/** The language this reader gets the message in: their own, or the one it exists in. The queue and the sender take no other. */
+export function whatsAppTemplateLanguageFor(key: string, own: string): WhatsAppLocale {
+  const wanted: WhatsAppLocale = own === 'hi' ? 'hi' : 'en';
+  const has = isWhatsAppTemplateKey(key) ? whatsAppTemplateLanguages(key) : [wanted];
+  return has.includes(wanted) ? wanted : (has[0] ?? wanted);
+}
+
 /** Are the words of this template out of date (the day after its `lastDay` began in India)? */
 export function whatsAppTemplateOver(key: WhatsAppTemplateKey, now: Date): boolean {
   const def: WhatsAppTemplate = WHATSAPP_TEMPLATES[key];
@@ -615,12 +658,6 @@ export function whatsAppTemplateOver(key: WhatsAppTemplateKey, now: Date): boole
 export function whatsAppTemplateLastDay(key: WhatsAppTemplateKey): string | null {
   const def: WhatsAppTemplate = WHATSAPP_TEMPLATES[key];
   return def.lastDay ?? null;
-}
-
-/** The languages this template exists in; nobody gets it in another one. */
-export function whatsAppTemplateLanguages(key: WhatsAppTemplateKey): readonly ('en' | 'hi')[] {
-  const def: WhatsAppTemplate = WHATSAPP_TEMPLATES[key];
-  return def.languages ?? ['en', 'hi'];
 }
 
 export function isWhatsAppTemplateKey(key: string): key is WhatsAppTemplateKey {

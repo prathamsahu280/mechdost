@@ -82,5 +82,6 @@ export const ustaadHiddenOnServer = (
  * right version without a flash or a layout shift, while the page stays static. Presentation only, never access.
  * It also marks `<html data-partner="shop mechanic">` from the partner hint (`lib/partner-kinds.ts`, founder
  * 2026-12-01), only while signed in, so partners never see the "Become a partner" pitch flash before their own space.
+ * And `<html data-ordered>` for an account that ordered before (`lib/ordered-hint.ts`, 2026-12-25): no first order offer.
  */
-export const SIGNED_IN_INIT_SCRIPT = `(function(){try{var c=document.cookie.split('; ');if(c.indexOf('${SIGNED_IN_HINT}=1')!==-1){document.documentElement.setAttribute('data-signed-in','');for(var i=0;i<c.length;i++){if(c[i].indexOf('md-partner=')===0){var v=c[i].slice(11);if(/^[a-z_]+(\\.[a-z_]+)*$/.test(v))document.documentElement.setAttribute('data-partner',v.replace(/\\./g,' '));}}}}catch(e){}})();`;
+export const SIGNED_IN_INIT_SCRIPT = `(function(){try{var c=document.cookie.split('; ');if(c.indexOf('${SIGNED_IN_HINT}=1')!==-1){document.documentElement.setAttribute('data-signed-in','');if(c.indexOf('md-ordered=1')!==-1)document.documentElement.setAttribute('data-ordered','');for(var i=0;i<c.length;i++){if(c[i].indexOf('md-partner=')===0){var v=c[i].slice(11);if(/^[a-z_]+(\\.[a-z_]+)*$/.test(v))document.documentElement.setAttribute('data-partner',v.replace(/\\./g,' '));}}}}catch(e){}})();`;

@@ -20,6 +20,8 @@ export const COMPANY_FIELDS = [
   'grievancePhone',
   'supportPhone',
   'supportWhatsapp',
+  // The Instagram page (founder 2026-12-25): a link in the footer while it is filled.
+  'instagramUrl',
 ] as const;
 export type CompanyField = (typeof COMPANY_FIELDS)[number];
 /** Every field, '' = not filled. */
@@ -38,6 +40,7 @@ export const EMPTY_COMPANY: CompanyDetails = {
   grievancePhone: '',
   supportPhone: '',
   supportWhatsapp: '',
+  instagramUrl: '',
 };
 
 export const COMPANY_MAX: Record<CompanyField, number> = {
@@ -53,6 +56,7 @@ export const COMPANY_MAX: Record<CompanyField, number> = {
   grievancePhone: 16,
   supportPhone: 16,
   supportWhatsapp: 16,
+  instagramUrl: 200,
 };
 
 /** CIN: listing status, 5-digit industry code, state, year, ownership type, 6-digit registration number. */
@@ -62,6 +66,21 @@ const EMAIL = /^[^\s@<>]{1,64}@[^\s@<>]{1,63}\.[^\s@<>]{2,24}$/;
 const PHONE = /^\+?\d{10,13}$/;
 /** An Indian mobile number: 10 digits starting 6-9, with an optional 91 / +91 in front. */
 const IN_MOBILE = /^(?:\+?91)?[6-9]\d{9}$/;
+
+/** Addresses of instagram.com that are no page of a person or a company. */
+const NOT_A_PAGE = ['p', 'reel', 'reels', 'explore', 'accounts', 'stories', 'direct', 'tv'];
+/**
+ * The address of an Instagram page as we store it: https, instagram.com and nothing but the page's name (what the app adds
+ * when somebody copies the link, `?igsh=…`, goes). Anything else is refused: this ends up as a link on every page.
+ */
+function instagramPage(text: string): string | null {
+  const url = URL.canParse(text) ? new URL(text) : null;
+  if (url?.protocol !== 'https:' || url.port !== '' || url.username !== '' || url.password !== '')
+    return null;
+  if (url.hostname !== 'instagram.com' && url.hostname !== 'www.instagram.com') return null;
+  const name = /^\/([A-Za-z0-9._]{1,30})\/?$/.exec(url.pathname)?.[1]?.toLowerCase();
+  return name && !NOT_A_PAGE.includes(name) ? `https://www.instagram.com/${name}/` : null;
+}
 
 export type CompanyProblem = 'format';
 
@@ -81,6 +100,7 @@ export function cleanCompanyField(field: CompanyField, raw: string): string | nu
   if (field === 'gstin') return GSTIN.test(text) ? text : null;
   if (field === 'grievanceEmail') return EMAIL.test(text) ? text : null;
   if (field === 'grievancePhone') return PHONE.test(text) ? text : null;
+  if (field === 'instagramUrl') return instagramPage(text);
   if (field === 'supportPhone' || field === 'supportWhatsapp')
     return IN_MOBILE.test(text) ? text.slice(-10) : null;
   return text;

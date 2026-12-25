@@ -4,6 +4,7 @@ import {
   isWhatsAppTemplateKey,
   toWhatsAppNumber,
   whatsAppParamProblem,
+  whatsAppTemplateLanguages,
   whatsAppTemplateOver,
 } from '@mechdost/shared/whatsapp';
 import {
@@ -76,6 +77,9 @@ export function createWhatsAppAdapter(
     // An offer that ended while the message waited is never announced.
     if (whatsAppTemplateOver(row.templateKey, new Date()))
       throw new ChannelError('permanent', 'template_over');
+    // A template that Meta knows in one language only is never tried in the other.
+    if (!whatsAppTemplateLanguages(row.templateKey).includes(row.locale === 'hi' ? 'hi' : 'en'))
+      throw new ChannelError('permanent', 'template_language');
     const to = row.recipient ? toWhatsAppNumber(row.recipient) : null;
     if (!to) throw new ChannelError('permanent', 'bad_recipient');
     const values: string[] = [];
@@ -143,12 +147,19 @@ export function createWhatsAppAdapter(
   }
 }
 
-/** The picture of a template with an image header: a campaign's own, or the welcome picture the queue named; null = none we know. */
+/**
+ * The picture of a template with an image header: a campaign goes out with its own and no other (a row that names another picture is
+ * a mistake of whoever queued it), a welcome with the one the queue named. null = refuse.
+ */
 function headerImageLink(row: OutboxRow): string | null {
-  const image = campaignTemplate(row.templateKey)?.image;
-  if (image) return campaignImageUrl(image, row.locale);
-  const variant = row.payload.image;
-  return isWelcomeImageVariant(variant) ? welcomeImageUrl(variant, row.locale) : null;
+  const locale = row.locale === 'hi' ? 'hi' : 'en';
+  const named = row.payload.image;
+  const campaign = campaignTemplate(row.templateKey);
+  if (campaign) {
+    const { image } = campaign;
+    return image && (named === undefined || named === image) ? campaignImageUrl(image, locale) : null;
+  }
+  return isWelcomeImageVariant(named) ? welcomeImageUrl(named, locale) : null;
 }
 
 /**

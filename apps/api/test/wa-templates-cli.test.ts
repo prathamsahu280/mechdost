@@ -2,6 +2,7 @@
  * `pnpm wa:templates`: dry run, status and submit against a FAKE Graph API (no network, no real credentials).
  * The token is a made-up string; the tests also prove it never reaches the output.
  */
+import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { WHATSAPP_TEMPLATES } from '@mechdost/shared/whatsapp';
 import { buildMetaTemplates } from '@mechdost/shared/whatsapp-meta';
@@ -380,6 +381,54 @@ describe('--submit with an image header (founder 2026-12-22: held post with its 
     expect(h.text()).not.toContain(TOKEN);
   });
 
+  it('launch_offer goes alone, each language with its own picture, and every named picture is in the repo', async () => {
+    const read: string[] = [];
+    // The account has none of ours yet: only the named one is created.
+    const own = harness((call) => {
+      if (call.url.includes('/app?')) return { status: 200, json: { id: '4455' } };
+      if (call.url.includes('/uploads?')) return { status: 200, json: { id: 'upload:abc' } };
+      if (call.url.endsWith('/upload:abc')) return { status: 200, json: { h: '4::handle' } };
+      if (call.method === 'GET') return existing([]);
+      return { status: 200, json: { id: '1', status: 'PENDING', category: 'MARKETING' } };
+    });
+    own.deps.readSample = (path) => {
+      read.push(path);
+      return readFile(new URL(`../../../${path}`, import.meta.url));
+    };
+    expect(await runWaTemplates(['--submit', '--yes', '--only', 'launch_offer'], ENV, own.deps)).toBe(0);
+    expect(read).toEqual([
+      'apps/web/public/wa/offers/launch-en.png',
+      'apps/web/public/wa/offers/launch-hi.png',
+    ]);
+    const created = own.calls.filter((c) => c.method === 'POST' && c.url.endsWith('/message_templates'));
+    expect(created.map((c) => c.body)).toMatchObject([
+      { name: 'launch_offer', language: 'en', category: 'MARKETING' },
+      { name: 'launch_offer', language: 'hi', category: 'MARKETING' },
+    ]);
+  });
+
+  it('launch_offer_parts goes alone and in Hindi only, with its own picture', async () => {
+    const read: string[] = [];
+    const h = harness((call) => {
+      if (call.url.includes('/app?')) return { status: 200, json: { id: '4455' } };
+      if (call.url.includes('/uploads?')) return { status: 200, json: { id: 'upload:abc' } };
+      if (call.url.endsWith('/upload:abc')) return { status: 200, json: { h: '4::handle' } };
+      if (call.method === 'GET') return existing([]);
+      return { status: 200, json: { id: '1', status: 'PENDING', category: 'MARKETING' } };
+    });
+    h.deps.readSample = (path) => {
+      read.push(path);
+      return readFile(new URL(`../../../${path}`, import.meta.url));
+    };
+    expect(await runWaTemplates(['--submit', '--yes', '--only', 'launch_offer_parts'], ENV, h.deps)).toBe(0);
+    expect(read).toEqual(['apps/web/public/wa/offers/launch-parts-hi.png']);
+    const created = h.calls.filter((c) => c.method === 'POST' && c.url.endsWith('/message_templates'));
+    expect(created.map((c) => c.body)).toMatchObject([{ name: 'launch_offer_parts', language: 'hi' }]);
+    const dry = harness([]);
+    expect(await runWaTemplates(['--dry-run', '--only', 'launch_offer_parts'], {}, dry.deps)).toBe(0);
+    expect(dry.text()).toContain('1 template(s) (1 names x hi); 0 problem(s).');
+  });
+
   it('leaves the photo version out unless it is named: no picture goes up, nothing is created', async () => {
     const h = setup({ status: 200, json: { h: '4::handle' } });
     expect(await runWaTemplates(['--submit', '--yes'], ENV, h.deps)).toBe(0);
@@ -400,7 +449,7 @@ describe('--submit with an image header (founder 2026-12-22: held post with its 
 });
 
 describe('--only: named templates and nothing else (founder approves one template at a time)', () => {
-  const NAME = 'order_rejected_refund';
+  const NAME = 'order_out_for_delivery';
   const created: Reply = { status: 200, json: { id: 'new-id', status: 'PENDING', category: 'UTILITY' } };
   const nothingOnMeta = (call: Call) => (call.method === 'GET' ? existing([]) : created);
   const posted = (calls: readonly Call[]) =>
@@ -449,7 +498,7 @@ describe('--only: named templates and nothing else (founder approves one templat
     expect(unsure.calls).toHaveLength(0);
   });
 
-  it.each(['order_rejected_refnd', `${NAME},nope`, '', `${NAME},`])(
+  it.each(['order_out_for_delivry', `${NAME},nope`, '', `${NAME},`])(
     'refuses "%s" with exit code 1 and calls nothing',
     async (names) => {
       for (const mode of [['--submit', '--yes'], ['--status'], ['--dry-run']]) {
@@ -473,8 +522,8 @@ describe('--only: named templates and nothing else (founder approves one templat
     ]);
     expect(await runWaTemplates(['--status', '--only', NAME], ENV, h.deps)).toBe(0);
     expect(h.text()).not.toContain('order_confirmed');
-    expect(h.text()).toMatch(/order_rejected_refund +en +pending/);
-    expect(h.text()).toMatch(/order_rejected_refund +hi +missing/);
+    expect(h.text()).toMatch(/order_out_for_delivery +en +pending/);
+    expect(h.text()).toMatch(/order_out_for_delivery +hi +missing/);
   });
 
   it('does not mix with --save (a part would overwrite the stored statuses) or with --edit', async () => {

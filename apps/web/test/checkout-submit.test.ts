@@ -211,7 +211,14 @@ describe('the order event', () => {
     expect(orders()).toEqual([
       [
         'purchase_submitted',
-        { code: 'MD-RPR-2026-NLN123', valuePaise: 48_900, demo: false, businessPurchase: false, ...LINK },
+        {
+          code: 'MD-RPR-2026-NLN123',
+          valuePaise: 48_900,
+          demo: false,
+          businessPurchase: false,
+          offer: null,
+          ...LINK,
+        },
       ],
     ]);
   });
@@ -250,8 +257,27 @@ describe('the order event', () => {
     expect(orders()).toEqual([
       [
         'purchase_submitted',
-        { code: 'MD-RPR-2026-ABC123', valuePaise: 50_000, demo: false, businessPurchase: false, ...LINK },
+        {
+          code: 'MD-RPR-2026-ABC123',
+          valuePaise: 50_000,
+          demo: false,
+          businessPurchase: false,
+          offer: null,
+          ...LINK,
+        },
       ],
     ]);
+  });
+
+  it('says which kind of offer came off, never a typed code (2026-12-25)', async () => {
+    for (const source of ['automatic', 'code'] as const) {
+      api.track.mockClear();
+      api.cash.mockResolvedValue(placed('cod'));
+      const { ctx } = checkout('cod');
+      ctx.coupon = { source, coupon: { code: 'SECRET50' }, discountPaise: 10_000 } as typeof ctx.coupon;
+      await press(ctx);
+      expect(orders()).toMatchObject([['purchase_submitted', { offer: source }]]);
+      expect(JSON.stringify(orders())).not.toContain('SECRET50');
+    }
   });
 });

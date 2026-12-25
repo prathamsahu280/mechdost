@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   allocateLargestRemainder,
   applyCoupon,
+  dateToIstLocal,
+  istEndToDate,
   istLocalToDate,
   type CouponGroup,
   type CouponRule,
@@ -188,6 +190,13 @@ describe('category offers: only the marked lines count (2026-11-16)', () => {
 });
 
 describe('IST input', () => {
+  it('an end counts to the end of its minute: 11:59 pm is the whole day, and it reads back as typed', () => {
+    const end = istEndToDate('2027-01-05T23:59');
+    expect(end.toISOString()).toBe('2027-01-05T18:29:59.999Z');
+    expect(dateToIstLocal(end)).toBe('2027-01-05T23:59');
+    expect(end > new Date('2027-01-05T23:59:59+05:30')).toBe(true);
+    expect(end > new Date('2027-01-06T00:00:00+05:30')).toBe(false);
+  });
   it('reads a wall-clock IST value as the right instant', () => {
     expect(istLocalToDate('2026-11-20T10:30').toISOString()).toBe('2026-11-20T05:00:00.000Z');
     expect(() => istLocalToDate('20 Nov')).toThrow();

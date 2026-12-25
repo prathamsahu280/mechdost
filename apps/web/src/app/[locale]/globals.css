@@ -1663,6 +1663,17 @@ html[data-signed-in] .mn-out,
 html:not([data-signed-in]) .mn-in {
   display: none;
 }
+/* The first order offer (founder 2026-12-25, spec 03): gone before paint once it is over (`lib/offer-over.ts`), for an account
+   that ordered before (`lib/ordered-hint.ts`) and for a shop account, which cannot buy. The cart's line counts the regular
+   prices of that page, so a mechanic, who may pay less at the checkout, does not get a sum that could be wrong. */
+html:is([data-offer-over], [data-ordered], [data-partner~='shop']) .first-offer,
+html[data-partner~='mechanic'] .first-offer-cart {
+  display: none;
+}
+/* Ended while the cart was open and the line in view: it keeps its place, so the button under it does not move. */
+.first-offer-cart[data-over] {
+  visibility: hidden;
+}
 /* "Your partner space" (founder 2026-12-01): a signed-in partner sees their space where everyone else sees the
    "Become a partner" pitch, and the footer swaps each held kind's "Apply as …" for that kind's dashboard.
    `html[data-partner="shop mechanic"]` comes from the partner hint before first paint (SIGNED_IN_INIT_SCRIPT) and

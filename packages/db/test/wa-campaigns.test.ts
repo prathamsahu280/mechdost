@@ -59,6 +59,8 @@ const phones = (count: number, from: number) =>
 const approve = (status: { en?: string; hi?: string } = {}) =>
   saveWhatsAppTemplateStatuses(t(), {
     [INVITE]: { en: 'approved', hi: 'approved', ...status },
+    'offer.launch': { en: 'approved', hi: 'approved' },
+    'offer.launch_parts': { hi: 'approved' },
     'quote.message': { en: 'approved' },
   });
 
@@ -100,6 +102,16 @@ const campaign = async (id: string) =>
   (await db.select().from(s.waCampaigns).where(eq(s.waCampaigns.id, id)))[0]!;
 const act = async (id: string, action: 'start' | 'pause' | 'resume' | 'stop', now = at('09:30')) =>
   moveCampaign(t(), { id, action, version: (await campaign(id)).version, staffUserId: owner, now });
+/** The launch offer, for customers: English and Hindi under one picture, Hindi only under the other. */
+const forCustomers = async (template: 'offer.launch' | 'offer.launch_parts' = 'offer.launch') => {
+  const c = await create({
+    template,
+    audience: 'consenting_customers',
+    consentBasis: 'marketing_consent',
+    language: template === 'offer.launch' ? 'en' : 'hi',
+  });
+  return { ...c, version: (await campaign(c.id)).version };
+};
 /** A started campaign with `count` new numbers. */
 async function started(count: number, over: Partial<CampaignCreate> = {}) {
   const c = await create(over);
@@ -325,16 +337,6 @@ describe('the imported list', () => {
 });
 
 describe('customers who agreed to offers', () => {
-  /** The template on this branch is for an imported list only; this is what a launch offer, in both languages, will make. */
-  async function forCustomers(templateKey = 'cart.reminder') {
-    const c = await create();
-    await db
-      .update(s.waCampaigns)
-      .set({ audience: 'consenting_customers', consentBasis: 'marketing_consent', templateKey })
-      .where(eq(s.waCampaigns.id, c.id));
-    return { ...c, version: (await campaign(c.id)).version };
-  }
-
   it('takes only them, each in their own language; a withdrawn yes, the switch and a STOP count', async () => {
     const hindi = await person({ offers: true, language: 'hi' });
     const english = await person({ offers: true });
@@ -362,7 +364,7 @@ describe('customers who agreed to offers', () => {
 
   it('everybody gets the only language a message has', async () => {
     const english = await person({ offers: true });
-    const c = await forCustomers(INVITE);
+    const c = await forCustomers('offer.launch_parts');
     await buildCustomerList(t(), { id: c.id, version: c.version, staffUserId: owner });
     const rows = await people(c.id);
     expect(rows.find((r) => r.userId === english.userId)?.language).toBe('hi');
@@ -371,19 +373,25 @@ describe('customers who agreed to offers', () => {
 
   it('nobody who got this message from an earlier campaign is on the list of the next', async () => {
     const p = await person({ offers: true });
-    const first = await forCustomers(INVITE);
+    const first = await forCustomers();
     await buildCustomerList(t(), { id: first.id, version: first.version, staffUserId: owner });
     await tested(first.id);
     await act(first.id, 'start');
-    const second = await forCustomers(INVITE);
-    await buildCustomerList(t(), { id: second.id, version: second.version, staffUserId: owner });
     expect((await people(first.id)).some((r) => r.userId === p.userId)).toBe(true);
-    expect((await people(second.id)).some((r) => r.userId === p.userId)).toBe(false);
+    // Neither the same message again nor the other picture: both are the group `launch_offer`.
+    for (const template of ['offer.launch', 'offer.launch_parts'] as const) {
+      const next = await forCustomers(template);
+      await buildCustomerList(t(), { id: next.id, version: next.version, staffUserId: owner });
+      expect(
+        (await people(next.id)).some((r) => r.userId === p.userId),
+        template,
+      ).toBe(false);
+    }
   });
 
   it('a consent withdrawn after the list was made is seen right before the message', async () => {
     const p = await person({ offers: true });
-    const c = await forCustomers(INVITE);
+    const c = await forCustomers();
     await buildCustomerList(t(), { id: c.id, version: c.version, staffUserId: owner });
     await setNoticePreferences(t(), p.userId, { promotions: false }, 'v1');
     await tested(c.id);
@@ -1346,38 +1354,46 @@ describe('what is too many is a setting', () => {
 });
 
 describe('customers, up to the last moment (review 2026-12-25)', () => {
-  /** Two customers who said yes, one of each language, on a campaign whose message exists in Hindi only. */
-  async function running() {
+  /** Two customers who said yes, one of each language, on a campaign with the launch offer. */
+  async function running(template: Parameters<typeof forCustomers>[0]) {
     const english = await person({ offers: true, language: 'en' });
     const hindi = await person({ offers: true, language: 'hi' });
-    const c = await create();
-    await db
-      .update(s.waCampaigns)
-      .set({
-        audience: 'consenting_customers',
-        consentBasis: 'marketing_consent',
-        onceGroup: `g${String((n += 1))}aa`,
-      })
-      .where(eq(s.waCampaigns.id, c.id));
-    await buildCustomerList(t(), { id: c.id, version: (await campaign(c.id)).version, staffUserId: owner });
+    const c = await forCustomers(template);
+    await buildCustomerList(t(), { id: c.id, version: c.version, staffUserId: owner });
     await tested(c.id);
     await act(c.id, 'start');
     await sweep(at('10:00'));
     return { ...c, english, hindi };
   }
 
-  it('a message with one language goes to everybody in it, through the batch too', async () => {
-    const c = await running();
-    for (const { userId } of [c.english, c.hindi])
-      expect((await people(c.id)).find((r) => r.userId === userId)).toMatchObject({
-        status: 'queued',
-        language: 'hi',
-      });
-    expect(new Set((await outbox()).map((r) => r.locale))).toEqual(new Set(['hi']));
+  /** Whom the queue took, and in which language: it refuses a language the message does not have, so nobody may be offered to it in one. */
+  const languages = async (c: Awaited<ReturnType<typeof running>>) => {
+    const rows = await people(c.id);
+    const queue = await outbox();
+    return [c.english, c.hindi].map(({ userId }) => {
+      const row = rows.find((r) => r.userId === userId);
+      return [row?.status, row?.language, queue.find((q) => q.recipientUserId === userId)?.locale];
+    });
+  };
+
+  it('a message with both languages reaches each reader in their own', async () => {
+    expect(await languages(await running('offer.launch'))).toEqual([
+      ['queued', 'en', 'en'],
+      ['queued', 'hi', 'hi'],
+    ]);
+  });
+
+  it('a message with one language goes to everybody in it, through the batch and the queue too', async () => {
+    const c = await running('offer.launch_parts');
+    expect(await languages(c)).toEqual([
+      ['queued', 'hi', 'hi'],
+      ['queued', 'hi', 'hi'],
+    ]);
+    expect((await people(c.id)).filter((r) => r.reason === 'not_queued')).toEqual([]);
   });
 
   it('who takes the yes back while the message waits does not get it', async () => {
-    const c = await running();
+    const c = await running('offer.launch');
     const claimToken = '00000000-0000-4000-8000-000000000007';
     const row = (await outbox()).find((r) => r.recipientUserId === c.english.userId)!;
     await db
@@ -1396,7 +1412,7 @@ describe('customers, up to the last moment (review 2026-12-25)', () => {
   });
 
   it('their numbers are deleted like the others', async () => {
-    const c = await running();
+    const c = await running('offer.launch');
     await act(c.id, 'stop', at('10:10'));
     const month = new Date(at('12:00').getTime() + 31 * 86_400_000);
     expect((await purgeCampaignLists(t(), month)).campaigns).toBeGreaterThan(0);

@@ -9,6 +9,7 @@ import {
   decideShopOffer,
   listCoupons,
   listShopOffers,
+  nextOrderIsFirst,
   NotFoundError,
   previewCoupon,
   setCouponPaused,
@@ -28,6 +29,7 @@ import {
   ShopOfferDecisionBodySchema,
   ShopOffersDto,
 } from '@mechdost/shared/coupon-api';
+import { FirstOrderDto } from '@mechdost/shared/checkout-api';
 import type { SessionCache } from '../auth/session-cache';
 import { Forbidden } from '../errors';
 import {
@@ -135,6 +137,15 @@ const publicOffers = createRoute({
     }),
   },
   responses: { 200: json(PublicOffersDto, 'Offers (maybe none)'), ...notFound, ...errorResponses },
+});
+
+const myFirstOrder = createRoute({
+  method: 'get',
+  path: '/me/first-order',
+  tags: ['account'],
+  summary: 'Would your next order be your first? The website hides the first order offer when it would not',
+  security: [{ bearerAuth: [] }],
+  responses: { 200: json(FirstOrderDto, 'Open or not'), ...errorResponses },
 });
 
 const adminUsage = createRoute({
@@ -269,6 +280,12 @@ export function couponRoutes(deps: AppDeps, cache: SessionCache) {
   app.use('/checkout/coupon', requireCustomerVerified(deps));
   app.use('/checkout/coupon', requirePermission('orders:place'));
 
+  app.use('/me/first-order', authenticate(deps, cache));
+  app.use(
+    '/me/first-order',
+    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
+  );
+
   for (const prefix of ['/admin/coupons', '/admin/coupons/*']) {
     app.use(prefix, authenticate(deps, cache));
     app.use(
@@ -320,6 +337,9 @@ export function couponRoutes(deps: AppDeps, cache: SessionCache) {
       c.header('Cache-Control', 'public, max-age=30, s-maxage=60');
       return c.json({ offers }, 200);
     })
+    .openapi(myFirstOrder, async (c) =>
+      c.json({ open: await nextOrderIsFirst(deps.db, c.get('auth').user.id) }, 200),
+    )
     .openapi(adminUsage, async (c) => {
       const q = c.req.valid('query');
       return c.json(

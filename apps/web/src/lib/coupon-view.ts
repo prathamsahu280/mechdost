@@ -1,5 +1,6 @@
-import { COUPON_LIMITS, type CouponKind, type CouponReason } from '@mechdost/shared/coupon';
+import { COUPON_LIMITS, istEndToDate, type CouponKind, type CouponReason } from '@mechdost/shared/coupon';
 import type { AdminCoupon, CouponInput, CouponViewDto } from '@mechdost/shared/coupon-api';
+import { formatDateTimeIst } from './format';
 import { parseRupees } from './money-input';
 
 /**
@@ -90,7 +91,9 @@ export interface CouponForm {
   minRupees: string;
   capRupees: string;
   startsAtIst: string;
-  endsAtIst: string;
+  /** The last day (`YYYY-MM-DD`, '' = no end date) and the time on it: two fields, so a day without a time cannot be lost. */
+  endsDate: string;
+  endsTime: string;
   usageLimitTotal: string;
   usageLimitPerUser: string;
   firstOrderOnly: boolean;
@@ -105,6 +108,12 @@ export interface CouponForm {
   categorySlug: string;
 }
 
+/** The time an offer ends when staff only choose the day: the whole of that day (the server counts the minute to its end). */
+const DAY_END = '23:59';
+/** The end as the API takes it, or null for none. */
+const endIst = (f: Pick<CouponForm, 'endsDate' | 'endsTime'>): string | null =>
+  f.endsDate === '' ? null : `${f.endsDate}T${f.endsTime === '' ? DAY_END : f.endsTime}`;
+
 export const emptyForm = (nowIst: string): CouponForm => ({
   code: '',
   title: '',
@@ -116,7 +125,8 @@ export const emptyForm = (nowIst: string): CouponForm => ({
   minRupees: '',
   capRupees: '',
   startsAtIst: nowIst,
-  endsAtIst: '',
+  endsDate: '',
+  endsTime: DAY_END,
   usageLimitTotal: '',
   usageLimitPerUser: '1',
   firstOrderOnly: false,
@@ -142,7 +152,8 @@ export function formFromCoupon(c: AdminCoupon): CouponForm {
     minRupees: c.minSubtotalPaise > 0 ? rupees(c.minSubtotalPaise) : '',
     capRupees: c.maxDiscountPaise === null ? '' : rupees(c.maxDiscountPaise),
     startsAtIst: c.startsAtIst,
-    endsAtIst: c.endsAtIst ?? '',
+    endsDate: c.endsAtIst?.slice(0, 10) ?? '',
+    endsTime: c.endsAtIst?.slice(11) ?? DAY_END,
     usageLimitTotal: c.usageLimitTotal === null ? '' : String(c.usageLimitTotal),
     usageLimitPerUser: String(c.usageLimitPerUser),
     firstOrderOnly: c.firstOrderOnly,
@@ -178,6 +189,7 @@ export type FormErrorKey =
   | 'f_err_percent'
   | 'f_err_money'
   | 'f_err_dates'
+  | 'f_err_end_unfinished'
   | 'f_err_start'
   | 'f_err_limit'
   | 'f_err_per_user'
@@ -225,7 +237,7 @@ export function inputFromForm(
     cap = r.paise;
   }
   if (!IST.test(f.startsAtIst)) return bad('startsAtIst', 'f_err_start');
-  const ends = f.endsAtIst.trim() === '' ? null : f.endsAtIst;
+  const ends = endIst(f);
   if (ends !== null && (!IST.test(ends) || ends <= f.startsAtIst)) return bad('endsAtIst', 'f_err_dates');
   const total =
     f.usageLimitTotal.trim() === '' ? null : whole(f.usageLimitTotal, 1, COUPON_LIMITS.totalUseMax);
@@ -262,6 +274,27 @@ export function inputFromForm(
       categorySlug: f.kind === 'free_shipping' || f.categorySlug === '' ? null : f.categorySlug,
     },
   };
+}
+
+/**
+ * The end of a coupon in words staff can check at a glance: "Live until 5 Jan 2027, 11:59 pm", "Set to end …" while it is paused,
+ * scheduled or being edited, "Ended …" once it is over, or that there is none.
+ */
+export function couponEnd(
+  c: { endsAt: string | null; live: boolean },
+  now: Date,
+  locale: string,
+): { key: 'a_end_live' | 'a_end_set' | 'a_end_over' | 'a_end_none'; date: string } {
+  if (c.endsAt === null) return { key: 'a_end_none', date: '' };
+  const date = formatDateTimeIst(c.endsAt, locale);
+  if (new Date(c.endsAt) <= now) return { key: 'a_end_over', date };
+  return { key: c.live ? 'a_end_live' : 'a_end_set', date };
+}
+
+/** The end in the form as an instant, for `couponEnd`; null while there is none. */
+export function formEndsAt(f: Pick<CouponForm, 'endsDate' | 'endsTime'>): string | null {
+  const ends = endIst(f);
+  return ends !== null && IST.test(ends) ? istEndToDate(ends).toISOString() : null;
 }
 
 export type CouponStatusKey =

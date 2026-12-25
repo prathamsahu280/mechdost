@@ -817,7 +817,7 @@ Read from the tables the messages already stand in; no new table, event or store
 **Sent = what we started.** Rows of `notification_outbox`, channel `whatsapp`:
 
 - counted once WhatsApp took the message (by `sent_at`), or refused it for good (`failed` without `sent_at`, by `created_at`);
-- not counted: what still waits, and what was held back on purpose. Those rows say `failed` too, with `recipient_opted_out`, `welcome_not_allowed` or `alert_out_of_date`; the list is one constant, `OUTBOX_SKIPPED` (`repo/notify.ts`), shared with the monthly usage and the ops alert;
+- not counted: what still waits, and what was held back on purpose. Those rows say `failed` too, with `recipient_opted_out`, `welcome_not_allowed`, `alert_out_of_date` or `template_over` (a campaign whose last day passed while the message waited); the list is one constant, `OUTBOX_SKIPPED` (`repo/notify.ts`), shared with the monthly usage and the ops alert;
 - `delivered` and `read` come from Meta's receipts; `failed` = refused, or reported as failed later; what is neither is on the way. "Read" is the least it can be, because people can switch read receipts off;
 - **people reached** = distinct numbers with at least one message that did not fail. The list of people says the same: on a row "we sent" leaves the failed ones out and names them apart ("1 failed"), and the filter "We sent" lists exactly the people reached (our own team is listed too, marked). Somebody whose every message failed stands under "Everyone", and under "They wrote" if they did; the screen says so under the filter.
 
@@ -880,3 +880,14 @@ Server events, ids, codes and counts only; never a number, a name or a text:
 Clicks in the screen carry `data-track="admin_campaign_…"` (open, new, create, back, pace, and each button with its confirmation `_yes`).
 
 **What a campaign brought** is the Links report's own reading (`campaignResults` in the API, "Links report" above) for the tags of its button, from the day it started: visits, visitors, sign-ups, mechanic applications, orders. Two campaigns with the same message share its tags and show the same figures. The button's link is on the list of known links among our own messages, with the medium `message` that only campaigns use. **Its messages** stand in Analytics → WhatsApp under the name of the template, like every other message.
+
+## The first order offer (2026-12-25, spec 03 "The launch offer on the site")
+
+| Event                           | Properties                                                                                                          | When                                                                                           |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `first_order_offer_viewed`      | `surface: home, cart`; `state: running, last_day` (home), `below_minimum, minimum_reached` (cart)                   | half of the home block, or of the cart's line, was on the screen; once per page view and state |
+| `click`                         | `id: home_first_order_shop` or `home_first_order_terms`                                                             | the block's button; its conditions opened or closed                                            |
+| `purchase_submitted` (existing) | new `offer: code, automatic, null`: the kind of offer that came off. The code is never sent (a typed one is secret) | as before                                                                                      |
+
+**Which orders used the offer** is counted from our own rows, never from what the browser says: `order_groups.coupon_id`, `coupon_code` and `coupon_discount_paise` (server event `coupon_redeemed {couponId, orderCode, discountPaise, …}`, `coupon_released` when it goes back). Admin → Coupons → Usage shows orders, uses kept, discount given and customers per day. The Links report and Growth count orders from the same rows, so "orders of a link that used the offer" is one condition on `order_groups` there; no screen shows it yet.
+**The footer's Instagram link (2026-12-25, spec 08 "Company details"):** `click {id: footer_instagram}`.

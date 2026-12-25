@@ -19,7 +19,7 @@ import {
 import {
   WHATSAPP_TEMPLATES,
   isWhatsAppTemplateKey,
-  whatsAppTemplateLanguages,
+  whatsAppTemplateLanguageFor,
   whatsAppTemplateOver,
   type WhatsAppLocale,
   type WhatsAppTemplateKey,
@@ -461,12 +461,12 @@ async function queuePeople(
   const phones = people.map((p) => p.phone);
   const stances = await numberStances(tx, phones);
   const { accounts, applicants } = await knownNumbers(tx, phones);
-  const languages = await currentLanguages(tx, c, people);
+  const languages = await readersLanguages(tx, c, people);
   const event = c.templateKey as WhatsAppTemplateKey;
   let queued = 0;
   for (const p of people) {
     const userId = p.userId ?? accounts.get(p.phone) ?? null;
-    const language = languages.get(p.id) ?? (p.language === 'hi' ? 'hi' : 'en');
+    const language = whatsAppTemplateLanguageFor(event, languages.get(p.id) ?? p.language);
     const known = { account: userId !== null, applicant: applicants.has(p.phone) };
     let out = await leftOut(tx, c, { userId, language, stance: stances.get(p.phone) }, known);
     const dedupeKey = `campaign:${p.id}`;
@@ -510,22 +510,19 @@ async function queuePeople(
   return queued;
 }
 
-/** Customers read their own language, the one they have today. A list has one, and so may the message have. */
-async function currentLanguages(
+/** The language each customer has today. A list has one for everybody. */
+async function readersLanguages(
   tx: Tx,
   c: Campaign,
   people: readonly Recipient[],
-): Promise<Map<string, WhatsAppLocale>> {
-  if (c.audience === 'imported_list') return new Map();
-  if (isWhatsAppTemplateKey(c.templateKey) && whatsAppTemplateLanguages(c.templateKey).length === 1)
-    return new Map();
+): Promise<Map<string, string>> {
   const ids = people.flatMap((p) => (p.userId ? [p.userId] : []));
-  if (ids.length === 0) return new Map();
+  if (c.audience === 'imported_list' || ids.length === 0) return new Map();
   const rows = await tx
     .select({ id: users.id, language: users.language })
     .from(users)
     .where(inArray(users.id, ids));
-  const byUser = new Map(rows.map((r) => [r.id, r.language === 'hi' ? 'hi' : 'en'] as const));
+  const byUser = new Map(rows.map((r) => [r.id, r.language]));
   return new Map(
     people.flatMap((p) => {
       const language = p.userId ? byUser.get(p.userId) : undefined;

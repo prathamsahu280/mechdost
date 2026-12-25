@@ -6,11 +6,29 @@ Founder, about 1,711 mechanics whose numbers "they gave to us": "We can make it 
 
 **The invite** is the founder's (picture A, Hindi only, with the offer): `outreach.mechanic_invite`, Meta name `mechanic_network_invite`, submitted by the lead (id 1917425666057484, waiting). Refused from 6 January 2027 on. **The policy line** he asked for stands in the terms and the privacy notice.
 
-**Order of the release:** migration `0183_wa_campaigns` by hand, deploy, look at the live policy pages (a text published in the admin would hide the new line), tick four webhook fields at Meta, `wa:templates --status --save` once Meta approved, then the runbook. `launch_offer` from its own branch needs the campaign mark (runbook, "A new message for campaigns").
+**Order of the release:** migration `0183_wa_campaigns` by hand, deploy, look at the live policy pages (a text published in the admin would hide the new line), tick four webhook fields at Meta, `wa:templates --status --save` once Meta approved, then the runbook. **The launch offer is a campaign like the invite** since the merge of `main` 48143455e: both of its messages go to customers who agreed to offers, and nobody gets it under both pictures.
 
 **Changed on the way after three security reviews:** a landline is never read as a mobile, and an ordinary 77… or 78… mobile is never left out for its first digits; a message that may have arrived is not sent again after a pause; an entry of a webhook that cannot be read no longer costs the others their stop (statuses and messages too); the command on the page holds nothing anybody typed.
 
 **Not proven here:** two workers at the same moment on two real connections (the test database has one); Meta's real answers; how many of the numbers are on WhatsApp.
+
+## 2026-12-25, afternoon - feat/launch-offer (builder; not pushed; no migration)
+
+Founder: "we can also start the 100rs off on first order offer, we can brand it as launch offer, it will expire on 5 january and u need to advertise it on the home page too". The coupon is **live since 16:15** (switched on by the lead). This branch: the block right below the hero in the look he picked (the Ustaad with the tag), a line in the cart, the offer by name on the checkout, the order page and the receipt, the end in the coupon form, `/raipur`. Decision 2026-12-25 "The launch offer", spec 03 "The launch offer on the site", runbook `launch-offer.md`. **Money and abuse: checked, no hole found.**
+
+**What the code said that the brief did not.** (1) "11:59 pm" was stored as 23:59:00, so every coupon stopped a minute early. (2) Choosing only a day in the coupon form saved a coupon with no end at all. (3) A page kept for a minute is served once more after the end, to whoever comes first: the worker now refreshes the website at that moment, and the page checks the visitor's clock before it draws the offer. (4) The order page and the receipt never said that a coupon came off: items and total did not add up.
+
+**Things with commits of their own:** the Instagram page in the footer, from an admin field (empty = no link); `launch_offer` (en + hi) and `launch_offer_parts` (Hindi only, the picture of parts) in the WhatsApp catalogue: not sent before `feat/wa-outreach` is live, never after 5 January.
+
+**The independent review: FIX, no blocker; all of it is in.** The Hindi said "the discount gets cut"; a new name of an offer was not in the audit log; a campaign message refused after its last day counted as a failed delivery; the sender would have put a campaign under a welcome picture and did not look at the language; at midnight the page jumped when the block was in view; the checkout blamed the offer when the PIN was the reason; a pause was not noticed by an old copy of the page.
+
+**Known limits** (spec 03): the end on a stored page follows the visitor's own clock; two orders at once are proven at the level of the lock and the count, not with two connections.
+
+**After the deploy:** Admin → Coupons → `FIRSTORDER` → Edit → Save once (gives the live row its last minute; steps and proof in `runbooks/launch-offer.md`); the founder's Instagram address into Admin → Settings → Company details.
+
+**Gates, with `origin/main` c865bd28b merged in**, on 7cae0630d; the desktop offer specs, the checkout specs, the checkout rows and the Hindi crawl ran one commit earlier, on 6ad0f21b4 (the difference: how the tag counts its signs, and the audit's setup). Type check and lint of web, shared, db and api: clean, no warnings. Unit suites: web 5217, shared 2192, db 3435 (9 skipped, as before), api 4174 (3 skipped). Browser, on the real build: the offer specs on phone and desktop three times each (66 + 66), the checkout specs on both (48; those about the offer three times, 18), the Hindi crawl of home, cart, checkout, offers and `/raipur` (14), the audit rows of the block (16) and of the checkout (24), `landing-link` (8). First load: `/` 178.1 KB (177.8 on main), `/checkout` 178.8 KB (178.8), limit 180. Layout shift of `/` with the block: 0.000 on load at 390, 1280x575 and 1440, as without it (`/hi` at 1440: 0.018, 0.017 without). The largest paint is still the hero.
+
+**Open:** WebKit was not run (this PC has another revision than Playwright asks for). `API-HOME-WELCOME` is red in 7 of 16 rows (768 to 1440 px: the "Verify email" card lies over the last line of the footer), with and without the block alike.
 
 ## 2026-12-25, evening - fix/admin-usability-1-ci (builder; not pushed; no migration)
 
