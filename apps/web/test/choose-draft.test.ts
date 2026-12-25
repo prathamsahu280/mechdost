@@ -10,7 +10,9 @@ import {
   saveChooseDraft,
   type ChooseDraft,
 } from '../src/lib/choose-draft';
-import { signOutEverywhere } from '../src/lib/auth/sign-out';
+import { claimCheckoutDraft } from '../src/lib/checkout-draft';
+import { adoptRealAccount, SESSION, sessionSnapshot } from '../src/demo/session';
+import { forgetAccountOnDevice, signOutEverywhere } from '../src/lib/auth/sign-out';
 
 const data = new Map<string, string>();
 const storage = {
@@ -51,7 +53,12 @@ beforeEach(() => {
   vi.stubGlobal('localStorage', storage);
   vi.stubGlobal('sessionStorage', storage);
   vi.stubGlobal('document', {
-    documentElement: { setAttribute: () => undefined, removeAttribute: () => undefined },
+    documentElement: {
+      lang: 'en',
+      getAttribute: () => null,
+      setAttribute: () => undefined,
+      removeAttribute: () => undefined,
+    },
   });
   vi.stubGlobal('window', {
     localStorage: storage,
@@ -112,11 +119,74 @@ describe('the draft of "Let MechDost choose"', () => {
   });
 });
 
+const me = (phone: string, name: string) => ({
+  authUid: `uid-${name}`,
+  name,
+  phone,
+  email: `${name}@example.com`,
+  emailVerified: true,
+  language: 'en',
+  roles: [{ role: 'customer', shopId: null, workshopId: null }],
+});
+
+/** Security review 2026-12-25: a shared phone, one person after the other. */
+describe('whose it is, through a real sign-in', () => {
+  const signIn = (name: 'a' | 'b') =>
+    adoptRealAccount(me(name === 'a' ? '+919812345678' : '+919800000000', name)).id;
+
+  it('nobody signed in never writes over what an account left, also not a form that was still open', () => {
+    const a = signIn('a');
+    saveChooseDraft(a, DRAFT);
+    saveChooseDraft(null, { ...DRAFT, concern: 'someone else is typing now' });
+    expect(readChooseDraft(a)?.concern).toBe(DRAFT.concern);
+  });
+  it('the session ends elsewhere, the same person signs in again: it is there', () => {
+    saveChooseDraft(signIn('a'), DRAFT);
+    forgetAccountOnDevice(); // what `session-ended.ts` runs
+    expect(sessionSnapshot()).toBeNull();
+    expect(readChooseDraft(null)).toBeNull();
+    expect(readChooseDraft(signIn('a'))).toEqual(DRAFT);
+  });
+  it('the session ends elsewhere and another person signs in: it is deleted, without the pop-up being opened', () => {
+    saveChooseDraft(signIn('a'), DRAFT);
+    forgetAccountOnDevice();
+    signIn('b');
+    expect(data.has(CHOOSE_DRAFT_KEY)).toBe(false);
+  });
+  it('another person signs in over the first: it is deleted', () => {
+    saveChooseDraft(signIn('a'), DRAFT);
+    signIn('b');
+    expect(data.has(CHOOSE_DRAFT_KEY)).toBe(false);
+  });
+  it('typed signed out: the start of the session gives it to that person', () => {
+    saveChooseDraft(null, DRAFT);
+    claimCheckoutDraft('a');
+    expect(readChooseDraft(null)).toBeNull();
+    expect(readChooseDraft('a')).toEqual(DRAFT);
+  });
+  it('signed out in another tab: this tab deletes it, also when the pop-up was never loaded here', async () => {
+    let heard: (e: Partial<StorageEvent>) => void = () => undefined;
+    vi.resetModules();
+    vi.stubGlobal('window', {
+      sessionStorage: storage,
+      addEventListener: (type: string, listener: typeof heard) => {
+        if (type === 'storage') heard = listener;
+      },
+    });
+    saveChooseDraft('a', DRAFT);
+    await import('../src/lib/checkout-draft'); // on every page, with the session
+    heard({ key: SESSION, newValue: '[]' });
+    expect(data.has(CHOOSE_DRAFT_KEY)).toBe(true);
+    heard({ key: 'mechdost-signed-out', newValue: '1' });
+    expect(data.has(CHOOSE_DRAFT_KEY)).toBe(false);
+  });
+});
+
 describe('the keys written inline on every page', () => {
   it('are this one', async () => {
     const { readFileSync } = await import('node:fs');
-    for (const file of ['account-switch.ts', 'sign-out.ts'])
-      expect(readFileSync(new URL(`../src/lib/auth/${file}`, import.meta.url), 'utf8')).toContain(
+    for (const file of ['auth/account-switch.ts', 'auth/sign-out.ts', 'checkout-draft.ts'])
+      expect(readFileSync(new URL(`../src/lib/${file}`, import.meta.url), 'utf8')).toContain(
         `'${CHOOSE_DRAFT_KEY}'`,
       );
   });

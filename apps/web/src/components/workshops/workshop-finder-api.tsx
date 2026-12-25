@@ -516,7 +516,9 @@ export function WorkshopFinderApi({
 
       {chosen ? (
         <Suspense fallback={null}>
+          {/* Another person, or nobody any more, on the same phone: a new form that reads their own draft, never the first one's words. */}
           <ChooseDialog
+            key={session?.id ?? 'signed-out'}
             owner={session?.id ?? null}
             open={choosing}
             describe={describing}
