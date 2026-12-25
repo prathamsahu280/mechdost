@@ -493,6 +493,18 @@ function ApplicationDetails({ app: a, kind }: { app: ApplicationDetailDto; kind:
                 </dd>
               </div>
             ) : null}
+            {kind === 'garage' && (!a.addressLine || !a.location) ? (
+              <div className="rounded-tile bg-warning-bg px-3 py-2 font-bold text-warning">
+                <dt className="sr-only">{t('appLocation')}</dt>
+                <dd>
+                  {[
+                    ...(a.addressLine ? [] : [t('wsl_noAddress')]),
+                    ...(a.location ? [] : [t('wsl_appNoPlace')]),
+                  ].join(' ')}{' '}
+                  {t('wsl_appHelp')}
+                </dd>
+              </div>
+            ) : null}
             {a.location ? (
               <div>
                 <dt className="inline font-bold">{t('appLocation')}:</dt>{' '}

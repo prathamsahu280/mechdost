@@ -254,6 +254,7 @@ function overviewScopesOrThrow(auth: {
     reviews: scopeOrNull(grants, 'reviews:moderate'),
     applications: scopeOrNull(grants, 'applications:review'),
     prices: scopeOrNull(grants, 'prices:approve'),
+    workshopChanges: scopeOrNull(grants, 'partners:approve'),
     refunds: scopeOrNull(grants, 'refunds:read'),
     roadside: scopeOrNull(grants, 'roadside:read'),
     analytics: scopeOrNull(grants, 'analytics:read'),

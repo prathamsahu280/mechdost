@@ -523,6 +523,8 @@ export interface OverviewScopes {
   /** Partner applications have no city: counted only with an all-cities grant. */
   applications: CityScope | null;
   prices: CityScope | null;
+  /** Changes workshops asked for (`partners:approve`: whoever may decide them). */
+  workshopChanges?: CityScope | null;
   /** Refunds waiting for approval and refunds that need checking (`refunds:read`). */
   refunds: CityScope | null;
   /** Roadside requests that need dispatch (`roadside:read`). */
@@ -596,6 +598,13 @@ async function overviewIn(db: Tx, input: { now: Date; scopes: OverviewScopes }):
           where pr.status = 'pending' and ${scopeFilter('s.city_id', scopes.prices)}`,
       )
     : null;
+  const changes = scopes.workshopChanges
+    ? await count(
+        db,
+        sql`select count(*) as n from workshop_change_requests c join workshops w on w.id = c.workshop_id
+          where c.status = 'pending' and ${scopeFilter('w.city_id', scopes.workshopChanges)}`,
+      )
+    : null;
   // Refunds by the city of their checkout or service request; `refunds (status, created_at)` serves the filter.
   const [refundCounts] = scopes.refunds
     ? rowsOf<{ waiting: unknown; checking: unknown }>(
@@ -641,6 +650,7 @@ async function overviewIn(db: Tx, input: { now: Date; scopes: OverviewScopes }):
     reviewsPending: reviews,
     applicationsPending: applications,
     priceRequestsPending: prices,
+    workshopChangesPending: changes,
     refundsWaiting: refundCounts ? num(refundCounts.waiting) : null,
     refundsNeedChecking: refundCounts ? num(refundCounts.checking) : null,
     roadsideNeedDispatch: roadside,

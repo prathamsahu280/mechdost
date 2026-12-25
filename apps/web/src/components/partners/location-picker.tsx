@@ -29,6 +29,7 @@ export function LocationPicker({
   place = 'shop',
   value,
   onChange,
+  primary = false,
   invalid,
   describedBy,
 }: {
@@ -36,6 +37,8 @@ export function LocationPicker({
   place?: 'shop' | 'workshop';
   value: Location | null;
   onChange: (location: Location) => void;
+  /** The one main button of its screen, not a field of a form. */
+  primary?: boolean;
   invalid?: boolean;
   describedBy?: string;
 }) {
@@ -128,7 +131,11 @@ export function LocationPicker({
         onClick={open}
         aria-invalid={invalid === true ? true : undefined}
         aria-describedby={describedBy}
-        className="press inline-flex min-h-11 items-center gap-2 rounded-button border border-input-border bg-surface px-5 text-sm font-bold text-ink hover:bg-pill"
+        className={`press inline-flex min-h-11 items-center gap-2 rounded-button px-5 text-sm font-bold ${
+          primary
+            ? 'bg-accent-button text-white hover:bg-accent-button-hover'
+            : 'border border-input-border bg-surface text-ink hover:bg-pill'
+        }`}
       >
         <MapPin aria-hidden="true" className="size-4" />
         {value ? t('locationChange') : t(w ? 'wsLocationButton' : 'locationButton')}

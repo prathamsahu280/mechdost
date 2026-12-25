@@ -26,6 +26,7 @@ import type { CityScope } from './routing';
 import { cleanServicePincodes, requireMechanicPlace } from './mechanic-region';
 import { num, rowsOf } from './sql-rows';
 import { createWorkshop } from './workshops';
+import { notifyListingIncomplete } from './workshop-listing-notices';
 
 /**
  * Workshop applications (founder 2026-12-17, Q111: "does apply as a workshop take u directly to whatsapp instead of giving
@@ -296,6 +297,8 @@ export async function approveWorkshopApplication(
       id: created.id,
       ownerUserId: a.applicantUserId,
     });
+    // Approved without a place: its owner is told now, together with the approval (founder 2026-12-25).
+    await notifyListingIncomplete(tx, { workshopId: created.id, now: new Date() });
     return { workshopId: created.id, slug: created.slug };
   });
 }

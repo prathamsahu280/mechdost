@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import {
   AdminWorkshopChangeList,
   MechanicStandingSaved,
@@ -344,10 +344,20 @@ export function AdminWorkshopChangesApi() {
   );
 }
 
+const AdminPlaceMap = lazy(() => import('./admin-place-map'));
+
+/** How the owner gave the place: a code in the request, a phrase for staff. */
+const HOW_PLACED: Record<string, 'wsl_how_gps' | 'wsl_how_search' | 'wsl_how_pin' | 'wsl_how_whatsapp'> = {
+  gps: 'wsl_how_gps',
+  search: 'wsl_how_search',
+  pin: 'wsl_how_pin',
+  whatsapp: 'wsl_how_whatsapp',
+};
+
 const str = (v: unknown) => (typeof v === 'string' ? v : null);
 const num = (v: unknown) => (typeof v === 'number' ? v : null);
 
-function WorkshopChangeRow({
+export function WorkshopChangeRow({
   change: c,
   onDecided,
   onDone,
@@ -409,13 +419,24 @@ function WorkshopChangeRow({
         </div>
         <StatusBadge tone="warning">{t(`wchanges_kind_${c.kind}`)}</StatusBadge>
       </div>
-      <p className="mt-2 text-sm text-ink">
-        {c.kind === 'location'
-          ? `${t('wchanges_newPin', { lat: lat?.toFixed(5) ?? '—', lng: lng?.toFixed(5) ?? '—' })}${pin ? ` · ${pin}` : ''}`
-          : gstin
-            ? t('wchanges_newGstin', { gstin })
-            : t('wchanges_noGstin')}
-      </p>
+      {c.kind === 'location' && lat !== null && lng !== null ? (
+        <div className="mt-3 space-y-2">
+          <p className="text-sm text-ink">
+            {t('wsl_sentBy', { how: t(HOW_PLACED[str(c.payload.source) ?? ''] ?? 'wsl_how_portal') })}
+            {num(c.payload.accuracyM) === null
+              ? ''
+              : ` ${t('wsl_accuracy', { meters: num(c.payload.accuracyM) ?? 0 })}`}
+            {pin ? ` ${t('wsl_newPincode', { pin })}` : ''}
+          </p>
+          <Suspense fallback={<div className="skeleton h-64 rounded-card" aria-hidden="true" />}>
+            <AdminPlaceMap place={{ lat, lng }} before={c.current ?? null} />
+          </Suspense>
+        </div>
+      ) : (
+        <p className="mt-2 text-sm text-ink">
+          {gstin ? t('wchanges_newGstin', { gstin }) : t('wchanges_noGstin')}
+        </p>
+      )}
       {mayDecide ? (
         <div className="mt-3 space-y-2">
           {rejecting ? (

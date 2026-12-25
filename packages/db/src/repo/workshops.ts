@@ -28,6 +28,7 @@ import { findPasswordAccount } from './users';
  */
 import type { ServiceLocale } from './service-requests';
 import { workshopListingFacts } from './workshop-listing';
+import { announceWorkshopListed, resolveListingNotices } from './workshop-listing-notices';
 
 /** Workshops in the caller's grants holding `permission` (workshop-scoped grants only). */
 export function workshopIdsFrom(
@@ -593,6 +594,9 @@ export async function updateWorkshop(
       cityId,
       props: { workshopId: row.id, action: 'updated', published },
     });
+    const seenBefore = current.published && current.locationVerified;
+    const seenNow = published && (set.locationVerified ?? current.locationVerified);
+    if (seenNow && !seenBefore && current.status === 'approved') await announceWorkshopListed(tx, row.id);
     return row;
   });
 }
@@ -631,6 +635,8 @@ export async function setWorkshopStanding(
       .returning({ status: workshops.status, version: workshops.version });
     if (!row)
       throw new ConflictError('The workshop changed meanwhile; reload and try again', 'STALE_WORKSHOP');
+    // Its owner has nothing to finish while it is stopped (the reminders ask again only once it is back).
+    if (input.status !== 'approved') await resolveListingNotices(tx, current.id);
     await tx.insert(partnerStatusEvents).values({
       partnerKind: 'workshop',
       partnerId: current.id,

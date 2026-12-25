@@ -36,6 +36,8 @@ export default async function WorkshopPortalLayout({ children }: { children: Rea
             'request',
             'quote',
             'apply',
+            'addressForm',
+            'map',
             'bell',
             'homeService',
             'photos',

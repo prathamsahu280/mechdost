@@ -1,11 +1,17 @@
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import type { WorkshopPlaceSource } from '@mechdost/shared/partner-codes';
 import type { WorkshopChangeInput, WorkshopSelfEditInput } from '@mechdost/shared/service-requests';
+import { listingNeedsOwner, listingStage, type WorkshopListing } from '@mechdost/shared/workshop-listing';
 import { auditLog, workshopChangeRequests, workshops } from '../schema';
 import { ConflictError, mapPgError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
+import { queueStaffNotice, resolveNotices } from './notices';
 import type { Tx } from './orders';
+import { requirePointInRegion } from './region-point';
 import type { CityScope } from './routing';
 import { cityOfPincode, getAdminWorkshop, saveMenu, type AdminWorkshop } from './workshops';
+import { workshopListingFacts } from './workshop-listing';
+import { resolveListingNotices, tellWorkshopOwners } from './workshop-listing-notices';
 
 /**
  * A self-service pin change stays in the workshop's own city (ruling 2026-11-15, security review): a PIN of another
@@ -24,10 +30,27 @@ async function assertPinInCity(tx: Tx, pincode: string | null | undefined, cityI
  * stay as they are, and staff with `partners:approve` decide (spec 07 "verified"). Every id comes from the caller's
  * grants (`workshopIds`); any other id is 404 (spec 13).
  */
+/** What staff see of a place an owner sent. No name or address a chat may carry with it is kept. */
+interface PlacePayload {
+  lat: number;
+  lng: number;
+  pincode: string | null;
+  accuracyM: number | null;
+  source: WorkshopPlaceSource | null;
+}
+
+/** The owner's part is done, or the workshop needs nothing from them: their open notices are answered. */
+async function settleListingNotices(tx: Tx, workshopId: string): Promise<void> {
+  const w = await getAdminWorkshop(tx, { all: true }, workshopId);
+  if (w.listing && !listingNeedsOwner({ ...w, ...w.listing })) await resolveListingNotices(tx, workshopId);
+}
+
 export interface WorkshopProfile {
   workshop: AdminWorkshop;
   slotCapacity: number;
   pending: { id: string; kind: 'location' | 'gstin'; payload: unknown; createdAt: Date }[];
+  /** Why staff could not use the last place the owner sent, while no newer one waits. */
+  declined: string | null;
 }
 
 export async function getWorkshopProfiles(
@@ -50,6 +73,20 @@ export async function getWorkshopProfiles(
       ),
     )
     .orderBy(desc(workshopChangeRequests.createdAt));
+  const places = await db
+    .selectDistinctOn([workshopChangeRequests.workshopId], {
+      workshopId: workshopChangeRequests.workshopId,
+      status: workshopChangeRequests.status,
+      note: workshopChangeRequests.decisionNote,
+    })
+    .from(workshopChangeRequests)
+    .where(
+      and(
+        inArray(workshopChangeRequests.workshopId, [...workshopIds]),
+        eq(workshopChangeRequests.kind, 'location'),
+      ),
+    )
+    .orderBy(workshopChangeRequests.workshopId, desc(workshopChangeRequests.createdAt));
   const out: WorkshopProfile[] = [];
   for (const c of caps)
     out.push({
@@ -63,6 +100,7 @@ export async function getWorkshopProfiles(
           payload: p.payload,
           createdAt: p.createdAt,
         })),
+      declined: places.find((p) => p.workshopId === c.id && p.status === 'rejected')?.note ?? null,
     });
   return out;
 }
@@ -109,6 +147,7 @@ export async function saveWorkshopProfile(
     if (!row)
       throw new ConflictError('The workshop changed meanwhile; reload and try again', 'STALE_WORKSHOP');
     if (p.menu) await saveMenu(tx, cur.id, p.menu);
+    if (p.addressLine !== undefined) await settleListingNotices(tx, cur.id);
     const fields = [...Object.keys(set), ...(p.menu ? ['menu'] : [])];
     await tx.insert(auditLog).values({
       actorUserId: input.userId,
@@ -130,20 +169,38 @@ export async function saveWorkshopProfile(
 /** The owner asks to move the pin or change the GSTIN; the live values stay until staff decide. */
 export async function requestWorkshopChange(
   db: Tx,
-  input: { workshopIds: readonly string[]; workshopId: string; userId: string; change: WorkshopChangeInput },
+  input: {
+    workshopIds: readonly string[];
+    workshopId: string;
+    userId: string;
+    change: WorkshopChangeInput;
+    /** The chat the place came from; a request from the portal names its own way of placing the pin. */
+    via?: 'whatsapp';
+  },
 ): Promise<{ id: string }> {
   if (!input.workshopIds.includes(input.workshopId)) throw new NotFoundError('Workshop not found');
   const c = input.change;
-  const payload =
-    c.kind === 'location' ? { lat: c.lat, lng: c.lng, pincode: c.pincode ?? null } : { gstin: c.gstin };
+  const payload: PlacePayload | { gstin: string | null } =
+    c.kind === 'location'
+      ? {
+          lat: c.lat,
+          lng: c.lng,
+          pincode: c.pincode ?? null,
+          accuracyM: c.accuracyM ?? null,
+          source: input.via ?? c.source ?? null,
+        }
+      : { gstin: c.gstin };
   return db.transaction(async (tx) => {
     const [w] = await tx
-      .select({ id: workshops.id, cityId: workshops.cityId })
+      .select({ id: workshops.id, cityId: workshops.cityId, name: workshops.name, nameHi: workshops.nameHi })
       .from(workshops)
       .where(eq(workshops.id, input.workshopId))
       .for('update');
     if (!w) throw new NotFoundError('Workshop not found');
-    if (c.kind === 'location') await assertPinInCity(tx, c.pincode, w.cityId);
+    if (c.kind === 'location') {
+      await assertPinInCity(tx, c.pincode, w.cityId);
+      await requirePointInRegion(tx, c);
+    }
     let row: { id: string } | undefined;
     try {
       [row] = await tx.transaction(async (sp) =>
@@ -168,13 +225,21 @@ export async function requestWorkshopChange(
       action: 'workshop.change_requested',
       entity: 'workshop',
       entityId: w.id,
-      after: { kind: c.kind },
+      after: { kind: c.kind, via: input.via ?? 'portal' },
     });
     await recordServerEvent(tx, 'workshop_change_requested', {
       userId: input.userId,
       cityId: w.cityId,
-      props: { workshopId: w.id, kind: c.kind },
+      props: { workshopId: w.id, kind: c.kind, via: input.via ?? 'portal' },
     });
+    await queueStaffNotice(tx, {
+      kind: 'staff.workshop_change',
+      cityId: w.cityId,
+      entityId: row.id,
+      version: 1,
+      params: (locale) => ({ workshop: locale === 'hi' && w.nameHi ? w.nameHi : w.name }),
+    });
+    if (c.kind === 'location') await settleListingNotices(tx, w.id);
     return row;
   });
 }
@@ -184,17 +249,20 @@ export async function cancelWorkshopChange(
   db: Tx,
   input: { workshopIds: readonly string[]; changeId: string; userId: string },
 ): Promise<void> {
-  const [row] = await db
-    .delete(workshopChangeRequests)
-    .where(
-      and(
-        eq(workshopChangeRequests.id, input.changeId),
-        eq(workshopChangeRequests.status, 'pending'),
-        inArray(workshopChangeRequests.workshopId, [...input.workshopIds]),
-      ),
-    )
-    .returning({ id: workshopChangeRequests.id });
-  if (!row) throw new NotFoundError('Request not found');
+  await db.transaction(async (tx) => {
+    const [row] = await tx
+      .delete(workshopChangeRequests)
+      .where(
+        and(
+          eq(workshopChangeRequests.id, input.changeId),
+          eq(workshopChangeRequests.status, 'pending'),
+          inArray(workshopChangeRequests.workshopId, [...input.workshopIds]),
+        ),
+      )
+      .returning({ id: workshopChangeRequests.id });
+    if (!row) throw new NotFoundError('Request not found');
+    await resolveNotices(tx, { kinds: ['staff.workshop_change'], entityIds: [row.id] });
+  });
 }
 
 export interface ChangeRequestRow {
@@ -203,6 +271,8 @@ export interface ChangeRequestRow {
   workshopName: string;
   kind: 'location' | 'gstin';
   payload: unknown;
+  /** The pin the workshop has now. */
+  current: { lat: number; lng: number };
   status: 'pending' | 'approved' | 'rejected';
   version: number;
   createdAt: Date;
@@ -217,6 +287,8 @@ export async function listWorkshopChanges(db: Tx, scope: CityScope): Promise<Cha
       workshopName: workshops.name,
       kind: workshopChangeRequests.kind,
       payload: workshopChangeRequests.payload,
+      lat: sql<number>`ST_Y(${workshops.location}::geometry)`,
+      lng: sql<number>`ST_X(${workshops.location}::geometry)`,
       status: workshopChangeRequests.status,
       version: workshopChangeRequests.version,
       createdAt: workshopChangeRequests.createdAt,
@@ -231,16 +303,18 @@ export async function listWorkshopChanges(db: Tx, scope: CityScope): Promise<Cha
     )
     .orderBy(asc(workshopChangeRequests.createdAt))
     .limit(200);
-  return rows.map((r) => ({
+  return rows.map(({ lat, lng, ...r }) => ({
     ...r,
+    current: { lat: Number(lat), lng: Number(lng) },
     kind: r.kind as 'location' | 'gstin',
     status: r.status as 'pending',
   }));
 }
 
 /**
- * Staff decide a change request (`partners:approve` covering the workshop's city). Approving a pin applies it and marks the
- * location verified; approving a GSTIN applies it (and the GST-registered flag, which the bill follows). Compare-and-set on
+ * Staff decide a change request (`partners:approve` covering the workshop's city). Approving a pin applies it and says nothing
+ * about the check: a workshop whose location was checked stays checked (it may be live), one that was not still needs "Mark
+ * location as checked" and "Show to customers" as steps of their own (lead 2026-12-25). Approving a GSTIN applies it (and the GST-registered flag, which the bill follows). Compare-and-set on
  * the request's `version`; the decision and the applied change are one audited transaction.
  */
 export async function decideWorkshopChange(
@@ -286,7 +360,6 @@ export async function decideWorkshopChange(
               .update(workshops)
               .set({
                 location,
-                locationVerified: true,
                 ...(p.pincode ? { pincode: p.pincode } : {}),
                 updatedAt: new Date(),
               })
@@ -337,6 +410,18 @@ export async function decideWorkshopChange(
       cityId: c.cityId,
       props: { workshopId: c.workshopId, kind: c.kind as 'location' | 'gstin', approved: input.approve },
     });
+    await resolveNotices(tx, { kinds: ['staff.workshop_change'], entityIds: [c.id] });
+    // Turned down, and customers still cannot see the workshop: its owners hear why and what to do.
+    if (!input.approve && c.kind === 'location' && note !== null) {
+      const w = await getAdminWorkshop(tx, { all: true }, c.workshopId);
+      if (w.listing && listingStage({ ...w, ...w.listing }) !== 'live')
+        await tellWorkshopOwners(tx, {
+          template: 'workshop_place_declined',
+          workshopId: c.workshopId,
+          version: c.id,
+          reason: note,
+        });
+    }
     return { status: input.approve ? 'approved' : 'rejected' };
   });
 }

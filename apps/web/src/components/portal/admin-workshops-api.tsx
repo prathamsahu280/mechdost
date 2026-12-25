@@ -27,6 +27,7 @@ import {
 import { track } from '@/lib/analytics';
 import { daysLabel } from '@/lib/service-views';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
+import { WorkshopListingNote } from './admin-workshop-listing';
 import { ServiceApiError } from './service-api-error';
 import { StatusBadge, adminCard } from './admin-ui';
 
@@ -139,6 +140,7 @@ export function WorkshopRow({
           {t('ws_api_addMember')}
         </button>
       </div>
+      <WorkshopListingNote workshop={w} onChanged={onChanged} />
       {panel === 'standing' ? (
         <div data-panel-for={`standing-${w.id}`}>
           <StandingForm

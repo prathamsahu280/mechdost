@@ -466,6 +466,7 @@ export function workshopAdminRoutes(deps: AppDeps, cache: SessionCache) {
             kind: r.kind,
             version: r.version,
             payload: r.payload as Record<string, unknown>,
+            current: r.current,
             createdAt: r.createdAt.toISOString(),
           })),
         },

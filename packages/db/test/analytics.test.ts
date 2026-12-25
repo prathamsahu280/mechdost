@@ -638,6 +638,7 @@ describe('admin overview queues', () => {
       reviewsPending: null,
       applicationsPending: null,
       priceRequestsPending: null,
+      workshopChangesPending: null,
       refundsWaiting: null,
       refundsNeedChecking: null,
       roadsideNeedDispatch: null,

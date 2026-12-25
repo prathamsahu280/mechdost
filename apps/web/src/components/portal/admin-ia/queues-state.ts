@@ -12,6 +12,7 @@ export type QueueLabelKey =
   | 'kpi_reviews'
   | 'kpi_support'
   | 'kpi_priceRequests'
+  | 'kpi_workshopChanges'
   | 'kpi_refundsWaiting'
   | 'kpi_refundsChecking'
   | 'analytics_api_servicesToRoute'
@@ -89,6 +90,7 @@ export function queuesFromOverview(o: AdminOverview): Pick<QueuesValue, 'queues'
     row(o.servicesNeedRouting, 'services', 'analytics_api_servicesToRoute', 'attention'),
     row(o.ticketsOpen, 'support', 'kpi_support', 'attention'),
     row(o.priceRequestsPending, 'partners', 'kpi_priceRequests', 'attention', 'prices'),
+    row(o.workshopChangesPending ?? null, 'partners', 'kpi_workshopChanges', 'attention', 'changes'),
     row(o.refundsWaiting, 'refunds', 'kpi_refundsWaiting', 'attention'),
     row(o.refundsNeedChecking, 'refunds', 'kpi_refundsChecking', 'attention'),
     row(o.ordersAwaitingShop, 'orders', 'kpi_awaitingShop', 'progress', 'awaiting'),

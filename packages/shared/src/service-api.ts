@@ -292,6 +292,17 @@ export const WorkshopProfilesDto = z.object({
       pending: z.array(
         z.object({ id: z.string(), kind: z.enum(['location', 'gstin']), createdAt: z.string() }),
       ),
+      /** What stands between the workshop and the customers; absent from an API older than 2026-12-25. */
+      state: z
+        .object({
+          locationVerified: z.boolean(),
+          published: z.boolean(),
+          status: z.enum(['approved', 'paused', 'suspended']),
+          ...ListingFacts.shape,
+          /** Staff's sentence about the last place they could not use, for the owner. */
+          declined: z.string().nullable(),
+        })
+        .optional(),
     }),
   ),
 });

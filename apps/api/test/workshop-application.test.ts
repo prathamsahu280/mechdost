@@ -315,7 +315,7 @@ describe('admin: approve and reject a workshop application', () => {
       .set({ addressLine: null, location: null, locationAccuracyM: null, locationSource: null })
       .where(eq(s.partnerApplications.applicantUserId, who.userId));
     const staff = await login('super_admin');
-    const res = await admin(staff.headers, r.body.code as string, 'approve-workshop', { version: 1 });
+    const res = await admin(staff.headers, r.body.code as string, 'approve-workshop', { version: 2 });
     expect(res.status).toBe(422);
     expect(((await res.json()) as ErrorJson).error.code).toBe('PINCODE_NO_CENTRE');
   });

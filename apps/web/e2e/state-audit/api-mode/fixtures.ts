@@ -1112,7 +1112,7 @@ function homeOverview(c: AuditCase): Overview {
   const keep = ROLE_QUEUES[c.state.staffrole ?? 'super_admin'] ?? [];
   const base: Overview = c.state.home === 'empty' ? { ...BUSY, ...zeroed() } : BUSY;
   const out: Overview = { ...NO_QUEUES };
-  for (const k of keep) (out as Record<string, number | null>)[k] = base[k];
+  for (const k of keep) (out as Record<string, number | null>)[k] = base[k] ?? null;
   return out;
 }
 function zeroed(): Partial<Overview> {

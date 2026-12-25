@@ -43,6 +43,7 @@ const ticket = (p: Record<string, string>) => `/account/support?ticket=${enc(p.t
 const roadside = (p: Record<string, string>) => `/roadside/${enc(p.requestCode ?? '')}`;
 const partnerHome = () => '/partner/shop';
 const workshopHome = () => '/partner/workshop';
+const workshopListing = () => '/partner/workshop?listing=finish';
 /** Opens the review form on the order or service page; the campaign is for the page view. */
 const REVIEW_LINK = '?review=email&utm_source=email&utm_medium=notification&utm_campaign=review_request';
 const garage = (p: Record<string, string>) =>
@@ -1231,6 +1232,74 @@ export const EMAIL_CATALOGUE = {
       heading: 'यह बुकिंग रद्द हो गई है',
       body: 'आपकी वर्कशॉप की बुकिंग {requestCode} रद्द हो गई है।\n\nइस गाड़ी पर आपको काम करने की ज़रूरत नहीं है। अगर काम शुरू कर चुके हैं, तो कृपया रोक दें। इस बुकिंग के लिए रोका गया समय फिर से खाली हो गया है।\n\nआपको और कुछ नहीं करना है।',
       button: 'अपने जॉब खोलें',
+    },
+  }),
+  // ----- A workshop on its way to the customers (founder 2026-12-25) -----
+  workshop_listing_incomplete: def({
+    purpose: 'updates',
+    category: 'transactional',
+    audience: T.partner,
+    text: ['name', 'workshop'],
+    params: ['name', 'workshop'],
+    button: workshopListing,
+    sample: { name: 'Raju Sahu', workshop: 'Sahu Auto Works' },
+    en: {
+      subject: 'Customers cannot see your workshop yet',
+      heading: 'Add the location of your workshop',
+      body: 'Hello {name},\n\nYour workshop {workshop} is approved on MechDost, but customers cannot see it yet, because its location is missing.\n\nThere are two ways to add it. Stand at your workshop and send your location to MechDost on WhatsApp, from the mobile number of your account. Or add the address and the place on the map on the website, with the button below.\n\nWe check the location, and then we show your workshop to customers.',
+      button: 'Add on website',
+    },
+    hi: {
+      subject: 'ग्राहक अभी आपका वर्कशॉप नहीं देख सकते',
+      heading: 'अपने वर्कशॉप की लोकेशन जोड़ें',
+      body: 'नमस्ते {name},\n\nMechDost पर आपका वर्कशॉप {workshop} मंज़ूर हो गया है, लेकिन ग्राहक उसे अभी नहीं देख सकते, क्योंकि उसकी लोकेशन नहीं है।\n\nउसे जोड़ने के दो तरीके हैं। वर्कशॉप पर खड़े होकर अपने खाते के मोबाइल नंबर से MechDost को WhatsApp पर अपनी लोकेशन भेजें। या नीचे के बटन से वेबसाइट पर पता और नक्शे की जगह जोड़ें।\n\nहम लोकेशन जाँचते हैं, और फिर आपका वर्कशॉप ग्राहकों को दिखाते हैं।',
+      button: 'वेबसाइट पर जोड़ें',
+    },
+  }),
+  workshop_place_declined: def({
+    purpose: 'updates',
+    category: 'transactional',
+    audience: T.partner,
+    text: ['name', 'workshop', 'reason'],
+    params: ['name', 'workshop', 'reason'],
+    button: workshopListing,
+    sample: {
+      name: 'Raju Sahu',
+      workshop: 'Sahu Auto Works',
+      reason: 'The pin lies on the main road, not at the workshop.',
+    },
+    en: {
+      subject: 'We could not use the location of your workshop',
+      heading: 'Please send the location again',
+      body: 'Hello {name},\n\nWe looked at the location you sent for {workshop} and could not use it.\n\n{reason}\n\nStand at your workshop and send it again, on the website or on WhatsApp. Customers can see your workshop once the location is right.',
+      button: 'Send it again',
+    },
+    hi: {
+      subject: 'हम आपके वर्कशॉप की लोकेशन इस्तेमाल नहीं कर पाए',
+      heading: 'कृपया लोकेशन फिर से भेजें',
+      body: 'नमस्ते {name},\n\nहमने {workshop} के लिए भेजी गई लोकेशन देखी, और उसे इस्तेमाल नहीं कर पाए।\n\n{reason}\n\nवर्कशॉप पर खड़े होकर उसे वेबसाइट या WhatsApp पर फिर से भेजें। लोकेशन सही होने पर ग्राहक आपका वर्कशॉप देख सकेंगे।',
+      button: 'फिर से भेजें',
+    },
+  }),
+  workshop_listed: def({
+    purpose: 'updates',
+    category: 'transactional',
+    audience: T.partner,
+    text: ['name', 'workshop'],
+    params: ['name', 'workshop'],
+    button: workshopHome,
+    sample: { name: 'Raju Sahu', workshop: 'Sahu Auto Works' },
+    en: {
+      subject: 'Customers can see your workshop now',
+      heading: 'Your workshop is on MechDost',
+      body: 'Hello {name},\n\nWe checked the location of {workshop}, and customers near you can find and book it now.\n\nNew requests appear in your workshop portal. Answer them with a time and the expected cost.',
+      button: 'Open your workshop portal',
+    },
+    hi: {
+      subject: 'ग्राहक अब आपका वर्कशॉप देख सकते हैं',
+      heading: 'आपका वर्कशॉप MechDost पर है',
+      body: 'नमस्ते {name},\n\nहमने {workshop} की लोकेशन जाँच ली है। आपके पास के ग्राहक अब उसे खोज और बुक कर सकते हैं।\n\nनई रिक्वेस्ट आपके वर्कशॉप पोर्टल में दिखती हैं। समय और अनुमानित ख़र्च के साथ उनका जवाब दें।',
+      button: 'वर्कशॉप पोर्टल खोलें',
     },
   }),
   // ----- Account emails (decision 2026-11-24): sent by us, not by Firebase, so the link is on mechdost.com -----

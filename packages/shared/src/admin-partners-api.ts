@@ -57,6 +57,8 @@ export const AdminWorkshopChange = z.object({
   kind: z.enum(['location', 'gstin']),
   version: z.number().int(),
   payload: z.record(z.string(), z.unknown()),
+  /** The pin the workshop has now, to look at beside the new one (absent from an API older than 2026-12-25). */
+  current: z.object({ lat: z.number(), lng: z.number() }).optional(),
   createdAt: Iso,
 });
 export type AdminWorkshopChangeDto = z.infer<typeof AdminWorkshopChange>;

@@ -242,6 +242,18 @@ const Profile = z.object({
   slotCapacity: z.number().int(),
   version: z.number().int(),
   missingHindi: z.array(z.string()),
+  state: z
+    .object({
+      locationVerified: z.boolean(),
+      published: z.boolean(),
+      status: z.enum(['approved', 'paused', 'suspended']),
+      addressMissing: z.boolean(),
+      pinAtPinCentre: z.boolean(),
+      pinWaiting: z.boolean(),
+      hoursConfirmed: z.boolean(),
+      declined: z.string().nullable(),
+    })
+    .optional(),
   menu: z.array(
     z.object({
       key: z.string(),
@@ -559,6 +571,15 @@ export function workshopPortalRoutes(deps: AppDeps, cache: SessionCache) {
             slotCapacity: p.slotCapacity,
             version: p.workshop.version,
             missingHindi: p.workshop.missingHindi,
+            ...(p.workshop.listing && {
+              state: {
+                locationVerified: p.workshop.locationVerified,
+                published: p.workshop.published,
+                status: p.workshop.status,
+                ...p.workshop.listing,
+                declined: p.declined,
+              },
+            }),
             menu: p.workshop.menu,
             pending: p.pending.map((x) => ({
               id: x.id,

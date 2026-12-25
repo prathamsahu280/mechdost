@@ -5,6 +5,7 @@
  */
 import { VersionInt } from './version';
 import { z } from 'zod';
+import { LOCATION_SOURCES } from './partner-codes';
 import { ESTIMATE_GST_RATES_BP, ESTIMATE_MAX_LINES, ESTIMATE_MAX_UNIT_PAISE } from './service-bill';
 import {
   MOVE_REASONS,
@@ -340,6 +341,9 @@ export const WorkshopChangeSchema = z.discriminatedUnion('kind', [
       lat: z.number().min(-90).max(90),
       lng: z.number().min(-180).max(180),
       pincode: z.string().regex(PINCODE_RE).nullable().optional(),
+      /** How the owner placed it and how exact that is, for the person who checks it (since 2026-12-25). */
+      accuracyM: z.number().int().min(0).max(100_000).optional(),
+      source: z.enum(LOCATION_SOURCES).optional(),
     })
     .strict(),
   z.object({ kind: z.literal('gstin'), gstin: WorkshopFields.gstin.unwrap() }).strict(),

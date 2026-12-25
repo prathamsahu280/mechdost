@@ -364,7 +364,7 @@ export interface ServerEventProps
   /** Workshops tier 1 (spec 06, 07): hourly slots, self-edit, reschedule and the acceptance timeout. */
   workshop_slot_capacity_set: { workshopId: string; hour: number; capacity: number };
   workshop_profile_saved: { workshopId: string; fields: string[]; busy: boolean; by: 'workshop' };
-  workshop_change_requested: { workshopId: string; kind: 'location' | 'gstin' };
+  workshop_change_requested: { workshopId: string; kind: 'location' | 'gstin'; via?: 'portal' | 'whatsapp' };
   workshop_change_decided: { workshopId: string; kind: 'location' | 'gstin'; approved: boolean };
   service_slot_booked: { requestCode: string; workshopId: string; hour: number };
   service_rescheduled: {
@@ -1500,6 +1500,8 @@ export const CLIENT_EVENT_SCHEMAS = {
   service_group_selected: z.object({ group: SERVICE_CHIP }).strict(),
   // "Let MechDost choose" as a pop-up (founder 2026-12-25): which button opened it (`link` = its address), how it was left,
   // and what pressing "Send request" led to. The request itself stays `booking_confirmed`.
+  // "Finish your listing" in the workshop portal (founder 2026-12-25): the owner sent this part.
+  workshop_listing_step: z.object({ step: z.enum(['address', 'pin', 'hours']) }).strict(),
   workshop_choose_opened: z.object({ entry: CHOOSE_ENTRY }).strict(),
   workshop_choose_closed: z
     .object({

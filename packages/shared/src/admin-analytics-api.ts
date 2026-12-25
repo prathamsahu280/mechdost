@@ -139,6 +139,8 @@ export const AdminOverviewDto = z.object({
   reviewsPending: Count.nullable(),
   applicationsPending: Count.nullable(),
   priceRequestsPending: Count.nullable(),
+  /** Pins and GSTINs workshops asked to change (`partners:approve`); absent from an API older than 2026-12-25. */
+  workshopChangesPending: Count.nullable().optional(),
   /** Refunds waiting for approval, and refunds that need checking at Razorpay (needs `refunds:read`). */
   refundsWaiting: Count.nullable(),
   refundsNeedChecking: Count.nullable(),
