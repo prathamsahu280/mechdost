@@ -2,6 +2,7 @@ import {
   AuditPageDto,
   CustomerSearchDto,
   CustomerViewDto,
+  NewestCustomersDto,
   StaffGrantCreated,
   StaffListDto,
   StaffRevoked,
@@ -34,6 +35,15 @@ export const revokeStaff = (
 
 export const searchCustomers = (locale: string, q: string): Promise<AdminResult<CustomerSearchDto>> =>
   adminApi(locale, `/admin/customers/search?q=${encodeURIComponent(q)}`, CustomerSearchDto);
+
+/** The accounts opened last, a page at a time; the customers screen shows them before anybody searches. */
+export function fetchNewestCustomers(
+  locale: string,
+  cursor: string | null,
+): Promise<AdminResult<NewestCustomersDto>> {
+  const q = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
+  return adminApi(locale, `/admin/customers${q}`, NewestCustomersDto);
+}
 
 export const fetchCustomer = (locale: string, id: string): Promise<AdminResult<CustomerViewDto>> =>
   adminApi(locale, `/admin/customers/${encodeURIComponent(id)}`, CustomerViewDto);

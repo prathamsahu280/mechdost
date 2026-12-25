@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, like, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, like, sql, type SQL } from 'drizzle-orm';
 import { maskEmail, maskPhone, searchKind, type SearchKind } from '@mechdost/shared/contact-mask';
 import {
   auditLog,
@@ -11,9 +11,13 @@ import {
   supportTickets,
   users,
 } from '../schema';
+import { isOrder } from './analytics';
+import { STAFF_USERS } from './audience';
+import { decodeCursor, encodeCursor, pageSize } from './cursor';
 import { NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import type { Tx } from './orders';
+import { num, rowsOf } from './sql-rows';
 
 /**
  * Customer search and view for staff (design 2026-11-15, specs 08/13). Every lookup is bounded by an index: phone by
@@ -103,6 +107,83 @@ export async function searchCustomers(
       createdAt: r.createdAt,
     })),
   };
+}
+
+/** Page size of the newest accounts: the default, and the most a caller may ask for. */
+export const NEWEST_LIMIT = 25;
+export const NEWEST_MAX = 50;
+
+export interface NewestCustomer extends CustomerSearchResult {
+  /** Has this person ordered? Null for a role that may not read orders. */
+  ordered: boolean | null;
+}
+
+/**
+ * The accounts of Admin -> Customers before anybody searches (founder 2026-12-25: a blank page with a search box). The same people
+ * the visitors report counts as "New accounts": not deleted, no staff role, so "19 people signed up" opens a list of those 19.
+ * `users_created_id_idx (created_at, id) where deleted_at is null` serves the order and the cursor.
+ */
+export function newestCustomersQuery(input: {
+  cursor: string | null;
+  limit: number;
+  /** The viewer holds `orders:read`. */
+  canReadOrders: boolean;
+}): SQL {
+  const at = input.cursor ? decodeCursor(input.cursor, 'timestamp') : null;
+  const after = at ? sql`and (u.created_at, u.id) < (${at.k}::timestamptz, ${at.id}::uuid)` : sql``;
+  const ordered = input.canReadOrders
+    ? sql`exists (select 1 from order_groups og where og.user_id = u.id and ${isOrder('og')})`
+    : sql`null::boolean`;
+  return sql`
+    with ${STAFF_USERS}
+    select u.id, u.name, u.phone, u.email::text as email, u.status, u.created_at::text as k, ${ordered} as ordered
+    from users u
+    where u.deleted_at is null and not exists (select 1 from staff_users su where su.user_id = u.id) ${after}
+    order by u.created_at desc, u.id desc
+    limit ${input.limit + 1}`;
+}
+
+/** Contact details are masked here for every role, as in the search: only the customer's own view unmasks, and it is audited. */
+export async function newestCustomers(
+  db: Tx,
+  input: { cursor: string | null; limit?: number; canReadOrders: boolean },
+): Promise<{ items: NewestCustomer[]; nextCursor: string | null }> {
+  const limit = pageSize(input.limit, NEWEST_LIMIT, NEWEST_MAX);
+  const rows = rowsOf<{
+    id: string;
+    name: string | null;
+    phone: string | null;
+    email: string | null;
+    status: string;
+    k: string;
+    ordered: boolean | null;
+  }>(await db.execute(newestCustomersQuery({ ...input, limit })));
+  const page = rows.slice(0, limit);
+  const last = page.at(-1);
+  return {
+    items: page.map((r) => ({
+      id: r.id,
+      name: r.name,
+      phoneMasked: maskPhone(r.phone),
+      emailMasked: maskEmail(r.email),
+      status: r.status,
+      createdAt: new Date(r.k),
+      ordered: r.ordered,
+    })),
+    nextCursor: rows.length > limit && last ? encodeCursor({ k: last.k, id: last.id }) : null,
+  };
+}
+
+/** How many accounts were opened since `since`: the people of `newestCustomers`, counted on the same index. */
+export async function countNewCustomers(db: Tx, since: Date): Promise<number> {
+  const [r] = rowsOf<{ n: unknown }>(
+    await db.execute(sql`
+      with ${STAFF_USERS}
+      select count(*)::int as n from users u
+      where u.deleted_at is null and u.created_at >= ${since.toISOString()}::timestamptz
+        and not exists (select 1 from staff_users su where su.user_id = u.id)`),
+  );
+  return num(r?.n ?? 0);
 }
 
 export interface CustomerViewSections {

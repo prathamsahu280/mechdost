@@ -7,9 +7,20 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { seedRaipurDemo, type DemoFixture } from '../src/demo-seed';
-import { customerView, placeCodOrder, quoteCheckout, searchCustomers, type Tx } from '../src/repo';
+import {
+  countNewCustomers,
+  customerView,
+  newestCustomers,
+  newestCustomersQuery,
+  placeCodOrder,
+  quietQueue,
+  quoteCheckout,
+  searchCustomers,
+  syncRbacCatalogue,
+  type Tx,
+} from '../src/repo';
 import * as s from '../src/schema';
 import { createTestDb, type TestDb } from '../src/testing';
 
@@ -236,5 +247,126 @@ describe('customerView', () => {
         sections: ALL,
       }),
     ).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe('newestCustomers: the list before anybody searches (founder 2026-12-25)', () => {
+  const all = { cursor: null, limit: 50, canReadOrders: true };
+  beforeAll(async () => {
+    await syncRbacCatalogue(t());
+    const [role] = await db.select({ id: s.roles.id }).from(s.roles).where(eq(s.roles.key, 'support_agent'));
+    await db.insert(s.userRoles).values({ userId: staff, roleId: role!.id });
+    // Three people of one second: the cursor has to tell them apart by id.
+    await db.insert(s.users).values(
+      ['One', 'Two', 'Three'].map((name, i) => ({
+        firebaseUid: `cs-same-${String(i)}`,
+        name: `Same ${name}`,
+        phone: `+91987651000${String(i)}`,
+        createdAt: new Date('2026-01-05T05:00:00Z'),
+      })),
+    );
+  });
+
+  it('newest first, masked, without staff and without deleted accounts', async () => {
+    const { items } = await newestCustomers(t(), all);
+    const names = items.map((i) => i.name);
+    expect(names).toContain('Asha Verma');
+    expect(names).not.toContain('Desk');
+    expect(names).not.toContain('Asha Deleted');
+    const times = items.map((i) => i.createdAt.getTime());
+    expect(times).toEqual([...times].sort((a, b) => b - a));
+    expect(items.find((i) => i.id === asha)).toMatchObject({
+      phoneMasked: '\u2022\u2022\u2022\u2022\u2022\u20220001',
+      emailMasked: 'A\u2022\u2022\u2022@Example.com',
+    });
+    // No whole number and no whole address leaves the repository.
+    expect(JSON.stringify(items)).not.toMatch(/98765\d{5}|Asha\.Verma@/i);
+  });
+
+  it('says who has ordered, and nothing about orders to a role that may not read them', async () => {
+    const { items } = await newestCustomers(t(), all);
+    expect(items.find((i) => i.id === asha)?.ordered).toBe(true);
+    expect(items.filter((i) => i.name?.startsWith('Same')).map((i) => i.ordered)).toEqual([
+      false,
+      false,
+      false,
+    ]);
+    const blind = await newestCustomers(t(), { ...all, canReadOrders: false });
+    expect(blind.items.every((i) => i.ordered === null)).toBe(true);
+  });
+
+  it('pages without a gap or a repeat, also among people of the same second', async () => {
+    const whole = (await newestCustomers(t(), all)).items.map((i) => i.id);
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const page: Awaited<ReturnType<typeof newestCustomers>> = await newestCustomers(t(), {
+        ...all,
+        cursor,
+        limit: 2,
+      });
+      expect(page.items.length).toBeLessThanOrEqual(2);
+      seen.push(...page.items.map((i) => i.id));
+      cursor = page.nextCursor;
+    } while (cursor);
+    expect(seen).toEqual(whole);
+  });
+
+  it('refuses a cursor that is not one of ours, and never asks for more than fifty', async () => {
+    await expect(newestCustomers(t(), { ...all, cursor: 'x' })).rejects.toMatchObject({
+      code: 'INVALID_CURSOR',
+    });
+    expect((await newestCustomers(t(), { ...all, limit: 5000 })).items.length).toBeLessThanOrEqual(50);
+  });
+
+  it('is served by users_created_id_idx, order and cursor: no migration needed', async () => {
+    const { nextCursor } = await newestCustomers(t(), { ...all, limit: 1 });
+    await db.execute(sql`set enable_seqscan = off`);
+    const plan = await db.execute(
+      sql`explain (format json) ${newestCustomersQuery({ cursor: nextCursor, limit: 25, canReadOrders: true })}`,
+    );
+    await db.execute(sql`set enable_seqscan = on`);
+    const text = JSON.stringify(plan);
+    expect(text).toContain('users_created_id_idx');
+    expect(text).toMatch(/Index Cond[^}]*created_at/);
+  });
+
+  it('counts the same people the list shows', async () => {
+    const since = new Date('2026-01-01T00:00:00Z');
+    const { items } = await newestCustomers(t(), all);
+    expect(await countNewCustomers(t(), since)).toBe(items.filter((i) => i.createdAt >= since).length);
+  });
+});
+
+describe('quietQueue: what an empty queue says about itself', () => {
+  const now = new Date();
+  const ask = (queue: Parameters<typeof quietQueue>[1]['queue'], over = {}) =>
+    quietQueue(t(), { queue, scope: { all: true }, canReadCustomers: true, now, ...over });
+
+  it('the time of the last one, and how many people signed up', async () => {
+    const orders = await ask('orders');
+    expect(Math.abs(Date.parse(orders.lastAt!) - now.getTime())).toBeLessThan(10 * 60_000);
+    expect(orders.newAccounts).toBeGreaterThan(0);
+  });
+
+  it('null where there has never been one', async () => {
+    for (const queue of ['roadside', 'quotes', 'reviews', 'delivery'] as const)
+      expect((await ask(queue)).lastAt, queue).toBeNull();
+    for (const queue of ['services', 'support', 'refunds'] as const)
+      expect((await ask(queue)).lastAt, queue).not.toBeNull();
+  });
+
+  it('stays inside the cities of the person: elsewhere there has been none', async () => {
+    const elsewhere = { scope: { all: false, cityIds: ['019a8f00-0000-7000-8000-00000000dead'] } };
+    const here = { scope: { all: false, cityIds: [cityId] } };
+    for (const queue of ['orders', 'services', 'refunds'] as const) {
+      expect((await ask(queue, elsewhere)).lastAt, queue).toBeNull();
+      expect((await ask(queue, here)).lastAt, queue).not.toBeNull();
+    }
+    expect((await ask('orders', { scope: { all: false, cityIds: [] } })).lastAt).toBeNull();
+  });
+
+  it('does not count accounts for somebody who may not open them', async () => {
+    expect((await ask('orders', { canReadCustomers: false })).newAccounts).toBeNull();
   });
 });

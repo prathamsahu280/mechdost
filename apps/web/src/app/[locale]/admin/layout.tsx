@@ -94,6 +94,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
               'workshopAnalytics',
               // Analytics → Overview at a glance (2026-12-25).
               'adminGlance',
+              // An empty work queue says when the last one came in and offers one step (2026-12-25).
+              'adminQuiet',
               // Analytics → Growth tab (2026-12-01).
               'growth',
               // Analytics → Links tab (2026-12-24).

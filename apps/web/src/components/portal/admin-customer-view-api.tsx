@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { CustomerSearchDto, CustomerViewDto } from '@mechdost/shared/admin-people-api';
-import { fetchCustomer, searchCustomers } from '@/lib/admin-people-api';
+import { fetchCustomer, fetchNewestCustomers, searchCustomers } from '@/lib/admin-people-api';
 import {
   CONSENT_PURPOSES,
   formatDateTimeIst,
@@ -18,9 +18,10 @@ import { track } from '@/lib/analytics';
 import { formatPrice } from '@/lib/format';
 import { ORDER_STATES, SERVICE_REQUEST_STATES } from '@mechdost/shared/state';
 import { CustomerBlocks } from './admin-customers-api';
-import { StatusBadge, adminCard } from './admin-ui';
-import { portalPrimary, portalQuiet } from './portal-styles';
-import { AdminHeaderActions } from './admin-page-header';
+import { EmptyState, StatusBadge, adminCard } from './admin-ui';
+import { portalQuiet } from './portal-styles';
+import { ApiListState, LoadMore } from './api-list-state';
+import { useApiList } from './use-api-list';
 import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar } from './admin-ia/list-filters';
 import { SidePanel } from './admin-ia/side-panel';
@@ -31,14 +32,18 @@ export const CUSTOMER_SEARCH_MIN = 3;
 const SEARCH_DEBOUNCE_MS = 450;
 export const customerSearchReady = (q: string) => q.trim().length >= CUSTOMER_SEARCH_MIN;
 
-type CustomerHit = CustomerSearchDto['results'][number];
+/** A found customer; the newest accounts also say whether they have ordered (null: this role may not read orders). */
+type CustomerHit = CustomerSearchDto['results'][number] & { ordered?: boolean | null };
 
 /** The results table: name, masked contact, joined date; the name and the kebab open the customer's side panel. */
 export function CustomerRows({
   rows,
+  caption,
   onOpen,
 }: {
   rows: readonly CustomerHit[];
+  /** Names the table when it is not the result of a search. */
+  caption?: string;
   onOpen: (r: CustomerHit) => void;
 }) {
   const t = useTranslations('adminPeople');
@@ -68,11 +73,24 @@ export function CustomerRows({
         </span>
       ),
     },
+    ...(rows.some((r) => typeof r.ordered === 'boolean')
+      ? [
+          {
+            id: 'ordered',
+            header: t('customer_colOrdered'),
+            render: (r: CustomerHit) => (
+              <span className={r.ordered ? 'font-bold' : 'text-muted'}>
+                {t(r.ordered ? 'customer_ordered_yes' : 'customer_ordered_no')}
+              </span>
+            ),
+          },
+        ]
+      : []),
     { id: 'since', header: t('customer_colSince'), render: (r) => formatDateTimeIst(r.createdAt, locale) },
   ];
   return (
     <DataTable
-      caption={t('customer_tableCaption')}
+      caption={caption ?? t('customer_tableCaption')}
       rows={rows}
       getKey={(r) => r.id}
       columns={columns}
@@ -99,6 +117,7 @@ export function CustomerRows({
  * service requests, tickets, refunds, coins, consents and blocks. The search is the shared filter bar's search box,
  * debounced and answered by the server (never filtered in the browser, never remembered: a phone number is not
  * stored in the page's filter memory). Results sit in the shared table; the customer opens in the side panel.
+ * Before a search the newest accounts stand there, a page at a time (founder 2026-12-25: a blank page with a search box).
  * Phone and email are masked (last 4 digits) unless the role holds `customers:read_pii`; an unmasked view is
  * recorded in the audit log and the screen says so.
  */
@@ -145,41 +164,27 @@ export function AdminCustomersApi() {
     };
   }, [query, locale]);
 
+  const newestPage = useCallback(
+    async (cursor: string | null) => {
+      const res = await fetchNewestCustomers(locale, cursor);
+      return res.ok ? { ok: true as const, data: { items: res.data.items, next: res.data.nextCursor } } : res;
+    },
+    [locale],
+  );
+  const newest = useApiList<CustomerHit>(newestPage);
+
   const own = error ? peopleErrorKey(error) : null;
   const hits = result?.results ?? [];
-  const current = hits.find((r) => r.id === openId) ?? null;
+  const current = [...hits, ...newest.items].find((r) => r.id === openId) ?? null;
   if (current) last.current = current;
   const row = current ?? last.current;
   const typed = query.trim();
+  const openHit = (r: CustomerHit) => {
+    setOpenId(r.id);
+  };
 
   return (
     <section aria-labelledby="admin-page-title" className="space-y-4">
-      <AdminHeaderActions
-        menu={
-          query
-            ? [
-                {
-                  id: 'clear',
-                  label: t('customer_clear'),
-                  onSelect: () => {
-                    setQuery('');
-                    document.getElementById('customer-q')?.focus();
-                  },
-                },
-              ]
-            : []
-        }
-      >
-        <button
-          type="button"
-          onClick={() => {
-            document.getElementById('customer-q')?.focus();
-          }}
-          className={portalPrimary}
-        >
-          {t('customer_search')}
-        </button>
-      </AdminHeaderActions>
       <ListFilterBar
         filters={[]}
         state={{ query, flags: [] }}
@@ -196,7 +201,7 @@ export function AdminCustomersApi() {
         describedBy={`customer-q-help${error ? ' customer-q-error' : ''}`}
         hideCount
       />
-      <p id="customer-q-help" className="text-xs text-muted">
+      <p id="customer-q-help" className="sr-only">
         {t('customer_searchHelp')}
       </p>
       {error ? (
@@ -204,7 +209,7 @@ export function AdminCustomersApi() {
           {own ? t(own) : tc(commonErrorKey(error))}
         </p>
       ) : null}
-      <p role="status" className="min-h-5 text-sm text-muted">
+      <p role="status" className={typed.length > 0 ? 'text-sm text-muted' : 'sr-only'}>
         {busy
           ? tc('api_common_loading')
           : result
@@ -215,14 +220,28 @@ export function AdminCustomersApi() {
               ? t('customer_typeMore', { count: CUSTOMER_SEARCH_MIN })
               : ''}
       </p>
-      {hits.length > 0 ? (
-        <CustomerRows
-          rows={hits}
-          onOpen={(r) => {
-            setOpenId(r.id);
-          }}
-        />
-      ) : null}
+      {result ? (
+        hits.length > 0 ? (
+          <CustomerRows rows={hits} onOpen={openHit} />
+        ) : null
+      ) : (
+        <section aria-labelledby="customers-newest" className="space-y-3">
+          <h3 id="customers-newest" className="sr-only">
+            {t('newest_title')}
+          </h3>
+          <ApiListState
+            loading={newest.loading}
+            error={newest.error}
+            count={newest.items.length}
+            empty={<EmptyState title={t('newest_empty')} hint={t('newest_emptyHint')} />}
+            onRetry={() => void newest.reload()}
+          />
+          {newest.items.length > 0 ? (
+            <CustomerRows rows={newest.items} caption={t('newest_title')} onOpen={openHit} />
+          ) : null}
+          <LoadMore show={newest.next !== null} onClick={() => void newest.loadMore()} />
+        </section>
+      )}
       <SidePanel
         open={current !== null}
         onClose={() => {

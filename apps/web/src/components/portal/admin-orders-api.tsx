@@ -38,7 +38,8 @@ import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
 import { RecordMissing, useNamedRecord, useOpenRecord } from './admin-ia/open-record';
 import { SidePanel } from './admin-ia/side-panel';
-import { Part, useSectionParts } from './admin-ia/sub-sections';
+import { QuietQueue } from './admin-ia/quiet-queue';
+import { Part, partHref, useSectionParts } from './admin-ia/sub-sections';
 import { AdminHeaderActions } from './admin-page-header';
 import { StatusBadge } from './admin-ui';
 import { useDisclosureFocus } from '@/lib/use-disclosure-focus';
@@ -186,6 +187,16 @@ export function OrderRoutingApi() {
     groups.find((g) => g.items.length > 0)?.key ?? null,
   );
   const first = groups[0]?.items[0];
+  // Nothing to route: the first queue that has an order is the way on.
+  const other = groups.find((g) => g.key !== 'needs' && g.list.items.length > 0 && g.items.length > 0);
+  const past = other
+    ? {
+        history: {
+          name: t(`queue_${other.key}`),
+          href: partHref(locale === 'hi' ? '/hi' : '', 'orders', other.key),
+        },
+      }
+    : {};
 
   return (
     <div className="space-y-4">
@@ -201,26 +212,29 @@ export function OrderRoutingApi() {
           },
         ]}
       >
-        <button
-          type="button"
-          disabled={!first}
-          onClick={() => {
-            if (first) openOrder(first.code, 'admin_orders_route_next');
-          }}
-          className={portalPrimary}
-        >
-          {t('orders_routeNext')}
-        </button>
+        {first ? (
+          <button
+            type="button"
+            onClick={() => {
+              openOrder(first.code, 'admin_orders_route_next');
+            }}
+            className={portalPrimary}
+          >
+            {t('orders_routeNext')}
+          </button>
+        ) : null}
       </AdminHeaderActions>
-      <ListFilterBar
-        filters={filterDefs}
-        state={filters.state}
-        onQuery={filters.setQuery}
-        onToggle={filters.toggle}
-        onClear={filters.clear}
-        shown={groups.reduce((n, g) => n + g.items.length, 0)}
-        total={groups.reduce((n, g) => n + g.list.items.length, 0)}
-      />
+      {everything.length > 0 ? (
+        <ListFilterBar
+          filters={filterDefs}
+          state={filters.state}
+          onQuery={filters.setQuery}
+          onToggle={filters.toggle}
+          onClear={filters.clear}
+          shown={groups.reduce((n, g) => n + g.items.length, 0)}
+          total={groups.reduce((n, g) => n + g.list.items.length, 0)}
+        />
+      ) : null}
       <RecordMissing missing={missing} />
       {groups.map(({ key, list, items }) => (
         <Part key={key} id={key}>
@@ -232,7 +246,13 @@ export function OrderRoutingApi() {
               loading={list.loading}
               error={list.error}
               count={items.length}
-              empty={t('emptyQueue')}
+              empty={
+                key === 'needs' && list.items.length === 0 ? (
+                  <QuietQueue queue="orders" {...past} />
+                ) : (
+                  t('emptyQueue')
+                )
+              }
               onRetry={() => void list.reload()}
             />
             {items.length > 0 ? (

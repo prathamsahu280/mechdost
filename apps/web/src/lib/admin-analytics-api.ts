@@ -2,9 +2,12 @@ import {
   AdminFeedDto,
   AdminOverviewDto,
   AnalyticsDashboardDto,
+  QuietQueueDto,
   type AdminFeed,
   type AdminOverview,
   type AnalyticsDashboard,
+  type QuietQueue,
+  type QuietQueueId,
 } from '@mechdost/shared/admin-analytics-api';
 import { AudienceDto, type Audience } from '@mechdost/shared/admin-audience-api';
 import type { AudienceRequest } from '@/lib/admin-analytics-view';
@@ -33,6 +36,12 @@ export function fetchAdminFeed(locale: string): Promise<AdminResult<AdminFeed>> 
 
 export function fetchAdminOverview(locale: string): Promise<AdminResult<AdminOverview>> {
   return adminApi(locale, '/admin/overview', AdminOverviewDto);
+}
+
+/** What an empty queue says about itself; asked only by the screen that is empty. */
+export function fetchQuietQueue(locale: string, queue: QuietQueueId): Promise<AdminResult<QuietQueue>> {
+  const path = `/admin/overview/quiet?queue=${queue}`;
+  return keptReport(path, () => adminApi(locale, path, QuietQueueDto));
 }
 
 /** Admin → Analytics → Visitors and sign-ins (founder 2026-12-03); 403 `ALL_CITIES_REQUIRED` for city-scoped staff. */

@@ -6,7 +6,8 @@ import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
 import { RecordMissing, useNamedRecord, useOpenRecord } from './admin-ia/open-record';
 import { SidePanel } from './admin-ia/side-panel';
-import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
+import { QuietQueue } from './admin-ia/quiet-queue';
+import { partHref, useSectionParts, useSubSections } from './admin-ia/sub-sections';
 import {
   useCallback,
   useEffect,
@@ -51,7 +52,7 @@ import { StaffRefundApi } from '@/components/support/staff-refund-api';
 import { TicketThread, useTicketLabels } from '@/components/support/ticket-thread';
 import { AdminHeaderActions } from './admin-page-header';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
-import { StatusBadge, adminCard } from './admin-ui';
+import { EmptyState, StatusBadge, adminCard } from './admin-ui';
 
 type Problem = { ns: 'support'; key: SupportErrorKey } | { ns: 'portal'; key: CommonErrorKey };
 
@@ -163,6 +164,7 @@ export function AdminSupportApi() {
     await load();
     acted();
   };
+  const next = visible[0];
   const openTicket = (code: string, id: string) => {
     track('click', { id, path: window.location.pathname });
     show(code);
@@ -182,27 +184,30 @@ export function AdminSupportApi() {
           },
         ]}
       >
-        <button
-          type="button"
-          disabled={visible.length === 0}
-          onClick={() => {
-            const first = visible[0];
-            if (first) openTicket(first.code, 'admin_support_open_next');
-          }}
-          className={portalPrimary}
-        >
-          {t('openNext')}
-        </button>
+        {next ? (
+          <button
+            type="button"
+            onClick={() => {
+              openTicket(next.code, 'admin_support_open_next');
+            }}
+            className={portalPrimary}
+          >
+            {t('openNext')}
+          </button>
+        ) : null}
       </AdminHeaderActions>
-      <ListFilterBar
-        filters={filterDefs}
-        state={filters.state}
-        onQuery={filters.setQuery}
-        onToggle={filters.toggle}
-        onClear={filters.clear}
-        shown={visible.length}
-        total={items?.length ?? 0}
-      />
+      {/* "Mine" and "Not assigned" are answered by the API: with one of them on, an empty list is not an empty inbox. */}
+      {(items?.length ?? 0) > 0 || (items !== null && assignee !== 'all') ? (
+        <ListFilterBar
+          filters={filterDefs}
+          state={filters.state}
+          onQuery={filters.setQuery}
+          onToggle={filters.toggle}
+          onClear={filters.clear}
+          shown={visible.length}
+          total={items?.length ?? 0}
+        />
+      ) : null}
       <RecordMissing missing={missing} />
       {canned.canEdit ? <CannedRepliesEditor replies={canned.replies} onChanged={loadCanned} /> : null}
       {error ? (
@@ -224,9 +229,17 @@ export function AdminSupportApi() {
           {p('api_common_loading')}
         </p>
       ) : items.length === 0 ? (
-        <p className="rounded-card border border-line-card bg-surface p-5 text-sm text-muted">
-          {t('inboxEmpty')}
-        </p>
+        filter === 'active' && assignee === 'all' ? (
+          <QuietQueue
+            queue="support"
+            history={{
+              name: t('filter_done'),
+              href: partHref(locale === 'hi' ? '/hi' : '', 'support', 'done'),
+            }}
+          />
+        ) : (
+          <EmptyState title={t('inboxEmpty')} />
+        )
       ) : visible.length > 0 ? (
         <InboxRows
           rows={visible}

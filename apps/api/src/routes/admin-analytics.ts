@@ -9,6 +9,7 @@ import {
   growthReport,
   linksReport,
   NotFoundError,
+  quietQueue,
   recoFunnel,
   whatsappPeople,
   whatsappReport,
@@ -21,6 +22,9 @@ import {
   AdminOverviewDto,
   AnalyticsDashboardDto,
   FEED_LIMIT,
+  QUIET_QUEUES,
+  QuietQueueDto,
+  type QuietQueueId,
 } from '@mechdost/shared/admin-analytics-api';
 import {
   AudienceDto,
@@ -46,7 +50,7 @@ import type { Grant, Permission } from '@mechdost/shared/rbac';
 import type { SessionCache } from '../auth/session-cache';
 import { ApiError, Forbidden } from '../errors';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit, RATE_RULES, rateLimit } from '../middleware/rate-limit';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
 import { TtlCache } from '../ttl-cache';
@@ -218,6 +222,28 @@ const feedRoute = createRoute({
   responses: { 200: json(AdminFeedDto, 'Waiting items'), ...errorResponses },
 });
 
+/** The permission that reads each queue's own list; the count of an empty queue says no more than that list would. */
+const QUIET_PERMISSION: Record<QuietQueueId, Permission> = {
+  orders: 'orders:read',
+  services: 'service:read',
+  roadside: 'roadside:read',
+  refunds: 'refunds:read',
+  support: 'tickets:read',
+  quotes: 'quotes:read',
+  reviews: 'reviews:moderate',
+  delivery: 'delivery_jobs:assign',
+};
+
+const quietRoute = createRoute({
+  method: 'get',
+  path: '/admin/overview/quiet',
+  tags: ['admin'],
+  summary: 'For an empty queue: when its last one came in (your cities), and the new accounts of 30 days',
+  security: [{ bearerAuth: [] }],
+  request: { query: z.object({ queue: z.enum(QUIET_QUEUES) }).strict() },
+  responses: { 200: json(QuietQueueDto, 'What an empty queue says'), ...errorResponses },
+});
+
 const CACHE_HEADER = 'private, max-age=60';
 const CACHE_TTL_MS = 120_000;
 /** Growth reads only roll-up rows; five minutes keeps even "today so far" to 12 small reads an hour per range. */
@@ -240,6 +266,12 @@ function scopeOrNull(grants: readonly Grant[], permission: Permission): CityScop
   const scope = cityScopeFrom(grants, permission);
   return scope.all || scope.cityIds.length > 0 ? scope : null;
 }
+
+/** 403, with the reason when the staff role is only waiting for its second step. */
+const refusal = (staffWithheld: readonly unknown[]) =>
+  staffWithheld.length > 0
+    ? Forbidden('STAFF_2FA_REQUIRED', 'Sign in with your password and the code sent to your phone')
+    : Forbidden();
 
 /** The overview scopes of this staff member; refuses a person who can read none of the queues (2FA hint when withheld). */
 function overviewScopesOrThrow(auth: {
@@ -266,11 +298,7 @@ function overviewScopesOrThrow(auth: {
     signups: scopeOrNull(grants, 'signups:follow_up'),
     analytics: scopeOrNull(grants, 'analytics:read'),
   };
-  if (Object.values(scopes).every((sc) => sc === null)) {
-    if (staffWithheld.length > 0)
-      throw Forbidden('STAFF_2FA_REQUIRED', 'Sign in with your password and the code sent to your phone');
-    throw Forbidden();
-  }
+  if (Object.values(scopes).every((sc) => sc === null)) throw refusal(staffWithheld);
   return scopes;
 }
 
@@ -281,12 +309,14 @@ export function adminAnalyticsRoutes(deps: AppDeps, cache: SessionCache) {
   const audience = new TtlCache<Audience>(CACHE_TTL_MS, 20);
   const links = new TtlCache<LinksReport>(CACHE_TTL_MS, 20);
   const whatsapp = new TtlCache<WhatsappReport>(CACHE_TTL_MS, 20);
-  for (const path of ['/admin/analytics/*', '/admin/overview', '/admin/overview/feed']) {
+  for (const path of [
+    '/admin/analytics/*',
+    '/admin/overview',
+    '/admin/overview/feed',
+    '/admin/overview/quiet',
+  ]) {
     app.use(path, authenticate(deps, cache));
-    app.use(
-      path,
-      rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-    );
+    app.use(path, accountRateLimit(deps.rateLimiter));
     app.use(path, requireVerified);
   }
   app.use('/admin/analytics/*', requirePermission('analytics:read'));
@@ -446,6 +476,20 @@ export function adminAnalyticsRoutes(deps: AppDeps, cache: SessionCache) {
       const scopes = overviewScopesOrThrow(c.get('auth'));
       const counts = await adminOverviewCounts(deps.db, { now: new Date(), scopes });
       return c.json(counts, 200);
+    })
+    .openapi(quietRoute, async (c) => {
+      const { grants, staffWithheld } = c.get('auth');
+      const { queue } = c.req.valid('query');
+      const scope = scopeOrNull(grants, QUIET_PERMISSION[queue]);
+      if (!scope) throw refusal(staffWithheld);
+      const answer = await quietQueue(deps.db, {
+        queue,
+        scope,
+        canReadCustomers: cityScopeFrom(grants, 'customers:read').all,
+        now: new Date(),
+      });
+      c.header('Cache-Control', CACHE_HEADER);
+      return c.json(answer, 200);
     })
     .openapi(feedRoute, async (c) => {
       const scopes = overviewScopesOrThrow(c.get('auth'));

@@ -6,16 +6,19 @@ import {
   customerView,
   liftCustomerBlock,
   listCustomerBlocks,
+  NEWEST_LIMIT,
+  NEWEST_MAX,
+  newestCustomers,
   searchCustomers,
 } from '@mechdost/db/repo';
-import { CustomerSearchDto, CustomerViewDto } from '@mechdost/shared/admin-people-api';
+import { CustomerSearchDto, CustomerViewDto, NewestCustomersDto } from '@mechdost/shared/admin-people-api';
 import { can, type Permission } from '@mechdost/shared/rbac';
 import { createMiddleware } from 'hono/factory';
 import { Forbidden } from '../errors';
 import { CUSTOMER_BLOCK_LEVELS, CUSTOMER_BLOCK_REASONS } from '@mechdost/shared/customers';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit, RATE_RULES, rateLimit } from '../middleware/rate-limit';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
 import { errorResponses, ErrorSchema } from './schemas';
@@ -95,6 +98,24 @@ const create = createRoute({
   },
 });
 
+const newest = createRoute({
+  method: 'get',
+  path: '/admin/customers',
+  tags: ['admin'],
+  summary:
+    'The newest accounts, contact details masked, with whether each has ordered (null without orders:read)',
+  security: [{ bearerAuth: [] }],
+  request: {
+    query: z
+      .object({
+        cursor: z.string().max(200).optional(),
+        limit: z.coerce.number().int().min(1).max(NEWEST_MAX).default(NEWEST_LIMIT),
+      })
+      .strict(),
+  },
+  responses: { 200: json(NewestCustomersDto, 'Newest first'), ...errorResponses },
+});
+
 const search = createRoute({
   method: 'get',
   path: '/admin/customers/search',
@@ -142,10 +163,7 @@ const lift = createRoute({
 export function adminCustomerRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   app.use('/admin/customers/*', authenticate(deps, cache));
-  app.use(
-    '/admin/customers/*',
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use('/admin/customers/*', accountRateLimit(deps.rateLimiter));
   app.use('/admin/customers/*', requireVerified);
   app.use('/admin/customers/*', requirePermission('customers:read'));
   app.on('POST', '/admin/customers/*', requirePermission('customers:block'));
@@ -164,8 +182,30 @@ export function adminCustomerRoutes(deps: AppDeps, cache: SessionCache) {
     '/admin/customers/search',
     rateLimit(deps.rateLimiter, RATE_RULES.adminSearch, (c) => c.get('auth').user.id),
   );
+  // The list pages through every account: the same budget as the searches, so a script cannot walk it fast (spec 13). An exact path:
+  // `use` without a star would not cover a customer's own page, and must not.
+  app.use(
+    '/admin/customers',
+    rateLimit(deps.rateLimiter, RATE_RULES.adminSearch, (c) => c.get('auth').user.id),
+  );
 
   return app
+    .openapi(newest, async (c) => {
+      const { cursor, limit } = c.req.valid('query');
+      const page = await newestCustomers(deps.db, {
+        cursor: cursor ?? null,
+        limit,
+        canReadOrders: can(c.get('auth').grants, 'orders:read'),
+      });
+      c.header('Cache-Control', 'no-store');
+      return c.json(
+        {
+          items: page.items.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() })),
+          nextCursor: page.nextCursor,
+        },
+        200,
+      );
+    })
     .openapi(search, async (c) => {
       const out = await searchCustomers(deps.db, { q: c.req.valid('query').q });
       c.header('Cache-Control', 'no-store');

@@ -2612,8 +2612,7 @@
     "emptyQueue": "Nothing here right now.",
     "remoteTag": "Outside delivery area",
     "remoteFilter": "Only orders outside our delivery area (courier)",
-    "ustaadNoticeTitle": "Mechanic applications moved to the Mechanic Network",
-    "ustaadNoticeBody": "{count, plural, =0 {No verification requests are waiting.} one {# verification request is waiting.} other {# verification requests are waiting.}} Mechanics now join the network and MechDost staff verify them there. Older applications stay below for history.",
+    "ustaadNoticeBody": "Mechanics apply in the Mechanic Network. {count, plural, =0 {Nobody waits to be verified there.} one {# request waits to be verified there.} other {# requests wait to be verified there.}}",
     "ustaadNoticeLink": "Open the verification queue",
     "orderMeta": "{items} · {total} · PIN {pin}",
     "orderMetaNoTotal": "{items} · PIN {pin}",
@@ -4370,7 +4369,12 @@
     "api_on_errNoCentre": "Add this PIN code's map centre in Admin › Areas before approving.",
     "analytics_api_section_products": "Products and searches",
     "api_set_ui_admin_analytics_glance": "Admin Analytics: figures first",
-    "help_ui_admin_analytics_glance": "On: Analytics opens with four big figures and their change, one chart, and below it only what has data. The dates stand in one row beside the title. Off: the page as it was before 25 December 2026. Only staff see the difference."
+    "apps_tab_waiting": "Waiting",
+    "apps_tab_decided": "Decided",
+    "apps_noneWaiting": "No application is waiting for a decision.",
+    "apps_noneDecided": "No application has been decided yet.",
+    "apps_seeDecided": "See the decided ones",
+    "apps_show": "Details"
   },
   "shopGiveUp": {
     "action": "Can't fulfil this order",
@@ -6591,7 +6595,14 @@
     },
     "audit_wholeValue": "whole value",
     "ostatus_ready_for_pickup": "Ready for pickup",
-    "ostatus_returned": "Returned to the shop"
+    "ostatus_returned": "Returned to the shop",
+    "newest_title": "Newest accounts",
+    "newest_empty": "No account yet",
+    "newest_emptyHint": "People appear here as soon as they sign up.",
+    "newest_failed": "The newest accounts could not be loaded.",
+    "customer_colOrdered": "Has ordered",
+    "customer_ordered_yes": "Yes",
+    "customer_ordered_no": "Not yet"
   },
   "adminExports": {
     "title": "Exports",
@@ -8247,7 +8258,8 @@
     "help_notifications_push_softask_general_min_seconds": "The general notification sheet shows only after this many seconds with the site open and visible in one visit (both the pages and the seconds must be reached).",
     "help_notifications_staff_wa_ustaad_held_post": "On: when the word filter holds a Mechanic Network post, community managers of that city get a WhatsApp with Publish and Remove buttons (once Meta approves the message and its switch in Notifications is on). Off: the bell only.",
     "help_notifications_staff_wa_ustaad_verification": "On: when a mechanic asks for verification, staff who decide verifications in that city get a WhatsApp with a link to review it. Off: the bell only.",
-    "help_notifications_staff_wa_ustaad_appeal": "On: when a member appeals a moderation decision, community managers of that city get a WhatsApp with a link to review it. Off: the bell only."
+    "help_notifications_staff_wa_ustaad_appeal": "On: when a member appeals a moderation decision, community managers of that city get a WhatsApp with a link to review it. Off: the bell only.",
+    "help_ui_admin_analytics_glance": "On: Analytics opens with four big figures and their change, one chart, and below it only what has data. The dates stand in one row beside the title. Off: the page as it was before 25 December 2026. Only staff see the difference."
   },
   "roadside": {
     "eyebrow": "Roadside help",
@@ -13070,7 +13082,6 @@
     "empty_failed": "No failed delivery to decide.",
     "empty_returning": "No parcel coming back.",
     "empty_done": "Finished jobs show here.",
-    "emptyAction": "Open order routing",
     "col_order": "Order",
     "col_shop": "Shop",
     "col_pin": "PIN",
@@ -15395,5 +15406,20 @@
     "people": "{n} people",
     "cancelledRejected": "Cancelled and rejected",
     "cancelledRejectedValue": "{cancelled} and {rejected}"
+  },
+  "adminQuiet": {
+    "orders": "No order is waiting to be routed.",
+    "services": "No service request is waiting for you.",
+    "roadside": "Nobody is waiting for roadside help.",
+    "refunds": "No refund is waiting for approval.",
+    "support": "No customer is waiting for an answer.",
+    "quotes": "No bulk quote is waiting for our reply.",
+    "reviews": "No review is waiting for a decision.",
+    "delivery": "No delivery is waiting for an agent.",
+    "never": "There has been none yet.",
+    "last": "The last one came in on {when}.",
+    "accounts": "{count, plural, one {{n} person signed up in the last 30 days.} other {{n} people signed up in the last 30 days.}}",
+    "open": "Open \"{name}\"",
+    "seeWho": "See who"
   }
 }

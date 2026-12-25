@@ -6,7 +6,8 @@ import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
 import { SidePanel } from './admin-ia/side-panel';
 import { SERVICE_VIEWS } from './admin-ia/section-parts';
-import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
+import { QuietQueue } from './admin-ia/quiet-queue';
+import { partHref, useSectionParts, useSubSections } from './admin-ia/sub-sections';
 import { AdminHeaderActions } from './admin-page-header';
 import { AdminServiceTypes } from './admin-service-types';
 import {
@@ -129,32 +130,47 @@ function ServiceQueue() {
           },
         ]}
       >
-        <button
-          type="button"
-          disabled={!first}
-          onClick={() => {
-            if (first) openRequest(first.code, 'admin_services_open_next');
-          }}
-          className={portalPrimary}
-        >
-          {t(routable ? 'ws_api_routeNext' : 'ws_api_openNext')}
-        </button>
+        {first ? (
+          <button
+            type="button"
+            onClick={() => {
+              openRequest(first.code, 'admin_services_open_next');
+            }}
+            className={portalPrimary}
+          >
+            {t(routable ? 'ws_api_routeNext' : 'ws_api_openNext')}
+          </button>
+        ) : null}
       </AdminHeaderActions>
-      <ListFilterBar
-        filters={filterDefs}
-        state={filters.state}
-        onQuery={filters.setQuery}
-        onToggle={filters.toggle}
-        onClear={filters.clear}
-        shown={visible.length}
-        total={list.items.length}
-      />
+      {list.items.length > 0 ? (
+        <ListFilterBar
+          filters={filterDefs}
+          state={filters.state}
+          onQuery={filters.setQuery}
+          onToggle={filters.toggle}
+          onClear={filters.clear}
+          shown={visible.length}
+          total={list.items.length}
+        />
+      ) : null}
       <div id="svc-panel" className="space-y-3">
         <ApiListState
           loading={list.loading}
           error={list.error}
           count={list.items.length}
-          empty={t('emptyQueue')}
+          empty={
+            view === 'needs_routing' ? (
+              <QuietQueue
+                queue="services"
+                history={{
+                  name: t('ws_api_view_closed'),
+                  href: partHref(locale === 'hi' ? '/hi' : '', 'services', 'closed'),
+                }}
+              />
+            ) : (
+              t('emptyQueue')
+            )
+          }
           onRetry={() => void list.reload()}
         />
         {visible.length > 0 ? (
