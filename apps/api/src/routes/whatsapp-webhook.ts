@@ -211,7 +211,6 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
           ...inboundUnsupported(m),
         },
       });
-      woken = true;
     };
     for (const entry of parsed.entry) {
       for (const change of entry.changes) {
@@ -278,6 +277,7 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
             try {
               if (!(await isWorkshopPlaceMessage(deps.db, `+${m.from}`))) {
                 await storeInbound(m);
+                woken = true;
                 continue;
               }
               await handlePlaceMessage(
@@ -314,6 +314,7 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
             continue;
           }
           await storeInbound(m);
+          woken = true;
         }
       }
     }

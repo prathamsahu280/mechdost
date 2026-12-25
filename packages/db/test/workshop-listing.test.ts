@@ -27,7 +27,6 @@ import {
   submitWorkshopApplication,
   syncRbacCatalogue,
   updateWorkshop,
-  type CityScope,
   type Tx,
 } from '../src/repo';
 import { events } from '../src/repo/events';
@@ -113,7 +112,7 @@ const outbox = (userId: string, channel: 'email' | 'whatsapp', key: string) =>
     );
 const view = (id: string) => getAdminWorkshop(t(), ALL, id);
 const notify = (workshopId: string, now: Date) =>
-  db.transaction((tx) => notifyListingIncomplete(tx as unknown as Tx, { workshopId, now }));
+  db.transaction((tx) => notifyListingIncomplete(tx, { workshopId, now }));
 const sweep = (now: Date) => runWorkshopListingSweep(t(), { now });
 const SWITCH = 'notifications.workshop_listing_enabled';
 const switchTo = async (value: boolean) => {
@@ -275,7 +274,7 @@ describe('the owner is told, once staff have switched it on', () => {
     // The test database has one connection, so two workers cannot meet here. What keeps them apart is asserted as SQL.
     const asked: string[] = [];
     const loud = drizzle(client, { casing: 'snake_case', logger: { logQuery: (q) => void asked.push(q) } });
-    await notifyListingIncomplete(loud as unknown as Tx, { workshopId, now: later(4) });
+    await notifyListingIncomplete(loud, { workshopId, now: later(4) });
     expect(asked[0]).toMatch(/from "workshops" where .* for update$/);
   });
 
@@ -397,7 +396,7 @@ describe('the owner is told, once staff have switched it on', () => {
     const body = async (chatLink: string | null, language: 'en' | 'hi') => {
       const w = await placeholder({}, language);
       await db.transaction((tx) =>
-        notifyListingIncomplete(tx as unknown as Tx, { workshopId: w.workshopId, now: later(0), chatLink }),
+        notifyListingIncomplete(tx, { workshopId: w.workshopId, now: later(0), chatLink }),
       );
       const [mail] = await outbox(w.owner.id, 'email', 'workshop_listing_incomplete');
       return (mail!.payload as { chat?: string }).chat;
@@ -802,7 +801,7 @@ describe('a location sent on WhatsApp', () => {
     const w = await invisible();
     // The moment between "nothing waits" and our insert: the first update finds nothing, then the portal is quicker.
     let raced = false;
-    const db2 = new Proxy(db as unknown as Tx, {
+    const db2 = new Proxy<Tx>(db, {
       get(target, key) {
         const v = Reflect.get(target, key) as unknown;
         if (key === 'transaction' && !raced)

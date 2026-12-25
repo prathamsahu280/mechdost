@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { WorkshopPlaceSource } from '@mechdost/shared/partner-codes';
 import type { WorkshopChangeInput, WorkshopSelfEditInput } from '@mechdost/shared/service-requests';
-import { listingNeedsOwner, listingStage, type WorkshopListing } from '@mechdost/shared/workshop-listing';
+import { listingNeedsOwner, listingStage } from '@mechdost/shared/workshop-listing';
 import { auditLog, workshopChangeRequests, workshops } from '../schema';
 import { ConflictError, mapPgError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
@@ -10,7 +10,6 @@ import type { Tx } from './orders';
 import { requirePointInRegion } from './region-point';
 import type { CityScope } from './routing';
 import { cityOfPincode, getAdminWorkshop, saveMenu, type AdminWorkshop } from './workshops';
-import { workshopListingFacts } from './workshop-listing';
 import { resolveListingNotices, tellWorkshopOwners } from './workshop-listing-notices';
 
 /**
@@ -335,7 +334,7 @@ export async function listWorkshopChanges(db: Tx, scope: CityScope): Promise<Cha
     .limit(200);
   return rows.map(({ lat, lng, ...r }) => ({
     ...r,
-    current: { lat: Number(lat), lng: Number(lng) },
+    current: { lat, lng },
     kind: r.kind as 'location' | 'gstin',
     status: r.status as 'pending',
   }));

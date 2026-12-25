@@ -33,7 +33,7 @@ describe('chatLinkReader', () => {
       .mockImplementationOnce(() => answer({ error: {} }, 500))
       .mockImplementationOnce(() => answer({ display_phone_number: 'not a number' }))
       .mockImplementation(() => answer({ display_phone_number: '919800000000' }));
-    const link = chatLinkReader(CFG, get as unknown as typeof fetch, () => time);
+    const link = chatLinkReader(CFG, get, () => time);
     for (let i = 0; i < 3; i += 1) {
       expect(await link()).toBeNull();
       expect(await link()).toBeNull();
@@ -49,7 +49,7 @@ describe('chatLinkReader', () => {
       .fn()
       .mockImplementationOnce(() => answer({ display_phone_number: '919800000000' }))
       .mockImplementation(() => Promise.reject(new Error('offline')));
-    const link = chatLinkReader(CFG, get as unknown as typeof fetch, () => time);
+    const link = chatLinkReader(CFG, get, () => time);
     await link();
     time = 90_000_000;
     expect(await link()).toBe('https://wa.me/919800000000');

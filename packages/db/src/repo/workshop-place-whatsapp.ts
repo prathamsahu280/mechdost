@@ -105,8 +105,8 @@ export async function proposePlaceFromWhatsApp(
   const userId = await whatsAppRegisteredUserId(tx, input.phone);
   if (!userId) return { result: { kind: 'unknown' }, locale: null };
   const [user] = await tx.select({ language: users.language }).from(users).where(eq(users.id, userId));
-  const locale = user?.language === 'hi' ? 'hi' : 'en';
-  const said = (result: WhatsAppPlaceResult) => ({ result, locale: locale as 'en' | 'hi' });
+  const locale: 'en' | 'hi' = user?.language === 'hi' ? 'hi' : 'en';
+  const said = (result: WhatsAppPlaceResult) => ({ result, locale });
   const owned = await workshopsOwnedBy(tx, userId);
   const [w] = owned;
   if (!w) return said({ kind: 'unknown' });

@@ -169,9 +169,8 @@ describe('a location in the chat', () => {
   it('from a number we do not know: a plain answer in both languages, and nothing is written', async () => {
     const before = (await changes()).length;
     await deliver([message('+919700000002')]);
-    expect(answers).toEqual([
-      { to: expect.stringContaining('919700000002'), body: placeReplyText({ kind: 'unknown' }, null) },
-    ]);
+    expect(answers.map((x) => x.body)).toEqual([placeReplyText({ kind: 'unknown' }, null)]);
+    expect(answers[0]!.to).toContain('919700000002');
     expect(answers[0]!.body).toContain('https://mechdost.com/roadside');
     expect(answers[0]!.body).toMatch(/[\u0900-\u097F]/);
     expect((await changes()).length).toBe(before);
