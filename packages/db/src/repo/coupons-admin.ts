@@ -56,6 +56,16 @@ function termsSnapshot(
   };
 }
 
+/**
+ * What customers read, for the audit log only. Never part of the terms: a shop is not asked again because an offer got another name.
+ */
+const wordsOf = (c: Pick<CouponRow, 'title' | 'titleHi' | 'terms' | 'termsHi'>) => ({
+  title: c.title,
+  titleHi: c.titleHi,
+  conditions: c.terms,
+  conditionsHi: c.termsHi,
+});
+
 /** Deep equality of JSON values regardless of key order (jsonb does not keep it). */
 function sameJson(a: unknown, b: unknown): boolean {
   const canon = (v: unknown): unknown =>
@@ -311,6 +321,7 @@ export async function createCoupon(
       entity: 'coupon',
       entityId: row.id,
       after: {
+        ...wordsOf(row),
         code: row.code,
         kind: row.kind,
         funder: row.funder,
@@ -411,6 +422,7 @@ export async function updateCoupon(
       entity: 'coupon',
       entityId: row.id,
       before: {
+        ...wordsOf(before),
         terms: termsSnapshot(before),
         code: before.code,
         shopId: before.shopId,
@@ -418,6 +430,7 @@ export async function updateCoupon(
         autoApply: before.autoApply,
       },
       after: {
+        ...wordsOf(row),
         terms,
         code: row.code,
         shopId: row.shopId,

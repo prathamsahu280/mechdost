@@ -79,6 +79,7 @@ const offer = async () => {
   if (!c) throw new Error('the first order offer is not seeded');
   return c;
 };
+const live = eq(s.coupons.code, 'FIRSTORDER');
 /** What staff do in Admin -> Coupons: name, end, and on. */
 async function run(over: Partial<CouponInput> = {}) {
   const c = await offer();
@@ -234,6 +235,38 @@ describe('"5 January" means the whole of 5 January in India', () => {
     await expect(order(buyer, old.totalPaise)).rejects.toMatchObject({ code: 'PRICE_CHANGED' });
     expect(await db.select().from(s.orderGroups).where(eq(s.orderGroups.userId, buyer))).toEqual([]);
     expect((await offer()).usedCount).toBe(used);
+  });
+
+  it.each([
+    ['a pause', () => db.update(s.coupons).set({ active: false, pausedReason: 'test' }).where(live)],
+    ['an earlier end', () => run({ endsAtIst: '2027-01-04T11:59' })],
+    ['a higher minimum', () => run({ minSubtotalPaise: 300_000 })],
+  ])(
+    '%s while a checkout is open refuses the old total, and the next look has the new one',
+    async (_what, change) => {
+      const buyer = await newUser();
+      const old = await shown(buyer);
+      expect(old.discountPaise).toBe(10_000);
+      const used = (await offer()).usedCount;
+      await change();
+      await expect(order(buyer, old.totalPaise)).rejects.toMatchObject({ code: 'PRICE_CHANGED' });
+      expect(await db.select().from(s.orderGroups).where(eq(s.orderGroups.userId, buyer))).toEqual([]);
+      expect((await offer()).usedCount).toBe(used);
+      expect((await preview(buyer)).ok).toBe(false);
+      expect((await order(buyer, (await quote()).totalPaise)).couponDiscountPaise).toBe(0);
+    },
+  );
+
+  it('a cart that falls below the minimum between the look and the order gets nothing off, at any total it claims', async () => {
+    const buyer = await newUser();
+    const old = await shown(buyer);
+    const less = [{ sku: OIL, qty: 4 }]; // 1,760 rupees
+    const honest = (await quote(less)).totalPaise;
+    for (const claimed of [old.totalPaise, honest - 10_000])
+      await expect(order(buyer, claimed, { lines: less })).rejects.toMatchObject({ code: 'PRICE_CHANGED' });
+    expect((await order(buyer, honest, { lines: less })).couponDiscountPaise).toBe(0);
+    // The full price order was the first one: the offer is gone for this account.
+    expect((await preview(buyer)).ok).toBe(false);
   });
 
   it('not before it starts, and staff see it as scheduled, not live', async () => {

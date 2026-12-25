@@ -634,6 +634,35 @@ describe('admin coupons (coupons:write): CRUD, pause, scope, audit', () => {
     expect(JSON.stringify(events)).toContain('admin_coupon_saved');
   });
 
+  it('another name or other conditions are in the audit log, and no shop is asked again for them', async () => {
+    const shopId = (await db.select({ id: s.shops.id }).from(s.shops).limit(1))[0]?.id ?? '';
+    const c = await make({ kind: 'flat', value: 1_000, funder: 'shop', shopId });
+    const words = { title: 'Launch offer', titleHi: 'लॉन्च ऑफ़र', terms: 'Once.', termsHi: 'एक बार।' };
+    await updateCoupon(t(), {
+      couponId: c.id,
+      expectedVersion: c.version,
+      staffUserId: staff,
+      scope: ALL,
+      coupon: couponInput({ code: c.code, kind: 'flat', value: 1_000, funder: 'shop', shopId, ...words }),
+    });
+    const [saved] = await db
+      .select()
+      .from(s.auditLog)
+      .where(and(eq(s.auditLog.entityId, c.id), eq(s.auditLog.action, 'coupon.updated')));
+    const logged = {
+      title: words.title,
+      titleHi: words.titleHi,
+      conditions: 'Once.',
+      conditionsHi: 'एक बार।',
+    };
+    expect(saved?.before).toMatchObject({ title: c.title, titleHi: c.titleHi });
+    expect(saved?.before).not.toMatchObject(logged);
+    expect(saved?.after).toMatchObject({ ...logged, reaskedShop: false });
+    const terms = (saved?.after as { terms: Record<string, unknown> }).terms;
+    expect(Object.keys(terms)).not.toContain('title');
+    expect((saved?.before as { terms: unknown }).terms).toEqual(terms);
+  });
+
   it('a total limit below the times already used is its own error, not a vague COUPON_RULE (Q-AUDIT-1 item 6)', async () => {
     const c = await make({ kind: 'flat', value: 1_000, usageLimitTotal: 10 });
     await db.update(s.coupons).set({ usedCount: 3 }).where(eq(s.coupons.id, c.id));
