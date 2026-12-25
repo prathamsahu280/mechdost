@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const sdk = vi.hoisted(() => ({
-  /** What each send does, in order: a failure's code, `never` for no answer; past the end it works. */
+  /** What each send does, in order: a failure's code, `never` for no answer, `slow` = works once `gate` opens; then it works. */
   answers: [] as (string | null)[],
   /** The verifier each send used, and whether its host was still empty when it was made. */
   sends: [] as number[],
@@ -16,6 +16,7 @@ const sdk = vi.hoisted(() => ({
   hosts: [] as unknown[],
   rendering: Promise.resolve(0),
   wrongCode: false,
+  gate: Promise.resolve(),
 }));
 vi.mock('@firebase/app', () => ({ getApps: () => [{}], initializeApp: () => ({}) }));
 vi.mock('@firebase/auth', () => ({
@@ -57,7 +58,8 @@ vi.mock('@firebase/auth', () => ({
         : Promise.resolve({ user: { providerData: [], getIdToken: () => Promise.resolve('t') } });
     try {
       if (answer === 'never') await new Promise(() => undefined);
-      if (answer !== null) throw Object.assign(new Error(answer), { code: answer });
+      if (answer === 'slow') await sdk.gate;
+      else if (answer !== null) throw Object.assign(new Error(answer), { code: answer });
       return await Promise.resolve({ confirm });
     } finally {
       verifier._reset();
@@ -85,6 +87,7 @@ beforeEach(() => {
     hosts: [],
     rendering: Promise.resolve(0),
     wrongCode: false,
+    gate: Promise.resolve(),
   });
   authFailed.mockReset();
   track.mockReset();
@@ -302,6 +305,29 @@ describe('the person moves on from the step the code was asked on', () => {
 });
 
 describe('a check the SDK has already destroyed', () => {
+  it('a warmed check that fails to appear after a send took it over stays alive until the send is done: one SMS', async () => {
+    // Google's older script is still loading while the send goes through the newer check; then it fails (review 2026-12-25).
+    let fail: (e: Error) => void = () => undefined;
+    sdk.rendering = new Promise<number>((_, reject) => {
+      fail = reject;
+    });
+    let accept: () => void = () => undefined;
+    sdk.gate = new Promise<void>((resolve) => {
+      accept = resolve;
+    });
+    sdk.answers = ['slow'];
+    const c = await client();
+    c.warmRecaptcha('en', 'login-recaptcha');
+    const send = c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'signup');
+    await vi.advanceTimersByTimeAsync(0);
+    fail(new Error('offline'));
+    await vi.advanceTimersByTimeAsync(0);
+    accept();
+    await vi.advanceTimersByTimeAsync(PAUSE_MS * 2);
+    expect(await send).toEqual({ ok: true });
+    expect(sdk.sends).toHaveLength(1);
+  });
+
   it('a warmed check that fails to appear while its send runs does not break the sends after it', async () => {
     let fail: (e: Error) => void = () => undefined;
     sdk.rendering = new Promise<number>((_, reject) => {

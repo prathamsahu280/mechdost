@@ -210,7 +210,10 @@ export function warmRecaptcha(locale: string, containerId: string): void {
   const made = new RecaptchaVerifier(a, host, { size: 'invisible', badge: 'inline' });
   warmed = { verifier: made, host, createdAt: Date.now() };
   made.render().catch(() => {
-    if (warmed?.verifier === made) warmed = null;
+    // Only while nobody uses it. A send that has taken it over does not need this script, and the SDK would turn a verifier
+    // that is gone into a failure after Google has sent the SMS: the person would get a second one.
+    if (warmed?.verifier !== made) return;
+    warmed = null;
     discard(made);
   });
 }
