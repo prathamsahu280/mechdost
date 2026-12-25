@@ -271,23 +271,30 @@ describe('the counts of 2026-12-25', () => {
     });
   });
 
-  it('equal the list each screen opens with', async () => {
-    const c = await counts(only(ALL));
-    expect((await listCodRequests(t(), { scope: ALL, status: 'pending', limit: 50 })).items).toHaveLength(
+  it.each([
+    ['every city', () => ALL],
+    ['staff of one city', (): CityScope => ({ all: false, cityIds: [bhilai] })],
+  ])('equal the list each screen opens with: %s', async (_name, scopeOf) => {
+    const scope = scopeOf();
+    const cityIds = scope.all ? null : scope.cityIds;
+    const c = await counts(only(scope));
+    expect((await listCodRequests(t(), { scope, status: 'pending', limit: 50 })).items).toHaveLength(
       c.codRequestsPending!,
     );
-    expect((await listAdminQuotes(t(), ALL, 'waiting', { cursor: null }, 'en')).items).toHaveLength(
+    expect((await listAdminQuotes(t(), scope, 'waiting', { cursor: null }, 'en')).items).toHaveLength(
       c.quotesWaiting!,
     );
-    expect(await listWorkshopChanges(t(), ALL)).toHaveLength(c.workshopChangesPending!);
-    expect((await listUstaadVerifications(t(), { status: 'in_review', cityIds: null })).items).toHaveLength(
+    expect(await listWorkshopChanges(t(), scope)).toHaveLength(c.workshopChangesPending!);
+    expect((await listUstaadVerifications(t(), { status: 'in_review', cityIds })).items).toHaveLength(
       c.verificationsPending!,
     );
-    const staff = { userId: await user(), scope: ALL };
+    const staff = { userId: await user(), scope };
     expect((await listUstaadModerationQueue(t(), staff, { queue: 'open', cityId: null })).items).toHaveLength(
       c.networkReportsOpen!,
     );
-    expect((await listFlags(t(), { status: 'open' })).items).toHaveLength(c.recordFlagsOpen!);
+    // Vehicles have no city: only staff of every city have this list, and this number.
+    if (scope.all) expect((await listFlags(t(), { status: 'open' })).items).toHaveLength(c.recordFlagsOpen!);
+    else expect(c.recordFlagsOpen).toBeNull();
   });
 
   it('counting unfinished sign-ups reads no number, so it writes no audit row', async () => {

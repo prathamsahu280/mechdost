@@ -532,9 +532,9 @@ export interface OverviewScopes {
   roadside: CityScope | null;
   /** Cash-on-delivery requests to decide (`customers:cod_approve`). */
   cod: CityScope | null;
-  /** Bulk quotes waiting for our reply (`quotes:read`). */
+  /** Bulk quotes waiting for our reply (`quotes:negotiate`). */
   quotes: CityScope | null;
-  /** Workshops' pin and GSTIN changes to decide (`partners:read`). */
+  /** Workshops' pin and GSTIN changes to decide (`partners:approve`). */
   workshopChanges: CityScope | null;
   /** Mechanic Network verification requests (`ustaad:verify`), by the member's city. */
   verifications: CityScope | null;

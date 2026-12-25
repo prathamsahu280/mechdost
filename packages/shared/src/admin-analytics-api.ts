@@ -146,9 +146,9 @@ export const AdminOverviewDto = z.object({
   roadsideNeedDispatch: Count.nullable(),
   /** Founder 2026-12-25: more of what waits for a person. Cash-on-delivery requests (`customers:cod_approve`). */
   codRequestsPending: Count.nullable(),
-  /** Bulk quotes that wait for our reply (`quotes:read`). */
+  /** Bulk quotes that wait for our reply (`quotes:negotiate`). */
   quotesWaiting: Count.nullable(),
-  /** Workshops' pin and GSTIN changes (`partners:read`). */
+  /** Workshops' pin and GSTIN changes (`partners:approve`). */
   workshopChangesPending: Count.nullable(),
   /** Mechanic Network verification requests whose proofs are complete, for a reviewer to decide (`ustaad:verify`). */
   verificationsPending: Count.nullable(),

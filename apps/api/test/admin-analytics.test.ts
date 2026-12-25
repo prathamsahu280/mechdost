@@ -264,6 +264,13 @@ describe('GET /admin/overview', () => {
       recordFlagsOpen: null,
       signupsUnfinished: null,
     });
+    // A number under "Needs attention" is work this person can do: reading partners or quotes is not enough.
+    for (const role of ['finance', 'catalogue_manager', 'support_agent'] as const)
+      expect(await get(role), role).toMatchObject({ workshopChangesPending: null, quotesWaiting: null });
+    expect(await get('city_manager', F.raipur)).toMatchObject({
+      workshopChangesPending: 0,
+      quotesWaiting: 0,
+    });
   });
 
   it('the Home feed lists the oldest waiting items only for queues and cities the staff member may read', async () => {
