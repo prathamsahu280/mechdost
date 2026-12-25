@@ -33,6 +33,8 @@ export const RATE_RULES = {
   campaignTest: { name: 'campaign_test', limit: 10, windowSeconds: 3600 },
   /** Staff searches and audit queries (customer search, audit viewer, the people of the WhatsApp report): scans over indexes, so a typing burst is fine, a script is not. */
   adminSearch: { name: 'admin_search', limit: 30, windowSeconds: 60 },
+  /** The records of the admin's search box (usability stage 3): the same number as the searches above, in a bucket of its own. */
+  adminRecordSearch: { name: 'admin_record_search', limit: 30, windowSeconds: 60 },
   /** CSV exports (request and download each count): a few per hour per staff member is plenty, a script is not. */
   adminExport: { name: 'admin_export', limit: 40, windowSeconds: 3600 },
   /** Usage "Check now" (founder 2026-11-26): each one lists the R2 buckets (Class A operations), so few per hour. */

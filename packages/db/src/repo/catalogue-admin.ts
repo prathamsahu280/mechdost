@@ -13,6 +13,7 @@ import { productMachine, type ProductStatus } from '@mechdost/shared/state';
 import { VEHICLE_TYPES, isVehicleType, type VehicleType } from '@mechdost/shared/vehicles';
 import { auditLog, brands, categories, productVariants, products, settings } from '../schema';
 import { variantLabel } from '@mechdost/shared/variants';
+import { productTextCondition } from './admin-product-match';
 import { attributeSetFor } from './catalogue';
 import { firstPhotoLateral } from './first-photo-sql';
 import { ConflictError, NotFoundError, ValidationError } from './errors';
@@ -180,6 +181,8 @@ export async function listAdminProducts(
     category?: string | null;
     brand?: string | null;
     range?: string | null;
+    /** Name, brand, part number or SKU (the matching of the admin search, `admin-product-match.ts`). */
+    q?: string | null;
     after?: string | null;
     limit?: number;
   },
@@ -202,6 +205,7 @@ export async function listAdminProducts(
       opts.range
         ? sql`${products.rangeId} = (select id from product_ranges where slug = ${opts.range})`
         : undefined,
+      opts.q ? productTextCondition(opts.q) : undefined,
       opts.after ? gt(products.slug, opts.after) : undefined,
     ),
     limit + 1,

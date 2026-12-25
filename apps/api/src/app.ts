@@ -22,6 +22,7 @@ import { staffWaAlertsRoutes } from './routes/staff-wa-alerts';
 import { adminOrderRoutes } from './routes/admin-orders';
 import { adminMechanicRoutes } from './routes/admin-mechanics';
 import { adminScopeRoutes } from './routes/admin-scope';
+import { adminSearchRoutes } from './routes/admin-search';
 import { adminSettingsRoutes } from './routes/admin-settings';
 import { adminErrorRoutes } from './routes/admin-errors';
 import { adminUsageRoutes } from './routes/admin-usage';
@@ -237,6 +238,7 @@ export function createApp(deps: AppDeps) {
   v1.route('/', adminOrderRoutes(deps, sessions));
   v1.route('/', adminSettingsRoutes(deps, sessions));
   v1.route('/', adminScopeRoutes(deps, sessions));
+  v1.route('/', adminSearchRoutes(deps, sessions));
   v1.route('/', adminMechanicRoutes(deps, sessions));
   v1.route('/', adminAnalyticsRoutes(deps, sessions));
   v1.route('/', adminErrorRoutes(deps, sessions));

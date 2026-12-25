@@ -40,7 +40,7 @@ const inScope = (scope: CityScope): SQL =>
       ? sql`false`
       : inArray(serviceRequests.cityId, [...scope.cityIds]);
 
-const inScopeRaw = (scope: CityScope): SQL =>
+export const inServiceScope = (scope: CityScope): SQL =>
   scope.all
     ? sql`true`
     : scope.cityIds.length === 0
@@ -70,7 +70,7 @@ export async function listAdminServiceRequests(
 ) {
   return pageSummaries(
     db,
-    sql`${inScopeRaw(scope)} and ${SERVICE_VIEW_SQL[view]}`,
+    sql`${inServiceScope(scope)} and ${SERVICE_VIEW_SQL[view]}`,
     view === 'closed' ? 'updated_at' : 'created_at',
     page,
     locale,

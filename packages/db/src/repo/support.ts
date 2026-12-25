@@ -108,7 +108,7 @@ export function cleanBody(body: string): string {
   return text;
 }
 
-function scopeFilter(scope: TicketScope) {
+export function scopeFilter(scope: TicketScope) {
   if (scope.all) return undefined;
   if (scope.cityIds.length === 0) return sql`false`;
   return inArray(supportTickets.cityId, [...scope.cityIds]);

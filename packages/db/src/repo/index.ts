@@ -131,6 +131,8 @@ export * from './notice-events';
 export * from './notice-templates-admin';
 export * from './staff-admin';
 export * from './customer-search';
+export * from './admin-product-match';
+export * from './admin-search';
 export * from './audit-viewer';
 export * from './exports';
 export * from './service-photos';

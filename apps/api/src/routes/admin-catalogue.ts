@@ -31,6 +31,7 @@ import {
   AdminVariantSaved,
   NewProductFields,
 } from '@mechdost/shared/admin-catalogue';
+import { ADMIN_SEARCH_MAX, ADMIN_SEARCH_MIN } from '@mechdost/shared/admin-search-api';
 import {
   csvImportRows,
   FIELD_COLUMN,
@@ -200,6 +201,8 @@ const list = createRoute({
       missingMrp: z.enum(['true', 'false']).optional(),
       /** Products with no approved photo. */
       missingPhoto: z.enum(['true', 'false']).optional(),
+      /** Name, brand, part number or SKU: the matching of the admin search (usability stage 3). */
+      q: z.string().trim().min(ADMIN_SEARCH_MIN).max(ADMIN_SEARCH_MAX).optional(),
       category: z
         .string()
         .regex(/^[a-z0-9][a-z0-9-]{0,119}$/)
@@ -659,6 +662,7 @@ export function adminCatalogueRoutes(deps: AppDeps, cache: SessionCache) {
         category: q.category ?? null,
         brand: q.brand ?? null,
         range: q.range ?? null,
+        q: q.q ?? null,
         after: q.after ?? null,
       });
       return c.json(page, 200);

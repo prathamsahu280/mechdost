@@ -54,6 +54,7 @@
     "./engagement": "./src/engagement.ts",
     "./contact-mask": "./src/contact-mask.ts",
     "./admin-people-api": "./src/admin-people-api.ts",
+    "./admin-search-api": "./src/admin-search-api.ts",
     "./exports": "./src/exports.ts",
     "./error-scrub": "./src/error-scrub.ts",
     "./settings": "./src/settings.ts",

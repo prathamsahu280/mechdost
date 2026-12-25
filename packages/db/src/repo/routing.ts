@@ -55,7 +55,12 @@ export function cityScopeFrom(
   return { all: false, cityIds: relevant.map((g) => g.cityId).filter((c): c is string => c !== null) };
 }
 
-const inScope = (scope: CityScope) =>
+/** What staff see as an order (alias `o`): cash on delivery, or paid online. Unpaid checkouts are not in any queue. */
+export const IS_ADMIN_ORDER = sql`exists (select 1 from order_groups g where g.id = o.group_id
+  and (g.payment_method = 'cod' or g.payment_status in ('paid', 'partially_refunded', 'refunded')))`;
+
+/** The city scope of the routing queue, on the alias `o` (also the admin search). */
+export const inOrderScope = (scope: CityScope) =>
   scope.all
     ? sql`true`
     : scope.cityIds.length === 0
@@ -181,11 +186,10 @@ export async function listRoutingQueue(
         join shops s on s.id = a.shop_id where a.order_id = o.id and a.status = 'offered' limit 1) cur on true
       where ${
         opts.code ? sql`o.code in (${opts.code}, ${`${opts.code}-1`})` : sql`o.status in (${statuses})`
-      } and ${inScope(scope)} and ${after}
+      } and ${inOrderScope(scope)} and ${after}
         ${opts.remoteOnly ? sql`and o.remote_delivery` : sql``}
         and ${opts.sellOnOrder === null || opts.sellOnOrder === undefined ? sql`true` : sql`o.sell_on_order = ${opts.sellOnOrder}`}
-        and exists (select 1 from order_groups g where g.id = o.group_id
-          and (g.payment_method = 'cod' or g.payment_status in ('paid', 'partially_refunded', 'refunded')))
+        and ${IS_ADMIN_ORDER}
       order by o.placed_at, o.id
       limit ${limit + 1}`),
   );
@@ -235,7 +239,7 @@ async function findOrder(db: Tx, scope: CityScope, code: string, lock = false): 
     sell_on_order: boolean;
   }>(
     await db.execute(sql`select o.id, o.code, o.status, o.version, o.city_id, o.pincode, o.sell_on_order from orders o
-      where o.code = ${code} and ${inScope(scope)}${lock ? sql` for update of o` : sql``}`),
+      where o.code = ${code} and ${inOrderScope(scope)}${lock ? sql` for update of o` : sql``}`),
   );
   if (!o) throw new NotFoundError('Order not found');
   return {
