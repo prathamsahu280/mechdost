@@ -106,13 +106,17 @@ function PeopleList({
   );
   const { items, loading, error, next, reload, loadMore } = useApiList<WhatsappPerson>(fetchPage);
 
-  /** The button leaves with the last page, and the focus with it: whoever pressed it goes on from the count above the list. */
+  /**
+   * The button leaves with the last page, and the focus with it: whoever pressed it goes on from the count above the list. The page
+   * stays where it is, because the new rows stand where the button was.
+   */
   const pressed = useRef(false);
   useEffect(() => {
     if (!pressed.current) return;
     pressed.current = false;
-    if (document.activeElement === document.body) document.getElementById(`${uid}-shown`)?.focus();
-  }, [items, uid]);
+    if (next === null && document.activeElement === document.body)
+      document.getElementById(`${uid}-shown`)?.focus({ preventScroll: true });
+  }, [items, next, uid]);
 
   return (
     <div className="min-w-0 space-y-3">

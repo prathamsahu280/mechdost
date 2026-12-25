@@ -132,10 +132,16 @@ test('the filter and "Load more" ask the API; focus goes on when the button leav
   const more = section.getByRole('button', { name: en.portal.api_loadMore });
   await more.click();
   await expect(shown).toHaveText('35 numbers shown');
+  // The last page: the button leaves, the focus goes on, and the reader stays where they were reading.
+  await more.scrollIntoViewIfNeeded();
+  const place = () => page.evaluate(() => Math.round(window.scrollY));
+  const before = await place();
+  expect(before).toBeGreaterThan(500);
   await more.press('Enter');
   await expect(shown).toHaveText('60 numbers shown');
   await expect(more).toHaveCount(0);
   await expect(shown).toBeFocused();
+  expect(Math.abs((await place()) - before)).toBeLessThanOrEqual(2);
   const both = section.getByRole('button', { name: en.adminWhatsapp.filter_both, exact: true });
   await both.click();
   await expect(both).toHaveAttribute('aria-pressed', 'true');
