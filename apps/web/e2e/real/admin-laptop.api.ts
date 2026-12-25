@@ -610,10 +610,10 @@ test.describe('Settings shows one thing at a time', () => {
 
   test('a value of its own is one line with the default and the way back to it', async ({ page, open }) => {
     await open({ ...settings('/admin/settings?cat=orders'), state: { edit: 'clean', city: 'overridden' } });
-    await expect(page.getByText(/default:/)).toHaveCount(0);
+    const line = (text: string) => rows(page).filter({ hasText: text.split('{value}')[0] ?? text });
+    await expect(line(en.adminSettings.cityDefault)).toHaveCount(0);
     await page.locator('#settings-city').selectOption('RPR');
-    const [before = ''] = en.adminSettings.cityDefault.split('{value}');
-    const own = rows(page).filter({ hasText: before });
+    const own = line(en.adminSettings.cityDefault);
     await expect(own.first()).toBeVisible();
     await expect(own.first().getByRole('button', { name: en.adminTier2.set_resetRow })).toBeVisible();
   });

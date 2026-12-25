@@ -7,6 +7,7 @@ import type { Page } from '@playwright/test';
 import en from '../../../../packages/shared/src/i18n/en.json' with { type: 'json' };
 import hi from '../../../../packages/shared/src/i18n/hi.json' with { type: 'json' };
 import { refundVariant } from '../state-audit/api-mode/fixtures.ts';
+import { navQuietMocks } from '../state-audit/api-mode/nav-fixtures.ts';
 import type { Mock } from '../state-audit/api-mode/mock-api.ts';
 import { roadsideQueue } from './hindi-answers.ts';
 import { quietAdmin } from './admin-quiet.ts';
@@ -794,7 +795,8 @@ test.describe('a waiting record opens itself', () => {
 
 test.describe('the search of the admin', () => {
   test('finds a tab, opens it, and offers it first the next time', async ({ page, open }) => {
-    await open(home({ home: 'busy' }));
+    // It passes through Notifications, which asks for its texts as soon as it is there.
+    await open(home({ home: 'busy' }, { own: navQuietMocks() }));
     const seen = await events(page);
     await openSearch(page);
     // Nothing opened yet: only the list of screens, in the order of the menu.
