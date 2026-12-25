@@ -52,9 +52,9 @@ export function CampaignsPanel() {
     void load();
   }, [load]);
 
-  function go(to: string | null) {
+  function go(to: string | null, how: 'pushState' | 'replaceState' = 'pushState') {
     const at = to === null ? '' : `&campaign=${to}`;
-    window.history.pushState(null, '', `${window.location.pathname}?tab=campaigns${at}`);
+    window.history[how](null, '', `${window.location.pathname}?tab=campaigns${at}`);
   }
   // Back on the list, by our button or the browser's: look again, and go on where the reader was.
   useEffect(() => {
@@ -126,7 +126,8 @@ export function CampaignsPanel() {
           }}
           onMade={(id) => {
             setMade(id);
-            go(id);
+            // Back then leads to the list, not to a form that would make a second one.
+            go(id, 'replaceState');
           }}
         />
       ) : data.items.length === 0 ? (

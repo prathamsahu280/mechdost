@@ -270,6 +270,8 @@ test('a new campaign is a draft: the first wrong field gets the focus, then it o
   await list.getByLabel(c.field_note).fill('They gave them to us');
   await press(list, c.create);
   await expect(page.locator(ONE).getByText(c.done_create)).toBeVisible();
+  await page.goBack();
+  await expect(list.getByText(c.empty_title)).toBeVisible();
   expect(sent).toEqual([
     {
       title: 'Invite to mechanics',
