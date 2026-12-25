@@ -401,12 +401,15 @@ describe('the middleware', () => {
   it('refreshes last active at most once an hour, and a failure there never fails the request', async () => {
     const a = await account();
     const d = await device(a, CHROME_ANDROID);
+    // One base for the four tokens: each needs its own sign-in time so the session cache misses. Read per request,
+    // the clock could pass a full second between two of them and hand out the same token twice (flaky in CI).
+    const signedInAt = Math.floor(Date.now() / 1000);
     const rowNow = async () =>
       (await ctx.db.select().from(s.userSessions).where(eq(s.userSessions.id, d.row.id)))[0]!;
     // Fresh row: a new session load does not write.
     const v0 = (await rowNow()).version;
     await ctx.app.request('/v1/me', {
-      headers: bearer(idToken(a, d.sessionKey, { authTime: Math.floor(Date.now() / 1000) - 1 })),
+      headers: bearer(idToken(a, d.sessionKey, { authTime: signedInAt - 1 })),
     });
     expect((await rowNow()).version).toBe(v0);
     // Two hours quiet: the next session load writes once.
@@ -416,14 +419,14 @@ describe('the middleware', () => {
       .where(eq(s.userSessions.id, d.row.id));
     const stale = (await rowNow()).lastActiveAt.getTime();
     const ok = await ctx.app.request('/v1/me', {
-      headers: bearer(idToken(a, d.sessionKey, { authTime: Math.floor(Date.now() / 1000) - 2 })),
+      headers: bearer(idToken(a, d.sessionKey, { authTime: signedInAt - 2 })),
     });
     expect(ok.status).toBe(200);
     const after = (await rowNow()).lastActiveAt.getTime();
     expect(after).toBeGreaterThan(stale + 3600_000);
     // And not again within the hour.
     await ctx.app.request('/v1/me', {
-      headers: bearer(idToken(a, d.sessionKey, { authTime: Math.floor(Date.now() / 1000) - 3 })),
+      headers: bearer(idToken(a, d.sessionKey, { authTime: signedInAt - 3 })),
     });
     expect((await rowNow()).lastActiveAt.getTime()).toBe(after);
     // The write failing (a trigger that raises) is swallowed: the request still succeeds.
@@ -439,7 +442,7 @@ describe('the middleware', () => {
     );
     try {
       const survived = await ctx.app.request('/v1/me', {
-        headers: bearer(idToken(a, d.sessionKey, { authTime: Math.floor(Date.now() / 1000) - 4 })),
+        headers: bearer(idToken(a, d.sessionKey, { authTime: signedInAt - 4 })),
       });
       expect(survived.status).toBe(200);
     } finally {
