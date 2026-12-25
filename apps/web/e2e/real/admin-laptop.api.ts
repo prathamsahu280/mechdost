@@ -21,11 +21,16 @@ const SHOTS = process.env.LAPTOP_SHOTS;
 const FIRST_CONTENT = 200;
 const TEXTS = { en, hi } as const;
 
-test.beforeEach(async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'the founder works on a laptop');
-  // Some tests open sixty pages, on a machine that runs other work beside them.
+/** On the phone project the same screens are opened at its own size: what is said and pressed has to hold there too. */
+const onLaptop = () => test.info().project.name === 'desktop';
+/** Tests that open every screen: only in the window of a laptop, and with time for sixty openings on a busy machine. */
+const everyScreen = () => {
+  test.skip(!onLaptop(), 'measured in the window of a laptop');
   test.setTimeout(900_000);
-  await page.setViewportSize(LAPTOP);
+};
+
+test.beforeEach(async ({ page }) => {
+  if (onLaptop()) await page.setViewportSize(LAPTOP);
 });
 
 const setTheme = (page: Page, theme: 'light' | 'dark') =>
@@ -35,7 +40,7 @@ const setTheme = (page: Page, theme: 'light' | 'dark') =>
 
 /** The window as he sees it and the whole page, light and dark. */
 async function shoot(page: Page, name: string, themes: readonly ('light' | 'dark')[] = ['light', 'dark']) {
-  if (!SHOTS) return;
+  if (!SHOTS || !onLaptop()) return;
   await page.evaluate(() => {
     window.scrollTo(0, 0);
   });
@@ -86,6 +91,7 @@ test('every screen starts high, is as wide as the window, and has one "…" menu
   page,
   open,
 }, info) => {
+  everyScreen();
   const table: string[] = [];
   const low: string[] = [];
   for (const p of ADMIN_PAGES)
@@ -109,6 +115,7 @@ test('every screen starts high, is as wide as the window, and has one "…" menu
 });
 
 test('no status pill breaks a word over two lines', async ({ page, open }) => {
+  everyScreen();
   const broken: string[] = [];
   for (const p of ADMIN_PAGES)
     for (const locale of ['en', 'hi'] as const) {
@@ -147,19 +154,30 @@ test.describe('Analytics', () => {
         // The change comes with the second answer.
         const before = TEXTS[locale].adminGlance.before_days.replace('{days}', '30');
         await expect(figures.first()).toContainText(before);
-        const boxes = await figures.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().bottom));
-        expect(Math.max(...boxes)).toBeLessThan(LAPTOP.height);
-        const title = await page.locator('#admin-page-title').boundingBox();
-        const tabs = await page.locator('[data-tab="whatsapp"]').boundingBox();
-        const dates = await page.locator('[data-analytics-range]').boundingBox();
-        if (!title || !tabs || !dates) throw new Error('title, tabs or dates are not on the page');
-        // The tabs right under the title, the dates in the title's own row.
-        expect(tabs.y - (title.y + title.height)).toBeLessThan(30);
-        expect(Math.abs(dates.y + dates.height / 2 - (title.y + title.height / 2))).toBeLessThan(12);
-        // One chart, and its bars begin in the window.
+        // One chart, on every size.
         const chart = page.locator('[data-glance-chart] > figure');
         await expect(chart).toHaveCount(1);
-        expect((await chart.locator('svg').boundingBox())?.y ?? 9_999).toBeLessThan(LAPTOP.height - 60);
+        if (onLaptop()) {
+          // Linux draws letters a little wider than Windows (CI, 2026-12-25): it has to fit with wider ones too, and 16 px to spare.
+          for (const spacing of ['normal', '0.6px', 'normal']) {
+            await page.addStyleTag({
+              content: `[data-admin-header], [data-glance-figures] { letter-spacing: ${spacing} }`,
+            });
+            const boxes = await figures.evaluateAll((els) =>
+              els.map((el) => el.getBoundingClientRect().bottom),
+            );
+            expect(Math.max(...boxes)).toBeLessThan(LAPTOP.height - 16);
+            const title = await page.locator('#admin-page-title').boundingBox();
+            const tabs = await page.locator('[data-tab="whatsapp"]').boundingBox();
+            const dates = await page.locator('[data-analytics-range]').boundingBox();
+            if (!title || !tabs || !dates) throw new Error('title, tabs or dates are not on the page');
+            // The tabs right under the title, the dates in the title's own row.
+            expect(tabs.y - (title.y + title.height)).toBeLessThan(40);
+            expect(Math.abs(dates.y + dates.height / 2 - (title.y + title.height / 2))).toBeLessThan(16);
+            // The bars begin in the window.
+            expect((await chart.locator('svg').boundingBox())?.y ?? 9_999).toBeLessThan(LAPTOP.height - 60);
+          }
+        }
         await expect(page.getByTestId('analytics-range-label')).toBeVisible();
         for (const theme of ['light', 'dark'] as const) {
           await setTheme(page, theme);
@@ -232,7 +250,7 @@ test.describe('Analytics', () => {
         await expect(page.locator('[data-analytics-range]')).toHaveCount(1);
         await expect(page.locator('[data-track^="admin_growth_preset_"]')).toHaveCount(0);
         const m = await measure(page);
-        expect(m.first).toBeLessThanOrEqual(FIRST_CONTENT);
+        if (onLaptop()) expect(m.first).toBeLessThanOrEqual(FIRST_CONTENT);
         expect(m.wide).toBeLessThanOrEqual(0);
         await shoot(page, `analytics-${tab}-${locale}`);
       });
@@ -254,7 +272,7 @@ test.describe('a quiet day', () => {
         // No row of zeros and no button that cannot be pressed.
         await expect(page.locator('[data-portal-section] button:disabled')).toHaveCount(0);
         const m = await measure(page);
-        expect(m.first).toBeLessThanOrEqual(FIRST_CONTENT);
+        if (onLaptop()) expect(m.first).toBeLessThanOrEqual(FIRST_CONTENT);
         await shoot(page, `quiet-${queue}-${locale}`, locale === 'en' ? ['light', 'dark'] : ['light']);
       });
 
@@ -292,6 +310,8 @@ test.describe('a quiet day', () => {
 });
 
 test.describe('Customers', () => {
+  /** Rows of the table; on a phone each is a card. */
+  const ROWS = '[data-admin-table]:visible tbody tr, ul[data-admin-table]:visible > li';
   const customers = (locale: 'en' | 'hi' = 'en'): Opening => ({
     role: 'admin',
     path: '/admin/customers',
@@ -302,7 +322,7 @@ test.describe('Customers', () => {
   for (const locale of ['en', 'hi'] as const)
     test(`/${locale}: the newest accounts stand there, masked, a page at a time`, async ({ page, open }) => {
       await open(customers(locale));
-      const rows = page.locator('[data-admin-table]:visible tbody tr');
+      const rows = page.locator(ROWS);
       await expect(rows).toHaveCount(12);
       await expect(rows.first()).toContainText('••••••4410');
       await expect(rows.first()).toContainText(TEXTS[locale].adminPeople.customer_ordered_no);
@@ -318,7 +338,7 @@ test.describe('Customers', () => {
     open,
   }) => {
     await open(customers());
-    const rows = page.locator('[data-admin-table]:visible tbody tr');
+    const rows = page.locator(ROWS);
     await page.locator('#customer-q').fill('asha');
     await expect(rows).toHaveCount(3);
     await page.locator('#customer-q').fill('');
@@ -397,7 +417,7 @@ test.describe('Partner applications', () => {
       const rows = page.locator('[id^="application-"]');
       await expect(rows).toHaveCount(11);
       const heights = await rows.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
-      expect(Math.max(...heights)).toBeLessThan(72);
+      if (onLaptop()) expect(Math.max(...heights)).toBeLessThan(72);
       await shoot(page, `applications-decided-${locale}`, ['light']);
     });
     test(`/${locale}: two waiting stand open, the longest wait first`, async ({ page, open }) => {
@@ -464,12 +484,14 @@ test.describe('the header', () => {
   }) => {
     await open({ role: 'admin', path: '/admin/settings', row: 'API-ADM-SETTINGS', state: { edit: 'clean' } });
     await expect(page.locator('input[name="ustaad-access"]')).toHaveCount(0);
+    if (!onLaptop()) return;
     const nav = await page.getByRole('navigation', { name: en.adminSettings.nav_label }).boundingBox();
     expect(nav?.y ?? 9_999).toBeLessThan(FIRST_CONTENT + 40);
   });
 });
 
 test('forty screens in four minutes stay far from every limit', async ({ page, open }, info) => {
+  everyScreen();
   // Every call to our API that carries the sign-in, by the screen that made it. The limiter itself is replayed in
   // `apps/api/test/admin-browsing-limit.test.ts` with these numbers.
   let admin = 0;
@@ -507,7 +529,8 @@ test('counts another tab of the same person has just read are used here; somebod
   open,
 }) => {
   await open({ role: 'admin', path: '/admin/support', row: QUIET_ROW, own: quietAdmin() });
-  const badge = page.locator('[data-scroll="sidebar"] a[href="/admin/support"]');
+  // The side tree on a laptop, the bar at the bottom on a phone.
+  const badge = page.locator('a[href="/admin/support"]').filter({ visible: true }).first();
   await expect(badge).not.toContainText('7');
   const tell = (mine: boolean) =>
     page.evaluate((own) => {
