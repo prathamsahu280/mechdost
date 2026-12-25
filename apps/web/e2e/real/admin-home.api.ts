@@ -6,6 +6,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import en from '../../../../packages/shared/src/i18n/en.json' with { type: 'json' };
 import hi from '../../../../packages/shared/src/i18n/hi.json' with { type: 'json' };
+import { refundVariant } from '../state-audit/api-mode/fixtures.ts';
 import type { Mock } from '../state-audit/api-mode/mock-api.ts';
 import { roadsideQueue } from './hindi-answers.ts';
 import type { Opening } from './open.ts';
@@ -569,6 +570,199 @@ test.describe('a waiting record opens itself', () => {
     await expect(page.getByText(en.adminShell.recordGone)).toBeVisible();
   });
 
+  /** Two refunds of one checkout wait: the first notice names only the order, as those already sent do. */
+  test('one code, two refunds: approving the first shuts the panel, and the second is never under the button', async ({
+    page,
+    open,
+  }) => {
+    const [A, B] = ['0193a000-0000-7000-8000-00000000000a', '0193a000-0000-7000-8000-00000000000b'];
+    const refund = (id: string, n: number) => ({
+      ...refundVariant('requested'),
+      id,
+      orderCode: `MD-RPR-2026-HND301-${String(n)}`,
+      groupCode: 'MD-RPR-2026-HND301',
+      amountPaise: 100_000 * n,
+    });
+    const approved: string[] = [];
+    const own: Mock[] = [
+      {
+        method: 'GET',
+        path: /^\/admin\/refunds$/,
+        reply: () => ({
+          body: {
+            items: [refund(A, 1), refund(B, 2)].filter((r) => !approved.includes(r.id)),
+            nextCursor: null,
+            counts: { waiting: 2 - approved.length, overdue: 0, attention: 0 },
+          },
+        }),
+      },
+      {
+        method: 'POST',
+        path: /^\/admin\/refunds\/[^/]+\/approve$/,
+        reply: ({ path }) => {
+          const id = path.split('/')[3] ?? '';
+          approved.push(id);
+          return { body: { ...refund(id, id === A ? 1 : 2), status: 'approved', version: 2 } };
+        },
+      },
+    ];
+    const where = { role: 'admin', row: 'API-ADM-REFUNDQ', state: { refund: 'requested' }, own } as const;
+    await open({ ...where, path: '/admin/refunds?tab=waiting&open=MD-RPR-2026-HND301' });
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toHaveAccessibleName(/₹1,000/);
+    // The address names the refund itself now, so the panel is bound to this one.
+    await expect(page).toHaveURL(new RegExp(`open=${A}$`));
+    // Every amount that ever stands over the button is written down.
+    await page.evaluate(() => {
+      const seen: string[] = [];
+      Object.assign(window, { titles: seen });
+      const look = () => {
+        const text = document.querySelector('dialog[open]')?.textContent ?? '';
+        if (text.includes('₹2,000')) seen.push(text.slice(0, 60));
+      };
+      new MutationObserver(look).observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
+    });
+    await dialog.getByRole('button', { name: en.refunds.approve, exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(/\/admin\/refunds\?tab=waiting$/);
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => (window as unknown as { titles: string[] }).titles)).toEqual([]);
+    expect(approved).toEqual([A]);
+
+    // The second refund's own notice opens the second refund.
+    await page.goto(`/admin/refunds?tab=waiting&open=${B}`);
+    await expect(dialog).toHaveAccessibleName(/₹2,000/);
+    expect(approved).toEqual([A]);
+  });
+
+  test('one checkout, two orders: after the first is routed the panel does not turn into the second', async ({
+    page,
+    open,
+  }) => {
+    const order = (n: number, status: string) => ({
+      code: `MD-RPR-2026-7K3Q9X-${String(n)}`,
+      status,
+      pincode: '492001',
+      placedAt: '2026-12-01T06:30:00.000Z',
+      totalPaise: 148_000,
+      items: 2,
+      version: status === 'placed' ? 1 : 2,
+      attempts: 0,
+      gaveUpReason: null,
+      offer: status === 'placed' ? null : { shop: 'Shop 2', expiresAt: '2099-01-01T00:00:00.000Z' },
+    });
+    let routed = false;
+    await open({
+      role: 'admin',
+      path: '/admin/orders?open=MD-RPR-2026-7K3Q9X',
+      row: 'API-ADM-QUEUE',
+      state: { queue: 'both' },
+      own: [
+        {
+          method: 'GET',
+          path: /^\/admin\/orders$/,
+          reply: ({ query }) => ({
+            body: {
+              items:
+                query.get('view') === 'needs_routing'
+                  ? [...(routed ? [] : [order(1, 'placed')]), order(2, 'placed')]
+                  : query.get('view') === 'awaiting_shop' && routed
+                    ? [order(1, 'awaiting_shop')]
+                    : [],
+              nextCursor: null,
+            },
+          }),
+        },
+        {
+          method: 'POST',
+          path: /^\/admin\/orders\/MD-RPR-2026-7K3Q9X-1\/route$/,
+          reply: () => {
+            routed = true;
+            return { body: { assignmentId: null, expiresAt: null } };
+          },
+        },
+      ],
+    });
+    const first = page.getByRole('dialog', { name: 'MD-RPR-2026-7K3Q9X-1' });
+    await expect(first).toBeVisible();
+    await expect(page).toHaveURL(/open=MD-RPR-2026-7K3Q9X-1$/);
+    await first
+      .getByRole('button', { name: /^Route to/ })
+      .first()
+      .click();
+    await expect.poll(() => routed).toBe(true);
+    await page.waitForTimeout(1_000);
+    await expect(page.getByRole('dialog', { name: 'MD-RPR-2026-7K3Q9X-2' })).toHaveCount(0);
+    await expect(first).toBeVisible();
+  });
+
+  test('an application from a later page: after "Approve" its card says approved', async ({ page, open }) => {
+    const code = 'PA-RPR-2026-E5XT7S';
+    let status = 'new';
+    const row = () => ({
+      code,
+      kind: 'mechanic',
+      status,
+      source: 'public',
+      name: 'Satyajit Sarangi',
+      shopName: null,
+      pincode: '492099',
+      gstStatus: null,
+      createdAt: '2026-11-20T06:30:00.000Z',
+    });
+    await open({
+      role: 'admin',
+      path: `/admin/applications#application-${code}`,
+      row: 'API-ADM-HOME',
+      state: { home: 'busy', staffrole: 'super_admin' },
+      own: [
+        {
+          method: 'GET',
+          path: /^\/admin\/partner-applications$/,
+          reply: () => ({ body: { items: [], nextCursor: null } }),
+        },
+        {
+          method: 'GET',
+          path: new RegExp(`^/admin/partner-applications/${code}$`),
+          reply: () => ({
+            body: {
+              ...row(),
+              version: 1,
+              phone: '+919999900001',
+              email: null,
+              businessName: null,
+              gstNumber: null,
+              duplicateGstin: false,
+              addressLine: null,
+              landmark: null,
+              location: null,
+              products: 0,
+              productSlugs: [],
+              reasonCode: null,
+            },
+          }),
+        },
+        {
+          method: 'POST',
+          path: new RegExp(`^/admin/partner-applications/${code}/approve-mechanic$`),
+          reply: () => {
+            status = 'approved';
+            return { body: { status } };
+          },
+        },
+      ],
+    });
+    const card = page.locator(`#application-${code}`);
+    await expect(card).toContainText(en.portal.api_on_status_new);
+    await card.getByRole('button', { name: en.portal.appApprove, exact: true }).click();
+    await expect(card).toContainText(en.portal.api_on_status_approved);
+    await expect(card).not.toContainText(`· ${en.portal.api_on_status_new}`);
+  });
+
   test('a bookmark of a tab from before 25 December opens that tab', async ({ page, open }) => {
     await open({
       role: 'admin',
@@ -664,6 +858,35 @@ test.describe('the search of the admin', () => {
     await expect(rows(page).nth(2)).toHaveAttribute('data-place', 'overview');
   });
 
+  test('an index that does not come: after three seconds the screens are found by their names, and stay so', async ({
+    page,
+    open,
+  }) => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((done) => {
+      release = done;
+    });
+    await page.route('**/api/admin-search/en', async (route) => {
+      const answer = await route.fetch();
+      await held;
+      await route.fulfill({ response: answer }).catch(() => undefined);
+    });
+    await open(home({ home: 'busy' }));
+    await openSearch(page);
+    await expect(rows(page)).toHaveCount(0);
+    await expect(rows(page).first()).toHaveAttribute('data-place', 'overview', { timeout: 5_000 });
+    await box(page).fill('refun');
+    await expect(rows(page)).toHaveCount(1);
+    // The index comes at last: no row moves now, it is there the next time.
+    release();
+    await page.waitForTimeout(500);
+    await expect(rows(page)).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await openSearch(page);
+    await box(page).fill('refun');
+    await expect.poll(() => rows(page).count()).toBeGreaterThan(1);
+  });
+
   test('without the index every screen is still found by its name', async ({ page, open }) => {
     await page.route('**/api/admin-search/en', (route) => route.fulfill({ status: 503, body: '' }));
     await open(home({ home: 'busy' }));
@@ -676,7 +899,7 @@ test.describe('the search of the admin', () => {
   test('the reserved names of the Mechanic Network can be filtered again; its queue has no filter bar', async ({
     page,
     open,
-  }) => {
+  }, info) => {
     await open({
       role: 'admin',
       path: '/admin/ustaad?section=names',
@@ -699,7 +922,18 @@ test.describe('the search of the admin', () => {
         },
       ],
     });
+    // The console keeps its settings mounted once they were open: their rows are not rows of this list.
+    // A laptop has the places as buttons, a phone as one select; the rows are the same.
+    if (info.project.name === 'desktop') {
+      const places = page.getByRole('navigation', { name: en.ustaad.console.nav_label });
+      await places.getByRole('button', { name: en.ustaad.admin.sec_general, exact: true }).click();
+      await expect(page).toHaveURL(/section=settings/);
+      await places.getByRole('button', { name: en.ustaad.console.sec_names, exact: true }).click();
+      await expect(page).toHaveURL(/section=names$/);
+    }
+    await expect(page.getByRole('button', { name: /^Show all \(/ })).toHaveCount(0);
     await page.getByPlaceholder(en.adminShell.filterPlaceholder).fill('castrol');
+    await expect(page.getByText(`${en.adminShell.showing} 1 ${en.adminShell.of} 5`)).toBeVisible();
     await expect(
       page.locator('[data-portal-section] li:visible').filter({ hasText: 'MechDost' }),
     ).toHaveCount(0);
