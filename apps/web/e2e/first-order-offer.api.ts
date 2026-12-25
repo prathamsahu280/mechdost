@@ -8,6 +8,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { CheckoutQuoteDto } from '@mechdost/shared/checkout-api';
 import { CONSENT_NOTICE_VERSION } from '@mechdost/shared/privacy';
+import en from '../../../packages/shared/src/i18n/en.json' with { type: 'json' };
+import hi from '../../../packages/shared/src/i18n/hi.json' with { type: 'json' };
 import { latinOffenders } from '../test/hindi-allowlist';
 import { LONG_NAME, SWITCH_URL, type OfferSwitch } from './helpers/offer-server.ts';
 import { PASSWORD, realSignInWorld, type Person } from './helpers/real-sign-in.ts';
@@ -188,15 +190,48 @@ test.describe('a copy of the page made before the end', () => {
         ).toBe(0);
     });
 
-  test('a page left open over midnight drops it by itself', async ({ page }) => {
+  test('a page left open over midnight drops it by itself while it is below the screen', async ({ page }) => {
+    await page.setViewportSize({ width: page.viewportSize()?.width ?? 390, height: 500 });
     await page.clock.install({ time: new Date(end.getTime() - 60_000) });
     await open(page, '/');
-    await band(page).scrollIntoViewIfNeeded();
     await expect(band(page)).toBeVisible();
     await page.waitForLoadState('networkidle');
     await page.clock.fastForward(61_000);
     await expect(band(page)).toBeHidden();
   });
+
+  for (const path of ['/', '/hi'])
+    test(`${path}: in view at midnight it keeps its place, says that it has ended and promises nothing`, async ({
+      page,
+    }) => {
+      await answered(page);
+      await page.clock.install({ time: new Date(end.getTime() - 60_000) });
+      await open(page, path);
+      await band(page).scrollIntoViewIfNeeded();
+      await page.waitForLoadState('networkidle');
+      const words = path === '/' ? en.home.firstOrder : hi.home.firstOrder;
+      await expect(band(page).getByText(words.how)).toBeVisible();
+      await expect(band(page).getByText(words.over)).toBeHidden();
+      const place = () =>
+        page.evaluate(() => {
+          const top = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
+          const [a, b] = [top('#first-order-offer'), top('[data-home-section="offer"] + *')];
+          return [a?.top, a?.height, b?.top, document.documentElement.scrollHeight];
+        });
+      const before = await place();
+      await page.clock.fastForward(61_000);
+      await expect(band(page).getByText(words.over)).toBeVisible();
+      await expect(band(page).getByText(words.how)).toBeHidden();
+      expect(await place()).toEqual(before);
+      if (path === '/hi') expect(latinOffenders(await band(page).innerText())).toEqual([]);
+      if (SHOTS)
+        await page.screenshot({
+          path: `${SHOTS}/home-ended-in-view-${path === '/' ? 'en' : 'hi'}-${test.info().project.name}.png`,
+        });
+      // The next page has no block.
+      await page.reload();
+      await expect(band(page)).toBeHidden();
+    });
 
   test('and coming home from another page after the end does not bring it back', async ({ page }) => {
     await page.clock.setFixedTime(new Date(end.getTime() + 1));
@@ -223,6 +258,41 @@ test('when it really ends, the website has forgotten it by the next visit', asyn
   // What the worker does at that moment (`apps/api/src/offer-edges.ts`): the first answer after it does not carry it at all.
   await refresh(request);
   expect(await (await request.get('/')).text()).not.toContain('id="first-order-offer"');
+});
+
+test.describe('paused, but the website was never told', () => {
+  // The API's refresh call failed: a visitor still gets the copy with the offer.
+  const old = async (page: Page, request: APIRequestContext, on: boolean) => {
+    await turn(request, { on: true, endsAt: lastMinute(6).toISOString() });
+    expect(await (await request.get('/')).text()).toContain('id="first-order-offer"');
+    await request.put(SWITCH_URL, { data: { on, endsAt: lastMinute(6).toISOString() } });
+    let asked = 0;
+    page.on('request', (r) => {
+      if (r.url().includes('/v1/offers')) asked += 1;
+    });
+    return () => asked;
+  };
+
+  test('an old copy asks the list once, and takes the offer back', async ({ page, request }) => {
+    const asked = await old(page, request, false);
+    await page.clock.setFixedTime(new Date(Date.now() + 10 * 60_000));
+    await page.setViewportSize({ width: page.viewportSize()?.width ?? 390, height: 500 });
+    await open(page, '/');
+    await expect(band(page)).toBeHidden();
+    expect(asked()).toBe(1);
+  });
+
+  test('a fresh copy asks nothing; an old one of an offer that runs keeps it', async ({ page, request }) => {
+    const asked = await old(page, request, true);
+    await open(page, '/');
+    await page.waitForLoadState('networkidle');
+    expect(asked()).toBe(0);
+    await page.clock.setFixedTime(new Date(Date.now() + 10 * 60_000));
+    await page.reload();
+    await expect.poll(asked).toBe(1);
+    await page.waitForLoadState('networkidle');
+    await expect(band(page)).toBeVisible();
+  });
 });
 
 test.describe('who does not see it', () => {
@@ -372,7 +442,7 @@ test.describe('the cart', () => {
       'hi',
       '/hi/cart',
       '₹1,599.50 का सामान और जोड़ें और पहले ऑर्डर पर ₹150 की छूट पाएँ।',
-      'पहले ऑर्डर पर ₹150 की छूट। चेकआउट पर अपने आप कट जाएगी।',
+      'पहले ऑर्डर पर ₹150 की छूट। चेकआउट पर अपने आप लग जाएगी।',
     ],
   ] as const)
     test(`${path}: says what is missing, then that it comes off at the checkout`, async ({
@@ -417,26 +487,36 @@ test.describe('the cart', () => {
 
 /** Every state on the sizes that matter: nothing cut, nothing jumps, contrast AA, targets a thumb can hit. */
 test.describe('the block at every size', () => {
-  const SIZES = [
+  // A phone's windows with the phone's touch and scale, the others as a computer.
+  const PHONE = [
     [320, 640],
     [390, 844],
+  ] as const;
+  const COMPUTER = [
     [768, 1024],
     [1280, 575],
     [1440, 900],
   ] as const;
-  for (const state of ['running', 'last-day', 'long-name'] as const)
-    test(state, async ({ browser, request, baseURL }) => {
+  /** 11:45 pm more than a year ahead: the end is then written with its year and its time. */
+  const farEnd = new Date(lastMinute(400).getTime() - 14 * 60_000);
+  for (const state of ['running', 'last-day', 'long-name', 'everything-long'] as const)
+    test(state, async ({ browser, request, baseURL }, { project }) => {
       test.setTimeout(240_000);
+      const { userAgent, deviceScaleFactor, isMobile, hasTouch } = project.use;
+      const device = { userAgent, deviceScaleFactor, isMobile, hasTouch };
+      const everything = state === 'everything-long';
       await turn(request, {
         on: true,
-        endsAt: lastMinute(state === 'last-day' ? 0 : 6).toISOString(),
-        longNames: state === 'long-name',
+        endsAt: (everything ? farEnd : lastMinute(state === 'last-day' ? 0 : 6)).toISOString(),
+        longNames: everything || state === 'long-name',
+        bigNumbers: everything,
       });
       for (const locale of ['en', 'hi'] as const)
         for (const theme of ['light', 'dark'] as const)
-          for (const [width, height] of SIZES) {
+          for (const [width, height] of isMobile ? PHONE : COMPUTER) {
             const at = `${state} ${String(width)} ${theme} ${locale}`;
             const context = await browser.newContext({
+              ...device,
               viewport: { width, height },
               baseURL: baseURL ?? '',
               reducedMotion: 'reduce',
@@ -452,54 +532,93 @@ test.describe('the block at every size', () => {
             });
             await page.goto(locale === 'hi' ? '/hi' : '/', { waitUntil: 'load' });
             await expect(band(page)).toContainText(
-              state === 'long-name' ? LONG_NAME[locale] : locale === 'hi' ? 'लॉन्च ऑफ़र' : 'Launch offer',
+              everything || state === 'long-name'
+                ? LONG_NAME[locale]
+                : locale === 'hi'
+                  ? 'लॉन्च ऑफ़र'
+                  : 'Launch offer',
             );
             await page.waitForLoadState('networkidle');
-            const measured = await band(page).evaluate((el) => {
-              const box = el.getBoundingClientRect();
-              const cut = [...el.querySelectorAll<HTMLElement>('p, a, summary')]
-                .filter((n) => n.offsetParent !== null)
-                .filter((n) => {
-                  const r = n.getBoundingClientRect();
-                  return (
-                    r.left < box.left - 0.5 || r.right > box.right + 0.5 || n.scrollWidth > n.clientWidth + 1
-                  );
-                })
-                .filter((n) => getComputedStyle(n).display !== 'inline')
-                .map((n) => n.textContent);
-              // The words on the tag are drawn: they must lie on the tag, apart from each other, at any amount and language.
-              const tag = el.querySelector<SVGPathElement>('svg [data-tag] path[paint-order="stroke"]');
-              const words = [...el.querySelectorAll<SVGTextElement>('svg [data-tag] text')];
-              const boxes = words.map((n) => n.getBBox());
-              const off = words
-                .filter((_, k) => {
-                  const b = boxes[k];
-                  if (!b || !tag) return true;
-                  // A line's box is taller than its letters: a fifth at the top and at the bottom is empty.
-                  const [top, bottom] = [b.y + b.height * 0.2, b.y + b.height * 0.8];
-                  return ![b.x, b.x + b.width].every((x) =>
-                    [top, bottom].every((y) => tag.isPointInFill(new DOMPoint(x, y))),
-                  );
-                })
-                .map((n) => n.textContent);
-              const [, saving, ...lines] = boxes;
-              if (saving && lines.some((l) => saving.x + saving.width > l.x - 2))
-                off.push('OFF meets the words beside it');
-              // A short name lies in the corner over the tag, clear of the gear (its teeth begin at 665).
-              const corner = el.querySelector<SVGTextElement>('svg [data-corner-name]')?.getBBox();
-              if (corner && corner.x + corner.width > 655) off.push('the name runs into the gear');
-              return {
-                off,
-                cut,
-                small: [...el.querySelectorAll<HTMLElement>('a, summary')]
-                  .map((n) => n.getBoundingClientRect().height)
-                  .filter((h) => h < 44),
-                wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-                shift: (window as unknown as { shifts: number[] }).shifts.reduce((a, b) => a + b, 0),
-              };
-            });
-            expect(measured, at).toMatchObject({ cut: [], off: [], small: [], wide: 0 });
+            const measure = () =>
+              band(page).evaluate((el) => {
+                const box = el.getBoundingClientRect();
+                const cut = [...el.querySelectorAll<HTMLElement>('p, a, summary')]
+                  .filter((n) => n.offsetParent !== null)
+                  // Not the name for screen readers: one pixel wide by design.
+                  .filter((n) => n.offsetWidth > 1)
+                  .filter((n) => {
+                    const r = n.getBoundingClientRect();
+                    return (
+                      r.left < box.left - 0.5 ||
+                      r.right > box.right + 0.5 ||
+                      n.scrollWidth > n.clientWidth + 1
+                    );
+                  })
+                  .filter((n) => getComputedStyle(n).display !== 'inline')
+                  .map((n) => n.textContent);
+                // The words on the tag are drawn: they must lie on the tag, apart from each other, at any amount and language.
+                const tag = el.querySelector<SVGPathElement>('svg [data-tag] path[paint-order="stroke"]');
+                const words = [...el.querySelectorAll<SVGTextElement>('svg [data-tag] text')];
+                // Linux draws the same letters a little wider than Windows (CI, 2026-12-25): 5 % of room must be left.
+                const room = 1.05;
+                const boxes = words.map((n) => {
+                  const { x, y, width: w, height: h } = n.getBBox();
+                  return { x, y, width: w * room, height: h };
+                });
+                const off = words
+                  .filter((_, k) => {
+                    const b = boxes[k];
+                    if (!b || !tag) return true;
+                    // A line's box is taller than its letters: a fifth at the top and at the bottom is empty.
+                    const [top, bottom] = [b.y + b.height * 0.2, b.y + b.height * 0.8];
+                    return ![b.x, b.x + b.width].every((x) =>
+                      [top, bottom].every((y) => tag.isPointInFill(new DOMPoint(x, y))),
+                    );
+                  })
+                  .map((n) => n.textContent);
+                const [, saving, ...lines] = boxes;
+                if (saving && lines.some((l) => saving.x + saving.width > l.x - 2))
+                  off.push('OFF meets the words beside it');
+                // A short name lies in the corner over the tag, clear of the gear (its teeth begin at 665).
+                const corner = el.querySelector<SVGTextElement>('svg [data-corner-name]')?.getBBox();
+                if (corner && corner.x + corner.width * room > 655) off.push('the name runs into the gear');
+                // The picture, the sticker, the sentence, the button and the conditions each have a place of their own.
+                const parts = [...el.querySelectorAll('p, svg, a, details')]
+                  .map((n) => ({ name: n.textContent.slice(0, 30), r: n.getBoundingClientRect() }))
+                  .filter(({ r }) => r.height > 1);
+                const meet = parts.flatMap((a, k) =>
+                  parts
+                    .slice(k + 1)
+                    .filter(
+                      (b) =>
+                        Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1 &&
+                        Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 1,
+                    )
+                    .map((b) => `${a.name} / ${b.name}`),
+                );
+                return {
+                  meet,
+                  off,
+                  cut,
+                  small: [...el.querySelectorAll<HTMLElement>('a, summary')]
+                    .map((n) => n.getBoundingClientRect().height)
+                    .filter((h) => h < 44),
+                  wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                  shift: (window as unknown as { shifts: number[] }).shifts.reduce((a, b) => a + b, 0),
+                };
+              });
+            const fine = { cut: [], meet: [], off: [], small: [], wide: 0 };
+            const measured = await measure();
+            expect(measured, at).toMatchObject(fine);
             expect(measured.shift, at).toBeLessThan(0.05);
+            // Every line that may break breaks earlier with wider letters: nothing may meet or be cut then either.
+            const wider = await page.addStyleTag({
+              content: '#first-order-offer :is(p, a, summary) { letter-spacing: 0.04em !important }',
+            });
+            expect(await measure(), `${at}, wider letters`).toMatchObject(fine);
+            await wider.evaluate((n) => {
+              (n as Element).remove();
+            });
             if (width === 390 || width === 1280) {
               const axe = await new AxeBuilder({ page }).include('#first-order-offer').analyze();
               expect(

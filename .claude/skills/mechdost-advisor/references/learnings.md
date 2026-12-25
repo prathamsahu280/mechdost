@@ -1326,6 +1326,8 @@ L-card-weight-1220 · 2026-12-20 · perf · a server-rendered card list pays twi
 - L-STALE-ONCE-1225 · 2026-12-25 · caching · A page kept for a minute is served once more after that minute, to whoever comes first, however late: "it reads a cached list" does not mean "it is gone at the end" → a promise with an end needs somebody who tells the website at that moment, and the page itself has to check the visitor's clock before it draws the promise.
 - L-DATETIME-EMPTY-1225 · 2026-12-25 · admin forms · A `datetime-local` field reads as '' while its time is missing, and '' meant "no end date": choosing only the day saved an offer without an end → two fields with a sensible time, `validity.badInput` checked on save, and the result written out in words beside the field.
 - L-FOOTER-PROMISE-1225 · 2026-12-25 · messaging · The brief asked for "Reply STOP to stop offers"; since 2026-12-16 a bare STOP ends nothing but sales talk in the chat → before a message names a way out, read what the code does with that word, and tie the message to the change that makes it true.
+- L-HINDI-CUT-1225 · 2026-12-25 · Hindi · "छूट … कट जाती है" was meant as "comes off by itself" and reads as "the discount is cut away" → a discount is given: "छूट अपने आप लग जाएगी", "इसकी छूट नहीं मिलेगी"; money is what is cut (पैसा कटा).
+- L-RENAME-UNLOGGED-1225 · 2026-12-25 · audit log · "Every change is audited" was true for a coupon's terms only: a new name left two equal entries → an audit entry holds what people read too, apart from what a contract compares.
 
 ## 2026-12-25 - Admin usability, stage 1 (feat/admin-usability-1)
 

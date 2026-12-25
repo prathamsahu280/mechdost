@@ -31,6 +31,30 @@
   transform-origin: 0 50%;
 }
 
+/* The sentence and "This offer has ended" share one place, so the block keeps its height when it ends in view (`data-over`). */
+.promise {
+  display: grid;
+}
+
+.live,
+.ended {
+  grid-area: 1 / 1;
+}
+
+.ended,
+.panel[data-over] :is(.live, .until) {
+  visibility: hidden;
+}
+
+.panel[data-over] .ended {
+  visibility: visible;
+}
+
+.panel[data-over] .art {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+
 /* The button is as thick as the rest: it stands on a darker edge. */
 .cta {
   box-shadow: 0 5px 0 var(--color-campaign-burnt);

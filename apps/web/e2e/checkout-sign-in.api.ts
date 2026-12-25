@@ -132,6 +132,9 @@ const offered = (locale: 'en' | 'hi') =>
     cod: { allowed: true, reason: null, capPaise: 5_000_000 },
   });
 
+/** A PIN the API does not deliver to: it answers no question about offers there. */
+const FAR_PIN = '110001';
+
 interface Shop {
   world: World;
   /** The next priced cart of a signed-in customer answers "this session has ended". */
@@ -181,6 +184,7 @@ async function shop(page: Page, person: Person, over: Partial<Pick<Shop, 'offer'
     if (path === '/checkout/coupon') {
       const asked = body as { locale: 'en' | 'hi'; pincode: string };
       s.offerPin = asked.pincode;
+      if (asked.pincode === FAR_PIN) return refused('PINCODE_NOT_SERVICEABLE', 422);
       return { json: s.offer ? offered(asked.locale) : { ok: false, reason: 'not_found', coupon: null } };
     }
     if (path === '/me/cart/merge') {
@@ -496,6 +500,26 @@ for (const { locale, prefix, t } of LOCALES)
     await expect(page).toHaveURL(/\/orders\/MD-RPR-2026-ABC123/);
     expect(s.orders.at(-1)).toMatchObject({ expectedTotalPaise: PRICE });
   });
+
+test('a PIN we do not serve takes the offer off without blaming the offer, and a served one brings it back', async ({
+  page,
+}) => {
+  await guestCart(page);
+  const s = await shop(page, asha, { offer: true });
+  await page.goto('/login?next=%2Fcheckout');
+  await signIn(page, asha);
+  await addressFilled(page);
+  await expect.poll(() => s.offerPin).toBe('492004');
+  const line = page.getByRole('complementary').last().locator('dt').filter({ hasText: OFFER_TITLE.en });
+  await expect(line).toHaveCount(1);
+  await page.locator('#checkout-pincode').fill(FAR_PIN);
+  await expect.poll(() => s.offerPin).toBe(FAR_PIN);
+  await expect(line).toHaveCount(0);
+  await expect(page.locator('main')).not.toContainText('does not apply to this order any more');
+  await page.locator('#checkout-pincode').fill('493221');
+  await expect(line).toHaveCount(1);
+  await expect(page.locator('main')).not.toContainText('does not apply to this order any more');
+});
 
 test('cash after a closed online payment is an order of its own, with the offer still on it', async ({
   page,

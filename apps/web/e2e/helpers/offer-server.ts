@@ -18,6 +18,8 @@ export interface OfferSwitch {
   endsAt?: string | null;
   /** The longest names the coupon form takes. */
   longNames?: boolean;
+  /** Numbers as wide as they get. */
+  bigNumbers?: boolean;
 }
 
 export const LONG_NAME = {
@@ -29,8 +31,8 @@ const offer = (locale: 'en' | 'hi', o: OfferSwitch): PublicOffer => ({
   ...(launchOffer(locale) as PublicOffer),
   ...(o.longNames ? { title: LONG_NAME[locale] } : {}),
   // Not the default amounts: the pages must print the admin's numbers.
-  value: 15_000,
-  minSubtotalPaise: 250_000,
+  value: o.bigNumbers ? 9_999_950 : 15_000,
+  minSubtotalPaise: o.bigNumbers ? 999_999_950 : 250_000,
   endsAt: o.endsAt ?? null,
 });
 

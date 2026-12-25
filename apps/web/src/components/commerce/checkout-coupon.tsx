@@ -51,8 +51,11 @@ export default function CheckoutCoupon({
   const appliedRef = useRef(applied);
   appliedRef.current = applied;
 
-  /** `'keep'`: the check itself failed (busy, offline), so whatever is applied must stay (audit 2026-12-10, A-H1). */
-  async function run(codeText: string | null): Promise<AppliedCoupon | null | 'keep'> {
+  /**
+   * `'keep'`: the check itself failed (busy, offline), so whatever is applied must stay (audit 2026-12-10, A-H1). `'unasked'`: the
+   * API refused the question (a PIN we do not serve), so no offer applies, but the offer itself is not why.
+   */
+  async function run(codeText: string | null): Promise<AppliedCoupon | null | 'keep' | 'unasked'> {
     const res = await checkCoupon(locale, { code: codeText, pincode, lines });
     if (!res.ok) {
       if (couponCheckIsTransient(res.code)) {
@@ -64,7 +67,7 @@ export default function CheckoutCoupon({
         setError(couponErrorKey(res.code));
         track('apply_coupon', { result: 'refused', reason: null, funder: null });
       }
-      return null;
+      return 'unasked';
     }
     if (!res.data.ok) {
       if (codeText !== null) {
@@ -85,14 +88,17 @@ export default function CheckoutCoupon({
     const auto = await run(null);
     if (auto === 'keep') return;
     if (appliedRef.current?.source === 'code') return;
-    if (auto?.source === 'automatic') {
+    if (auto !== 'unasked' && auto?.source === 'automatic') {
       if (appliedRef.current?.coupon.code !== auto.coupon.code)
         track('apply_coupon', { result: 'automatic', reason: null, funder: auto.coupon.funder });
       setGone(null);
       onApply(auto);
     } else if (appliedRef.current) {
       const { title, endsAt } = appliedRef.current.coupon;
-      setGone({ title, ended: endsAt !== null && Date.parse(endsAt) <= Date.now() });
+      // Why the total went up, only when it is the offer's own reason; the rest of the page says what is wrong otherwise.
+      setGone(
+        auto === 'unasked' ? null : { title, ended: endsAt !== null && Date.parse(endsAt) <= Date.now() },
+      );
       onApply(null);
     }
   }
@@ -109,7 +115,7 @@ export default function CheckoutCoupon({
     setFound(null);
     const ok = await run(typed);
     setWorking(false);
-    if (ok === 'keep') field.current?.focus();
+    if (ok === 'keep' || ok === 'unasked') field.current?.focus();
     else if (ok) {
       setFound(ok);
       track('apply_coupon', { result: 'applicable', reason: null, funder: ok.coupon.funder });
@@ -124,7 +130,7 @@ export default function CheckoutCoupon({
     if (appliedCode === null) void syncAutomatic();
     else
       void run(appliedCode).then((again) => {
-        if (live && again !== 'keep') onApply(again);
+        if (live && again !== 'keep') onApply(again === 'unasked' ? null : again);
       });
     return () => {
       live = false;
@@ -162,7 +168,7 @@ export default function CheckoutCoupon({
         <p className="text-sm text-muted">
           {t('auto_note')}
           {applied.coupon.endsAt
-            ? ` ${t('cond_ends', { date: formatDate(applied.coupon.endsAt, locale) })}.`
+            ? ` ${t('auto_until', { date: formatDate(applied.coupon.endsAt, locale) })}`
             : null}
         </p>
       ) : null}

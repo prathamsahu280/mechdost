@@ -1670,6 +1670,10 @@ html:is([data-offer-over], [data-ordered], [data-partner~='shop']) .first-offer,
 html[data-partner~='mechanic'] .first-offer-cart {
   display: none;
 }
+/* Ended while the cart was open and the line in view: it keeps its place, so the button under it does not move. */
+.first-offer-cart[data-over] {
+  visibility: hidden;
+}
 /* "Your partner space" (founder 2026-12-01): a signed-in partner sees their space where everyone else sees the
    "Become a partner" pitch, and the footer swaps each held kind's "Apply as …" for that kind's dashboard.
    `html[data-partner="shop mechanic"]` comes from the partner hint before first paint (SIGNED_IN_INIT_SCRIPT) and

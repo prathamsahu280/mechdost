@@ -22,7 +22,7 @@ import { homeRangeCards } from '@/lib/catalogue/home-range';
 import { homeSegmentTiles } from '@/lib/catalogue/home-segments';
 import { DATA_MODE } from '@/lib/data-mode';
 import { firstOrderOffer } from '@/lib/first-order-offer';
-import { fetchOffers } from '@/lib/offers-source';
+import { readOffers } from '@/lib/offers-source';
 import { alternatesFor } from '@/lib/seo';
 import { organizationLd, websiteLd } from '@/lib/structured-data';
 import { contactFacts } from '@/lib/contact';
@@ -67,7 +67,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
   const range = DATA_MODE === 'api' ? await homeRangeCards(locale) : undefined;
   const roadside = await publishedRoadside();
   // The launch offer (founder 2026-12-25): the coupon that runs now in the launch city, or nothing (spec 03).
-  const offer = firstOrderOffer(DATA_MODE === 'api' ? await fetchOffers(locale) : null);
+  const offers = DATA_MODE === 'api' ? await readOffers(locale) : null;
+  const offer = firstOrderOffer(offers?.offers ?? null);
   // The Mechanic Network audience card opens the network unless it is off (founder 2026-12-03).
   const network = (await publishedUstaadAccess()) !== 'off';
   const vehicleTiles = await homeSegmentTiles(locale);
@@ -85,7 +86,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
     partners: 'mx-hide',
   };
   const sections: Record<HomeSection, ReactNode> = {
-    offer: offer ? <FirstOrderOfferBand offer={offer} /> : null,
+    offer: offer ? <FirstOrderOfferBand offer={offer} readAt={offers?.readAt ?? null} /> : null,
     // Roadside help (spec 22): nothing where the city has it off, so the band is never a dead end.
     roadside: roadside.enabled ? <RoadsideBand alwaysOpen={roadside.alwaysOpen} /> : null,
     audiences: <AudienceBand network={network} />,

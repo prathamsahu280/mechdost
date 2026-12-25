@@ -39,7 +39,7 @@ export function CartOfferHint({
     void import('@/lib/first-order-runtime').then((m) => {
       const el = document.getElementById(id);
       if (!stop || !el) return;
-      stop = [m.endOnTime(endsAt), m.seenOnce(el, { surface: 'cart', state })];
+      stop = [m.endOnTime(endsAt, el), m.seenOnce(el, { surface: 'cart', state })];
       void m.askFirstOrder(locale, el);
     });
     return () => {

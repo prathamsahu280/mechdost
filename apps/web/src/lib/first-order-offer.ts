@@ -1,6 +1,7 @@
 import type { PublicOffer } from '@mechdost/shared/coupon-api';
 
 export interface FirstOrderOffer {
+  id: string;
   /** The coupon's own name in the page language ("Launch offer"). */
   title: string;
   /** Its conditions in the page language, or null. */
@@ -33,6 +34,7 @@ export function firstOrderOffer(
   const [best] = fits.toSorted((a, b) => b.value - a.value);
   return best
     ? {
+        id: best.id,
         title: best.title,
         terms: best.terms,
         amountPaise: best.value,

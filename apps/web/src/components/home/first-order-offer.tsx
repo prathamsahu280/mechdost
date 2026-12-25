@@ -17,7 +17,14 @@ const ID = 'first-order-offer';
  * it is drawn once the end has passed (`OfferEndGuard`), for an account that ordered before and for a shop account (globals.css
  * `.first-offer`). One button; the conditions open in place. The look is the founder's pick (`ustaad-tag.tsx`).
  */
-export function FirstOrderOfferBand({ offer }: { offer: FirstOrderOffer }) {
+export function FirstOrderOfferBand({
+  offer,
+  readAt = null,
+}: {
+  offer: FirstOrderOffer;
+  /** When the API answered with it (ms), or null. */
+  readAt?: number | null;
+}) {
   const t = useTranslations('home.firstOrder');
   const locale = useLocale();
   const end = offer.endsAt === null ? null : offerEnd(offer.endsAt, locale);
@@ -66,11 +73,16 @@ export function FirstOrderOfferBand({ offer }: { offer: FirstOrderOffer }) {
                   {untilText}
                 </p>
               )}
-              <p className="mt-3 text-[15px] leading-snug font-medium text-pretty tab:text-base">
-                {offer.minimumPaise > 0
-                  ? `${t('minimum', { minimum: formatPrice(offer.minimumPaise) })} `
-                  : null}
-                {t('how')}
+              <p
+                className={`${look.promise ?? ''} mt-3 text-[15px] leading-snug font-medium text-pretty tab:text-base`}
+              >
+                <span className={look.live}>
+                  {offer.minimumPaise > 0
+                    ? `${t('minimum', { minimum: formatPrice(offer.minimumPaise) })} `
+                    : null}
+                  {t('how')}
+                </span>
+                <span className={look.ended}>{t('over')}</span>
               </p>
               <ButtonLink
                 href="/shop"
@@ -80,22 +92,32 @@ export function FirstOrderOfferBand({ offer }: { offer: FirstOrderOffer }) {
               >
                 {t('cta')}
               </ButtonLink>
-              {offer.terms ? (
+              {offer.terms || offer.minimumPaise > 0 ? (
                 <details className="mt-2 text-sm">
                   <summary
                     data-track="home_first_order_terms"
-                    className="inline-flex min-h-11 cursor-pointer items-center font-bold underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"
+                    className="inline-flex min-h-11 cursor-pointer items-center font-bold underline underline-offset-4"
                   >
                     {t('terms')}
                   </summary>
-                  <p className="pb-1 leading-relaxed text-hero-copy">{offer.terms}</p>
+                  <p className="pb-1 leading-relaxed text-hero-copy">
+                    {offer.minimumPaise > 0 ? `${t('counts')} ` : null}
+                    {offer.terms}
+                  </p>
                 </details>
               ) : null}
             </div>
           </div>
         </Container>
       </section>
-      <FirstOrderOfferWatch id={ID} endsAt={offer.endsAt} lastDay={end?.today === true} locale={locale} />
+      <FirstOrderOfferWatch
+        id={ID}
+        offerId={offer.id}
+        readAt={readAt}
+        endsAt={offer.endsAt}
+        lastDay={end?.today === true}
+        locale={locale}
+      />
     </div>
   );
 }

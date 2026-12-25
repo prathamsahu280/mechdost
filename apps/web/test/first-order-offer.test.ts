@@ -41,6 +41,7 @@ const running: PublicOffer = {
 };
 /** The offer as the pages get it. */
 const offerOf = (over: Partial<FirstOrderOffer> = {}): FirstOrderOffer => ({
+  id: running.id,
   title: 'Launch offer',
   terms: null,
   amountPaise: 10_000,
@@ -67,6 +68,7 @@ const END = '2027-01-05T18:29:59.999Z';
 describe('which coupon may be advertised as "₹X off your first order"', () => {
   it('is the running automatic one, with the admin’s own amount and minimum', () => {
     expect(firstOrderOffer([{ ...running, terms: 'Once per account.' }])).toEqual({
+      id: running.id,
       title: 'First order offer',
       terms: 'Once per account.',
       amountPaise: 10_000,
@@ -190,7 +192,12 @@ describe('the block on the home page', () => {
     expect(text).toContain('₹150 off your first order');
     expect(text).toContain('On products worth ₹2,500 or more. It comes off by itself at checkout.');
     expect(text).toContain('Till 5 January');
-    expect(text).toContain('Offer conditions Once.');
+    // What the minimum counts, before the coupon's own conditions.
+    expect(text).toMatch(
+      /Offer conditions What counts is the price of the products .*without the delivery charge\. Once\./,
+    );
+    // Drawn over the sentence when the offer ends in view; hidden until then (`first-order-offer.module.css`).
+    expect(text).toContain('This offer has ended.');
     expect(page.match(/<a /g)).toHaveLength(1);
     expect(page).toContain('href="/shop"');
     const hindi = home('hi', { title: 'लॉन्च ऑफ़र', endsAt: END });

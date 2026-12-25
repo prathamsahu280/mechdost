@@ -12,6 +12,7 @@ import { defineConfig, devices } from '@playwright/test';
 const port = process.env.CHECKOUT_PORT ?? '3109';
 /** For this run only, shared by the website and the spec that plays the API's refresh call; nothing real knows it. */
 process.env.REVALIDATE_SECRET ??= 'checkout-suite-made-up-secret-0000';
+const OFFER = ['first-order-offer.api.ts', 'footer-instagram.api.ts'];
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -38,11 +39,17 @@ export default defineConfig({
       testMatch: 'checkout-sign-in.api.ts',
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
     },
-    // Once: it switches the one coupon of the one server on and off.
+    // One after the other, never side by side: they switch the one coupon of the one server on and off.
     {
-      name: 'offer',
-      testMatch: ['first-order-offer.api.ts', 'footer-instagram.api.ts'],
+      name: 'offer-phone',
+      testMatch: OFFER,
       use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } },
+    },
+    {
+      name: 'offer-desktop',
+      testMatch: OFFER,
+      dependencies: ['offer-phone'],
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
     },
   ],
   webServer: {

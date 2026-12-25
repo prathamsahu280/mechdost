@@ -9,12 +9,17 @@ import { OFFER_OVER_ATTR } from '@/lib/offer-over';
  */
 export function FirstOrderOfferWatch({
   id,
+  offerId,
+  readAt,
   endsAt,
   lastDay,
   locale,
 }: {
   /** The block's element id. */
   id: string;
+  offerId: string;
+  /** When the list behind this page was read (ms), or null. */
+  readAt: number | null;
   endsAt: string | null;
   lastDay: boolean;
   locale: string;
@@ -27,10 +32,11 @@ export function FirstOrderOfferWatch({
       const el = document.getElementById(id);
       if (!stop || !el) return;
       stop = [
-        m.endOnTime(endsAt),
+        m.endOnTime(endsAt, el),
         m.seenOnce(el, { surface: 'home', state: lastDay ? 'last_day' : 'running' }),
       ];
       void m.askFirstOrder(locale, el);
+      void m.askStillRuns(locale, el, { id: offerId, readAt });
     });
     return () => {
       stop?.forEach((s) => {
@@ -38,6 +44,6 @@ export function FirstOrderOfferWatch({
       });
       stop = null;
     };
-  }, [id, endsAt, lastDay, locale]);
+  }, [id, offerId, readAt, endsAt, lastDay, locale]);
   return null;
 }

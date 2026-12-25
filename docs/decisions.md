@@ -1319,12 +1319,13 @@ Founder: "we can also start the 100rs off on first order offer, we can brand it 
 
 Founder: "Also did u add the Instagram link on our website?". There was none. The address is a company detail in Admin → Settings, empty until staff fill it; then every page has the link in the footer beside WhatsApp and Call. No address stands in the code. Only a page on instagram.com is accepted, because the field becomes a link on every page. The icon is drawn in the style of our set: Lucide has had no brand marks since its version 1.
 
-## 2026-12-25 – `launch_offer`, the first WhatsApp template that is a campaign (founder; not submitted)
+## 2026-12-25 – `launch_offer` and `launch_offer_parts`, the first WhatsApp templates that are a campaign (founder)
 
-Founder: "make a nice lil template on WhatsApp, which is really eye catchy ... it's fine if it gets flagged as marketing". It is in the catalogue as MARKETING with a picture. The founder picked design D (the Ustaad with the tag) and the "warm" words the same day.
+Founder: "make a nice lil template on WhatsApp, which is really eye catchy ... it's fine if it gets flagged as marketing". It is in the catalogue as MARKETING with a picture. The founder picked design D (the Ustaad with the tag) and the "warm" words the same day, then design A (the number made of parts) as well: "submit it with the first one, hindi only".
 
 - **A campaign is no event (B):** it has no switch in Admin → Notifications, so nobody switches on something that no event sends.
 - **The footer is "Reply STOP to stop offers"** (founder's ruling, passed on by the lead). "STOP NOTIFICATIONS" ends all WhatsApp updates (2026-12-16); a bare STOP only ends sales talk today, so the footer becomes true with `feat/wa-outreach`, which makes it switch marketing off for that number. The template is not sent before that branch is live.
+- **A template may exist in one language (B):** `languages: ['hi']` on `offer.launch_parts`; without that field it is English and Hindi. The send gate refuses a language it does not have. The second picture repeats the words, the link and the last day of the first (`switchedBy: 'offer.launch'`), so nothing has to be kept equal by hand.
 - **The words hold numbers (B)**, because Meta approves a fixed text: whoever sends it compares them with the coupon first, and the sender refuses it from 6 January 2027 on (`lastDay`).
 
 ## 2026-12-25 – Admin: names, search, Home (founder; stage 1 of the usability work)

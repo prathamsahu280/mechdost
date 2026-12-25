@@ -2,7 +2,16 @@
 
 The launch offer is the coupon `FIRSTORDER` (spec 03 "First order offer" and "The launch offer on the site"). Who: staff with `coupons:write` (marketing, super admin). No developer and no release is needed for any step below. Changes show on the website at the next page view.
 
-**It runs since 25 December 2026, 16:15 IST**, switched on by the lead: "Launch offer", ₹100 from ₹2,000, Raipur, until 5 January 2027, 11:59 pm. **Once, after the release of 25 December:** Admin → Coupons → `FIRSTORDER` → Edit → Save, with nothing changed. The old form had stored the end as 23:59:00; this save makes it the whole last minute.
+**It runs since 25 December 2026, 16:15 IST**, switched on by the lead: "Launch offer", ₹100 from ₹2,000, Raipur, until 5 January 2027, 11:59 pm.
+
+**Once, after the release with the home block** (the old form had stored the end as 23:59:00, one minute early):
+
+1. Admin → Catalogue & offers → Coupons, row `FIRSTORDER`, **Edit**.
+2. Change nothing. **Last day** must read `05-01-2027` and **Ends at** `23:59` (11:59 pm).
+3. **Save coupon.** The row says "Live until 5 Jan 2027, 11:59 pm (IST)", the same as before the save.
+4. Proof: `https://api.mechdost.com/v1/offers?city=RPR&locale=en` now has `"endsAt":"2027-01-05T18:29:59.999Z"` (before: `18:29:00.000Z`).
+
+Without the screen: `updateCoupon` (`packages/db/src/repo/coupons-admin.ts`) with the row's `config_version` as `expectedVersion` and every field as it stands, `endsAtIst: '2027-01-05T23:59'`. Never an UPDATE by hand: it would leave no audit entry.
 
 ## Start it (another time)
 
@@ -11,7 +20,7 @@ The launch offer is the coupon `FIRSTORDER` (spec 03 "First order offer" and "Th
 3. Check **Amount off** 100, **Minimum products** 2000, **City** Raipur, and that these three are ticked: "Show on the public offers page", "Apply automatically (no code)", "First order only".
 4. **Last day** `05-01-2027`. Leave **Ends at** on 11:59 pm: that is the whole of 5 January. The line under the fields says "Set to end 5 Jan 2027, 11:59 pm (IST)".
 5. **Save coupon**, then **Resume** on the row. The row now says **Live** and "Live until 5 Jan 2027, 11:59 pm (IST)".
-6. Look at mechdost.com signed out: the orange tag stands right below the top picture, in English and on `/hi`. Put something in the cart: the line under the total says what is missing to the minimum.
+6. Look at mechdost.com signed out: the block with the Ustaad and the yellow price tag stands right below the top picture, in English and on `/hi`. Put something in the cart: the line under the total says what is missing to the minimum.
 
 Staff who have ordered with their own account, and shop accounts, do not see it. Look in a private window.
 
