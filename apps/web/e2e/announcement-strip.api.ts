@@ -152,7 +152,9 @@ test('says what staff published, at one height, whatever its length', async ({ p
   // Hindi is published on its own: without a Hindi text the Hindi page keeps its own words, never the English ones.
   await publish(request, { en: { 'announcement.orders': 'Free fitting this week' } });
   await shows(page, '/', 'Free fitting this week');
-  await expect(strip(page)).toContainText(en.announcement.workshops.replace('{region}', en.regions.raipur));
+  await expect(strip(page)).toContainText(
+    en.announcement.workshops.replace('{region}', en.regions.chhattisgarh),
+  );
   await shows(page, '/hi', hi.announcement.orders);
 
   await publish(request, {});
