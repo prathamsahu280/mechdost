@@ -102,7 +102,16 @@ export function usePaged<T>(path: string, schema: ResponseSchema<{ items: T[]; n
   useEffect(() => {
     void load(null);
   }, [load]);
-  return { items, next, loading, error, reload: () => void load(null), more: () => void load(next) };
+  return {
+    items,
+    next,
+    loading,
+    error,
+    reload: () => void load(null),
+    /** The same, for a caller that goes on when the answer is there. */
+    reloaded: () => load(null),
+    more: () => void load(next),
+  };
 }
 
 export function ListState({
@@ -161,7 +170,8 @@ export function MoreButton({
 
 /* ───────────────────────────── Applications ───────────────────────────── */
 
-const stay = () => undefined;
+/** The card has no panel to shut. */
+const nothing = () => undefined;
 
 export function ApplicationsApi() {
   const t = useTranslations('portal');
@@ -171,9 +181,11 @@ export function ApplicationsApi() {
   // often on a later page: it is asked for by itself and stands above the list.
   const named = applicationOf(useHashId()?.id ?? null);
   const inList = list.items.find((a) => a.code === named) ?? null;
-  const { record, missing } = useNamedRecord<ApplicationRowDto>({
+  const { record, missing, acted } = useNamedRecord<ApplicationRowDto>({
     open: named,
-    close: stay,
+    close: nothing,
+    // A decided application stays in this list and keeps its card: it is read again, so its badge says what was decided.
+    staysOpen: () => true,
     inList,
     settled: !list.loading && list.error === null,
     fetchOne: async (code) => {
@@ -185,13 +197,17 @@ export function ApplicationsApi() {
       return res.ok && res.data.kind !== undefined ? { ...res.data, kind: res.data.kind } : null;
     },
   });
+  const changed = async () => {
+    await list.reloaded();
+    acted();
+  };
   return (
     <section aria-labelledby="admin-page-title">
       <UstaadMechanicNotice />
       <RecordMissing missing={missing} />
       {record !== null && inList === null ? (
         <ul className="mt-3 grid gap-3 xl:grid-cols-2">
-          <ApplicationCard key={record.code} row={record} onChanged={list.reload} />
+          <ApplicationCard key={record.code} row={record} onChanged={() => void changed()} />
         </ul>
       ) : null}
       <ListState

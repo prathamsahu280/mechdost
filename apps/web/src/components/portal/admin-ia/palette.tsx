@@ -25,30 +25,51 @@ interface Finder {
 }
 const finders = new Map<string, Finder>();
 
-/** Null while it loads. `missing` = it could not be read: the box then finds the screens by their names. */
+/** A search that waits longer than this for its index goes on with the names of the screens. */
+const INDEX_WAIT_MS = 3_000;
+
+async function readFinder(locale: string): Promise<Finder | null> {
+  try {
+    const m = await import('@/lib/admin-palette-search');
+    const index = await m.loadAdminIndex(locale);
+    if (!index) return null;
+    const finder = { build: m.buildAdminPlaces, find: m.findPlaces, index };
+    finders.set(locale, finder);
+    return finder;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Null while it loads. `missing` = it could not be read, or takes too long: the box then finds the screens by their names, and
+ * stays with that until it is opened again. An index that comes late is kept for the next time; it moves no row now.
+ */
 function useFinder(locale: string, open: boolean): Finder | 'missing' | null {
   const [finder, setFinder] = useState<Finder | 'missing' | null>(finders.get(locale) ?? null);
   useEffect(() => {
-    if (!open || (finder !== null && finder !== 'missing')) return;
-    // The last try failed: wait for this one again before drawing anything.
+    if (!open) return;
+    const ready = finders.get(locale);
+    if (ready) {
+      setFinder(ready);
+      return;
+    }
     setFinder(null);
-    let live = true;
-    void import('@/lib/admin-palette-search')
-      .then(async (m) => {
-        const index = await m.loadAdminIndex(locale);
-        if (!index) return null;
-        const next = { build: m.buildAdminPlaces, find: m.findPlaces, index };
-        finders.set(locale, next);
-        return next;
-      })
-      .catch(() => null)
-      .then((next) => {
-        if (live) setFinder(next ?? 'missing');
-      });
-    return () => {
-      live = false;
+    let waiting = true;
+    const settle = (next: Finder | null) => {
+      if (!waiting) return;
+      waiting = false;
+      window.clearTimeout(timer);
+      setFinder(next ?? 'missing');
     };
-    // Asked once each time the box opens; an answer that did not come is asked for again the next time.
+    const timer = window.setTimeout(() => {
+      settle(null);
+    }, INDEX_WAIT_MS);
+    void readFinder(locale).then(settle);
+    return () => {
+      waiting = false;
+      window.clearTimeout(timer);
+    };
   }, [open, locale]);
   return finder;
 }

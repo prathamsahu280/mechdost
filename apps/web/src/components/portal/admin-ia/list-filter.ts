@@ -41,13 +41,14 @@ export function matchesFilter(text: string, query: string): boolean {
 
 /**
  * The outermost list rows of the section (cards, table rows, templates), not the rows inside a card. Nothing inside
- * `data-list-whole`: a report whose rows and notes are read together, where cutting after eight would hide numbers.
+ * `data-list-whole`: a report whose rows and notes are read together, where cutting after eight would hide numbers. Nothing in a
+ * `hidden` box either: the Mechanic Network keeps its settings mounted there, and their rows are not on the page.
  */
 export function listRows(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>('li')].filter(
     (li) =>
       !li.parentElement?.closest('li') &&
-      !li.closest('nav, header, dialog, [role=tablist], [role=listbox], [data-list-whole]') &&
+      !li.closest('nav, header, dialog, [role=tablist], [role=listbox], [data-list-whole], [hidden]') &&
       !hiddenByPanel(li),
   );
 }
