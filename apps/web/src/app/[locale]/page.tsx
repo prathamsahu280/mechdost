@@ -28,7 +28,12 @@ import { organizationLd, websiteLd } from '@/lib/structured-data';
 import { contactFacts } from '@/lib/contact';
 import { site } from '@/lib/site';
 import { featuredCategories, visibleSections, type HomeSection } from '@mechdost/shared/site-layout';
-import { publishedLayout, publishedRoadside, publishedUstaadAccess } from '@/lib/site-config-content';
+import {
+  publishedCompany,
+  publishedLayout,
+  publishedRoadside,
+  publishedUstaadAccess,
+} from '@/lib/site-config-content';
 import { RoadsideBand } from '@/components/roadside/roadside-promo';
 import { RecentlyViewedLazy } from '@/components/personalisation/recently-viewed-lazy';
 import { Container } from '@/components/ui/page-intro';
@@ -58,6 +63,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
   // The admin's saved layout (real mode), applied here on the server: no client code, refreshed by tag on publish.
   // The demo build shows the default order and the browser-stored choices are applied by the pre-paint script.
   const layout = await publishedLayout();
+  const { instagramUrl } = await publishedCompany();
   const range = DATA_MODE === 'api' ? await homeRangeCards(locale) : undefined;
   const roadside = await publishedRoadside();
   // The launch offer (founder 2026-12-25): the coupon that runs now in the launch city, or nothing (spec 03).
@@ -112,7 +118,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
     <>
       {/* data-launcher-compact: the round assistant button instead of the pill from 640 px; the pill rested on the audience cards at 1280-1536 px (fit rules, founder 2026-12-10; globals.css). */}
       <div data-launcher-compact hidden />
-      <JsonLd data={[organizationLd((await contactFacts()).phoneE164), websiteLd(locale)]} />
+      <JsonLd
+        data={[
+          organizationLd((await contactFacts()).phoneE164, instagramUrl ? [instagramUrl] : []),
+          websiteLd(locale),
+        ]}
+      />
       <Hero region={region} />
       {/* Mechanic mode: the Mechanic counter right under the hero (shown only to a mechanic). */}
       <MechanicCounter />

@@ -1,7 +1,7 @@
 /**
  * Playwright `globalSetup` of `playwright.checkout.config.ts`: the API as the Next server sees it (`server-mock.ts`), plus
  * the public offers list with a switch, so a test can run the first order offer the way an admin does in Admin -> Coupons:
- * `PUT <api origin>/__first-order-offer` with an `OfferSwitch` as JSON.
+ * `PUT <api origin>/__first-order-offer` with an `OfferSwitch` as JSON. The company details have a switch of their own.
  */
 import { createServer } from 'node:http';
 import { PublicOffersDto, type PublicOffer } from '@mechdost/shared/coupon-api';
@@ -9,6 +9,8 @@ import { launchOffer, serverReply } from '../state-audit/api-mode/server-mock.ts
 import { AUDIT_API_ORIGIN } from '../state-audit/api-mode/session.ts';
 
 export const SWITCH_URL = `${AUDIT_API_ORIGIN}/__first-order-offer`;
+/** What staff saved in Admin -> Settings -> Company details: `PUT` the filled fields as JSON. */
+export const COMPANY_URL = `${AUDIT_API_ORIGIN}/__company`;
 
 export interface OfferSwitch {
   on: boolean;
@@ -34,11 +36,13 @@ const offer = (locale: 'en' | 'hi', o: OfferSwitch): PublicOffer => ({
 
 export default async function setup(): Promise<() => Promise<void>> {
   let now: OfferSwitch = { on: false };
+  let company: Record<string, string> = {};
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? '/', AUDIT_API_ORIGIN);
-    if (url.pathname === '/__first-order-offer') {
+    if (url.pathname.startsWith('/__')) {
       req.on('data', (chunk: Buffer) => {
-        now = JSON.parse(chunk.toString()) as OfferSwitch;
+        if (url.pathname === '/__company') company = JSON.parse(chunk.toString()) as Record<string, string>;
+        else now = JSON.parse(chunk.toString()) as OfferSwitch;
       });
       req.on('end', () => res.writeHead(204).end());
       return;
@@ -49,7 +53,9 @@ export default async function setup(): Promise<() => Promise<void>> {
     const reply =
       url.pathname === '/v1/offers'
         ? { status: 200, body: PublicOffersDto.parse({ offers: running ? [offer(locale, now)] : [] }) }
-        : serverReply(req.method ?? 'GET', url.pathname, url.searchParams);
+        : url.pathname === '/v1/company'
+          ? { status: 200, body: { company } }
+          : serverReply(req.method ?? 'GET', url.pathname, url.searchParams);
     res.writeHead(reply.status, {
       'content-type': 'application/json; charset=utf-8',
       'access-control-allow-origin': '*',

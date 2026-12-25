@@ -27,7 +27,11 @@ export function rupeesText(paise: number): string {
 }
 
 /** The operator: name, logo, support line and registered office (the same facts as the footer). */
-export function organizationLd(supportPhoneE164: string = site.supportPhoneE164): Json {
+export function organizationLd(
+  supportPhoneE164: string = site.supportPhoneE164,
+  /** Our pages elsewhere (Instagram, from Admin -> Company details); none = no `sameAs`. */
+  profiles: readonly string[] = [],
+): Json {
   return {
     '@context': CONTEXT,
     '@type': 'Organization',
@@ -36,6 +40,7 @@ export function organizationLd(supportPhoneE164: string = site.supportPhoneE164)
     legalName: site.company,
     url: absoluteUrl('/'),
     logo: absoluteUrl('/brand/icons/icon-512.png'),
+    ...(profiles.length > 0 ? { sameAs: [...profiles] } : {}),
     contactPoint: {
       '@type': 'ContactPoint',
       telephone: supportPhoneE164,

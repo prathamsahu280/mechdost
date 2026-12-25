@@ -210,6 +210,9 @@ describe('footer', () => {
       'footer-col-partners',
       'footer_whatsapp',
       'footer_call',
+      // Only while Admin -> Company details has the address (founder 2026-12-25).
+      '{instagram ? (',
+      'footer_instagram',
       '<CompanyLegal',
       '<CompanyCopyright',
       '<ConsentChoicesButton',

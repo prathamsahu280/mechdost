@@ -33,6 +33,7 @@ import {
 import { mechanicModeAttrs } from '@/lib/mechanic-mode';
 import { motionOffAttr } from '@mechdost/shared/motion-switches';
 import {
+  publishedCompany,
   publishedMechanicMode,
   publishedMotion,
   publishedRoadside,
@@ -241,7 +242,11 @@ export default async function LocaleLayout({
   const consent = await getTranslations('consent');
   const compare = await getTranslations('compare');
   const errorCopy = (await getMessages()).errorPage;
-  const [contact, supportHours] = await Promise.all([contactFacts(), supportHoursLine(locale)]);
+  const [contact, supportHours, company] = await Promise.all([
+    contactFacts(),
+    supportHoursLine(locale),
+    publishedCompany(),
+  ]);
 
   return (
     // suppressHydrationWarning: the pre-paint script may set data-theme before React hydrates.
@@ -285,7 +290,12 @@ export default async function LocaleLayout({
             {children}
           </ContactProvider>
         </main>
-        <Footer roadside={roadside.enabled} contact={contact} supportHours={supportHours} />
+        <Footer
+          roadside={roadside.enabled}
+          contact={contact}
+          instagram={company.instagramUrl}
+          supportHours={supportHours}
+        />
         <MobileTabBar label={tabs('label')} items={tabItems} />
         <IntentPrefetchLoader />
         {/*

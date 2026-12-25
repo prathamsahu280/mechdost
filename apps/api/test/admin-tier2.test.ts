@@ -174,7 +174,7 @@ describe('home layout API', () => {
     const reset = (await (await ctx.app.request('/v1/site/home-layout')).json()) as {
       layout: { order: string[]; mapDefault: string };
     };
-    expect(reset.layout.order[0]).toBe('roadside');
+    expect(reset.layout.order.slice(0, 2)).toEqual(['offer', 'roadside']);
     expect(reset.layout.mapDefault).toBe('satellite');
   });
 
@@ -301,6 +301,29 @@ describe('company details API', () => {
     expect(saved.status).toBe(200);
     const pub = (await (await ctx.app.request('/v1/company')).json()) as { company: Record<string, string> };
     expect(pub.company).toMatchObject({ supportPhone: '9876543210', supportWhatsapp: '9123456789' });
+  });
+
+  it('the Instagram page: only an address of instagram.com, shown to everybody once saved (founder 2026-12-25)', async () => {
+    const admin = await person('31', 'super_admin', null);
+    const { version } = (await (await call('GET', admin, '/v1/admin/company')).json()) as { version: number };
+    const put = (instagramUrl: string) =>
+      call('PUT', admin, '/v1/admin/company', { details: { instagramUrl }, version });
+    for (const wrong of [
+      'https://instagram.com.evil.example/some.page',
+      'http://www.instagram.com/some.page',
+    ]) {
+      const refused = await put(wrong);
+      expect(refused.status).toBe(422);
+      expect(((await refused.json()) as ErrorJson).error).toMatchObject({
+        code: 'COMPANY_INVALID',
+        details: { field: 'instagramUrl' },
+      });
+    }
+    expect((await put('https://www.instagram.com/some.page?igsh=MTc4')).status).toBe(200);
+    const shown = (await (await ctx.app.request('/v1/company')).json()) as {
+      company: Record<string, string>;
+    };
+    expect(shown.company.instagramUrl).toBe('https://www.instagram.com/some.page/');
   });
 
   it('role leaks: ops manager reads but cannot save; marketing and support cannot read; a city grant is not enough', async () => {

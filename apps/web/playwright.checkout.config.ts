@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 /**
  * The checkout of the build customers get (`e2e/checkout-sign-in.api.ts`: sign-in step, kept form, first order offer, cash
  * after a closed online payment) on a phone and a computer, and the offer on the home page, `/raipur` and the cart
- * (`e2e/first-order-offer.api.ts`).
+ * (`e2e/first-order-offer.api.ts`), and the footer's Instagram link (`e2e/footer-instagram.api.ts`).
  * SMS, Firebase, the bot check, Razorpay and the API are mocked. Blocking in CI (job `web-real-mode`, 2026-12-24).
  * Needs a real-mode build with the made-up Turnstile key: locally
  * `STATE_AUDIT_TURNSTILE_KEY=audit-fake-site-key node scripts/state-audit-api-build.mjs`, then
@@ -41,7 +41,7 @@ export default defineConfig({
     // Once: it switches the one coupon of the one server on and off.
     {
       name: 'offer',
-      testMatch: 'first-order-offer.api.ts',
+      testMatch: ['first-order-offer.api.ts', 'footer-instagram.api.ts'],
       use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } },
     },
   ],

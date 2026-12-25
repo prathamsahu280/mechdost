@@ -353,7 +353,9 @@
     "mxJobs": "Jobs near you",
     "mxLearn": "Ustaad ki class",
     "mxLeaderboard": "Top Ustaads",
-    "mxMyCard": "My card"
+    "mxMyCard": "My card",
+    "instagram": "Instagram",
+    "instagramNote": "Opens Instagram in a new tab"
   },
   "whatsapp": {
     "general": "Hello MechDost, I have a question.",
@@ -7098,8 +7100,8 @@
     "com_lead": "The legal facts the law asks a shop to show, and the grievance officer. What you fill in appears in the website footer, the policy pages and the email footer. A field left empty shows nothing.",
     "com_group_legal": "Company",
     "com_groupNote_legal": "The legal name, GSTIN and address keep the built-in text until you change them. The CIN shows only when filled.",
-    "com_group_contact": "Support phone and WhatsApp",
-    "com_groupNote_contact": "The number customers call and message from the footer, the help links, the assistant and the partner pages. Empty keeps the built-in number.",
+    "com_group_contact": "Support phone, WhatsApp and Instagram",
+    "com_groupNote_contact": "The number customers call and message from the footer, the help links, the assistant and the partner pages, and our Instagram page. An empty number keeps the built-in one.",
     "com_group_grievance": "Grievance officer",
     "com_groupNote_grievance": "Shown once any detail is filled. Customers can write or call this person about a complaint.",
     "com_legalName": "Legal name",
@@ -7127,7 +7129,9 @@
     "pol_name_terms": "Terms of service",
     "pol_name_communityRules": "Community Rules",
     "pol_draftOnly": "You save drafts for your city; a colleague with publishing rights publishes them.",
-    "lay_readOnly": "The home layout goes live the moment it is saved, so only staff who can publish change it. You can see it here."
+    "lay_readOnly": "The home layout goes live the moment it is saved, so only staff who can publish change it. You can see it here.",
+    "com_instagramUrl": "Instagram page",
+    "com_hint_instagram": "The full address, like https://www.instagram.com/yourpage. While it is filled, every page has a link to it at the bottom."
   },
   "workshopAnalytics": {
     "unit_s": "{n} s",

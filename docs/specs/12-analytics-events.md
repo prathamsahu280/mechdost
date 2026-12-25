@@ -871,3 +871,4 @@ Read from the tables the messages already stand in; no new table, event or store
 | `purchase_submitted` (existing) | new `offer: code, automatic, null`: the kind of offer that came off. The code is never sent (a typed one is secret) | as before                                                                                      |
 
 **Which orders used the offer** is counted from our own rows, never from what the browser says: `order_groups.coupon_id`, `coupon_code` and `coupon_discount_paise` (server event `coupon_redeemed {couponId, orderCode, discountPaise, …}`, `coupon_released` when it goes back). Admin → Coupons → Usage shows orders, uses kept, discount given and customers per day. The Links report and Growth count orders from the same rows, so "orders of a link that used the offer" is one condition on `order_groups` there; no screen shows it yet.
+**The footer's Instagram link (2026-12-25, spec 08 "Company details"):** `click {id: footer_instagram}`.
