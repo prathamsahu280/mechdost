@@ -354,6 +354,111 @@ describe('what Meta tells us', () => {
     expect(JSON.stringify(await ctx.db.select().from(s.webhookEvents))).not.toContain(phone.slice(3));
   });
 
+  describe('a batch of switches: nobody’s stop is lost because of another entry (security review 2026-12-25)', () => {
+    const stop = (wa_id: unknown, over: object = {}) => ({
+      wa_id,
+      category: 'marketing_messages',
+      value: 'stop',
+      timestamp: 1_731_705_721,
+      ...over,
+    });
+    const deliver = async (entries: unknown[]) => {
+      const lines: string[] = [];
+      setLogSink((line) => lines.push(line));
+      const { status } = await hook(news('user_preferences', { user_preferences: entries }));
+      setLogSink(() => undefined);
+      return { status, unread: lines.filter((l) => l.includes('wa_preferences_unread')) };
+    };
+    const off = (phones: readonly string[]) => Promise.all(phones.map((p) => marketingOptedOut(t(), p)));
+
+    it('entries that cannot be read stand between good ones: every good one counts, and the log says how many could not', async () => {
+      const { phones } = await sending(4);
+      const [a, b, c, d] = phones.map((p) => p.slice(1));
+      const bad = stop('not-a-number-9812312312');
+      const { status, unread } = await deliver([
+        bad,
+        stop(a),
+        7,
+        stop(b, { category: undefined }),
+        null,
+        // The date is ours to guess, the stop is not: it counts from now.
+        stop(c, { timestamp: 'yesterday' }),
+        stop(d),
+      ]);
+      expect(status).toBe(200);
+      expect(await off(phones)).toEqual([true, false, true, true]);
+      expect(unread).toHaveLength(1);
+      expect(JSON.parse(unread[0]!)).toMatchObject({ severity: 'WARN', count: 4 });
+      // The count and nothing of the entries.
+      expect(unread[0]).not.toMatch(/98123|not-a-number|yesterday/u);
+    });
+
+    it('a hidden number (none, null, empty) is nobody we can name: skipped, not counted as unread', async () => {
+      const { phones } = await sending(1);
+      const hidden = [stop(undefined), stop(null), stop('')];
+      const { status, unread } = await deliver([...hidden, stop(phones[0]!.slice(1))]);
+      expect(status).toBe(200);
+      expect(await off(phones)).toEqual([true]);
+      expect(unread).toEqual([]);
+    });
+
+    it('a batch larger than Meta’s own 1,000 is read to its end', async () => {
+      const { phones } = await sending(2);
+      const filler = Array.from({ length: 1_100 }, () => ({ value: 'resume' }));
+      const [first, last] = phones.map((p) => stop(p.slice(1)));
+      const { status, unread } = await deliver([first, ...filler, last]);
+      expect(status).toBe(200);
+      expect(await off(phones)).toEqual([true, true]);
+      expect(JSON.parse(unread[0]!)).toMatchObject({ count: 1_100 });
+    });
+
+    it('one that cannot be written does not hold up the others, and Meta sends the batch again', async () => {
+      const { phones } = await sending(2);
+      const [first, second] = phones;
+      // A lock that fails for the first person only: their row refuses the change.
+      await ctx.db.execute(sql`
+        create or replace function test_refuse_stop() returns trigger language plpgsql as
+        $$ begin if new.phone = ${sql.raw(`'${first!}'`)} then raise exception 'refused'; end if; return new; end $$`);
+      await ctx.db.execute(sql`
+        create trigger test_refuse_stop before update on wa_campaign_recipients
+        for each row execute function test_refuse_stop()`);
+      try {
+        const entries = phones.map((p) => stop(p.slice(1)));
+        expect((await deliver(entries)).status).toBe(500);
+        expect(await off([first!, second!])).toEqual([false, true]);
+        await ctx.db.execute(sql`drop trigger test_refuse_stop on wa_campaign_recipients`);
+        expect((await deliver(entries)).status).toBe(200);
+        expect(await off([first!, second!])).toEqual([true, true]);
+      } finally {
+        await ctx.db.execute(sql`drop trigger if exists test_refuse_stop on wa_campaign_recipients`);
+      }
+    });
+  });
+
+  it('a typed STOP counts although another message of the same delivery cannot be read', async () => {
+    const { phones } = await sending(1);
+    const text = (from: unknown, body: string) => ({
+      id: `wamid.${randomUUID()}`,
+      from,
+      timestamp: String(Math.floor(Date.now() / 1000)),
+      type: 'text',
+      text: { body },
+    });
+    const lines: string[] = [];
+    setLogSink((line) => lines.push(line));
+    const res = await hook(
+      news('messages', {
+        statuses: [{ id: 7 }],
+        messages: [text(null, 'hello'), text(phones[0]!.slice(1), 'STOP')],
+      }),
+    );
+    setLogSink(() => undefined);
+    expect(res.status).toBe(200);
+    expect(await marketingOptedOut(t(), phones[0]!)).toBe(true);
+    const warned = lines.filter((l) => l.includes('whatsapp_webhook_unread'));
+    expect(warned.map((l) => (JSON.parse(l) as { count: number }).count)).toEqual([2]);
+  });
+
   it('a restricted account pauses; the same news delivered again does not undo a person’s Resume', async () => {
     const c = await sending(5);
     const restricted = news('account_update', {

@@ -119,8 +119,9 @@ const Payload = z.object({
               field: z.string(),
               // The other fields are read by their own rules (`notify/wa-campaigns.ts`).
               value: z.looseObject({
-                statuses: z.array(Status).max(1000).optional(),
-                messages: z.array(Inbound).max(1000).optional(),
+                // Each is read alone (`readEach`): one of an unknown shape must not cost somebody else their STOP.
+                statuses: z.array(z.unknown()).optional(),
+                messages: z.array(z.unknown()).optional(),
               }),
             }),
           )
@@ -129,6 +130,15 @@ const Payload = z.object({
     )
     .max(100),
 });
+
+/** The items that fit, and how many did not; the caller logs that count, never an item (it can hold a number or a text). */
+function readEach<T>(schema: z.ZodType<T>, items: readonly unknown[] = []): { read: T[]; unread: number } {
+  const read = items.flatMap((item) => {
+    const one = schema.safeParse(item);
+    return one.success ? [one.data] : [];
+  });
+  return { read, unread: items.length - read.length };
+}
 
 const PRICING = new Set([
   'utility',
@@ -201,7 +211,12 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
           }
           continue;
         }
-        for (const s of change.value.statuses ?? []) {
+        const statuses = readEach(Status, change.value.statuses);
+        const messages = readEach(Inbound, change.value.messages);
+        const unread = statuses.unread + messages.unread;
+        if (unread > 0)
+          log('warn', 'whatsapp_webhook_unread', { requestId: c.get('requestId'), count: unread });
+        for (const s of statuses.read) {
           if (s.status === 'deleted' || s.status === 'warning') continue;
           const category = s.pricing?.category;
           await recordDeliveryReceipt(deps.db, {
@@ -225,7 +240,7 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
             },
           });
         }
-        for (const m of change.value.messages ?? []) {
+        for (const m of messages.read) {
           // A staff alert button: never stored as a customer message and never woken into the support bridge. The
           // webhook event row (id only, never the token) makes Meta's retries of the same tap a no-op.
           const payload = m.type === 'button' ? m.button?.payload : undefined;

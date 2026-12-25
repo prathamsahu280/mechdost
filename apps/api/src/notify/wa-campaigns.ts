@@ -8,6 +8,7 @@ import {
   type Tx,
 } from '@mechdost/db/repo';
 import { campaignAlarm } from '@mechdost/shared/whatsapp-campaign';
+import { log } from '../logger';
 import { cachedProbe, whatsAppHealth } from '../ops/probes';
 import type { WhatsAppConfig } from './whatsapp';
 
@@ -51,22 +52,38 @@ const TemplateNews = z.object({
   message_template_name: z.string().max(512),
   message_template_language: z.enum(['en', 'hi']),
 });
-const Preferences = z.object({
-  user_preferences: z
-    .array(
-      z.object({
-        // Left out for somebody whose number is hidden from us.
-        wa_id: z
-          .string()
-          .regex(/^[1-9]\d{7,14}$/u)
-          .optional(),
-        category: Code,
-        value: Code,
-        timestamp: z.coerce.number().int().positive(),
-      }),
-    )
-    .max(1000),
+/**
+ * The people of one delivery, each read alone (security review 2026-12-25): an entry we cannot read must not cost the others their stop.
+ * No limit of our own: Meta puts at most 1,000 in one delivery, and the body limit of the API (1 MB) stands before this.
+ */
+const Preferences = z.object({ user_preferences: z.array(z.unknown()) });
+const Preference = z.object({
+  // Left out or empty for somebody whose number is hidden from us.
+  wa_id: z
+    .string()
+    .regex(/^([1-9]\d{7,14})?$/u)
+    .nullish(),
+  category: Code,
+  value: Code,
+  // A stop with a date we cannot read is still a stop: it counts from now.
+  timestamp: z.coerce.number().int().positive().optional().catch(undefined),
 });
+
+/** Everybody who switched our offers off in WhatsApp. One failure does not hold up the rest; it is thrown at the end, so Meta sends them again. */
+async function stopFromMeta(db: Tx, value: unknown, now: Date): Promise<void> {
+  const list = Preferences.safeParse(value);
+  const entries = (list.data?.user_preferences ?? []).map((entry) => Preference.safeParse(entry).data);
+  const unread = list.success ? entries.filter((p) => p === undefined).length : 1;
+  // A stop may have been among them. The count only: an entry holds a person's number.
+  if (unread > 0) log('warn', 'wa_preferences_unread', { count: unread });
+  const failures: unknown[] = [];
+  for (const p of entries) {
+    if (!p?.wa_id || p.category !== 'marketing_messages' || p.value !== 'stop') continue;
+    const at = new Date(Math.min((p.timestamp ?? Infinity) * 1000, now.getTime()));
+    await stopMarketingFromMeta(db, { phone: `+${p.wa_id}`, at }).catch((e: unknown) => failures.push(e));
+  }
+  if (failures.length > 0) throw failures[0];
+}
 
 /** One news item. A shape we do not know is no error: Meta adds events, and most are none of our business. */
 export async function handleMetaNews(
@@ -74,15 +91,7 @@ export async function handleMetaNews(
   news: { field: CampaignWebhookField; value: unknown; time: number | undefined; now: Date },
 ): Promise<void> {
   const { field, value, now } = news;
-  if (field === 'user_preferences') {
-    const parsed = Preferences.safeParse(value);
-    for (const p of parsed.success ? parsed.data.user_preferences : [])
-      if (p.wa_id !== undefined && p.category === 'marketing_messages' && p.value === 'stop') {
-        const at = new Date(Math.min(p.timestamp * 1000, now.getTime()));
-        await stopMarketingFromMeta(db, { phone: `+${p.wa_id}`, at });
-      }
-    return;
-  }
+  if (field === 'user_preferences') return stopFromMeta(db, value, now);
   // Meta delivers again what it thinks we missed: once handled, an old item must not undo what a person did since.
   const once = (event: string, act: (tx: Tx) => Promise<unknown>) =>
     db.transaction(async (tx) => {
