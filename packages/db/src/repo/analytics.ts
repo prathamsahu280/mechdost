@@ -10,6 +10,7 @@ import { QUOTE_WAITS_FOR_US } from './quotes';
 import type { CityScope } from './routing';
 import { globalFlagSetting } from './settings-admin';
 import { num, numOrNull, rowsOf } from './sql-rows';
+import { STAFF_HAVE_TO_FINISH } from './workshop-listing';
 
 /**
  * Admin analytics (spec 08 "Analytics", built 2026-11-14): read-only aggregates over live tables, bounded by an IST
@@ -660,6 +661,14 @@ async function overviewIn(db: Tx, input: { now: Date; scopes: OverviewScopes }):
           where c.status = 'pending' and ${scopeFilter('w.city_id', scopes.workshopChanges)}`,
       )
     : null;
+  // Approved and invisible, and the owner has done their part: whoever decides about the pins checks and shows them.
+  const workshopsToFinish = scopes.workshopChanges
+    ? await count(
+        db,
+        sql`select count(*) as n from workshops w
+          where ${STAFF_HAVE_TO_FINISH} and ${scopeFilter('w.city_id', scopes.workshopChanges)}`,
+      )
+    : null;
   // The list the console opens with: the proofs are there and a reviewer decides. `requested` still waits for the member's
   // proofs (their owner or fellow mechanics).
   const verifications = scopes.verifications
@@ -713,6 +722,7 @@ async function overviewIn(db: Tx, input: { now: Date; scopes: OverviewScopes }):
     codRequestsPending: cod,
     quotesWaiting: quotes,
     workshopChangesPending: workshopChanges,
+    workshopsToFinish,
     verificationsPending: verifications,
     networkReportsOpen: networkReports,
     recordFlagsOpen: recordFlags,
@@ -790,6 +800,17 @@ async function feedIn(db: Tx, input: { scopes: OverviewScopes; limit: number }):
           where r.status = 'requested'
             and ${scopeFilter('coalesce(g.city_id, sr.city_id, rq.city_id)', scopes.refunds)}
           order by r.created_at asc limit ${limit}`)
+      : null,
+    workshopsToFinish: scopes.workshopChanges
+      ? await run(sql`select w.id::text as code, w.updated_at as at, w.name as kind, null as amount
+          from workshops w where ${STAFF_HAVE_TO_FINISH} and ${scopeFilter('w.city_id', scopes.workshopChanges)}
+          order by w.updated_at asc limit ${limit}`)
+      : null,
+    workshopChanges: scopes.workshopChanges
+      ? await run(sql`select c.id::text as code, c.created_at as at, w.name as kind, null as amount
+          from workshop_change_requests c join workshops w on w.id = c.workshop_id
+          where c.status = 'pending' and ${scopeFilter('w.city_id', scopes.workshopChanges)}
+          order by c.created_at asc limit ${limit}`)
       : null,
   };
 }

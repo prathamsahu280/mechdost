@@ -1,14 +1,16 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Workshop services grid (founder 2026-12-20, option E), demo build: six popular tiles, the sheet with an estimate (never a
- * price), Escape closes, the group chips switch the compact set, the service page, the Home row, Hindi, no horizontal
+ * Workshop services (founder 2026-12-20, option E; one picker since 2026-12-25), demo build: six popular tiles, the sheet with
+ * an estimate (never a price), Escape closes, the chips, the service page, the Home row, Hindi, no horizontal
  * overflow at 320 px, and the shine is gone under reduced motion.
  */
+const tiles = (page: Page) => page.locator('#services-panel').getByRole('button').filter({ visible: true });
+
 test.describe('workshop services grid', () => {
   test('tiles, sheet and chips on the Workshops tab', async ({ page }) => {
     await page.goto('/workshops');
-    const popular = page.getByRole('list', { name: 'Popular services' }).getByRole('button');
+    const popular = tiles(page);
     await expect(popular).toHaveCount(6);
     await expect(page.locator('#services').getByText(/from ₹|price/i)).toHaveCount(0);
 
@@ -33,9 +35,9 @@ test.describe('workshop services grid', () => {
     await popular.filter({ hasText: 'Oil change' }).click();
     await expect(sheet.getByText('Cost after inspection').filter({ visible: true })).toBeVisible();
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Comfort and looks' }).click();
+    await page.getByRole('tab', { name: 'Comfort and looks' }).click();
     await expect(page.getByRole('button', { name: 'AC service' })).toBeVisible();
-    await page.getByRole('button', { name: 'Regular care' }).click();
+    await page.getByRole('tab', { name: 'Regular care' }).click();
     await expect(page.getByRole('button', { name: 'AC service' })).toHaveCount(0);
   });
 
@@ -48,10 +50,7 @@ test.describe('workshop services grid', () => {
 
   test('the primary action writes the service into the address', async ({ page }) => {
     await page.goto('/workshops');
-    await page
-      .getByRole('list', { name: 'Popular services' })
-      .getByRole('button', { name: 'Battery' })
-      .click();
+    await tiles(page).filter({ hasText: 'Battery' }).click();
     await page.getByRole('button', { name: 'Find workshops near me' }).click();
     await expect(page).toHaveURL(/service=battery&vehicle=2W/);
   });
@@ -81,7 +80,7 @@ test.describe('workshop services grid', () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
-    await page.getByRole('list', { name: 'लोकप्रिय सर्विस' }).getByRole('button').first().click();
+    await tiles(page).first().click();
     const anim = await page
       .getByRole('button', { name: 'मेरे पास के वर्कशॉप खोजें' })
       .evaluate((el) => getComputedStyle(el, '::after').animationName);

@@ -8,6 +8,7 @@ import {
   WorkshopSlotsDto,
   type WorkshopProfiles,
 } from '@mechdost/shared/service-api';
+import { listingStage } from '@mechdost/shared/workshop-listing';
 import { MAX_SLOT_CAPACITY } from '@mechdost/shared/workshop-slots';
 import { useCallback, useEffect, useState, type SyntheticEvent } from 'react';
 import { adminApi } from '@/lib/admin-api';
@@ -15,7 +16,9 @@ import { track } from '@/lib/analytics';
 import { formatPrice } from '@/lib/format';
 import { hourHasStarted, rupeesToPaise } from '@/lib/service-views';
 import { hourChip } from '@/lib/workshop-portal-view';
+import { LocationPicker } from '../partners/location-picker';
 import { Tier1Error } from '../workshops/tier1-error';
+import { hoursFrom, WorkshopHoursFields } from './workshop-hours-fields';
 import { portalCard, portalField, portalPrimary, portalQuiet } from './portal-styles';
 
 type Profile = WorkshopProfiles['workshops'][number];
@@ -109,8 +112,6 @@ export function HourPickerApi({
   );
 }
 
-const WEEK = [1, 2, 3, 4, 5, 6, 0] as const;
-
 /**
  * "My workshop" (spec 07, workshops tier 1): the owner's own listing. Text in both languages, opening hours, how many
  * vehicles one hour takes, busy mode and the menu's price ranges are saved together and go live at once (audited by
@@ -169,9 +170,7 @@ function WorkshopEditor({ w, onSaved }: { w: Profile; onSaved: () => Promise<voi
       const v = data.get(k);
       return typeof v === 'string' ? v.trim() : '';
     };
-    const open = text('open');
-    const close = text('close');
-    const days = WEEK.filter((d) => data.get(`day${String(d)}`) === 'on');
+    const hours = hoursFrom(data);
     const capacity = Number(text('capacity'));
     const menu = [];
     for (const m of w.menu) {
@@ -198,16 +197,7 @@ function WorkshopEditor({ w, onSaved }: { w: Profile; onSaved: () => Promise<voi
       });
     }
     const badName = text('name').length < 2 || (text('nameHi') !== '' && text('nameHi').length < 2);
-    if (
-      badName ||
-      !/^\d{2}:\d{2}$/.test(open) ||
-      !/^\d{2}:\d{2}$/.test(close) ||
-      open >= close ||
-      days.length === 0 ||
-      !Number.isInteger(capacity) ||
-      capacity < 1 ||
-      capacity > 20
-    ) {
+    if (badName || !hours || !Number.isInteger(capacity) || capacity < 1 || capacity > 20) {
       setInvalid(badName ? 'name' : 'open');
       document.getElementById(id(badName ? 'name' : 'open'))?.focus();
       return;
@@ -232,7 +222,7 @@ function WorkshopEditor({ w, onSaved }: { w: Profile; onSaved: () => Promise<voi
           area: text('area'),
           areaHi: orNull('areaHi'),
           phone: orNull('phone'),
-          hours: { open, close, days },
+          hours,
           busy: data.get('busy') === 'on',
           slotCapacity: capacity,
           menu,
@@ -284,49 +274,7 @@ function WorkshopEditor({ w, onSaved }: { w: Profile; onSaved: () => Promise<voi
 
         <fieldset className="space-y-3">
           <legend className="text-sm font-extrabold text-ink">{t('hoursHeading')}</legend>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor={id('open')} className="text-xs font-bold text-muted">
-                {t('f_open')}
-              </label>
-              <input
-                id={id('open')}
-                name="open"
-                type="time"
-                defaultValue={w.hours.open}
-                aria-invalid={invalid === 'open' ? true : undefined}
-                className={portalField}
-              />
-            </div>
-            <div>
-              <label htmlFor={id('close')} className="text-xs font-bold text-muted">
-                {t('f_close')}
-              </label>
-              <input
-                id={id('close')}
-                name="close"
-                type="time"
-                defaultValue={w.hours.close}
-                className={portalField}
-              />
-            </div>
-          </div>
-          <div role="group" aria-label={t('daysLegend')} className="flex flex-wrap gap-2">
-            {WEEK.map((d) => (
-              <label
-                key={d}
-                className="inline-flex min-h-11 items-center gap-2 rounded-pill bg-pill px-3 text-sm font-bold text-ink"
-              >
-                <input
-                  type="checkbox"
-                  name={`day${String(d)}`}
-                  defaultChecked={w.hours.days.includes(d)}
-                  className="size-6"
-                />
-                {t(`day_${d}` as 'day_0')}
-              </label>
-            ))}
-          </div>
+          <WorkshopHoursFields idPrefix={w.workshopId} hours={w.hours} invalid={invalid === 'open'} />
         </fieldset>
 
         <fieldset className="space-y-2">
@@ -426,7 +374,7 @@ function WorkshopEditor({ w, onSaved }: { w: Profile; onSaved: () => Promise<voi
         {error ? <Tier1Error code={error} /> : null}
         {saved ? (
           <p role="status" className="text-sm font-bold text-ink">
-            {t('saved')}
+            {t(w.state && listingStage(w.state) !== 'live' ? 'savedHidden' : 'saved')}
           </p>
         ) : null}
         <button type="submit" disabled={busy} className={portalPrimary}>
@@ -445,7 +393,7 @@ function ChangeRequests({ w, onFiled }: { w: Profile; onFiled: () => Promise<voi
   const locale = useLocale();
   const [error, setError] = useState<string | null>(null);
   const [filed, setFiled] = useState(false);
-  const [bad, setBad] = useState<'location' | 'gstin' | null>(null);
+  const [bad, setBad] = useState(false);
   const waiting = (k: 'location' | 'gstin') => w.pending.some((p) => p.kind === k);
 
   async function file(body: Record<string, unknown>) {
@@ -464,27 +412,15 @@ function ChangeRequests({ w, onFiled }: { w: Profile; onFiled: () => Promise<voi
     await onFiled();
   }
 
-  function onPin(e: SyntheticEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const d = new FormData(e.currentTarget);
-    const lat = Number(d.get('lat'));
-    const lng = Number(d.get('lng'));
-    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-      setBad('location');
-      return;
-    }
-    setBad(null);
-    void file({ kind: 'location', lat, lng });
-  }
   function onGstin(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     const raw = new FormData(e.currentTarget).get('gstin');
     const v = (typeof raw === 'string' ? raw : '').trim().toUpperCase();
     if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(v)) {
-      setBad('gstin');
+      setBad(true);
       return;
     }
-    setBad(null);
+    setBad(false);
     void file({ kind: 'gstin', gstin: v });
   }
   async function withdraw(changeId: string) {
@@ -517,38 +453,17 @@ function ChangeRequests({ w, onFiled }: { w: Profile; onFiled: () => Promise<voi
         </div>
       ))}
       {!waiting('location') ? (
-        <form noValidate onSubmit={onPin} className="space-y-2">
-          <p className="text-sm text-ink">{t('pinNow', { lat: w.lat.toFixed(5), lng: w.lng.toFixed(5) })}</p>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor={id('lat')} className="text-xs font-bold text-muted">
-                {t('f_lat')}
-              </label>
-              <input
-                id={id('lat')}
-                name="lat"
-                inputMode="decimal"
-                aria-invalid={bad === 'location' ? true : undefined}
-                className={portalField}
-              />
-            </div>
-            <div>
-              <label htmlFor={id('lng')} className="text-xs font-bold text-muted">
-                {t('f_lng')}
-              </label>
-              <input
-                id={id('lng')}
-                name="lng"
-                inputMode="decimal"
-                aria-invalid={bad === 'location' ? true : undefined}
-                className={portalField}
-              />
-            </div>
-          </div>
-          <button type="submit" className={portalQuiet}>
-            {t('askPin')}
-          </button>
-        </form>
+        <div className="space-y-2">
+          <p className="text-sm font-bold text-ink">{t('pinHeading')}</p>
+          <p className="text-xs text-muted">{t('listing_pinHelp')}</p>
+          <LocationPicker
+            place="workshop"
+            value={null}
+            onChange={(at) => {
+              void file({ kind: 'location', ...at });
+            }}
+          />
+        </div>
       ) : null}
       {!waiting('gstin') ? (
         <form noValidate onSubmit={onGstin} className="space-y-2">
@@ -562,7 +477,7 @@ function ChangeRequests({ w, onFiled }: { w: Profile; onFiled: () => Promise<voi
             maxLength={15}
             autoComplete="off"
             spellCheck={false}
-            aria-invalid={bad === 'gstin' ? true : undefined}
+            aria-invalid={bad ? true : undefined}
             className={portalField}
           />
           <button type="submit" className={portalQuiet}>

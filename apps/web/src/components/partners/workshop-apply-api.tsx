@@ -93,6 +93,7 @@ export function WorkshopApplyApi() {
 
   async function onValid(v: ApplicationValues): Promise<FormFailure | null> {
     if (!isWorkshopApplicantRole(v.applicantRole)) return { message: t('errApplicantRole') };
+    if (!v.location) return { message: t('wsErrLocation'), field: 'location' };
     const { submitWorkshopApplication } = await import('@/lib/workshop-application-api');
     const r = await submitWorkshopApplication(
       locale,
@@ -105,6 +106,9 @@ export function WorkshopApplyApi() {
         vehicles: v.vehicles.filter(isVehicle),
         details: v.details,
         labourPromise: v.labourPromise,
+        addressLine: v.addressLine,
+        landmark: v.landmark,
+        location: v.location,
       }),
     );
     if (!r.ok) {
@@ -124,7 +128,8 @@ export function WorkshopApplyApi() {
         }
       }
       const message = failure.values ? t(failure.key, failure.values) : t(failure.key);
-      return failure.key === 'mechErrPincodeOutside' ? { message, field: 'pincode' } : { message };
+      if (failure.key === 'mechErrPincodeOutside') return { message, field: 'pincode' };
+      return failure.key === 'wsErrLocationOutside' ? { message, field: 'location' } : { message };
     }
     track('click', { id: 'partner_application_garage', path: window.location.pathname });
     trackGoal('workshop_application', r.data.code);
@@ -138,6 +143,7 @@ export function WorkshopApplyApi() {
       <ApplicationFields
         kind="garage"
         showPhone={false}
+        asksPlace
         labourPromiseOn={loaded.labourPromiseDays !== null}
         onValid={onValid}
       />

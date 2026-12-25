@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl';
 /** The applications a guest sees a preview of before signing in (founder 2026-12-18). Counts match `applyPrep` copy. */
 export const APPLY_PREP = {
   mechanic: { need: 4, next: 2 },
-  garage: { need: 4, next: 2 },
+  garage: { need: 5, next: 2 },
   delivery_agent: { need: 4, next: 2 },
 } as const;
 export type ApplyPrepKind = keyof typeof APPLY_PREP;

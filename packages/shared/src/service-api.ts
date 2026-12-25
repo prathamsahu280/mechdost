@@ -246,8 +246,18 @@ export const WorkshopSlotsDto = z.object({
   ),
 });
 
+/** What an approved workshop still needs before customers see it (`workshop-listing.ts`). */
+const ListingFacts = z.object({
+  addressMissing: z.boolean(),
+  pinAtPinCentre: z.boolean(),
+  pinWaiting: z.boolean(),
+  hoursConfirmed: z.boolean(),
+});
+
 /** `GET /v1/workshop/profile`: "My workshop" (workshops tier 1). */
 export const WorkshopProfilesDto = z.object({
+  /** The link to our WhatsApp chat, while a workshop here still needs its place; null = not offered. */
+  chatLink: z.string().nullable().default(null),
   workshops: z.array(
     z.object({
       workshopId: z.string(),
@@ -284,6 +294,17 @@ export const WorkshopProfilesDto = z.object({
       pending: z.array(
         z.object({ id: z.string(), kind: z.enum(['location', 'gstin']), createdAt: z.string() }),
       ),
+      /** What stands between the workshop and the customers; absent from an API older than 2026-12-25. */
+      state: z
+        .object({
+          locationVerified: z.boolean(),
+          published: z.boolean(),
+          status: z.enum(['approved', 'paused', 'suspended']),
+          ...ListingFacts.shape,
+          /** Staff's sentence about the last place they could not use, for the owner. */
+          declined: z.string().nullable(),
+        })
+        .optional(),
     }),
   ),
 });
@@ -392,6 +413,8 @@ export const AdminWorkshopDto = z.object({
   version: z.number().int(),
   missingHindi: z.array(z.string()),
   menu: z.array(AdminMenuItemDto),
+  /** Absent from an API older than 2026-12-25: the screen then says nothing about it. */
+  listing: ListingFacts.optional(),
 });
 export type AdminWorkshop = z.infer<typeof AdminWorkshopDto>;
 

@@ -1091,7 +1091,8 @@ inside Catalogue → Vehicles, the language and audience choices inside Notifica
    records, so Home never says "Everything is clear" over them. The badges of the menu and the chips of the headers follow the same rule. A role that
    reads no such queue gets "No work queues for your role".
 3. **Waiting for you, oldest first:** a row opens the record itself: orders, support requests, refunds and roadside requests in their side panel
-   (`?open=<code>`), a partner application at its card (`#application-<code>`). The staff notices of the bell do the same for orders, support
+   (`?open=<code>`), a partner application at its card (`#application-<code>`), a workshop's change at its card (`?tab=changes&open=<id>`, named by the
+   workshop, since the request has no code). The staff notices of the bell do the same for orders, support
    requests, refunds and roadside requests to send out. A refund's row shows its order's code (it showed the refund's internal id).
 4. **In progress:** what waits for somebody else, plus unfinished sign-ups as a number. 5. **Workspaces.**
 
@@ -1124,6 +1125,7 @@ with, each on an index that was there; `packages/db/test/admin-overview-counts.t
 | `codRequestsPending`     | `customers:cod_approve` | status pending                                   | `cod_requests (status, id)`                            |
 | `quotesWaiting`          | `quotes:negotiate`      | new, or the customer wrote last                  | `quote_requests (status, city_id, updated_at)`         |
 | `workshopChangesPending` | `partners:approve`      | status pending                                   | `workshop_change_requests (status, created_at)`        |
+| `workshopsToFinish`      | `partners:approve`      | approved, invisible, the owner is done           | `workshops`, a small table read as a whole             |
 | `verificationsPending`   | `ustaad:verify`         | in review: the proofs are there                  | `ustaad_verifications (status, created_at)`            |
 | `networkReportsOpen`     | `ustaad:moderate`       | open or taken up, held posts included            | `ustaad_reports (status, due_at)`                      |
 | `recordFlagsOpen`        | `garage:review`         | open; every city                                 | partial index of open `vehicle_record_flags`           |
@@ -1233,3 +1235,7 @@ One WhatsApp message to many people, in batches (rules: spec 10 "WhatsApp campai
 - While a campaign sends, the page reads again every 30 seconds.
 - **API:** `GET|POST /v1/admin/campaigns`, `GET /v1/admin/campaigns/results`, `GET|PATCH /v1/admin/campaigns/{id}`, `POST /v1/admin/campaigns/{id}/{build|start|pause|resume|stop} {version}`, `POST /v1/admin/campaigns/{id}/test {language}` (10 an hour). A change somebody else was faster with: 409 `STALE_CAMPAIGN`. Pause and End take no version and never answer 409. Never cached. Audit rows for every press.
 - **States:** loading, no campaign with one way on, load error with "Try again", refused press, each campaign state. Audit row `API-ADM-CAMPAIGNS`; spec `e2e/real/admin-campaigns.api.ts`; six lines in the Hindi crawl.
+
+## Workshops that customers cannot see (2026-12-25)
+
+Admin → Partners says why a workshop is not on the public page and whose turn it is; the steps are in spec 07 "A workshop's place". What an owner sends waits on Home like every other request (one count, `workshopChangesPending`, and a row that opens the request). After the owner's part, "Workshops to check or show" counts what still waits for staff. Setting `notifications.workshop_listing_enabled` (starts off) switches the owners' bell notices and emails.

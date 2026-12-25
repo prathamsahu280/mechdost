@@ -42,6 +42,9 @@ const FORM = {
   name: 'Raju Sahu',
   business: 'Sahu Auto Works',
   pincode: '492001',
+  addressLine: 'Shop 7, Pachpedi Naka Road, Tikrapara',
+  landmark: 'Opposite the petrol pump',
+  location: { lat: 21.2335, lng: 81.6612, accuracyM: 12, source: 'gps' },
   applicantRole: 'owner',
   vehicles: ['2W', 'EV'],
   details: 'Two-wheeler service and repair, twelve years in Raipur.',
@@ -131,6 +134,13 @@ describe('POST /v1/me/workshop-application', () => {
       { ...FORM, details: 'short' },
       { ...FORM, vehicles: [] },
       { ...FORM, applicantRole: 'cleaner' },
+      { ...FORM, location: { ...FORM.location, source: 'guess' } },
+      // Latitude and longitude the wrong way round.
+      { ...FORM, location: { ...FORM.location, lat: FORM.location.lng, lng: FORM.location.lat } },
+      // Nobody publishes, checks or approves their own workshop by adding a field.
+      { ...FORM, published: true },
+      { ...FORM, locationVerified: true },
+      { ...FORM, status: 'approved' },
     ])
       expect((await apply(who.headers, bad)).status).toBe(400);
     const rows = await ctx.db
@@ -165,6 +175,37 @@ describe('POST /v1/me/workshop-application', () => {
     const bad = await apply(who.headers, { ...FORM, pincode: '110001' });
     expect(bad.status).toBe(422);
     expect(bad.body.error.code).toBe('PINCODE_OUTSIDE_REGION');
+    expect((await apply(who.headers)).status).toBe(201);
+  });
+
+  it('a page from before this release sends no address and no place: accepted, and the approval starts at the PIN code', async () => {
+    const who = await login();
+    const { addressLine: _a, landmark: _l, location: _p, ...old } = FORM;
+    const sent = await apply(who.headers, old);
+    expect(sent.status).toBe(201);
+    const [row] = await ctx.db
+      .select()
+      .from(s.partnerApplications)
+      .where(eq(s.partnerApplications.applicantUserId, who.userId));
+    expect(row).toMatchObject({ addressLine: null, location: null, locationSource: null });
+    const staff = await login('super_admin');
+    const d = (await (await detail(staff.headers, row!.code)).json()) as { version: number };
+    const res = await admin(staff.headers, row!.code, 'approve-workshop', { version: d.version });
+    expect(res.status).toBe(200);
+    const { workshopId } = (await res.json()) as { workshopId: string };
+    const [w] = await ctx.db.select().from(s.workshops).where(eq(s.workshops.id, workshopId));
+    expect(w).toMatchObject({
+      addressLine: `PIN ${FORM.pincode}`,
+      published: false,
+      locationVerified: false,
+    });
+  });
+
+  it('a place outside Chhattisgarh is 422 and does not use up the day', async () => {
+    const who = await login();
+    const bad = await apply(who.headers, { ...FORM, location: { ...FORM.location, lat: 28.61, lng: 77.2 } });
+    expect(bad.status).toBe(422);
+    expect(bad.body.error.code).toBe('LOCATION_OUTSIDE_REGION');
     expect((await apply(who.headers)).status).toBe(201);
   });
 
@@ -228,7 +269,12 @@ describe('admin: approve and reject a workshop application', () => {
     expect(res.status).toBe(200);
     const out = (await res.json()) as { workshopId: string; slug: string };
     const [w] = await ctx.db.select().from(s.workshops).where(eq(s.workshops.id, out.workshopId));
-    expect(w).toMatchObject({ published: false, locationVerified: false, name: 'Sahu Auto Works' });
+    expect(w).toMatchObject({
+      published: false,
+      locationVerified: false,
+      name: 'Sahu Auto Works',
+      addressLine: 'Shop 7, Pachpedi Naka Road, Tikrapara, Opposite the petrol pump',
+    });
     const grants = await ctx.db.select().from(s.userRoles).where(eq(s.userRoles.userId, who.userId));
     expect(grants).toHaveLength(1);
     const again = await admin(staff.headers, code, 'approve-workshop', { version: d.version });
@@ -290,8 +336,13 @@ describe('admin: approve and reject a workshop application', () => {
   it('a PIN with no map centre is a clean 422 and leaves the application waiting', async () => {
     const who = await login();
     const r = await apply(who.headers, { ...FORM, pincode: '492009' });
+    // As an application from before the form asked for the place (2026-12-25).
+    await ctx.db
+      .update(s.partnerApplications)
+      .set({ addressLine: null, location: null, locationAccuracyM: null, locationSource: null })
+      .where(eq(s.partnerApplications.applicantUserId, who.userId));
     const staff = await login('super_admin');
-    const res = await admin(staff.headers, r.body.code as string, 'approve-workshop', { version: 1 });
+    const res = await admin(staff.headers, r.body.code as string, 'approve-workshop', { version: 2 });
     expect(res.status).toBe(422);
     expect(((await res.json()) as ErrorJson).error.code).toBe('PINCODE_NO_CENTRE');
   });

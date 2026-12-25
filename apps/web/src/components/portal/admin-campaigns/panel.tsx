@@ -200,6 +200,8 @@ function CampaignRow({
           <StatusBadge tone={CAMPAIGN_TONE[c.status]}>{t(`status_${c.status}`)}</StatusBadge>
           <button
             type="button"
+            // The 24 px status pill and this 44 px button are centred on each other: the size difference is the design.
+            data-align-exempt
             id={`campaign-${c.id}`}
             aria-describedby={`campaign-${c.id}-title`}
             data-track="admin_campaign_open"

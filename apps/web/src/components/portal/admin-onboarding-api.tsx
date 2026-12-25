@@ -2,6 +2,7 @@
 
 import { USTAAD_SPECIALITY_CODES, type UstaadSpecialityCode } from '@mechdost/shared/ustaad/codes';
 import { useLocale, useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useCallback, useEffect, useState, type ReactNode, type SyntheticEvent } from 'react';
 import {
   APPLICATION_REJECT_REASONS,
@@ -262,6 +263,8 @@ function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChan
   }, []);
 
   const [approving, setApproving] = useState(false);
+  /** The workshop this approval made: customers do not see it yet, and somebody has to go on. */
+  const [made, setMade] = useState<{ id: string; complete: boolean } | null>(null);
   /** Founder 2026-11-30: approving a mechanic lets that account join the Mechanic Network (no shop is created). */
   async function approveMechanic() {
     if (!detail) return;
@@ -300,6 +303,7 @@ function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChan
       return;
     }
     track('click', { id: 'admin_application_workshop_approved', path: window.location.pathname });
+    setMade({ id: res.data.workshopId, complete: Boolean(detail.addressLine && detail.location) });
     decidedNow();
   }
 
@@ -343,6 +347,19 @@ function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChan
           </>
         )}
         {` · PIN ${a.pincode} · ${formatDate(a.createdAt, locale)}`}
+      </p>
+      <p role="status" className="mt-2 text-sm font-bold text-ink empty:hidden">
+        {made ? (
+          <>
+            {t(made.complete ? 'api_on_approvedWorkshop' : 'api_on_approvedWorkshopOwner')}{' '}
+            <Link
+              href={`${locale === 'hi' ? '/hi' : ''}/admin/partners?open=${encodeURIComponent(made.id)}`}
+              className="text-accent-soft-text underline underline-offset-2"
+            >
+              {t('wchanges_openWorkshop')}
+            </Link>
+          </>
+        ) : null}
       </p>
       {pending ? null : (
         <button
@@ -537,6 +554,18 @@ function ApplicationDetails({ app: a, kind }: { app: ApplicationDetailDto; kind:
                 <dd data-user-content className="inline">
                   {a.addressLine}
                   {a.landmark ? `, ${a.landmark}` : ''}
+                </dd>
+              </div>
+            ) : null}
+            {kind === 'garage' && (!a.addressLine || !a.location) ? (
+              <div className="rounded-tile bg-warning-bg px-3 py-2 font-bold text-warning">
+                <dt className="sr-only">{t('appLocation')}</dt>
+                <dd>
+                  {[
+                    ...(a.addressLine ? [] : [t('wsl_noAddress')]),
+                    ...(a.location ? [] : [t('wsl_appNoPlace')]),
+                  ].join(' ')}{' '}
+                  {t('wsl_appHelp')}
                 </dd>
               </div>
             ) : null}

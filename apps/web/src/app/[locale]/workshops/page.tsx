@@ -54,11 +54,19 @@ export default async function WorkshopsPage({ params }: Props) {
   ]);
   const serviceNames = Object.fromEntries((serviceTypes?.services ?? []).map((s) => [s.key, s.name]));
   return (
-    <Container className="py-10 tab:py-14">
-      <PageIntro eyebrow={t('eyebrow')} line1={t('titleLine1')} line2={t('titleLine2')} lead={t('lead')} />
-      {/* Services first (founder 2026-12-20, option E): popular tiles, "Not sure", all services by group. */}
+    <Container className="py-10 tab:py-14 short:pt-8">
+      {/* The round "Ask MechDost" button instead of the pill from 640 px: the pill rested on the sixth tile of the picker. */}
+      <div data-launcher-compact hidden />
+      <PageIntro
+        eyebrow={t('eyebrow')}
+        line1={t('titleLine1')}
+        line2={t('titleLine2')}
+        lead={t('lead')}
+        calm
+      />
+      {/* Services first (founder 2026-12-20, option E): one picker with chips, then "Not sure" (2026-12-25). */}
       {serviceTypes && serviceTypes.services.length > 0 ? (
-        <div className="mt-8">
+        <div className="mt-8 short:mt-4">
           <ServiceGrid services={serviceTypes.services} shine={serviceTypes.buttonShine} locale={locale} />
         </div>
       ) : null}

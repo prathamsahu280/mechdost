@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { AdminOverview } from '@mechdost/shared/admin-analytics-api';
+import { AdminFeedDto, AdminOverviewDto, type AdminOverview } from '@mechdost/shared/admin-analytics-api';
 import {
+  feedFromApi,
   homeMode,
   INITIAL_QUEUES,
   nextQueuesState,
   recordHref,
+  recordName,
 } from '../src/components/portal/admin-ia/queues-state';
 import { queuesFromOverview } from '../src/components/portal/admin-ia/queues';
 
@@ -29,6 +31,7 @@ const overview = (over: Partial<AdminOverview> = {}): AdminOverview => ({
   codRequestsPending: 0,
   quotesWaiting: 0,
   workshopChangesPending: 0,
+  workshopsToFinish: 0,
   verificationsPending: 0,
   networkReportsOpen: 0,
   recordFlagsOpen: 0,
@@ -125,6 +128,7 @@ describe('what the Home shows', () => {
     'codRequestsPending',
     'quotesWaiting',
     'workshopChangesPending',
+    'workshopsToFinish',
     'verificationsPending',
     'networkReportsOpen',
     'recordFlagsOpen',
@@ -167,6 +171,7 @@ describe('what the Home shows', () => {
         codRequestsPending: null,
         quotesWaiting: null,
         workshopChangesPending: null,
+        workshopsToFinish: null,
         verificationsPending: null,
         networkReportsOpen: null,
         recordFlagsOpen: null,
@@ -231,11 +236,56 @@ describe('a row of "Waiting for you" opens the record itself (founder 2026-12-25
       '/admin/refunds?tab=waiting&open=0193a000-0000-7000-8000-000000000301',
     ],
     [
+      { section: 'partners', tab: 'changes', code: '0193a000-0000-7000-8000-000000000501' },
+      '/admin/partners?tab=changes&open=0193a000-0000-7000-8000-000000000501',
+    ],
+    [
+      { section: 'partners', code: '0193a000-0000-7000-8000-000000000601' },
+      '/admin/partners?open=0193a000-0000-7000-8000-000000000601',
+    ],
+    [
       { section: 'applications', code: 'PA-RPR-2026-ABC123' },
       '/admin/applications#application-PA-RPR-2026-ABC123',
     ],
   ] as const)('%o', (entry, href) => {
     expect(recordHref('', entry)).toBe(href);
     expect(recordHref('/hi', entry)).toBe(`/hi${href}`);
+  });
+
+  it('an API from before this release does not know the new fields: Home still has its counts and its list', () => {
+    const old = { orders: [], tickets: null, applications: null, roadside: null, refunds: null };
+    const feed = AdminFeedDto.parse(old);
+    expect(feed).toMatchObject({ workshopChanges: null, workshopsToFinish: null });
+    expect(feedFromApi(feed)).toEqual([]);
+    const { workshopsToFinish: _new, ...before } = overview();
+    expect(AdminOverviewDto.parse(before).workshopsToFinish).toBeNull();
+  });
+
+  it('a record without a code of its own is called by what staff know it as, never by its id', () => {
+    const item = (kind: string | null) => [
+      {
+        code: '0193a000-0000-7000-8000-000000000501',
+        at: '2026-12-25T06:30:00.000Z',
+        kind,
+        amountPaise: null,
+      },
+    ];
+    const rows = feedFromApi({
+      orders: null,
+      tickets: null,
+      applications: null,
+      roadside: null,
+      refunds: item('MD-RPR-2026-ABC123'),
+      workshopChanges: item('Sahu Auto Works'),
+      workshopsToFinish: item('Ram Garage'),
+    });
+    expect(rows.map((r) => [r.section, r.tab, recordName(r)])).toEqual([
+      ['refunds', 'waiting', 'MD-RPR-2026-ABC123'],
+      ['partners', 'changes', 'Sahu Auto Works'],
+      ['partners', undefined, 'Ram Garage'],
+    ]);
+    expect(recordName({ section: 'orders', code: 'MD-RPR-2026-ABC123-1', kind: '492001' })).toBe(
+      'MD-RPR-2026-ABC123-1',
+    );
   });
 });

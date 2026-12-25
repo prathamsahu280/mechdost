@@ -18,7 +18,7 @@ import { portalPrimary } from '../portal-styles';
 import { useNow } from '../use-now';
 import { compactRupees } from './compact-number';
 import { ageText, useBadges, useQueues, useQueuesRetry, type QueueCount } from './queues';
-import { homeMode, queueLabel, recordHref } from './queues-state';
+import { homeMode, queueLabel, recordHref, recordName } from './queues-state';
 import { partHref } from './sub-sections';
 import { ADMIN_TREE } from './trees';
 
@@ -75,11 +75,12 @@ export default function HomeBefore({ allowed }: { allowed: readonly AdminSection
   const audience = useAudienceToday(locale);
   const ticketLabels = useTicketLabels();
   /** The feed's short fact in words: a PIN code, or a ticket kind. Other codes are shown by their section only. */
-  const kindText = (f: { section: AdminSection; kind: string | null }): string | null => {
+  const kindText = (f: { section: AdminSection; tab?: string; kind: string | null }): string | null => {
     if (f.kind === null) return null;
     if (f.section === 'orders') return `${t('orders_colPin')} ${f.kind}`;
     if (f.section === 'support' && (SUPPORT_TICKET_KINDS as readonly string[]).includes(f.kind))
       return ticketLabels.kind(f.kind as SupportTicketKind);
+    if (f.section === 'partners') return s(f.tab === 'changes' ? 'part_changes' : 'queue_finish');
     return null;
   };
   const badges = useBadges();
@@ -196,8 +197,11 @@ export default function HomeBefore({ allowed }: { allowed: readonly AdminSection
                     >
                       <Icon aria-hidden="true" className="size-5 shrink-0 text-muted" />
                       <span className="min-w-0 flex-1">
-                        <span className="block font-bold text-ink [overflow-wrap:anywhere]">
-                          {f.section === 'refunds' ? (f.kind ?? f.code) : f.code}
+                        <span
+                          data-user-content={f.section === 'partners' ? true : undefined}
+                          className="block font-bold text-ink [overflow-wrap:anywhere]"
+                        >
+                          {recordName(f) ?? t(`nav_${f.section}`)}
                         </span>
                         <span className="block text-sm text-muted">
                           {t(`nav_${f.section}`)}

@@ -749,7 +749,7 @@ Server event (same transaction as the change; ids, codes and flags only, never t
 
 ## Workshop services grid (2026-12-20)
 
-Client events (typed in `CLIENT_EVENT_SCHEMAS`, codes and enums only): `service_tile_clicked { serviceKey, surface: workshops|workshops_all|service_page, position, popular }`, `service_sheet_opened { serviceKey, vehicleType: 2W|4W }`, `service_find_workshops { serviceKey, vehicleType, via: sheet|page }`, `service_full_details_opened { serviceKey }`, `service_group_selected { group }`, `service_vehicle_selected { vehicleType }`, `service_filter_cleared { serviceKey }`. `data-track` ids: `home_service_<key>` (Home tile), `home_services_view_all`, `services_not_sure`. Edits in the admin editor log `click` ids `admin_service_type_saved` / `admin_service_type_added`.
+Client events (typed in `CLIENT_EVENT_SCHEMAS`, codes and enums only): `service_tile_clicked { serviceKey, surface: workshops|workshops_all|service_page, position, popular, group? }` (one picker since 2026-12-25: `surface` is always `workshops` there, `workshops_all` stands in older events only, and `group` is the chip that was chosen), `service_sheet_opened { serviceKey, vehicleType: 2W|4W }`, `service_find_workshops { serviceKey, vehicleType, via: sheet|page }`, `service_full_details_opened { serviceKey }`, `service_group_selected { group }`, `service_vehicle_selected { vehicleType }`, `service_filter_cleared { serviceKey }`. `data-track` ids: `home_service_<key>` (Home tile), `home_services_view_all`, `services_not_sure`. Edits in the admin editor log `click` ids `admin_service_type_saved` / `admin_service_type_added`.
 
 ## WhatsApp opt-in cards and the sign-up offers box (2026-12-20, spec 10)
 
@@ -892,3 +892,19 @@ Clicks in the screen carry `data-track="admin_campaign_…"` (open, new, create,
 
 **Which orders used the offer** is counted from our own rows, never from what the browser says: `order_groups.coupon_id`, `coupon_code` and `coupon_discount_paise` (server event `coupon_redeemed {couponId, orderCode, discountPaise, …}`, `coupon_released` when it goes back). Admin → Coupons → Usage shows orders, uses kept, discount given and customers per day. The Links report and Growth count orders from the same rows, so "orders of a link that used the offer" is one condition on `order_groups` there; no screen shows it yet.
 **The footer's Instagram link (2026-12-25, spec 08 "Company details"):** `click {id: footer_instagram}`.
+
+## The Workshops tab and a workshop's listing (2026-12-25)
+
+| Event                                | Props                                                                | When                                               |
+| ------------------------------------ | -------------------------------------------------------------------- | -------------------------------------------------- |
+| `workshop_choose_opened`             | `entry`: `empty`, `card`, `not_sure`, `link`                         | the "Let MechDost choose" pop-up opened            |
+| `workshop_choose_closed`             | `entry`, `how`: `button`, `esc`, `backdrop`, `back`; `sent`          | it was left                                        |
+| `workshop_choose_submitted`          | `entry`, `result`: `sent`, `invalid`, `sign_in`, `verify`, `refused` | "Send request" was pressed                         |
+| `service_group_selected` (existing)  | `group` can also be `popular`                                        | a chip of the service picker                       |
+| `workshop_listing_step`              | `step`: `address`, `pin`, `hours`                                    | the owner sent this part of "Finish your listing"  |
+| `workshop_change_requested` (server) | `via`: `portal`, `whatsapp` (new)                                    | a change request was filed; never the place itself |
+
+- `booking_started` and `booking_confirmed` are unchanged: they still count the form and the request.
+- **"Describe the problem" no longer sends `service_find_workshops`** with `serviceKey: inspection_diagnosis`: it opens the pop-up where the visitor is and finds no workshops. From the release day that number is lower by those presses; they are `workshop_choose_opened {entry: not_sure}`.
+- Click ids `finder_let_mechdost_choose` and `finder_empty_let_mechdost_choose` keep their meaning. `finder_let_mechdost_choose_cancel` is gone with the inline form.
+- **Release:** the API has to be live before the website, or these events are dropped until it is (`release.sh` does it in that order).

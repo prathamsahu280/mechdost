@@ -26,6 +26,7 @@ import {
   readStatusCounts,
   runGarageReminderSweep,
   runCartReminderSweep,
+  runWorkshopListingSweep,
   runPriceAlertSweep,
   runReviewRequestSweep,
   runCampaignSweep,
@@ -99,6 +100,7 @@ import { createAssistantRuntime } from './assistant/runtime';
 import { createPartPhotoReader } from './assistant/photo-read';
 import { runWhatsAppAutoReplies } from './assistant/whatsapp-autoreply';
 import { createWhatsAppPhotoDownloader } from './notify/whatsapp-media';
+import { chatLinkReader } from './notify/wa-chat-link';
 import { createWhatsAppTextSender, createWhatsAppTypingIndicator } from './notify/whatsapp';
 import { MemoryRateLimiter } from './rate-limit/limiter';
 import { RedisRestRateLimiter } from './rate-limit/redis-rest';
@@ -689,6 +691,36 @@ const engagementTimer = setInterval(() => {
     });
 }, 600_000);
 engagementTimer.unref();
+
+// Approved workshops customers cannot see, because their place is missing (founder 2026-12-25; spec 10): every 10 minutes,
+// daytime in India only. The steps and their dates stand in the audit log, so a restart or a second worker repeats nothing.
+let sweepingListings = false;
+const chatLink = chatLinkReader(config.whatsapp);
+const listingTimer = setInterval(() => {
+  if (sweepingListings) return;
+  sweepingListings = true;
+  void chatLink()
+    .then((link) =>
+      boundedShared('workshop_listings', (pool) =>
+        runWorkshopListingSweep(pool, {
+          chatLink: link,
+          onError: (err) => {
+            log('error', 'workshop_listing_failed', safeError(err));
+          },
+        }),
+      ),
+    )
+    .then((r) => {
+      if (r.sent > 0 || r.failed > 0) log('info', 'workshop_listings_noticed', { ...r });
+    })
+    .catch((err: unknown) => {
+      log('error', 'workshop_listings_failed', safeError(err));
+    })
+    .finally(() => {
+      sweepingListings = false;
+    });
+}, 600_000);
+listingTimer.unref();
 
 // Review requests (growth item 10; spec 10 "Review request"): one bell the day after a delivery or a paid booking, at most one email if
 // it was ignored. Its own run, not part of the one above: each run has 120 s before the pool is recycled, and cart and alerts may
@@ -1665,6 +1697,7 @@ function shutdown(signal: string) {
   clearInterval(holdTimer);
   clearInterval(ticketCloseTimer);
   clearInterval(garageReminderTimer);
+  clearInterval(listingTimer);
   clearInterval(engagementTimer);
   clearInterval(reviewRequestTimer);
   clearInterval(pauseTimer);

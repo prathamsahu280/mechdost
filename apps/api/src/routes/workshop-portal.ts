@@ -242,6 +242,18 @@ const Profile = z.object({
   slotCapacity: z.number().int(),
   version: z.number().int(),
   missingHindi: z.array(z.string()),
+  state: z
+    .object({
+      locationVerified: z.boolean(),
+      published: z.boolean(),
+      status: z.enum(['approved', 'paused', 'suspended']),
+      addressMissing: z.boolean(),
+      pinAtPinCentre: z.boolean(),
+      pinWaiting: z.boolean(),
+      hoursConfirmed: z.boolean(),
+      declined: z.string().nullable(),
+    })
+    .optional(),
   menu: z.array(
     z.object({
       key: z.string(),
@@ -274,7 +286,10 @@ const profileList = createRoute({
   summary:
     'My workshop: the profile, hours, menu ranges, busy mode and waiting pin or GSTIN requests of your workshops',
   security: sec,
-  responses: { 200: json(z.object({ workshops: z.array(Profile) }), 'Profiles'), ...errorResponses },
+  responses: {
+    200: json(z.object({ chatLink: z.string().nullable(), workshops: z.array(Profile) }), 'Profiles'),
+    ...errorResponses,
+  },
 });
 const profileSave = createRoute({
   method: 'put',
@@ -535,8 +550,11 @@ export function workshopPortalRoutes(deps: AppDeps, cache: SessionCache) {
     })
     .openapi(profileList, async (c) => {
       const rows = await getWorkshopProfiles(deps.db, ids(c, 'service_menu:write'));
+      // "Send it on WhatsApp" is offered only while a place is asked for.
+      const asks = rows.some((p) => p.workshop.listing && !p.workshop.locationVerified);
       return c.json(
         {
+          chatLink: asks ? ((await deps.chatLink?.()) ?? null) : null,
           workshops: rows.map((p) => ({
             workshopId: p.workshop.id,
             slug: p.workshop.slug,
@@ -559,6 +577,15 @@ export function workshopPortalRoutes(deps: AppDeps, cache: SessionCache) {
             slotCapacity: p.slotCapacity,
             version: p.workshop.version,
             missingHindi: p.workshop.missingHindi,
+            ...(p.workshop.listing && {
+              state: {
+                locationVerified: p.workshop.locationVerified,
+                published: p.workshop.published,
+                status: p.workshop.status,
+                ...p.workshop.listing,
+                declined: p.declined,
+              },
+            }),
             menu: p.workshop.menu,
             pending: p.pending.map((x) => ({
               id: x.id,

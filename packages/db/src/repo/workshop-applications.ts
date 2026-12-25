@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { ADDRESS_LINE_MAX } from '@mechdost/shared/account';
 import { publicCode } from '@mechdost/shared/ids';
 import {
   WORKSHOP_APPLICATION_VEHICLES,
@@ -10,6 +11,7 @@ import {
   type WorkshopApplication,
 } from '@mechdost/shared/partners';
 import { applicationMachine, type ApplicationStatus } from '@mechdost/shared/state';
+import { placeholderAddress } from '@mechdost/shared/workshop-listing';
 import { VEHICLE_TYPES, type VehicleType } from '@mechdost/shared/vehicles';
 import { auditLog, partnerApplications, users } from '../schema';
 import { ConflictError, ForbiddenError, NotFoundError, pgCode, ValidationError } from './errors';
@@ -19,10 +21,13 @@ import { queueStaffNotice } from './notices';
 import type { Tx } from './orders';
 import { decide, lockApplication } from './partner-applications';
 import { grantRole } from './rbac';
+import { requirePointInRegion } from './region-point';
 import type { CityScope } from './routing';
 import { cleanServicePincodes, requireMechanicPlace } from './mechanic-region';
 import { num, rowsOf } from './sql-rows';
 import { createWorkshop } from './workshops';
+import { PLACE_GIVEN } from './workshop-listing';
+import { notifyListingIncomplete } from './workshop-listing-notices';
 
 /**
  * Workshop applications (founder 2026-12-17, Q111: "does apply as a workshop take u directly to whatsapp instead of giving
@@ -62,6 +67,7 @@ export async function submitWorkshopApplication(
       throw new ValidationError('Accept the labour promise to apply', 'LABOUR_PROMISE_REQUIRED');
     // Partners type their own PIN (founder 2026-12-21): any Chhattisgarh PIN is fine, served or not.
     const place = await requireMechanicPlace(tx, app.pincode);
+    if (app.location) await requirePointInRegion(tx, app.location);
     const [open] = await tx
       .select({ id: partnerApplications.id })
       .from(partnerApplications)
@@ -86,6 +92,14 @@ export async function submitWorkshopApplication(
         business: app.business,
         shopName: app.business,
         pincode: app.pincode,
+        addressLine: app.addressLine ?? null,
+        landmark: app.landmark ?? null,
+        ...(app.location && {
+          location: { lng: app.location.lng, lat: app.location.lat },
+          // Only a phone measures: a pin set by hand has no accuracy.
+          locationAccuracyM: app.location.source === 'gps' ? app.location.accuracyM : null,
+          locationSource: app.location.source,
+        }),
         servicePincodes: cleanServicePincodes(app.servicePincodes),
         details: app.details,
         applicantRole: app.applicantRole,
@@ -122,7 +136,13 @@ export async function submitWorkshopApplication(
     await recordServerEvent(tx, 'partner_application_submitted', {
       userId,
       cityId: place.cityId,
-      props: { kind: 'garage', source: 'public', gstStatus: 'none', products: 0, locationSource: 'none' },
+      props: {
+        kind: 'garage',
+        source: 'public',
+        gstStatus: 'none',
+        products: 0,
+        locationSource: app.location?.source ?? 'none',
+      },
     });
     await queueStaffNotice(tx, {
       kind: 'staff.new_application',
@@ -185,9 +205,11 @@ export function workshopFleetOf(vehicles: readonly string[] | null): {
 const DEFAULT_HOURS = { open: '09:00', close: '19:00', days: [1, 2, 3, 4, 5, 6] };
 
 /**
- * Staff approve a workshop application: the workshop is created (unpublished, location not verified, empty menu, the
- * PIN's centre and name as its first address; staff complete and publish it in Partners › Workshops) and the applicant
- * becomes its `workshop_owner`. Same state machine, version check, audit, event and applicant notice as the other
+ * Staff approve a workshop application: the workshop is created (unpublished, location not verified, empty menu) at the
+ * address and the place the applicant gave, and the applicant becomes its `workshop_owner`. An application from before the
+ * form asked for them (2026-12-25) starts at the PIN code's centre with "PIN <code>" as its address; that is a placeholder
+ * (`@mechdost/shared/workshop-listing`), and staff and the owner are told. Checking the pin and showing the workshop to
+ * customers stay decisions of staff. Same state machine, version check, audit, event and applicant notice as the other
  * decisions (`decide`). Both an owner and a manager get the owner role: staff already vetted the person and can change
  * the grant.
  */
@@ -199,6 +221,8 @@ export async function approveWorkshopApplication(
     expectedVersion: number;
     staffUserId: string;
     note?: string | null;
+    /** `https://wa.me/<our number>`, for the notice to an owner whose place is missing. */
+    chatLink?: string | null;
   },
 ): Promise<{ workshopId: string; slug: string }> {
   return db.transaction(async (tx) => {
@@ -214,6 +238,10 @@ export async function approveWorkshopApplication(
         phone: partnerApplications.phone,
         business: partnerApplications.business,
         pincode: partnerApplications.pincode,
+        addressLine: partnerApplications.addressLine,
+        landmark: partnerApplications.landmark,
+        lat: sql<number | null>`ST_Y(${partnerApplications.location}::geometry)`,
+        lng: sql<number | null>`ST_X(${partnerApplications.location}::geometry)`,
         vehicleTypes: partnerApplications.vehicleTypes,
         applicantUserId: partnerApplications.applicantUserId,
         applicantRole: partnerApplications.applicantRole,
@@ -234,8 +262,10 @@ export async function approveWorkshopApplication(
     );
     const noCentre = () => new ValidationError('This PIN code has no map centre yet', 'PINCODE_NO_CENTRE');
     if (!pin) throw noCentre();
-    if (pin.lat === null || pin.lng === null) throw noCentre();
-    const centre = { lat: num(pin.lat), lng: num(pin.lng) };
+    // The address and the place each count for themselves: one may be missing.
+    const placed = a.lat !== null && a.lng !== null;
+    const at = placed ? { lat: a.lat, lng: a.lng } : { lat: pin.lat, lng: pin.lng };
+    if (at.lat === null || at.lng === null) throw noCentre();
     const fleet = workshopFleetOf(a.vehicleTypes);
     const created = await createWorkshop(tx, {
       scope: input.scope,
@@ -244,12 +274,14 @@ export async function approveWorkshopApplication(
       workshop: {
         slug: workshopSlugOf(a.business ?? a.name, input.code),
         name: (a.business ?? a.name).slice(0, 80),
-        addressLine: `PIN ${a.pincode}`,
+        addressLine: a.addressLine
+          ? [a.addressLine, a.landmark].filter(Boolean).join(', ').slice(0, ADDRESS_LINE_MAX)
+          : placeholderAddress(a.pincode),
         area: pin.locality ?? pin.district ?? a.pincode,
         areaHi: pin.locality_hi,
         pincode: a.pincode,
-        lat: centre.lat,
-        lng: centre.lng,
+        lat: num(at.lat),
+        lng: num(at.lng),
         phone: /^\+91[6-9][0-9]{9}$/.test(a.phone) ? a.phone : null,
         vehicleTypes: fleet.types,
         evBasic: fleet.evBasic,
@@ -260,6 +292,16 @@ export async function approveWorkshopApplication(
         menu: [],
       },
     });
+    // The pin is the owner's own, even when it lies on the centre of the PIN code (`workshop-listing.ts`).
+    if (placed)
+      await tx.insert(auditLog).values({
+        actorUserId: input.staffUserId,
+        actorRole: 'admin',
+        action: PLACE_GIVEN,
+        entity: 'workshop',
+        entityId: created.id,
+        after: { from: 'application' },
+      });
     if (a.applicantUserId)
       await grantRole(tx, {
         userId: a.applicantUserId,
@@ -271,6 +313,12 @@ export async function approveWorkshopApplication(
     await decide(tx, app, 'approved', input.staffUserId, null, input.note ?? null, null, undefined, {
       id: created.id,
       ownerUserId: a.applicantUserId,
+    });
+    // Approved without a place: its owner is told now, together with the approval (founder 2026-12-25).
+    await notifyListingIncomplete(tx, {
+      workshopId: created.id,
+      now: new Date(),
+      chatLink: input.chatLink ?? null,
     });
     return { workshopId: created.id, slug: created.slug };
   });

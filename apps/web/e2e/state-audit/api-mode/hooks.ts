@@ -619,6 +619,64 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
     }
   }
 
+  // The Workshops tab since 2026-12-25: the picker's vehicle, and the pop-up in each state from each place that opens it.
+  if (c.code === 'API-WS-PICKER' || c.code === 'API-WS-CHOOSE') {
+    // The build has no API, so the first visitor of a language gets a page without services while the next one is made.
+    const picker = main.locator('[data-service-describe]');
+    for (let load = 0; load < 3 && (await picker.count()) === 0; load += 1) {
+      await page.reload();
+      await settleApi(page);
+    }
+    await picker.waitFor({ timeout: 5_000 });
+  }
+  if (c.code === 'API-WS-PICKER' && c.state.vehicle === '4W')
+    await clickIfPresent(main.locator('[data-service-vehicle="4W"]'), notes, 'no car switch');
+  if (c.code === 'API-WS-CHOOSE') {
+    // Plain clicks: a press that did not happen has to fail as such, not later as a pop-up that did not open.
+    if (c.state.choose === 'describe') await main.locator('[data-service-describe]').click();
+    else {
+      await main.locator('#finder-pin').fill('492001');
+      await settleApi(page);
+      const from =
+        c.state.choose === 'empty' ? 'finder_empty_let_mechdost_choose' : 'finder_let_mechdost_choose';
+      await main.locator(`[data-track="${from}"]`).click();
+    }
+    const d = page.locator('[data-choose-dialog]');
+    await d.waitFor({ state: 'visible' });
+    if (c.state.form === 'filled' || c.state.form === 'sent') {
+      await d.locator('input[name="pincode"]').fill('492001');
+      await d.getByRole('combobox').nth(1).fill('Honda');
+      await d.getByRole('option').first().click();
+      await d.getByRole('combobox').nth(2).fill('Activa');
+      await d.getByRole('option').first().click();
+      await d.locator('textarea').fill('Noise from the front brakes, worse when it rains');
+    }
+    if (c.state.form === 'errors' || c.state.form === 'sent') {
+      await d.locator('button[type="submit"]').click();
+      await settleApi(page);
+    }
+  }
+  if (c.code === 'API-WS-LISTING' && c.state.form === 'open')
+    await clickIfPresent(main.locator('[data-track="workshop_listing_address"]'), notes, 'no address button');
+  if (c.code === 'API-ADM-WSLISTING') {
+    await clickIfPresent(
+      main
+        .getByText(/Sahu Auto Works|साहू ऑटो वर्क्स/)
+        .filter({ visible: true })
+        .first(),
+      notes,
+      'no workshop row',
+    );
+    await settleApi(page);
+    if (c.state.turn === 'look')
+      await clickIfPresent(
+        page.locator('section[data-listing-stage="decide"] button').first(),
+        notes,
+        'no look button',
+      );
+    await settleApi(page);
+  }
+
   // Workshop job card of a home visit: open the offer-to-move form, or try a wrong code.
   if (c.code === 'API-WS-HOMEJOB') {
     if (c.state.job === 'offer-move') {
@@ -936,6 +994,7 @@ const URGENCY = [
   'queue_verify',
   'kpi_priceRequests',
   'queue_changes',
+  'queue_finish',
   'queue_flags',
   'kpi_reviews',
 ];

@@ -38,6 +38,7 @@ import type { SmartCorrectionEngine } from './ustaad/correction/engine';
 import type { FeedSnapshotStore } from './ustaad/feed/snapshot';
 import type { PreviewDeps } from './ustaad/link-preview';
 import type { OEmbedDeps } from './ustaad/video-oembed';
+import type { ChatLink } from './notify/wa-chat-link';
 import type { MediaHost } from './ustaad/media/host';
 import type { Limiter } from './concurrency-limit';
 import type { ImageSafetyClassifier } from './ustaad/safety/classifier';
@@ -79,6 +80,8 @@ export interface AppDeps {
   keyring?: Keyring | null;
   /** Password checks + custom tokens (spec 01); null when not configured → sign-in answers 503. */
   passwordAuth?: PasswordAuthority | null;
+  /** The link to our own WhatsApp chat (`notify/wa-chat-link.ts`), for texts that offer it; absent = they name the website only. */
+  chatLink?: ChatLink;
   /** Rough place of a sign-in's address for the device list (DB-IP City Lite); null/absent = no places (decision 2026-11-28). */
   geoip?: GeoIpLookup | null;
   /** One-time codes for the reset and verification emails we send ourselves (decision 2026-11-24); null → those routes answer 503. */

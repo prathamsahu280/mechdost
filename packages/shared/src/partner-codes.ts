@@ -6,6 +6,9 @@ export const GST_STATUSES = ['registered', 'enrolled'] as const;
 
 /** How the shop's map pin was set: the device's location, an address search, or by moving the pin. */
 export const LOCATION_SOURCES = ['gps', 'search', 'pin'] as const;
+/** How a workshop's owner gave its place: as above, or as a location sent in the WhatsApp chat (founder 2026-12-25). */
+export const WORKSHOP_PLACE_SOURCES = [...LOCATION_SOURCES, 'whatsapp'] as const;
+export type WorkshopPlaceSource = (typeof WORKSHOP_PLACE_SOURCES)[number];
 
 /**
  * The vehicles a workshop applicant says they service (the application's `vehicle_types`): the workshop vehicle types

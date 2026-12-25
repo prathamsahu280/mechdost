@@ -256,6 +256,7 @@ const STAFF_PERMISSION = {
   'staff.refund_overdue': 'refunds:approve',
   'staff.refund_alert': 'refunds:approve',
   'staff.new_application': 'applications:review',
+  'staff.workshop_change': 'partners:approve',
   'staff.new_ticket': 'tickets:reply',
   'staff.rsa_cash': 'roadside:read',
   'staff.rsa_needs_routing': 'roadside:dispatch',
