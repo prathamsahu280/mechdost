@@ -11,11 +11,12 @@ import { serverReply } from './server-mock.ts';
 
 /**
  * The home page as it was built has no offer (no API answered during the build), and a page kept for a minute gives its
- * first visitor the stored copy: ask until the new copy is served, or the first rows look at a page without the block.
+ * first visitor the stored copy: ask until the new copy is served (a stored copy
+ * lives a minute), or the first rows look at a page without the block.
  */
 async function freshHome(base: string): Promise<void> {
   for (const path of ['/', '/hi'])
-    for (let i = 0; i < 40; i += 1) {
+    for (let i = 0; i < 150; i += 1) {
       const html = await fetch(base + path)
         .then((res) => res.text())
         .catch(() => '');
