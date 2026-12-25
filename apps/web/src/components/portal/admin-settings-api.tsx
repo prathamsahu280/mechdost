@@ -196,6 +196,7 @@ const SETTING_HELP = {
   'catalogue.wishlist_heart_animation': 'help_catalogue_wishlist_heart_animation',
   'ui.undo_toast_timer_bar': 'help_ui_undo_toast_timer_bar',
   'ui.admin_home_today': 'help_ui_admin_home_today',
+  'ui.admin_analytics_glance': 'help_ui_admin_analytics_glance',
   'garage_ai.paper_read_enabled': 'help_garage_ai_paper_read_enabled',
   'garage_ai.summary_enabled': 'help_garage_ai_summary_enabled',
   'garage_ai.ask_enabled': 'help_garage_ai_ask_enabled',

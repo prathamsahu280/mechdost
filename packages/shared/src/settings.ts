@@ -456,6 +456,8 @@ export const OPERATIONAL_SETTINGS = {
   // Admin Home of 2026-12-25 (today's figures, denser waiting rows). Off = the Home before it. Staff only: it reaches the
   // browser through `GET /v1/admin/overview`, never through a public route.
   'ui.admin_home_today': { kind: 'boolean', default: true, globalOnly: true },
+  // Analytics at a glance (founder 2026-12-25); off = the page as it was. Read by staff in the same answer.
+  'ui.admin_analytics_glance': { kind: 'boolean', default: true, globalOnly: true },
   /*
    * My Garage AI (decision 2026-11-29). All of it is also off unless GARAGE_AI_ENABLED=true and the key is set; these
    * are the admin's switches and caps on top. One switch per feature; a site-wide daily number of model calls; per-person

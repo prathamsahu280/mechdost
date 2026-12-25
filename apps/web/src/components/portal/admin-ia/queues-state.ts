@@ -97,6 +97,8 @@ export interface QueuesValue {
    * which: neither is drawn and neither asks for its reports before that.
    */
   homeToday: boolean | null;
+  /** The admin setting `ui.admin_analytics_glance`, null until the first answer. */
+  analyticsGlance: boolean | null;
 }
 
 export const INITIAL_QUEUES: QueuesValue = {
@@ -107,6 +109,7 @@ export const INITIAL_QUEUES: QueuesValue = {
   feed: [],
   valuePaise: null,
   homeToday: null,
+  analyticsGlance: null,
 };
 
 function row(
@@ -123,7 +126,7 @@ function row(
 /** Queues from `GET /v1/admin/overview`: already limited to the staff member's cities and permissions (null = hidden). */
 export function queuesFromOverview(
   o: AdminOverview,
-): Pick<QueuesValue, 'queues' | 'valuePaise' | 'homeToday'> {
+): Pick<QueuesValue, 'queues' | 'valuePaise' | 'homeToday' | 'analyticsGlance'> {
   // `attention` is whatever waits for a person here (founder 2026-12-25: applications and reviews too, so Home never says
   // "everything is clear" over them); `progress` waits for somebody else, or is a number to know.
   // The order is the urgency, and Home keeps it whatever the numbers are: somebody waits on the road or for an order, then
@@ -153,6 +156,7 @@ export function queuesFromOverview(
     queues: rows.filter((r): r is QueueCount => r !== null),
     valuePaise: o.gmvTodayPaise,
     homeToday: o.homeToday,
+    analyticsGlance: o.analyticsGlance,
   };
 }
 

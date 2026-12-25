@@ -166,6 +166,8 @@ export const AdminOverviewDto = z.object({
    * can read this answer, and because Home, the badges and the header chips then change together.
    */
   homeToday: z.boolean(),
+  /** The admin setting `ui.admin_analytics_glance`: Analytics as it is since 2026-12-25, or the page before. */
+  analyticsGlance: z.boolean(),
 });
 export type AdminOverview = z.infer<typeof AdminOverviewDto>;
 
@@ -191,3 +193,29 @@ export const AdminFeedDto = z.object({
   refunds: z.array(FeedItem).nullable(),
 });
 export type AdminFeed = z.infer<typeof AdminFeedDto>;
+
+/**
+ * What an empty work queue says about itself (spec 08 "Empty queues"): `GET /v1/admin/overview/quiet?queue=`, asked only by a screen
+ * that has nothing to show. A time and a count; no code, no name.
+ */
+export const QUIET_QUEUES = [
+  'orders',
+  'services',
+  'roadside',
+  'refunds',
+  'support',
+  'quotes',
+  'reviews',
+  'delivery',
+] as const;
+export type QuietQueueId = (typeof QUIET_QUEUES)[number];
+/** The IST days, today included, in which new accounts are counted: the default range of Analytics. */
+export const QUIET_ACCOUNT_DAYS = 30;
+export const QuietQueueDto = z.object({
+  queue: z.enum(QUIET_QUEUES),
+  /** When the last one came in, in the staff member's cities; null = there has been none. */
+  lastAt: z.string().nullable(),
+  /** Accounts opened in the last 30 days; null for staff who may not open the list of customers. */
+  newAccounts: Count.nullable(),
+});
+export type QuietQueue = z.infer<typeof QuietQueueDto>;

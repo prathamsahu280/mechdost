@@ -23,8 +23,11 @@ export function DailyBars({
   format,
   locale,
   tone = 'info',
+  low = false,
   labelOf,
 }: {
+  /** The one chart under the figures of a page: a third lower, so both stand in a window 575 px high. */
+  low?: boolean;
   /** Axis/readout label of a bar key; default: the key is an IST day (`YYYY-MM-DD`). Hours pass their own label. */
   labelOf?: (key: string) => string;
   /** The measure's colour, the same on every admin chart: counts blue, money green, visitors the brand orange. */
@@ -77,7 +80,7 @@ export function DailyBars({
   return (
     <figure className="min-w-0 rounded-card border border-line-card bg-surface p-4 shadow-card">
       <figcaption className="font-heading text-base font-extrabold text-ink">{title}</figcaption>
-      <p id={readoutId} aria-live="polite" className="mt-1 min-h-5 text-sm text-muted tabular-nums">
+      <p id={readoutId} aria-live="polite" className="mt-0.5 min-h-5 text-sm text-muted tabular-nums">
         {shown
           ? t('analytics_api_chart_readout', {
               day: label(shown.date),
@@ -112,7 +115,7 @@ export function DailyBars({
             aria-hidden="true"
             viewBox={`0 0 ${String(W)} ${String(H)}`}
             preserveAspectRatio="none"
-            className="block h-40 w-full"
+            className={`block w-full ${low ? 'h-28' : 'h-40'}`}
           >
             {ticks.map((tick) => {
               const y = H - (tick / top) * H;

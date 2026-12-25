@@ -7,7 +7,7 @@ import type { AdminSection } from '@/lib/sections';
 import { ACTIONS_SLOT_ID, ADMIN_PAGE_TITLE_ID } from '../admin-page-header';
 import { FilterBar } from './filter-bar';
 import { HeaderMenu, useHeaderMenuClaimed } from './header-menu';
-import { HEADER_TABS_SLOT_ID, HeaderTabs } from './header-tabs';
+import { HEADER_PANEL_SLOT_ID, HEADER_TABS_SLOT_ID, HeaderTabs } from './header-tabs';
 import { hasListToFilter, hasOwnListFilters } from './list-filter';
 import { useQueues } from './queues';
 import { queueLabel } from './queues-state';
@@ -26,7 +26,10 @@ export function AdminSectionHeader({ section }: { section: AdminSection }) {
   const { queues } = useQueues();
   const { items, active, select } = useSubSections();
   const menuClaimed = useHeaderMenuClaimed();
-  const chips = queues.filter((q) => q.section === section && q.count > 0);
+  // Analytics says today's orders itself, in its figures and on Home.
+  const chips = queues.filter(
+    (q) => q.section === section && q.count > 0 && (q.kind === 'attention' || section !== 'analytics'),
+  );
   // The Mechanic Network names its places itself (`?section=`).
   const place = useSearchParams().get('section');
   const part = section === 'ustaad' ? place : active;
@@ -75,6 +78,8 @@ export function AdminSectionHeader({ section }: { section: AdminSection }) {
         <HeaderTabs items={items} active={active} onSelect={select} className="nav:hidden" />
       ) : null}
       <div id={HEADER_TABS_SLOT_ID} className="empty:hidden" />
+      {/* What a control of the header opens in place (own dates of Analytics); never a window over the page. */}
+      <div id={HEADER_PANEL_SLOT_ID} className="empty:hidden" />
       {list ? <FilterBar key={section === 'ustaad' ? part : 'list'} /> : null}
     </header>
   );

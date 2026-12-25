@@ -4367,7 +4367,10 @@
     "api_set_notifications_staff_wa_ustaad_held_post": "WhatsApp staff alert: held network posts",
     "api_set_notifications_staff_wa_ustaad_verification": "WhatsApp staff alert: network verification requests",
     "api_set_notifications_staff_wa_ustaad_appeal": "WhatsApp staff alert: network appeals",
-    "api_on_errNoCentre": "Add this PIN code's map centre in Admin › Areas before approving."
+    "api_on_errNoCentre": "Add this PIN code's map centre in Admin › Areas before approving.",
+    "analytics_api_section_products": "Products and searches",
+    "api_set_ui_admin_analytics_glance": "Admin Analytics: figures first",
+    "help_ui_admin_analytics_glance": "On: Analytics opens with four big figures and their change, one chart, and below it only what has data. The dates stand in one row beside the title. Off: the page as it was before 25 December 2026. Only staff see the difference."
   },
   "shopGiveUp": {
     "action": "Can't fulfil this order",
@@ -15362,5 +15365,35 @@
     "empty_title": "No WhatsApp message in these days.",
     "empty_hint": "It shows here once we send a message or somebody writes to us.",
     "empty_action": "Show the last 90 days"
+  },
+  "adminGlance": {
+    "preset_7": "7 days",
+    "preset_30": "30 days",
+    "preset_90": "90 days",
+    "custom": "Custom",
+    "comparedWith": "compared with {range}",
+    "everyCity": "every city",
+    "notKnown": "not available",
+    "before_yesterday": "yesterday",
+    "before_day": "the day before",
+    "before_days": "the {days} days before",
+    "more": "{n} more than {period}",
+    "less": "{n} fewer than {period}",
+    "lessSoFar": "{n} fewer so far than {period}",
+    "lessMoney": "{n} less than {period}",
+    "lessMoneySoFar": "{n} less so far than {period}",
+    "same": "Same as {period}",
+    "noneBefore": "None before that",
+    "visitsFailed": "Visitors and accounts could not be loaded.",
+    "emptyTitle": "Nothing happened in these days yet",
+    "widen": "Show 90 days",
+    "nothingIn": "Nothing in these days: {list}.",
+    "moreCharts": "More charts",
+    "visitorNote": "A visitor is a device that allowed analytics. Our own devices are left out.",
+    "newReturning": "New and returning visitors",
+    "newReturningValue": "{new} new, {returning} returning",
+    "people": "{n} people",
+    "cancelledRejected": "Cancelled and rejected",
+    "cancelledRejectedValue": "{cancelled} and {rejected}"
   }
 }

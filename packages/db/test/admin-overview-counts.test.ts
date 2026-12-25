@@ -356,4 +356,12 @@ describe('the Home switch travels with the counts', () => {
     expect((await counts(NONE)).homeToday).toBe(false);
     await db.execute(sql`delete from settings where key = 'ui.admin_home_today'`);
   });
+  it('the switch of Analytics is its own', async () => {
+    expect((await counts(NONE)).analyticsGlance).toBe(true);
+    await db.execute(
+      sql`insert into settings (city_id, key, value) values (null, 'ui.admin_analytics_glance', 'false'::jsonb)`,
+    );
+    expect(await counts(NONE)).toMatchObject({ analyticsGlance: false, homeToday: true });
+    await db.execute(sql`delete from settings where key = 'ui.admin_analytics_glance'`);
+  });
 });

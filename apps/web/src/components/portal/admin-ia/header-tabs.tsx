@@ -7,6 +7,8 @@ import type { PartInfo } from './sub-sections';
 
 /** Where a screen's own tabs stand: in the header, right under the title (`section-header.tsx`). */
 export const HEADER_TABS_SLOT_ID = 'admin-header-tabs';
+/** Under the tabs: a panel that a control of the header opens in place. */
+export const HEADER_PANEL_SLOT_ID = 'admin-header-panel';
 
 export interface TabInfo extends PartInfo {
   /** Click id (`data-track`), when the screen counts its tabs. */

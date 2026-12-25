@@ -4367,7 +4367,10 @@
     "api_set_notifications_staff_wa_ustaad_held_post": "स्टाफ़ व्हाट्सऐप अलर्ट: रोकी गई अड्डा पोस्ट",
     "api_set_notifications_staff_wa_ustaad_verification": "स्टाफ़ व्हाट्सऐप अलर्ट: अड्डे के सत्यापन अनुरोध",
     "api_set_notifications_staff_wa_ustaad_appeal": "स्टाफ़ व्हाट्सऐप अलर्ट: अड्डे की अपीलें",
-    "api_on_errNoCentre": "अनुमोदन से पहले एडमिन › इलाके में इस पिन कोड का नक्शा केंद्र जोड़ें।"
+    "api_on_errNoCentre": "अनुमोदन से पहले एडमिन › इलाके में इस पिन कोड का नक्शा केंद्र जोड़ें।",
+    "analytics_api_section_products": "सामान और खोज",
+    "api_set_ui_admin_analytics_glance": "एडमिन विश्लेषण: पहले आँकड़े",
+    "help_ui_admin_analytics_glance": "चालू: विश्लेषण चार बड़े आँकड़ों और उनके बदलाव से खुलता है, फिर एक चार्ट, और नीचे वही जिसमें डेटा है। तारीखें शीर्षक के साथ एक पंक्ति में रहती हैं। बंद: पेज वैसा जैसा 25 दिसंबर 2026 से पहले था। फ़र्क सिर्फ़ स्टाफ़ को दिखता है।"
   },
   "shopGiveUp": {
     "action": "यह ऑर्डर पूरा नहीं कर सकते",
@@ -15362,5 +15365,35 @@
     "empty_title": "इन दिनों में कोई व्हाट्सऐप संदेश नहीं।",
     "empty_hint": "जब हम संदेश भेजेंगे या कोई हमें लिखेगा, तब यहाँ दिखेगा।",
     "empty_action": "पिछले 90 दिन दिखाएँ"
+  },
+  "adminGlance": {
+    "preset_7": "7 दिन",
+    "preset_30": "30 दिन",
+    "preset_90": "90 दिन",
+    "custom": "अपनी तारीखें",
+    "comparedWith": "तुलना {range} से",
+    "everyCity": "सभी शहर",
+    "notKnown": "उपलब्ध नहीं",
+    "before_yesterday": "कल",
+    "before_day": "उससे पहले के दिन",
+    "before_days": "उससे पहले के {days} दिनों",
+    "more": "{period} से {n} ज़्यादा",
+    "less": "{period} से {n} कम",
+    "lessSoFar": "अब तक {period} से {n} कम",
+    "lessMoney": "{period} से {n} कम",
+    "lessMoneySoFar": "अब तक {period} से {n} कम",
+    "same": "{period} के बराबर",
+    "noneBefore": "इससे पहले कुछ नहीं",
+    "visitsFailed": "विज़िटर और खाते लोड नहीं हो सके।",
+    "emptyTitle": "इन दिनों में अभी कुछ नहीं हुआ",
+    "widen": "90 दिन दिखाएँ",
+    "nothingIn": "इन दिनों में कुछ नहीं: {list}।",
+    "moreCharts": "और चार्ट",
+    "visitorNote": "विज़िटर वह डिवाइस है जिसने आँकड़ों की अनुमति दी। हमारे अपने डिवाइस नहीं गिने जाते।",
+    "newReturning": "नए और लौटे विज़िटर",
+    "newReturningValue": "{new} नए, {returning} लौटे",
+    "people": "{n} लोग",
+    "cancelledRejected": "रद्द और अस्वीकृत",
+    "cancelledRejectedValue": "{cancelled} और {rejected}"
   }
 }

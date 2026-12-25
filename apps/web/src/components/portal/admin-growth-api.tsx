@@ -2,7 +2,15 @@
 
 import { TrendingUp } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type SyntheticEvent,
+} from 'react';
 import { resolveAnalyticsRange } from '@mechdost/shared/analytics-range';
 import { GROWTH_GRANULARITIES, type GrowthGranularity } from '@mechdost/shared/growth';
 import type { Growth } from '@mechdost/shared/growth-api';
@@ -14,6 +22,7 @@ import {
   GROWTH_PRESETS,
   growthCsv,
   growthIsEmpty,
+  growthPresetOf,
   growthRange,
   type GrowthPreset,
   type GrowthQuery,
@@ -32,14 +41,24 @@ type Funnel = Growth['funnels']['shopping'] | Growth['funnels']['signup'];
  * figure with a one-line "what it means / what to improve". Read from the nightly roll-up through
  * `GET /v1/admin/analytics/growth` (five-minute cache), so opening it never scans raw events. Lazy chunk.
  */
-export function AdminGrowthApi() {
+export function AdminGrowthApi({ range }: { range?: { from: string; to: string } }) {
   const t = useTranslations('growth');
   const locale = useLocale();
-  const [query, setQuery] = useState<GrowthQuery>(() => ({
+  const [own, setQuery] = useState<GrowthQuery>(() => ({
     preset: '30d',
     granularity: 'day',
     ...growthRange('30d', new Date()),
   }));
+  const from = range?.from;
+  const to = range?.to;
+  // The page's one date control names the days (2026-12-25); alone (Analytics as it was before) the tab has its own.
+  const query = useMemo<GrowthQuery>(
+    () =>
+      from === undefined || to === undefined
+        ? own
+        : { granularity: own.granularity, preset: growthPresetOf({ from, to }, new Date()), from, to },
+    [own, from, to],
+  );
   const [draft, setDraft] = useState({ from: query.from, to: query.to });
   const [rangeError, setRangeError] = useState(false);
   const [data, setData] = useState<Growth | null>(null);
@@ -113,52 +132,56 @@ export function AdminGrowthApi() {
 
   return (
     <div className="min-w-0 space-y-6">
-      <div className={`${adminCard} min-w-0 space-y-4`}>
-        <AdminToolbar label={t('filters')}>
-          {GROWTH_PRESETS.map((p) => (
-            <button
-              key={p}
-              type="button"
-              aria-pressed={query.preset === p}
-              data-track={`admin_growth_preset_${p}`}
-              onClick={() => {
-                onPreset(p);
-              }}
-              className={pill(query.preset === p)}
-            >
-              {t(`preset_${p}`)}
-            </button>
-          ))}
-        </AdminToolbar>
-        {query.preset === 'custom' ? (
-          <form onSubmit={onCustom} className="grid gap-3 tab:grid-cols-[1fr_1fr_auto] tab:items-end">
-            {(['from', 'to'] as const).map((field) => (
-              <label key={field} className="block text-sm font-bold text-ink">
-                {t(field)}
-                <input
-                  type="date"
-                  required
-                  max={today}
-                  value={draft[field]}
-                  aria-invalid={rangeError}
-                  aria-describedby={rangeError ? 'growth-range-error' : undefined}
-                  onChange={(e) => {
-                    setDraft({ ...draft, [field]: e.target.value });
+      <div className={range ? 'min-w-0' : `${adminCard} min-w-0 space-y-4`}>
+        {range ? null : (
+          <>
+            <AdminToolbar label={t('filters')}>
+              {GROWTH_PRESETS.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  aria-pressed={query.preset === p}
+                  data-track={`admin_growth_preset_${p}`}
+                  onClick={() => {
+                    onPreset(p);
                   }}
-                  className={portalField}
-                />
-              </label>
-            ))}
-            <button type="submit" data-track="admin_growth_apply" className={portalPrimary}>
-              {t('apply')}
-            </button>
-          </form>
-        ) : null}
-        {rangeError ? (
-          <p id="growth-range-error" role="alert" className="text-sm font-bold text-error">
-            {t('err_range')}
-          </p>
-        ) : null}
+                  className={pill(query.preset === p)}
+                >
+                  {t(`preset_${p}`)}
+                </button>
+              ))}
+            </AdminToolbar>
+            {query.preset === 'custom' ? (
+              <form onSubmit={onCustom} className="grid gap-3 tab:grid-cols-[1fr_1fr_auto] tab:items-end">
+                {(['from', 'to'] as const).map((field) => (
+                  <label key={field} className="block text-sm font-bold text-ink">
+                    {t(field)}
+                    <input
+                      type="date"
+                      required
+                      max={today}
+                      value={draft[field]}
+                      aria-invalid={rangeError}
+                      aria-describedby={rangeError ? 'growth-range-error' : undefined}
+                      onChange={(e) => {
+                        setDraft({ ...draft, [field]: e.target.value });
+                      }}
+                      className={portalField}
+                    />
+                  </label>
+                ))}
+                <button type="submit" data-track="admin_growth_apply" className={portalPrimary}>
+                  {t('apply')}
+                </button>
+              </form>
+            ) : null}
+            {rangeError ? (
+              <p id="growth-range-error" role="alert" className="text-sm font-bold text-error">
+                {t('err_range')}
+              </p>
+            ) : null}
+          </>
+        )}
         <div className="flex flex-wrap items-end justify-between gap-3">
           <AdminToolbar label={t('granularity')}>
             {GROWTH_GRANULARITIES.map((g) => (

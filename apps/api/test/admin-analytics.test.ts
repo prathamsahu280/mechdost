@@ -247,6 +247,7 @@ describe('GET /admin/overview', () => {
       recordFlagsOpen: 0,
       signupsUnfinished: 0,
       homeToday: true,
+      analyticsGlance: true,
     });
     // Until then the overview refused a community manager, and Home said it could not load.
     expect(await get('community_manager', F.raipur)).toMatchObject({

@@ -9,6 +9,7 @@ import {
 import { AudienceDto, type Audience } from '@mechdost/shared/admin-audience-api';
 import type { AudienceRequest } from '@/lib/admin-analytics-view';
 import { adminApi, type AdminResult } from './admin-api';
+import { keptReport } from './report-cache';
 
 /**
  * Admin analytics calls of the real sign-in screens (spec 08 "Analytics"): the dashboard for a city and IST date
@@ -21,7 +22,8 @@ export function fetchAnalyticsDashboard(
 ): Promise<AdminResult<AnalyticsDashboard>> {
   const p = new URLSearchParams({ from: q.from, to: q.to });
   if (q.city) p.set('city', q.city);
-  return adminApi(locale, `/admin/analytics/dashboard?${p.toString()}`, AnalyticsDashboardDto);
+  const path = `/admin/analytics/dashboard?${p.toString()}`;
+  return keptReport(path, () => adminApi(locale, path, AnalyticsDashboardDto));
 }
 
 /** The oldest waiting items per queue for the admin Home (same scoping as the overview). */
@@ -38,5 +40,6 @@ export function fetchAudience(locale: string, request: AudienceRequest): Promise
   const p = new URLSearchParams(
     'range' in request ? { range: request.range } : { from: request.from, to: request.to },
   );
-  return adminApi(locale, `/admin/analytics/audience?${p.toString()}`, AudienceDto);
+  const path = `/admin/analytics/audience?${p.toString()}`;
+  return keptReport(path, () => adminApi(locale, path, AudienceDto));
 }

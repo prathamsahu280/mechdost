@@ -250,6 +250,7 @@ export function adminShellQuietMocks(): Mock[] {
       ordersToday: null,
       gmvTodayPaise: null,
       homeToday: true,
+      analyticsGlance: true,
     }),
     empty(/^\/admin\/overview\/feed$/, {
       orders: null,

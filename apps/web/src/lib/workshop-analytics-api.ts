@@ -5,6 +5,7 @@ import {
   type PortalWorkshopAnalytics,
 } from '@mechdost/shared/workshop-analytics-api';
 import { adminApi, type AdminResult } from './admin-api';
+import { keptReport } from './report-cache';
 
 /**
  * Workshop analytics calls of the real sign-in screens (spec 08 "Analytics → Workshops", spec 07 "Performance"):
@@ -16,7 +17,8 @@ export function fetchAdminWorkshopAnalytics(
 ): Promise<AdminResult<AdminWorkshopAnalytics>> {
   const p = new URLSearchParams({ from: q.from, to: q.to });
   if (q.city) p.set('city', q.city);
-  return adminApi(locale, `/admin/analytics/workshops?${p.toString()}`, AdminWorkshopAnalyticsDto);
+  const path = `/admin/analytics/workshops?${p.toString()}`;
+  return keptReport(path, () => adminApi(locale, path, AdminWorkshopAnalyticsDto));
 }
 
 export function fetchWorkshopPerformance(

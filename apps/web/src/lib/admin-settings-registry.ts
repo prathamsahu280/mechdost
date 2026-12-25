@@ -101,6 +101,7 @@ const KEY_CATEGORY: Partial<Record<string, SettingsCategoryId>> = {
   'ui.undo_toast_timer_bar': 'store',
   // The admin's own Home (2026-12-25) stands with the other switches of the interface.
   'ui.admin_home_today': 'store',
+  'ui.admin_analytics_glance': 'store',
   // The workshop "Verified since {year}" chip (2026-12-03) sits with the other workshop settings.
   'workshops.verified_since_chip': 'service',
   'workshops.example_preview': 'service',

@@ -1,6 +1,7 @@
 import type { GrowthGranularity } from '@mechdost/shared/growth';
 import { GrowthDto, type Growth } from '@mechdost/shared/growth-api';
 import { adminApi, type AdminResult } from './admin-api';
+import { keptReport } from './report-cache';
 
 /**
  * Admin → Analytics → Growth (founder 2026-12-01): roll-up figures for an IST range, by day, week or month. The answer
@@ -11,5 +12,6 @@ export function fetchGrowth(
   q: { from: string; to: string; granularity: GrowthGranularity },
 ): Promise<AdminResult<Growth>> {
   const p = new URLSearchParams({ from: q.from, to: q.to, granularity: q.granularity });
-  return adminApi(locale, `/admin/analytics/growth?${p.toString()}`, GrowthDto);
+  const path = `/admin/analytics/growth?${p.toString()}`;
+  return keptReport(path, () => adminApi(locale, path, GrowthDto));
 }

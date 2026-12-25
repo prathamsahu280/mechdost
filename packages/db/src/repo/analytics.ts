@@ -10,6 +10,7 @@ import { QUOTE_WAITS_FOR_US } from './quotes';
 import type { CityScope } from './routing';
 import { globalFlagSetting } from './settings-admin';
 import { num, numOrNull, rowsOf } from './sql-rows';
+import { NOT_STAFF_DEVICE, staffDevices, WEB_EVENT } from './web-visitors';
 
 /**
  * Admin analytics (spec 08 "Analytics", built 2026-11-14): read-only aggregates over live tables, bounded by an IST
@@ -367,11 +368,12 @@ async function dailyOps(db: Tx, cities: AnalyticsCities, b: Bounds) {
 
 // ── Traffic (first-party events; site-wide) ───────────────────────────────────────────────────────────────────────
 
-const WEB = sql.raw(`e.source in ('web', 'app')`);
-
+/** Our own devices are left out, as in the visitors report: one page, one meaning of "visitor" (`web-visitors.ts`). */
 async function traffic(db: Tx, b: Bounds) {
-  const inRange = sql`${WEB} and ${between('e.occurred_at', b)}`;
+  const staff = staffDevices(sql`${b.from}::timestamptz - interval '90 days'`, sql`${b.to}::timestamptz`);
+  const inRange = sql`${WEB_EVENT} and ${between('e.occurred_at', b)} and ${NOT_STAFF_DEVICE}`;
   const totals = await db.execute(sql`
+      with ${staff}
       select
         count(distinct e.anonymous_id) filter (where e.event = 'page_view')::int as visitors,
         count(distinct e.session_id) filter (where e.event = 'page_view')::int as sessions,
@@ -384,11 +386,12 @@ async function traffic(db: Tx, b: Bounds) {
       from events e
       where e.event in ('page_view', 'search', 'add_to_cart', 'begin_checkout') and ${inRange}`);
   const daily = await db.execute(sql`
+      with ${staff}
       select to_char(e.occurred_at at time zone ${IST}, 'YYYY-MM-DD') as day, count(distinct e.anonymous_id)::int as n
       from events e where e.event = 'page_view' and ${inRange}
       group by 1`);
   const viewed = await db.execute(sql`
-      with v as (
+      with ${staff}, v as (
         select substring(e.props->>'path' from '^/shop/([^/]+)$') as slug, count(*)::int as views
         from events e
         where e.event = 'page_view' and ${inRange} and e.props->>'path' ~ ${PRODUCT_PATH}
@@ -398,6 +401,7 @@ async function traffic(db: Tx, b: Bounds) {
       order by v.views desc, p.slug
       limit 10`);
   const searches = await db.execute(sql`
+      with ${staff}
       select regexp_replace(lower(btrim(e.props->>'query')), '\\s+', ' ', 'g') as q, count(*)::int as n
       from events e
       where e.event = 'search' and ${inRange}
@@ -720,6 +724,7 @@ async function overviewIn(db: Tx, input: { now: Date; scopes: OverviewScopes }):
     ordersToday: todayKpis?.orders ?? null,
     gmvTodayPaise: todayKpis?.gmv ?? null,
     homeToday: await globalFlagSetting(db, 'ui.admin_home_today'),
+    analyticsGlance: await globalFlagSetting(db, 'ui.admin_analytics_glance'),
   };
 }
 

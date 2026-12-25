@@ -146,6 +146,7 @@ function DemoQueues({ children }: { children: ReactNode }) {
       valuePaise: orders.filter((o) => !o.rejection && !o.cancellation).reduce((n, o) => n + o.totalPaise, 0),
       // The demo has no API to ask for the days before: it keeps the Home it had.
       homeToday: false,
+      analyticsGlance: false,
     };
   }, [toRoute, support, prices, services, awaiting, confirmed, quotes, applications, reviews, orders]);
   return <QueuesContext.Provider value={value}>{children}</QueuesContext.Provider>;

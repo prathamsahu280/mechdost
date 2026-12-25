@@ -1070,7 +1070,7 @@ function errorsMocks(): Mock[] {
 
 type Overview = Dto<typeof AdminOverviewDto>;
 /** The counts of the overview, without the switch that travels with them. */
-type QueueField = Exclude<keyof Overview, 'homeToday'>;
+type QueueField = Exclude<keyof Overview, 'homeToday' | 'analyticsGlance'>;
 const NO_QUEUES: Overview = {
   ordersNeedRouting: null,
   ordersAwaitingShop: null,
@@ -1093,6 +1093,7 @@ const NO_QUEUES: Overview = {
   ordersToday: null,
   gmvTodayPaise: null,
   homeToday: true,
+  analyticsGlance: true,
 };
 const BUSY: Overview = {
   ordersNeedRouting: 3,
@@ -1116,6 +1117,7 @@ const BUSY: Overview = {
   ordersToday: 12,
   gmvTodayPaise: 4_589_900,
   homeToday: true,
+  analyticsGlance: true,
 };
 /** Seven kinds of work wait (the fold is measured with these), and one kind only: a partner's application. */
 const SEVEN: Partial<Overview> = {
@@ -1416,6 +1418,7 @@ function analyticsMocks(): Mock[] {
           ordersToday: 12,
           gmvTodayPaise: 4_589_900,
           homeToday: true,
+          analyticsGlance: true,
         } satisfies Dto<typeof AdminOverviewDto>,
       }),
     },
