@@ -619,17 +619,26 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
   }
 
   // The Workshops tab since 2026-12-25: the picker's vehicle, and the pop-up in each state from each place that opens it.
+  if (c.code === 'API-WS-PICKER' || c.code === 'API-WS-CHOOSE') {
+    // The build has no API, so the first visitor of a language gets a page without services while the next one is made.
+    const picker = main.locator('[data-service-describe]');
+    for (let load = 0; load < 3 && (await picker.count()) === 0; load += 1) {
+      await page.reload();
+      await settleApi(page);
+    }
+    await picker.waitFor({ timeout: 5_000 });
+  }
   if (c.code === 'API-WS-PICKER' && c.state.vehicle === '4W')
     await clickIfPresent(main.locator('[data-service-vehicle="4W"]'), notes, 'no car switch');
   if (c.code === 'API-WS-CHOOSE') {
-    if (c.state.choose === 'describe')
-      await clickIfPresent(main.locator('[data-service-describe]'), notes, 'no describe button');
+    // Plain clicks: a press that did not happen has to fail as such, not later as a pop-up that did not open.
+    if (c.state.choose === 'describe') await main.locator('[data-service-describe]').click();
     else {
       await main.locator('#finder-pin').fill('492001');
       await settleApi(page);
       const from =
         c.state.choose === 'empty' ? 'finder_empty_let_mechdost_choose' : 'finder_let_mechdost_choose';
-      await clickIfPresent(main.locator(`[data-track="${from}"]`), notes, `no ${from}`);
+      await main.locator(`[data-track="${from}"]`).click();
     }
     const d = page.locator('[data-choose-dialog]');
     await d.waitFor({ state: 'visible' });
