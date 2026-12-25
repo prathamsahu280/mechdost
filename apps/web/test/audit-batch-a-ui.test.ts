@@ -15,8 +15,7 @@ describe('workshops: empty result has one next action, no sort line, equal paire
     expect(finder).toContain("{w('api_noneTitle')}");
     expect(finder).toContain("{w('api_noneNearby')}");
     expect(finder).toContain("{home ? h('bookAtWorkshop') : w('api_chooseSubmit')}");
-    // The "Let MechDost choose" opener below is not repeated while the empty card offers it.
-    expect(finder).toContain(') : noneFound ? null : (');
+    // Which block offers "Let MechDost choose", and never two: `workshop-choose.test.ts` (2026-12-25).
     expect(en.homeService.bookAtWorkshop).toBe('Book at a workshop');
     expect(hi.homeService.bookAtWorkshop).toMatch(devanagari);
   });

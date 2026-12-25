@@ -149,12 +149,14 @@ export function forgetAccountOnDevice(): void {
  * A person signs out by hand: the half-filled checkout goes, in this tab and, by the word written here and removed at once,
  * in the others. Not in `forgetAccountOnDevice`: a session that ended elsewhere runs that too, and then the same person
  * signs in again and gets it back (`checkout-draft.ts`; only them). Said before the session is emptied, so another tab
- * never promises what it is about to delete. Inline keys, pinned by checkout-draft.test.ts, so the sign-out button does
+ * never promises what it is about to delete. The half-filled "Let MechDost choose" (`choose-draft.ts`) goes with it. Inline keys,
+ * pinned by checkout-draft.test.ts and choose-draft.test.ts, so the sign-out button does
  * not import the module.
  */
 function forgetCheckoutDraftEverywhere(): void {
   try {
     window.sessionStorage.removeItem('mechdost-checkout-draft');
+    window.sessionStorage.removeItem('mechdost-choose-draft');
     window.localStorage.setItem('mechdost-signed-out', '1');
     window.localStorage.removeItem('mechdost-signed-out');
   } catch {

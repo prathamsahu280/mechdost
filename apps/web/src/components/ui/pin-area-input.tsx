@@ -116,7 +116,10 @@ export function PinAreaInput({ value, onPinChange, onAreaPick, className, ...res
       return;
     }
     if (!open || results.length === 0) {
-      if (e.key === 'Escape' && text !== null) setOpen(false);
+      if (e.key === 'Escape' && open && text !== null) {
+        e.preventDefault(); // closes the list only, not a dialog around the field
+        setOpen(false);
+      }
       return;
     }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {

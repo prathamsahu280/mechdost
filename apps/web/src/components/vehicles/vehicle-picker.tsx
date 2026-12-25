@@ -90,6 +90,7 @@ export function VehiclePicker({
   types,
   saved = [],
   initial,
+  initialSavedId = null,
   askYear = true,
   askFuel = false,
   error,
@@ -100,7 +101,9 @@ export function VehiclePicker({
   /** Saved vehicles of these types are offered; picking one may switch the form's type (`onChange` carries it). */
   types?: readonly VehicleType[];
   saved?: readonly SavedVehicleChip[];
-  initial?: VehiclePickerInitial;
+  initial?: VehiclePickerInitial | undefined;
+  /** The saved vehicle a kept form had picked: chosen again once the saved ones are loaded. */
+  initialSavedId?: string | null | undefined;
   askYear?: boolean;
   askFuel?: boolean;
   error?: string | undefined;
@@ -114,6 +117,14 @@ export function VehiclePicker({
   const [models, setModels] = useState<CatalogueModel[] | 'loading' | 'error' | null>(null);
   const customTracked = useRef<{ make: boolean; model: boolean }>({ make: false, model: false });
   const offered = saved.filter((v) => (types ?? [type]).includes(v.type));
+
+  const wanted = useRef(initialSavedId);
+  const kept = wanted.current === null ? undefined : offered.find((v) => v.id === wanted.current);
+  useEffect(() => {
+    if (!kept) return;
+    wanted.current = null;
+    dispatch({ kind: 'saved', saved: kept });
+  }, [kept]);
 
   // A new type from the form starts the pick again (the make and model belong to the type).
   useEffect(() => {
