@@ -1004,12 +1004,14 @@ test.describe('the search of the admin', () => {
           reply: () => ({
             body: {
               // Ten: the filter stands over a list longer than the window (eight rows; spec 08 "stage 2").
-              names: ['MechDost', 'Official', 'Support', 'Admin', 'Castrol', ...'ABCDE'].map((name, i) => ({
-                id: `0190a000-0000-7000-8000-00000000000${String(i)}`,
-                name,
-                active: true,
-                version: 1,
-              })),
+              names: ['MechDost', 'Official', 'Support', 'Admin', 'Castrol', 'A', 'B', 'C', 'D', 'E'].map(
+                (name, i) => ({
+                  id: `0190a000-0000-7000-8000-00000000000${String(i)}`,
+                  name,
+                  active: true,
+                  version: 1,
+                }),
+              ),
             },
           }),
         },

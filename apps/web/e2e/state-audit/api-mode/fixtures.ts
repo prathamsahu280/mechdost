@@ -1475,9 +1475,9 @@ function audienceAnswer(mode: string, query: URLSearchParams): Audience {
         ],
     series: keys.map((key, i) => ({
       key,
-      visitors: none ? 0 : young ? [4, 9, 6, 11, 3, 8, 12][i % 7]! : 150 + ((i * 37) % 90),
-      signIns: none ? 0 : young ? [1, 0, 3, 2, 0, 1, 3][i % 7]! : 20 + ((i * 11) % 18),
-      signUps: none ? 0 : young ? [1, 0, 1, 0, 0, 2, 0][i % 7]! : 6 + ((i * 5) % 9),
+      visitors: none ? 0 : young ? ([4, 9, 6, 11, 3, 8, 12][i % 7] ?? 0) : 150 + ((i * 37) % 90),
+      signIns: none ? 0 : young ? ([1, 0, 3, 2, 0, 1, 3][i % 7] ?? 0) : 20 + ((i * 11) % 18),
+      signUps: none ? 0 : young ? ([1, 0, 1, 0, 0, 2, 0][i % 7] ?? 0) : 6 + ((i * 5) % 9),
     })),
     topPages: none
       ? []
