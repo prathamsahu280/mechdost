@@ -7,7 +7,7 @@ import { WhatsappPeopleDto, WhatsappReportDto } from '@mechdost/shared/admin-wha
 import { ROLE_KEYS, ROLES, type RoleKey } from '@mechdost/shared/rbac';
 import { ensureUser, grantRole } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
-import { sql } from '@mechdost/db/testing';
+import { readableAnswer, sql } from '@mechdost/db/testing';
 import { bearer, buildApp, type ErrorJson } from './helpers';
 
 let ctx: Awaited<ReturnType<typeof buildApp>>;
@@ -116,13 +116,16 @@ describe('who may open it', () => {
 });
 
 describe('role leak: full numbers and names are for the owners', () => {
-  const SECRETS = [ASHA.phone, ASHA.phone.slice(3), ASHA.name, 'Asha', WRITER.slice(3)];
+  /** Nothing of it may stand in an answer for anybody else; whole numbers, whoever's, are looked for by their length. */
+  const SECRETS = [ASHA.name, 'Asha', 'wamid', 'battery', '3,999'];
 
   it('an owner gets both, written down in the audit log without them', async () => {
     const owner = await person('super_admin');
     const res = await get(PEOPLE, owner.headers);
     expect(res.headers.get('cache-control')).toBe('no-store');
     const page = WhatsappPeopleDto.parse(await res.json());
+    // What the search below looks for is there to be found when it is allowed.
+    expect(readableAnswer(page).long.sort()).toEqual([WRITER.slice(1), ASHA.phone.slice(1)].sort());
     expect(page.access).toBe('full');
     expect(page.items.map((p) => [p.phone, p.name]).sort()).toEqual([
       [WRITER, null],
@@ -132,7 +135,8 @@ describe('role leak: full numbers and names are for the owners', () => {
       sql`select after from audit_log where action = 'whatsapp.numbers_viewed' and actor_user_id = ${owner.id}`,
     );
     expect(rows).toHaveLength(1);
-    expect(JSON.stringify(rows)).not.toMatch(/98123|97665|Asha/);
+    expect(readableAnswer(rows).long).toEqual([]);
+    expect(JSON.stringify(rows)).not.toContain('Asha');
   });
 
   it('no other role gets a number, a name, a message or an id made of the number, also right after an owner looked', async () => {
@@ -149,11 +153,9 @@ describe('role leak: full numbers and names are for the owners', () => {
         // The same question first by an owner: an answer kept for them must never be handed on.
         await get(path, owner.headers);
         const res = await get(path, headers);
-        const text = await res.text();
-        for (const secret of [...SECRETS, 'wamid', 'battery', '3,999'])
-          expect(text, `${role} ${path}`).not.toContain(secret);
-        const cursor = (JSON.parse(text) as { nextCursor?: string | null }).nextCursor;
-        if (cursor) expect(Buffer.from(cursor, 'base64url').toString()).not.toMatch(/98123|97665/);
+        const { text, long } = readableAnswer(await res.json());
+        expect(long, `${role} ${path}`).toEqual([]);
+        for (const secret of SECRETS) expect(text, `${role} ${path}`).not.toContain(secret);
       }
       const page = WhatsappPeopleDto.parse(await (await get(PEOPLE, headers)).json());
       expect(page.access, role).toBe('masked');

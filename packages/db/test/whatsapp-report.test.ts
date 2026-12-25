@@ -25,7 +25,7 @@ import {
   type Tx,
 } from '../src/repo';
 import * as s from '../src/schema';
-import { createTestDb, type TestDb } from '../src/testing';
+import { createTestDb, readableAnswer, type TestDb } from '../src/testing';
 
 let db: TestDb;
 const t = () => db as unknown as Tx;
@@ -524,7 +524,7 @@ describe('the people', () => {
       seen.push(...page.items.map((p) => p.phone));
       cursor = page.nextCursor;
       // The way to the next page is readable by whoever holds it: no number in it.
-      if (cursor) expect(Buffer.from(cursor, 'base64url').toString()).not.toMatch(/98120\d/);
+      expect(readableAnswer({ nextCursor: cursor }).long).toEqual([]);
     }
     expect(cursor).toBeNull();
     expect(new Set(seen).size).toBe(7);
@@ -621,9 +621,9 @@ describe('who sees which number', () => {
       [`••••••${asha.phone.slice(-4)}`, null],
       [`••••••${support.phone.slice(-4)}`, null],
     ]);
-    const text = JSON.stringify(page);
-    for (const secret of [asha.phone.slice(3), support.phone.slice(3), 'Asha', 'Ravi', 'wamid'])
-      expect(text).not.toContain(secret);
+    const { text, long } = readableAnswer(page);
+    expect(long).toEqual([]);
+    for (const secret of ['Asha', 'Ravi', 'wamid']) expect(text).not.toContain(secret);
     expect(await audits()).toHaveLength(before);
   });
 
@@ -631,9 +631,9 @@ describe('who sees which number', () => {
     const asha = await person({ name: 'Asha Verma' });
     await update(asha.phone);
     await wrote(asha.phone);
-    const text = JSON.stringify(await report());
-    for (const secret of [asha.phone.slice(3), 'Asha', 'brake pads', '899 rupees'])
-      expect(text).not.toContain(secret);
+    const { text, long } = readableAnswer(await report());
+    expect(long).toEqual([]);
+    for (const secret of ['Asha', 'brake pads', '899 rupees']) expect(text).not.toContain(secret);
     expect(JSON.stringify(await people())).not.toMatch(/brake pads|899 rupees/);
   });
 
