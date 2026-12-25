@@ -694,4 +694,4 @@ Six 1200 x 628 PNG pictures (`apps/web/public/wa/welcome/`): `key` (customers), 
 
 **Chips that scroll sideways** (`.chip-row`): on phones the right edge fades over 40 px so the row reads as going on; the last chip clears the fade. From 760 px they wrap and nothing fades.
 
-**A checklist without ticks** ("Finish your listing"): numbered circles and a word. Done = `accent-soft` fill and "Done", next = navy fill and bold text, with us = `warning-bg` and "With MechDost", later = outline and muted text.
+**A checklist without ticks** ("Finish your listing"): numbered circles and a word. Done = `accent-soft` fill and "Done", next = `ink` fill with `surface` figures (so it shows in the dark theme) and bold text, with us = `warning-bg` and "With MechDost", later = outline and muted text, its word for screen readers only.

@@ -374,7 +374,7 @@ export function BookingFormApi({
           {types.map((v) => (
             <label
               key={v}
-              className={`press relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-button border px-5 text-sm font-bold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus ${
+              className={`press relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-button border px-4 text-sm font-bold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus ${
                 vehicleType === v
                   ? 'border-accent-button bg-accent-soft text-accent-soft-text'
                   : 'border-input-border text-ink'
@@ -539,7 +539,7 @@ export function BookingFormApi({
           {err('concern')}
         </div>
 
-        <div className="grid gap-4 min-[480px]:grid-cols-2">
+        <div className="grid gap-x-3 gap-y-4 min-[480px]:grid-cols-2">
           <div>
             <label htmlFor={fid('date')} className="text-sm font-bold text-ink">
               {t('date')}

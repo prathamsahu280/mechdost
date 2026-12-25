@@ -54,7 +54,7 @@ export async function ServiceGrid({
               type="button"
               data-service-vehicle={v}
               aria-pressed={v === '2W'}
-              className="press min-h-11 rounded-pill px-5 text-sm font-bold text-ink transition-colors hover:bg-surface aria-pressed:bg-navy aria-pressed:text-white"
+              className="press min-h-11 rounded-pill px-5 text-sm font-bold text-ink transition-colors hover:bg-surface aria-pressed:bg-ink aria-pressed:text-surface"
             >
               {t(v === '2W' ? 'vehicle2W' : 'vehicle4W')}
             </button>
@@ -78,7 +78,7 @@ export async function ServiceGrid({
             aria-selected={id === first}
             aria-controls="services-panel"
             tabIndex={id === first ? 0 : -1}
-            className="press min-h-11 shrink-0 rounded-pill border border-input-border bg-surface px-4 text-sm font-bold whitespace-nowrap text-ink transition-colors hover:bg-pill aria-selected:border-navy aria-selected:bg-navy aria-selected:text-white"
+            className="press min-h-11 shrink-0 rounded-pill border border-input-border bg-surface px-4 text-sm font-bold whitespace-nowrap text-ink transition-colors hover:bg-pill aria-selected:border-ink aria-selected:bg-ink aria-selected:text-surface"
           >
             {t(`group_${id}`)}
           </button>
@@ -129,10 +129,10 @@ function Tile({ service }: { service: PublicServiceType }) {
       data-service-open={service.key}
       data-popular={service.popularOrder !== null ? '1' : '0'}
       aria-haspopup="dialog"
-      className="press group grid h-full min-h-[124px] w-full content-start justify-items-center gap-2.5 rounded-tile border border-line-card bg-surface px-2 pt-4 pb-3.5 text-center shadow-card transition-shadow hover:shadow-card-hover"
+      className="press group grid h-full min-h-[124px] w-full content-start justify-items-center gap-3 rounded-tile border border-line-card bg-surface px-2 pt-4 pb-3.5 text-center shadow-card transition-shadow hover:shadow-card-hover"
     >
       <IconTile glyph={SERVICE_ICONS[service.icon]} tone={service.tone} size="lg" />
-      <span className="min-w-0 font-heading text-[14.5px] leading-snug font-bold break-words hyphens-auto text-ink">
+      <span className="min-w-0 font-heading text-[15px] leading-snug font-bold break-words hyphens-auto text-ink">
         {service.name}
       </span>
     </button>

@@ -1,19 +1,19 @@
-## 2026-12-25, afternoon - feat/workshop-choose-dialog (builder; IN PROGRESS, not pushed; no migration)
+## 2026-12-25, afternoon - feat/workshop-choose-dialog (builder; not pushed; no migration)
 
-Founder, 2026-12-25, about the Workshops page and the two approved workshops nobody can see. Items A to F of the lead's brief.
+Founder, 2026-12-25, about the Workshops page and the two approved workshops nobody can see. Items A to F of the lead's brief; decisions of the same date, specs 06, 07, 08, 10, 12, 18, runbook `workshop-listing.md`.
 
-| Item                                                                                               | State                                                                                                                 |
-| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Template `workshop_add_location` and `wa:templates --only`                                         | committed (`c7a36eb61`, `29aaa11d6`), dry run green; the lead submits it                                              |
-| A pop-up for "Let MechDost choose", B offered once, C loaded on demand                             | code committed (`6302d1324`); unit tests green; **not yet seen in a browser, no typecheck, lint, build or JS figure** |
-| D one service picker with chips (`?group=`)                                                        | code committed (`6302d1324`); unit tests green; **the height at 1280x575 is not measured, the hero not changed**      |
-| Security points on the draft (owner, sign-out in another tab)                                      | committed (`1ac9c206f`)                                                                                               |
-| E workshops give address and map place when they apply; approval copies them                       | code written; **its db, api and web tests have not run yet** (memory)                                                 |
-| E2 staff see what is missing; F portal block, notices, worker job, WhatsApp location, staff notice | to do                                                                                                                 |
+- **A, B, C:** "Let MechDost choose" and "Describe the problem" open a pop-up (bottom sheet on phones) from every place that offers them, the page offers it once, nothing typed is lost, the form loads when it is needed.
+- **D:** one service picker with chips over one grid; a service stands there once.
+- **E:** a workshop gives its address and its place on the map when it applies; the approval copies both.
+- **F:** owners of approved workshops without a place are told (bell and email, WhatsApp once Meta has approved `workshop_add_location` and it is switched on) at once, after 3 and after 10 days; they finish the listing in the portal or by sending a location in the WhatsApp chat; staff get a notice, a count on Home and three separate steps.
 
-**Heavy checks (typecheck, lint, whole suites, build, browser) wait for the lead's "go".** Still to write: `e2e/real` specs (pop-up from each entry, picker per chip, workshop application with address and place, owner path, staff path), audit rows, checklist, specs 06 07 08 10 12 18, decisions, design-system, runbook "publish a workshop", now.md, test catalogue. `e2e/workshop-services.spec.ts` and `e2e/workshop-apply-api.spec.ts` still describe the old screens.
+**Checked on this branch (this PC):** @@CHECKS@@
 
-**Decided on the way:** approving an owner's pin no longer marks the location as checked by itself (the lead wants two explicit steps); a workshop that is already checked stays checked. Hours are not asked in the application (no column for them); the owner sets them in the portal. A WhatsApp address in words is not taken; the reply sends the link.
+**Behaviour that changed on purpose:** approving a pin no longer marks the location as checked by itself. **Release order:** API first, then the website (new event names). **After the release:** the worker tells the owners of the two workshops within ten minutes, between 9 and 21 h.
+
+**Not proven here:** a real phone keyboard over the sheet, a real WhatsApp location message from Meta (tested with its documented shape), the map tiles behind the pins (the tests answer without tiles).
+
+**Open:** Q-WSLIST-1 to 3. **Follow-up with a migration:** a database check that a published workshop has an address and a checked place.
 
 ## 2026-12-25, early morning - feat/whatsapp-analytics (builder; not pushed; no migration)
 

@@ -56,7 +56,7 @@ export function WorkshopListingBlocks() {
 
 const CIRCLE: Record<ListingStepState, string> = {
   done: 'bg-accent-soft text-accent-soft-text',
-  next: 'bg-navy text-white',
+  next: 'bg-ink text-surface',
   waiting: 'bg-warning-bg text-warning',
   later: 'border border-input-border text-muted',
 };

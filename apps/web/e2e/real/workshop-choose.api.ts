@@ -39,6 +39,8 @@ const dialog = (page: Page) => page.getByRole('dialog');
 const pinOf = (page: Page) => page.locator('#finder-pin');
 const emptyButton = (page: Page) => page.locator('[data-track="finder_empty_let_mechdost_choose"]');
 const cardButton = (page: Page) => page.locator('[data-track="finder_let_mechdost_choose"]');
+/** By its id: while the list is open, the label "Make" names both the field and the list. */
+const makeField = (page: Page) => dialog(page).locator('input[id$="-make"]');
 
 async function pickVehicle(page: Page) {
   const d = dialog(page);
@@ -202,7 +204,7 @@ test('what is missing is said at the field; then it is sent, once, and the outco
   await expect(dialog(page).getByText(concern)).toBeVisible();
   expect(r.sent).toEqual([]);
   // The focus stands in the first wrong field, which is read with its reason.
-  const make = dialog(page).getByLabel('Make', { exact: true });
+  const make = makeField(page);
   await expect(make).toBeFocused();
   await expect(make).toHaveAccessibleDescription(/^Choose the make and model/);
   await fill(page);
@@ -288,7 +290,7 @@ test('keyboard only: in, through the form, and out again', async ({ page, open }
     expect(where, `Tab ${String(i + 1)}`).not.toBe('behind');
   }
   // "Other" swaps the list for a text field, and back: the focus goes along.
-  const make = dialog(page).getByLabel('Make', { exact: true });
+  const make = makeField(page);
   await make.fill('zzz');
   await page.keyboard.press('Enter');
   await expect(make).not.toHaveRole('combobox');
