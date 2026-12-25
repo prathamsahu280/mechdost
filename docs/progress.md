@@ -4,7 +4,9 @@ Founder: "Can u make the offer properly branded on the shop or the cart page too
 
 Also fixed: the cart page no longer moves while its prices load (the footer came up and left again, layout shift 0.1 at 1280, there before the offer).
 
-Checked: unit tests of the three states, the band, the line, the card and the switches; types and lint of the touched files. **Not run yet:** the heavy round (types, lint, all suites, build, the browser tests three times on phone and desktop, audit rows, Hindi crawl, JS gate, pictures of the cart with the full total).
+**The lead's heavy round on `bfe99fc7e` (26 December, 01:40 to 02:17).** Green: types of the four packages, build, JS gate (`/shop` 177.3, product 177.4, `/cart` 173.6, `/checkout` 178.9 KB), the offer specs three times on phone and laptop (120), checkout 48 and 18, Hindi crawl 28. Red: the new browser spec of the shop and the cart, and 46 of 128 audit rows. Causes, fixed in `8e6a38bac`: the band broke into five lines at 320 px; the product page never asked whether the account has ordered before; the chip's corners (6 px) and the band's gap (10 px) are not sizes of the design system. The spec itself took a hand-made cookie for a session.
+
+**Not run yet on `8e6a38bac`:** build, JS gate (the product page has one more small script), browser specs, audit, Hindi crawl, pictures, full lint, unit suites of web, shared, api and db. WebKit does not run on this PC (another browser revision is installed).
 
 ## 2026-12-25, afternoon - feat/workshop-choose-dialog (builder; not pushed; no migration)
 
