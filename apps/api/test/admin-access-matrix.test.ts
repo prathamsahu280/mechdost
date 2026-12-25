@@ -148,6 +148,7 @@ const PANEL_PROBES: {
 };
 
 const ACTION_PROBES: Record<keyof typeof ADMIN_ACTION_ACCESS, Probe[]> = {
+  price_set: [{ method: 'PUT', path: '/admin/prices/NO-SUCH-SKU', body: {} }],
   usage_check: [{ method: 'POST', path: '/admin/usage/check' }],
   partner_invite_create: [{ method: 'POST', path: '/admin/partner-invites', body: {} }],
   partner_standing: [{ method: 'POST', path: `/admin/workshops/${Z}/standing`, body: {} }],

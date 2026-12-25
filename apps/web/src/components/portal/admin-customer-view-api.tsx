@@ -23,8 +23,12 @@ import { portalQuiet } from './portal-styles';
 import { ApiListState, LoadMore } from './api-list-state';
 import { useApiList } from './use-api-list';
 import { DataTable, type Column } from './admin-ia/data-table';
+import { useOpenRecord } from './admin-ia/open-record';
 import { ListFilterBar } from './admin-ia/list-filters';
 import { SidePanel } from './admin-ia/side-panel';
+
+/** An account's id as the address may hold it; anything else is not asked for. */
+const ACCOUNT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 
 /** Fewer typed characters than this are not sent: the search is rate-limited and a short prefix matches too much. */
 export const CUSTOMER_SEARCH_MIN = 3;
@@ -129,7 +133,9 @@ export function AdminCustomersApi() {
   const [result, setResult] = useState<CustomerSearchDto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
+  // The open account is in the address (`?open=<id>`, usability stage 3): the admin search leads to it.
+  const { open: named, show, close } = useOpenRecord();
+  const openId = named !== null && ACCOUNT_ID.test(named) ? named : null;
   const last = useRef<CustomerHit | null>(null);
   // Newest question wins: a slow answer to an older text never replaces a newer one.
   const seq = useRef(0);
@@ -180,7 +186,7 @@ export function AdminCustomersApi() {
   const row = current ?? last.current;
   const typed = query.trim();
   const openHit = (r: CustomerHit) => {
-    setOpenId(r.id);
+    show(r.id);
   };
 
   return (
@@ -243,12 +249,10 @@ export function AdminCustomersApi() {
         </section>
       )}
       <SidePanel
-        open={current !== null}
-        onClose={() => {
-          setOpenId(null);
-        }}
-        title={row ? (row.name ?? t('customer_noName')) : ''}
-        titleIsUserText={row?.name !== null && row?.name !== undefined}
+        open={openId !== null}
+        onClose={close}
+        title={row && row.id === (openId ?? row.id) ? (row.name ?? t('customer_noName')) : t('customer_open')}
+        titleIsUserText={row !== null && row.id === (openId ?? row.id) && row.name !== null}
       >
         {openId ? <CustomerView key={openId} id={openId} /> : null}
       </SidePanel>

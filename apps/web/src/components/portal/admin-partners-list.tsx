@@ -248,7 +248,12 @@ export function AdminPartnersList() {
     if (named !== null) closeNamed();
   };
   const inList = named === null ? null : (all.find((r) => r.id === named) ?? null);
-  const settled = !shops.loading && workshopLoad.kind !== 'loading';
+  const settled = !shops.loading && workshopLoad.kind !== 'loading' && (inList !== null || !shops.next);
+  // A named shop further down than the loaded page (the admin search): the next pages are loaded until it is there.
+  const { next: moreShops, loading: shopsLoading, error: shopsError, loadMore } = shops;
+  useEffect(() => {
+    if (named !== null && inList === null && moreShops && !shopsLoading && !shopsError) void loadMore();
+  }, [named, inList, moreShops, shopsLoading, shopsError, loadMore]);
   const current = all.find((r) => r.key === open) ?? (creating ? null : inList);
   if (current) last.current = current;
   const refresh = useCallback(async () => {

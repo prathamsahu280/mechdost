@@ -1368,3 +1368,5 @@ L-card-weight-1220 · 2026-12-20 · perf · a server-rendered card list pays twi
 - L-APPROVED-IS-NOT-DONE-1225 · 2026-12-25 · admin · The feature that cured "approved, invisible, nobody told" had the same hole one step later: after "Approve" two more presses were needed and no screen said so → after every step of a staff flow ask what is still missing for the customer, say it in the answer, and count it on Home.
 - L-ONE-COUNTER-TWO-CHANNELS-1225 · 2026-12-25 · notifications · One step counter for bell and WhatsApp used the steps up for a channel that was still off → count what went out per channel.
 - L-TAKING-A-MESSAGE-AWAY-1225 · 2026-12-25 · whatsapp · A new handler in front of the support bridge took every location, also those a customer sends to the person who is helping them → before catching a message type, ask who gets it today, and take only what is surely yours.
+
+L · 2026-12-26 · search/security · A customer search that also takes order codes tells a `customers:read` holder that an order exists → an aggregate search classifies the text first and hands each lookup only what its own permission may learn.

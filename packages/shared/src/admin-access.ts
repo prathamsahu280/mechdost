@@ -175,6 +175,8 @@ export const ADMIN_SECTION_ACCESS = {
 // ── actions (buttons) ──────────────────────────────────────────────────────────────────────────────────────────────
 
 export const ADMIN_ACTION_ACCESS = {
+  /** Catalogue → "Change price" and the price form (`PUT /admin/prices/{sku}`, usability stage 3). */
+  price_set: [r(['prices:write'])],
   /** Usage → "Check now" calls the providers and stores a run: settings:write from an all-cities grant. */
   usage_check: [r(['settings:write'], true)],
   /** Partners → Invites → new invite pre-approves a seller. */

@@ -93,6 +93,10 @@ there as 8 answers of the admin and 7 of every signed-in page. **Counted in the 
 
 **Known, not changed:** the comment "per-route cap" was wrong from the start for everybody else too: a customer's own pages share 120 a minute.
 
+**The admin's record search (2026-12-26, spec 08 "Admin usability, stage 3").** `GET /v1/admin/search` checks each kind of record under the
+permission and city scope of that kind's own screen, and leaves the others out of the answer. It answers masked contact details only, `no-store`,
+and has its own budget, `adminRecordSearch` (30 a minute per account). The typed text goes to no log, event or audit row.
+
 ### Turnstile QA bypass (TEMPORARY, decision 2026-11-27)
 
 For the Ustaad QA simulation only (founder ruling R3): `QA_TURNSTILE_BYPASS_IDS` (keyed HMAC-SHA256 of `user:<uuid>`,

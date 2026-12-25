@@ -68,6 +68,9 @@ export async function installApi(page: Page, c: AuditCase, mocks: readonly Mock[
     const mock = mocks.find((m) => m.method === method && m.path.test(path));
     if (!mock) {
       if (path === '/events') return route.fulfill({ status: 202, headers: CORS, json: { accepted: 0 } });
+      // The records of the admin's search box (usability stage 3): every screen has the box; no records unless a test gives some.
+      if (method === 'GET' && path === '/admin/search')
+        return route.fulfill({ status: 200, headers: CORS, json: { groups: [] } });
       // The sign-in form warms the API's connections on first touch (`lib/auth/warm-api.ts`): no body, no effect.
       if (path === '/auth/warm') return route.fulfill({ status: 204, headers: CORS });
       // How far a sign-in code got (`lib/auth/code-report.ts`): the browser does not read the answer.

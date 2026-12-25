@@ -1,3 +1,12 @@
+## 2026-12-26 - feat/admin-usability-3 (builder; not pushed; no migration)
+
+Stage 3 of the admin usability work, on top of stage 2 with `main` (3b97dcaec, campaigns) merged in; spec 08 "Admin usability, stage 3".
+
+- **Search:** `GET /v1/admin/search` (orders, service and support requests, customers, products, shops, workshops; permission and city per kind; 30 a minute) under the screens in the Ctrl+K box.
+- **Price:** "Change price" on a product row (or the product in the search), then Save; the editor's own form and write. The products list searches on the server (`q`).
+- **Not built, needs an index (migration):** finding a code by fewer than its last 6 characters. Shops and workshops are searched over the city index with the name filtered.
+- **Open:** browser runs, full lint and full suites are the lead's script; nothing of them has run.
+
 ## 2026-12-25, afternoon - feat/admin-usability-2 (builder; not pushed; no migration)
 
 Founder: "check each and everything in the admin section", "each and every filter and stuff", "its just bad bad". His window is about **1280 x 575 px** and almost every list is empty; the admin was designed for neither. Stage 2, stacked on stage 1 (decision 2026-12-25 "Admin: the founder's window", spec 08 "Admin usability, stage 2").

@@ -1437,3 +1437,13 @@ Founder: "is their real location not there?"; "we need to somehow notify those w
 - **An address sent as chat text is not taken (B):** it would have to be guessed from ordinary text and could end up on a public page. The answer sends the link.
 - **Opening hours are not in the application (B):** there is no column for them. The owner confirms them in the portal; they never hold a workshop back.
 - **Follow-ups with the next migration:** a CHECK that a new garage application has an address and a place, as `not valid` or from a date on, because older rows have none; a column for the hours if the application should ask for them. The Garage Malik fast track asks for neither yet.
+
+## 2026-12-26 – Admin: records in the search, a price in two steps (lead's task; stage 3 of the usability work)
+
+Built on `feat/admin-usability-3`; spec 08 "Admin usability, stage 3".
+
+- **The Ctrl+K search finds records,** under the screens, each kind under its own screen's permission. What is typed is now sent to the server
+  (before: kept and sent nowhere); it is still in no log, event or audit row. B
+- **The end of a code means its whole last six characters.** Rejected: any shorter ending, which would read whole tables without a new index. B
+- **Shops and workshops are searched by name over the city index,** the name filtered: they are small tables. A name index waits until they grow. B
+- **A price is changed from the products list in two steps,** through the same component and write as the editor. B

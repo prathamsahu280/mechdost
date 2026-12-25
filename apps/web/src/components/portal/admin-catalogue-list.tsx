@@ -4,7 +4,10 @@ import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AdminProductList, type AdminProductListItemDto } from '@mechdost/shared/admin-catalogue';
+import { ADMIN_SEARCH_MAX, ADMIN_SEARCH_MIN } from '@mechdost/shared/admin-search-api';
 import { adminApi } from '@/lib/admin-api';
+import { canDo } from '@/lib/admin-nav-permissions';
+import { useAdminAccess } from '@/lib/use-admin-permissions';
 import { localName } from '@/lib/admin-analytics-view';
 import { errorKey } from '@/lib/admin-prices-view';
 import { track } from '@/lib/analytics';
@@ -13,6 +16,7 @@ import { productPhotoLoader, productPhotoSrc } from '@/lib/product-photo-loader'
 import { productFullName } from '@/lib/product-name';
 import { PHOTO_SIZES } from '@/lib/product-photo-sizes';
 import { BulkBar } from './admin-catalogue-bulk';
+import { replaceParam } from './admin-ia/sub-sections';
 import { StatusBadge } from './admin-ui';
 import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
@@ -57,6 +61,9 @@ export function topBrands(rows: readonly AdminProductListItemDto[], limit: numbe
     .slice(0, limit)
     .map(([brand]) => brand);
 }
+
+/** Typing pauses this long before the catalogue is searched. */
+const SEARCH_WAIT_MS = 250;
 
 const CATEGORY_KEYS = [
   'tyres',
@@ -105,11 +112,14 @@ export function ProductRows({
   selected,
   onToggle,
   onOpen,
+  onPrice,
 }: {
   rows: readonly AdminProductListItemDto[];
   selected: ReadonlySet<string>;
   onToggle: (slug: string) => void;
   onOpen: (p: AdminProductListItemDto) => void;
+  /** "Change price" in the price cell; left out for somebody who may not change prices. */
+  onPrice?: (p: AdminProductListItemDto) => void;
 }) {
   const t = useTranslations('portal');
   const c = useTranslations('categories');
@@ -169,7 +179,24 @@ export function ProductRows({
       id: 'price',
       header: t('cat_colPrice'),
       numeric: true,
-      render: (p) => (p.mrpFromPaise === null ? t('cat_priceNone') : formatPrice(p.mrpFromPaise)),
+      render: (p) => (
+        <span className="inline-flex flex-col items-end gap-1">
+          {p.mrpFromPaise === null ? t('cat_priceNone') : formatPrice(p.mrpFromPaise)}
+          {onPrice ? (
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-label={t('cat_changePriceOf', { name: full(p) })}
+              onClick={() => {
+                onPrice(p);
+              }}
+              className={`${portalQuiet} whitespace-nowrap`}
+            >
+              {t('cat_changePrice')}
+            </button>
+          ) : null}
+        </span>
+      ),
     },
   ];
   return (
@@ -255,27 +282,49 @@ export function ProductsView({
     [fixed, categories, brands, c],
   );
   const filters = useListFilters('catalogue_products', filterDefs);
+  const mayPrice = canDo('price_set', useAdminAccess());
+  // From three characters the server searches the whole catalogue (usability stage 3), a moment after the typing.
+  const typed = filters.state.query.trim();
+  const [asked, setAsked] = useState('');
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setAsked(typed.length >= ADMIN_SEARCH_MIN ? typed.slice(0, ADMIN_SEARCH_MAX) : '');
+      // Ticked rows of another search are not on screen: the bulk bar must not act on them.
+      if (typed.length >= ADMIN_SEARCH_MIN) setSelected(new Set());
+    }, SEARCH_WAIT_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [typed]);
+  // The text the rows on screen were searched for; until it is the typed one, the loaded rows are narrowed here.
+  const [searched, setSearched] = useState('');
+  // Only the newest question may fill the list.
+  const newest = useRef(0);
   const serverKey = SERVER_FLAGS.filter((f) => filters.state.flags.includes(f)).join(',');
 
   const load = useCallback(
     async (after: string | null) => {
+      const mine = ++newest.current;
       setLoading(true);
       const q = new URLSearchParams();
       for (const f of serverKey.split(',')) if (f) q.set(f, 'true');
       if (scope.brand) q.set('brand', scope.brand);
       if (scope.range) q.set('range', scope.range);
+      if (asked) q.set('q', asked);
       if (after) q.set('after', after);
       const res = await adminApi(locale, `/admin/catalogue/products?${q.toString()}`, AdminProductList);
+      if (mine !== newest.current) return;
       setLoading(false);
       if (!res.ok) {
         setError(errorKey(res.code));
         return;
       }
       setError(null);
+      setSearched(asked);
       setItems((prev) => (after ? [...prev, ...res.data.items] : res.data.items));
       setNext(res.data.next);
     },
-    [locale, serverKey, scope.brand, scope.range],
+    [locale, serverKey, scope.brand, scope.range, asked],
   );
   useEffect(() => {
     void load(null);
@@ -286,10 +335,12 @@ export function ProductsView({
     });
   }, [load, onReady]);
 
+  // What the server searched is not filtered again here (it also finds part numbers and every pack's SKU).
   const shown = items.filter(
     (p) =>
       productMatches(p, filters.state.flags) &&
-      rowMatches(`${p.name} ${p.brand} ${p.nameHi ?? ''} ${p.sku ?? ''} ${p.slug}`, filters.state),
+      ((typed.length >= ADMIN_SEARCH_MIN && searched === typed) ||
+        rowMatches(`${p.name} ${p.brand} ${p.nameHi ?? ''} ${p.sku ?? ''} ${p.slug}`, filters.state)),
   );
   const current = items.find((p) => p.slug === open) ?? null;
   if (current) last.current = current;
@@ -385,6 +436,14 @@ export function ProductsView({
               track('click', { id: 'admin_catalogue_open', path: window.location.pathname });
               setOpen(p.slug);
             }}
+            {...(mayPrice
+              ? {
+                  onPrice: (p: AdminProductListItemDto) => {
+                    track('click', { id: 'admin_catalogue_change_price', path: window.location.pathname });
+                    replaceParam('price', p.slug);
+                  },
+                }
+              : {})}
           />
         </>
       ) : null}

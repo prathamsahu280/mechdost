@@ -300,3 +300,11 @@ describe('the index as the browser reads it', () => {
       expect(p.href.startsWith(p.section === 'overview' ? '/admin' : `/admin/${p.section}`), p.id).toBe(true);
   });
 });
+
+describe('text that is only a record (usability stage 3)', () => {
+  // The first row is then a record, and an Enter waits for it: a screen that matched would be opened instead.
+  it.each(['98765 00001', '9876500001', '7k3m9q', 'MD-RPR-2026-7K3M9Q'])('%s matches no screen', (query) => {
+    expect(findPlaces(query, OWNER.en)).toEqual([]);
+    expect(findPlaces(query, OWNER.hi)).toEqual([]);
+  });
+});

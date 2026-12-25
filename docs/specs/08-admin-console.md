@@ -1075,8 +1075,8 @@ inside Catalogue → Vehicles, the language and audience choices inside Notifica
 - **An Enter that comes before the list is kept for it:** typed words and Enter open the first result as soon as there is one. Typing on or closing the
   box drops it, and an empty field keeps nothing. (Until 25 December such an Enter was lost, and the box just stood there.)
 - **Empty box:** the places opened last on this device (at most 6, codes only, `md-admin-recent`), then every screen in the order of the menu.
-  Cleared on sign-out, when a session ends and when another person signs in. What is typed is neither kept nor sent.
-- **Not part of it yet:** records (orders, customers, products); the line for "nothing found" says so.
+  Cleared on sign-out, when a session ends and when another person signs in. What is typed is kept nowhere; since stage 3 (below) it is sent to the record search.
+- **Records** (orders, customers, products and more): stage 3, below.
 
 ### Home
 
@@ -1326,3 +1326,46 @@ One WhatsApp message to many people, in batches (rules: spec 10 "WhatsApp campai
 ## Workshops that customers cannot see (2026-12-25)
 
 Admin → Partners says why a workshop is not on the public page and whose turn it is; the steps are in spec 07 "A workshop's place". What an owner sends waits on Home like every other request (one count, `workshopChangesPending`, and a row that opens the request). After the owner's part, "Workshops to check or show" counts what still waits for staff. Setting `notifications.workshop_listing_enabled` (starts off) switches the owners' bell notices and emails.
+
+## Admin usability, stage 3: records in the search, a price in two steps (2026-12-26)
+
+Why: in his 1280 x 575 window the founder finds things hard and needs many clicks. Branch `feat/admin-usability-3`. No migration, no new dependency,
+nothing new for customers.
+
+### Records in the Ctrl+K box
+
+`GET /v1/admin/search?q=` (3 to 80 characters, `no-store`; `apps/api/src/routes/admin-search.ts`, `packages/db/src/repo/admin-search.ts`,
+schema `@mechdost/shared/admin-search-api`). At most 5 per kind, a heading per kind, under the screens.
+
+| Kind             | Found by                                                                              | Needs (city scope of it)     | Opens                                                                 | Index                                                                                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Orders           | code, a checkout's code, the last 6 characters; paid or cash orders only              | `orders:read`                | `/admin/orders?open=`                                                 | `orders_code_unique`                                                                                                                                |
+| Service requests | code, last 6                                                                          | `service:read`               | `/admin/services?open=`                                               | `service_requests_code_unique`                                                                                                                      |
+| Support requests | code, last 6                                                                          | `tickets:read`               | `/admin/support?open=`                                                | `support_tickets_code_unique`                                                                                                                       |
+| Customers        | mobile (any usual way), email, start of a name: the customers screen's own search     | `customers:read`, all cities | `/admin/customers?tab=accounts&open=`                                 | `users_phone_last10_idx`, `users.email` unique, `users_name_prefix_idx`                                                                             |
+| Products         | name, brand, SKU (3 letters or more), words of the English or Hindi text, part number | `products:write`             | `?price=` with `prices:write`, else `?product=` on `/admin/catalogue` | `products_search_vector_idx`, `products_name_trgm_idx`, `product_variants_sku_trgm_idx`, `part_numbers_normalised_index`, `products_brand_id_index` |
+| Shops, workshops | name, English or Hindi                                                                | `partners:read`              | `/admin/partners?tab=list&open=`                                      | the city index (`shops_city_id_status_index`, `workshops_city_id_published_index`); the name is filtered, there is no name index                    |
+
+- **The end of a code** is read only as the whole 6 characters of its random part: every code it can stand for (each city, each year since 2026,
+  an order's parts `-1` to `-9`) is asked of the unique index. Fewer characters find nothing: that needs an index, not built.
+- **One statement per kind, side by side.** A kind that fails says so ("Orders could not be searched") and the others still answer; the log
+  gets the kind and the database's error code only.
+- **A kind the person may not open is not asked and not named.** No staff role or none of these permissions: 403. A code is never handed to the
+  customer search (it would say that an order exists).
+- **What is typed** can be a phone number: it is in no log, event or audit row. The API's request log keeps the route, Caddy's access log drops
+  the query string. Contact details are masked in the answer for everybody.
+- **Limit:** `adminRecordSearch`, 30 a minute per account, a bucket of its own (on top of the staff reading budget). One question per pause of 250 ms.
+- **In the box:** screens answer at once; records are added under them later, so the row the keyboard is on does not move. An answer for an
+  older text is dropped. Enter opens the first row, and waits for the records when no screen matches. The count is said once, when the records are in.
+- **Opening one record:** Services and Customers now keep the open record in the address (`?open=`); a shop further down than the loaded page is
+  loaded until found.
+
+### A price in two steps
+
+- **Admin → Catalogue → Products**: the search box asks the server from three characters (`GET /v1/admin/catalogue/products?q=`, the same
+  matching as above, over the whole catalogue, slug order, paged).
+- **"Change price"** in the price cell (only with `prices:write`; action `price_set`) or a product in the admin search opens a panel
+  (`?price=<slug>`): per pack the price now, the new price and the MRP side by side, then "Save city price". The same component and the same
+  write as the editor's "Prices" tab (`admin-price-form.tsx`): same rules (never above MRP, never below a shop's price), version check and
+  audit row `price.set`. PIN prices stay in the editor; "Open product" leads there. The city is one of the person's own for `prices:write`.
+- Events: click `admin_catalogue_change_price`, `admin_price_saved` as before.

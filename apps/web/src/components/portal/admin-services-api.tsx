@@ -4,6 +4,7 @@ import { Wrench } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
+import { RecordMissing, useNamedRecord, useOpenRecord } from './admin-ia/open-record';
 import { SidePanel } from './admin-ia/side-panel';
 import { SERVICE_VIEWS } from './admin-ia/section-parts';
 import { QuietQueue } from './admin-ia/quiet-queue';
@@ -103,16 +104,31 @@ function ServiceQueue() {
     [t],
   );
   const filters = useListFilters('services', filterDefs);
-  const [open, setOpen] = useState<string | null>(null);
+  // The open request is in the address (`?open=<code>`, usability stage 3): the admin search leads to it.
+  const { open, show, close } = useOpenRecord();
   const visible = list.items.filter(
     (r) =>
       serviceMatches(r, filters.state.flags) &&
       rowMatches(`${r.code} ${r.pincode} ${r.vehicle.text} ${r.workshop?.name ?? ''}`, filters.state),
   );
-  const current = list.items.find((r) => r.code === open) ?? null;
+  const { record, missing, acted } = useNamedRecord<ServiceRequestSummary>({
+    open,
+    close,
+    inList: list.items.find((r) => r.code === open) ?? null,
+    settled: !list.loading && !list.error,
+    // Another view, or further down than the loaded page: asked for by its code.
+    fetchOne: async (code) => {
+      const res = await adminApi(
+        locale,
+        `/admin/service-requests/${encodeURIComponent(code)}?locale=${loc(locale)}`,
+        ServiceRequestDetailDto,
+      );
+      return res.ok ? summaryOfRequest(res.data) : null;
+    },
+  });
   const openRequest = (code: string, id: string) => {
     track('click', { id, path: window.location.pathname });
-    setOpen(code);
+    show(code);
   };
   const first = visible[0];
 
@@ -188,20 +204,43 @@ function ServiceQueue() {
         ) : null}
         <LoadMore show={Boolean(list.next)} onClick={() => void list.loadMore()} />
       </div>
+      <RecordMissing missing={missing} />
       <ServicePanel
-        request={current}
-        routable={routable}
+        request={record}
+        // A request reached by its address may stand in another view: what can be done follows its own state.
+        routable={record === null ? routable : ROUTABLE.has(record.status)}
         workshops={workshops.kind === 'ok' ? workshops.workshops : null}
         workshopsError={workshops.kind === 'error' ? workshops.code : null}
         canCancel={canCancel}
-        onClose={() => {
-          setOpen(null);
+        onClose={close}
+        onChanged={async () => {
+          await list.reload();
+          acted();
         }}
-        onChanged={list.reload}
       />
     </section>
   );
 }
+
+/** The states in which staff can still send a request to a workshop (the "needs routing" and "awaiting" views). */
+const ROUTABLE: ReadonlySet<string> = new Set(['needs_routing', 'awaiting_workshop', 'proposed']);
+
+/** A request as the list has it, from the answer for one request. */
+export const summaryOfRequest = (d: ServiceRequestDetail): ServiceRequestSummary => ({
+  code: d.code,
+  status: d.status,
+  version: d.version,
+  workshop: d.workshop ? { slug: d.workshop.slug, name: d.workshop.name } : null,
+  vehicle: { type: d.vehicle.type, text: d.vehicle.text },
+  services: d.services,
+  preferredDate: d.preferredDate,
+  preferredSlot: d.preferredSlot,
+  pincode: d.pincode,
+  waitingForCustomer: false,
+  serviceMode: d.serviceMode,
+  createdAt: d.createdAt,
+  updatedAt: d.updatedAt,
+});
 
 /** The requests table: status, request, vehicle, workshop, PIN, the preferred day (right-aligned); the kebab opens the panel. */
 export function ServiceRows({

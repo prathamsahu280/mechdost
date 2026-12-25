@@ -1,5 +1,6 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
@@ -7,7 +8,6 @@ import {
   AdminBulkMrpResult,
   AdminNetQuantitySaved,
   AdminPriceBoard,
-  AdminPriceSaved,
   AdminProductDetail,
   AdminTextsSaved,
   AdminVehicleTypesSaved,
@@ -22,26 +22,22 @@ import { DEMO_CITY } from '@/demo/city';
 import { AdminSellOnOrderPrices } from './admin-sell-on-order-prices';
 import { localName } from '@/lib/admin-analytics-view';
 import { adminApi } from '@/lib/admin-api';
-import {
-  cityFloorPaise,
-  errorKey,
-  pinView,
-  readPriceInput,
-  type BoardVariant,
-  type PriceBoard,
-} from '@/lib/admin-prices-view';
+import { errorKey, pinView, type BoardVariant, type PriceBoard } from '@/lib/admin-prices-view';
 import { track } from '@/lib/analytics';
 import { formatPrice } from '@/lib/format';
 import { parseRupees } from '@/lib/money-input';
 import { AddProductForm, ImportCsv } from './admin-catalogue-add';
 import { ProductsView, type ProductScope } from './admin-catalogue-list';
+import { replaceParam } from './admin-ia/sub-sections';
+import { CityPriceForm, useSavePrice } from './admin-price-form';
+import { QuickPricePanel } from './admin-price-quick';
 import { SectionTabs } from './admin-ia/header-tabs';
 import { AdminHeaderActions } from './admin-page-header';
 import { SizesTab } from './admin-catalogue-sizes';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { adminCard } from './admin-ui';
 import { ProductPhotosEditor } from './product-photos-editor';
-import { editableSlugFromSearch } from '@/lib/catalogue/admin-edit';
+import { editableSlugFromSearch, isEditableSlug } from '@/lib/catalogue/admin-edit';
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null;
 
@@ -66,6 +62,26 @@ function NoticeLine({ notice }: { notice: Notice }) {
 
 /** List of products → the editor of one product. Real API only (see admin-catalogue.tsx). */
 export function CatalogueEditor() {
+  // `?price=<slug>` = the price form of one product (the list's "Change price", the admin search): over whatever is open.
+  const asked = useSearchParams().get('price');
+  // `?product=<slug>` = its editor, also when the address changes while the screen is open (the admin search).
+  const [wanted, setWanted] = useState<string | null>(null);
+  const price = asked !== null && isEditableSlug(asked) ? asked : null;
+  return (
+    <>
+      <CatalogueViews wanted={wanted} onWanted={setWanted} />
+      <QuickPricePanel
+        slug={price}
+        onClose={() => {
+          replaceParam('price', null);
+        }}
+        onEdit={setWanted}
+      />
+    </>
+  );
+}
+
+function CatalogueViews({ wanted, onWanted }: { wanted: string | null; onWanted: (slug: null) => void }) {
   const t = useTranslations('portal');
   const [view, setView] = useState<'products' | 'groups' | 'sell_on_order'>('products');
   const [scope, setScope] = useState<ProductScope>(NO_SCOPE);
@@ -79,6 +95,14 @@ export function CatalogueEditor() {
   // normal not-found message with the way back.
   const [editing, setEditing] = useState<string | null>(() => editableSlugFromSearch(window.location.search));
   const [adding, setAdding] = useState<'product' | 'import' | null>(null);
+  const named = useSearchParams().get('product');
+  const next = wanted ?? (named !== null && isEditableSlug(named) ? named : null);
+  useEffect(() => {
+    if (next === null) return;
+    setEditing(next);
+    setAdding(null);
+    onWanted(null);
+  }, [next, onWanted]);
 
   if (adding && !editing)
     return (
@@ -114,6 +138,7 @@ export function CatalogueEditor() {
   if (editing)
     return (
       <ProductEditor
+        key={editing}
         slug={editing}
         onBack={() => {
           if (editableSlugFromSearch(window.location.search) !== null) {
@@ -650,31 +675,12 @@ function VariantPrices({
   const t = useTranslations('portal');
   const locale = useLocale();
   const [notice, setNotice] = useState<Notice>(null);
-  const floor = cityFloorPaise(v);
   const mrp = v.mrpPaise;
-
-  async function save(raw: string, pincode: string | null, version: number | null, lowest: number | null) {
-    if (mrp === null && v.mrpExempt !== true) {
-      setNotice({ kind: 'error', text: t('cat_err_MRP_MISSING') });
-      return;
-    }
-    const read = readPriceInput(raw, { mrpPaise: mrp, lowestShopPaise: lowest });
-    if (!read.ok) {
-      setNotice({ kind: 'error', text: t(errorKey(read.issue) as 'cat_err_generic') });
-      return;
-    }
-    const res = await adminApi(locale, `/admin/prices/${v.sku}`, AdminPriceSaved, {
-      method: 'PUT',
-      body: { city, pincode, pricePaise: read.paise, version },
-    });
-    setNotice(
-      res.ok
-        ? { kind: 'ok', text: t('cat_saved') }
-        : { kind: 'error', text: t(errorKey(res.code) as 'cat_err_generic') },
-    );
-    if (res.ok) track('click', { id: 'admin_price_saved', path: window.location.pathname });
+  const savePrice = useSavePrice(v, city);
+  const done = async (next: Notice) => {
+    setNotice(next);
     await onSaved();
-  }
+  };
 
   async function clearPin(pincode: string, version: number) {
     const res = await adminApi(
@@ -704,39 +710,7 @@ function VariantPrices({
         <p className="text-xs text-muted">{t('cat_err_MRP_MISSING')}</p>
       ) : null}
       <MrpEdit sku={v.sku} mrp={mrp} onSaved={onSaved} />
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          const raw = new FormData(e.currentTarget).get('price');
-          void save(typeof raw === 'string' ? raw : '', null, v.city?.version ?? null, floor);
-        }}
-        className="flex flex-wrap items-end gap-3"
-      >
-        <div>
-          <label htmlFor={`city-price-${v.sku}`} className="text-xs font-bold text-muted">
-            {t('cat_city', { city })}
-          </label>
-          <input
-            id={`city-price-${v.sku}`}
-            name="price"
-            inputMode="decimal"
-            defaultValue={v.city ? String(v.city.pricePaise / 100) : ''}
-            className={portalField}
-          />
-        </div>
-        <button type="submit" className={portalPrimary}>
-          {t('cat_setCity')}
-        </button>
-      </form>
-      <p className="text-xs text-muted">
-        {floor === null
-          ? t('cat_cityNoShop')
-          : t('cat_cityHint', {
-              floor: formatPrice(floor),
-              mrp:
-                mrp === null ? t(v.mrpExempt === true ? 'cat_mrpExempt' : 'cat_mrpNone') : formatPrice(mrp),
-            })}
-      </p>
+      <CityPriceForm variant={v} city={city} onDone={done} />
       <NoticeLine notice={notice} />
       <ul className="space-y-3">
         {v.pins.map((p) => {
@@ -757,12 +731,12 @@ function VariantPrices({
                 onSubmit={(e) => {
                   e.preventDefault();
                   const raw = new FormData(e.currentTarget).get('price');
-                  void save(
-                    typeof raw === 'string' ? raw : '',
-                    p.pincode,
-                    p.override?.version ?? null,
-                    p.lowestShopPaise,
-                  );
+                  void savePrice({
+                    raw: typeof raw === 'string' ? raw : '',
+                    pincode: p.pincode,
+                    version: p.override?.version ?? null,
+                    lowest: p.lowestShopPaise,
+                  }).then(done);
                 }}
                 className="mt-2 flex flex-wrap items-end gap-2"
               >
