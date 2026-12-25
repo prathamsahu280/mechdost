@@ -15,6 +15,7 @@ import { resolveAnalyticsRange } from '@mechdost/shared/analytics-range';
 import { GROWTH_GRANULARITIES, type GrowthGranularity } from '@mechdost/shared/growth';
 import type { Growth } from '@mechdost/shared/growth-api';
 import { track } from '@/lib/analytics';
+import { askedKey, useAnswerFor } from '@/lib/answer-for';
 import { durationParts, formatCount } from '@/lib/admin-analytics-view';
 import {
   bpPercent,
@@ -61,8 +62,7 @@ export function AdminGrowthApi({ range }: { range?: { from: string; to: string }
   );
   const [draft, setDraft] = useState({ from: query.from, to: query.to });
   const [rangeError, setRangeError] = useState(false);
-  const [data, setData] = useState<Growth | null>(null);
-  const [error, setError] = useState(false);
+  const { data, error, answered } = useAnswerFor<Growth, true>(askedKey(query));
   const [loading, setLoading] = useState(true);
   const seq = useRef(0);
 
@@ -74,10 +74,10 @@ export function AdminGrowthApi({ range }: { range?: { from: string; to: string }
       const res = await fetchGrowth(locale, q);
       if (mine !== seq.current) return;
       setLoading(false);
-      setError(!res.ok);
-      if (res.ok) setData(res.data);
+      if (res.ok) answered(askedKey(q), res.data);
+      else answered(askedKey(q), null, true);
     },
-    [locale],
+    [locale, answered],
   );
 
   useEffect(() => {
@@ -211,7 +211,7 @@ export function AdminGrowthApi({ range }: { range?: { from: string; to: string }
         </div>
       </div>
 
-      {error && data === null ? (
+      {error ? (
         <div role="alert" className={`${adminCard} min-w-0 space-y-3`}>
           <p className="text-sm font-bold text-error">{t('err_load')}</p>
           <button
@@ -233,11 +233,6 @@ export function AdminGrowthApi({ range }: { range?: { from: string; to: string }
         </div>
       ) : (
         <div aria-busy={loading} className={`space-y-8 ${loading ? 'opacity-70' : ''}`}>
-          {error ? (
-            <p role="alert" className="text-sm font-bold text-error">
-              {t('err_load')}
-            </p>
-          ) : null}
           <GrowthBody data={data} locale={locale} granularity={query.granularity} />
         </div>
       )}

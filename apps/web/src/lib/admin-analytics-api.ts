@@ -12,7 +12,7 @@ import {
 import { AudienceDto, type Audience } from '@mechdost/shared/admin-audience-api';
 import type { AudienceRequest } from '@/lib/admin-analytics-view';
 import { adminApi, type AdminResult } from './admin-api';
-import { keptReport } from './report-cache';
+import { keptReport, type Kept } from './report-cache';
 
 /**
  * Admin analytics calls of the real sign-in screens (spec 08 "Analytics"): the dashboard for a city and IST date
@@ -22,7 +22,7 @@ import { keptReport } from './report-cache';
 export function fetchAnalyticsDashboard(
   locale: string,
   q: { city: string | null; from: string; to: string },
-): Promise<AdminResult<AnalyticsDashboard>> {
+): Promise<Kept<AnalyticsDashboard>> {
   const p = new URLSearchParams({ from: q.from, to: q.to });
   if (q.city) p.set('city', q.city);
   const path = `/admin/analytics/dashboard?${p.toString()}`;
@@ -45,7 +45,7 @@ export function fetchQuietQueue(locale: string, queue: QuietQueueId): Promise<Ad
 }
 
 /** Admin → Analytics → Visitors and sign-ins (founder 2026-12-03); 403 `ALL_CITIES_REQUIRED` for city-scoped staff. */
-export function fetchAudience(locale: string, request: AudienceRequest): Promise<AdminResult<Audience>> {
+export function fetchAudience(locale: string, request: AudienceRequest): Promise<Kept<Audience>> {
   const p = new URLSearchParams(
     'range' in request ? { range: request.range } : { from: request.from, to: request.to },
   );

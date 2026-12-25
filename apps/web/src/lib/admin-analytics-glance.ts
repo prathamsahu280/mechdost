@@ -19,9 +19,15 @@ export interface GlanceFigure {
   before: number | null;
 }
 
+/** How many days a range has, both ends counted. */
+export const rangeDays = (range: { from: string; to: string }): number =>
+  Math.round((Date.parse(range.to) - Date.parse(range.from)) / 86_400_000) + 1;
+/** The longest preset: an empty page with fewer days offers it. */
+export const WIDEST_DAYS = 90;
+
 /** The days right before a range, as many as it has. */
 export function previousRange(range: { from: string; to: string }): { from: string; to: string } {
-  const days = Math.round((Date.parse(range.to) - Date.parse(range.from)) / 86_400_000) + 1;
+  const days = rangeDays(range);
   return { from: shiftDate(range.from, -days), to: shiftDate(range.from, -1) };
 }
 
@@ -30,7 +36,7 @@ export function beforeName(
   range: { from: string; to: string },
   today: string,
 ): { key: 'before_yesterday' | 'before_day' | 'before_days'; days: number } {
-  const days = Math.round((Date.parse(range.to) - Date.parse(range.from)) / 86_400_000) + 1;
+  const days = rangeDays(range);
   if (days === 1) return { key: range.from === today ? 'before_yesterday' : 'before_day', days };
   return { key: 'before_days', days };
 }

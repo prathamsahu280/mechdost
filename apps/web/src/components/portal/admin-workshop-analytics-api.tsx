@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { workshopRates, type AdminWorkshopAnalytics } from '@mechdost/shared/workshop-analytics-api';
 import { durationParts, formatCount, localName } from '@/lib/admin-analytics-view';
+import { askedKey, useAnswerFor } from '@/lib/answer-for';
 import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
 import { formatPrice } from '@/lib/format';
 
@@ -33,8 +34,10 @@ export function AdminWorkshopAnalyticsApi({ query }: { query: Query }) {
   const t = useTranslations('workshopAnalytics');
   const p = useTranslations('portal');
   const locale = useLocale();
-  const [data, setData] = useState<AdminWorkshopAnalytics | null>(null);
-  const [error, setError] = useState<CommonErrorKey | 'analytics_api_err_timeout' | null>(null);
+  const { data, error, answered } = useAnswerFor<
+    AdminWorkshopAnalytics,
+    CommonErrorKey | 'analytics_api_err_timeout'
+  >(askedKey(query));
   const [loading, setLoading] = useState(true);
   const [retry, setRetry] = useState(0);
   const seq = useRef(0);
@@ -47,14 +50,15 @@ export function AdminWorkshopAnalyticsApi({ query }: { query: Query }) {
       const res = await fetchAdminWorkshopAnalytics(locale, query);
       if (mine !== seq.current) return;
       setLoading(false);
-      if (!res.ok) {
-        setError(res.code === 'QUERY_TIMEOUT' ? 'analytics_api_err_timeout' : commonErrorKey(res.code));
-        return;
-      }
-      setError(null);
-      setData(res.data);
+      if (res.ok) answered(askedKey(query), res.data);
+      else
+        answered(
+          askedKey(query),
+          null,
+          res.code === 'QUERY_TIMEOUT' ? 'analytics_api_err_timeout' : commonErrorKey(res.code),
+        );
     })();
-  }, [locale, query, retry]);
+  }, [locale, query, retry, answered]);
 
   if (error)
     return (

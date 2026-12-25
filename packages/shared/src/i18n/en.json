@@ -3673,7 +3673,7 @@
     "analytics_api_apply": "Show",
     "analytics_api_err_range": "Choose a start date on or before the end date, at most 180 days apart and not in the future.",
     "analytics_api_empty": "No data yet — it appears once customers use the site.",
-    "analytics_api_fresh": "Numbers can be up to 2 minutes old.",
+    "analytics_api_fresh": "Numbers can be up to 4 minutes old.",
     "analytics_api_none": "—",
     "analytics_api_percent": "{n}%",
     "analytics_api_unit_s": "{n} s",
@@ -6600,7 +6600,6 @@
     "newest_title": "Newest accounts",
     "newest_empty": "No account yet",
     "newest_emptyHint": "People appear here as soon as they sign up.",
-    "newest_failed": "The newest accounts could not be loaded.",
     "customer_colOrdered": "Has ordered",
     "customer_ordered_yes": "Yes",
     "customer_ordered_no": "Not yet"
@@ -15406,7 +15405,8 @@
     "newReturningValue": "{new} new, {returning} returning",
     "people": "{n} people",
     "cancelledRejected": "Cancelled and rejected",
-    "cancelledRejectedValue": "{cancelled} and {rejected}"
+    "cancelledRejectedValue": "{cancelled} and {rejected}",
+    "readAt": "Numbers as of {time}, or up to 2 minutes older."
   },
   "adminQuiet": {
     "orders": "No order is waiting to be routed.",

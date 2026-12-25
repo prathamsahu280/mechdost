@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { WhatsappReport } from '@mechdost/shared/admin-whatsapp-api';
 import { formatCount, rangeLabel, sharePercent } from '@/lib/admin-analytics-view';
+import { askedKey, useAnswerFor } from '@/lib/answer-for';
 import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
 import { DataTable, type Column } from './admin-ia/data-table';
 import { adminCard, AdminSkeleton, EmptyState } from './admin-ui';
@@ -27,8 +28,10 @@ export function AdminWhatsappApi({ from, to, onWiden }: { from: string; to: stri
   const t = useTranslations('portal');
   const w = useTranslations('adminWhatsapp');
   const locale = useLocale();
-  const [data, setData] = useState<WhatsappReport | null>(null);
-  const [error, setError] = useState<CommonErrorKey | 'analytics_api_err_timeout' | null>(null);
+  const { data, error, answered } = useAnswerFor<
+    WhatsappReport,
+    CommonErrorKey | 'analytics_api_err_timeout'
+  >(askedKey({ from, to }));
   const [loading, setLoading] = useState(true);
   const seq = useRef(0);
 
@@ -40,14 +43,15 @@ export function AdminWhatsappApi({ from, to, onWiden }: { from: string; to: stri
       const res = await fetchWhatsappReport(locale, q);
       if (mine !== seq.current) return;
       setLoading(false);
-      if (!res.ok) {
-        setError(res.code === 'QUERY_TIMEOUT' ? 'analytics_api_err_timeout' : commonErrorKey(res.code));
-        return;
-      }
-      setError(null);
-      setData(res.data);
+      if (res.ok) answered(askedKey(q), res.data);
+      else
+        answered(
+          askedKey(q),
+          null,
+          res.code === 'QUERY_TIMEOUT' ? 'analytics_api_err_timeout' : commonErrorKey(res.code),
+        );
     },
-    [locale],
+    [locale, answered],
   );
 
   useEffect(() => {

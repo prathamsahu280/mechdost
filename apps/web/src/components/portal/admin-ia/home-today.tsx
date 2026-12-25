@@ -26,7 +26,7 @@ interface SevenDays {
   day: string;
   daily: AnalyticsDashboard['daily'] | null;
   audience: Audience | null;
-  /** When they were read: the visitors report is not asked again each minute, unlike today's orders. */
+  /** When the visitors were read (a kept answer keeps its own time): not asked again each minute, unlike today's orders. */
   readAt: number;
 }
 
@@ -53,7 +53,7 @@ function useSevenDays(day: string, siteWide: boolean): SevenDays | null {
         day,
         daily: days.ok ? days.data.daily : null,
         audience: people?.ok ? people.data : null,
-        readAt: at,
+        readAt: people?.readAt ?? days.readAt,
       });
     };
     const onVisible = () => {

@@ -15,6 +15,8 @@ import {
   glanceFigures,
   glanceOrder,
   previousRange,
+  rangeDays,
+  WIDEST_DAYS,
   type GlanceChart,
   type GlanceFigure,
   type GlanceFigureId,
@@ -39,8 +41,9 @@ import {
   type AnalyticsTab,
 } from '@/lib/admin-analytics-view';
 import { track } from '@/lib/analytics';
+import { askedKey, useAnswerFor } from '@/lib/answer-for';
 import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
-import { formatPrice } from '@/lib/format';
+import { formatPrice, formatTimeIst } from '@/lib/format';
 import { useAdminPanels } from '@/lib/use-admin-permissions';
 import { IconTile } from '../ui/icon-tile';
 import { compactRupees } from './admin-ia/compact-number';
@@ -65,8 +68,17 @@ interface Reports {
   audience: Audience | null;
   /** The visits were asked for as well (the Workshops tab reads the dashboard alone, for its cities). */
   whole: boolean;
+  visitsFailed: boolean;
+  /** When the older of the two was read. */
+  readAt: number | null;
 }
-const NOTHING: Reports = { dashboard: null, audience: null, whole: false };
+const NOTHING: Reports = {
+  dashboard: null,
+  audience: null,
+  whole: false,
+  visitsFailed: false,
+  readAt: null,
+};
 
 /**
  * The two reports of the Overview for the chosen days, then the same two for as many days before (founder 2026-12-25: a number
@@ -74,11 +86,12 @@ const NOTHING: Reports = { dashboard: null, audience: null, whole: false };
  */
 function useReports(query: RangeDraft, siteWide: boolean, wanted: boolean, compared: boolean) {
   const locale = useLocale();
-  const [now, setNow] = useState<Reports>(NOTHING);
-  const [before, setBefore] = useState<Reports>(NOTHING);
-  const [error, setError] = useState<LoadError | null>(null);
-  const [visitsFailed, setVisitsFailed] = useState(false);
+  const key = askedKey(query);
+  const now = useAnswerFor<Reports, LoadError>(key);
+  const before = useAnswerFor<Reports, never>(key);
   const [loading, setLoading] = useState(true);
+  const { answered } = now;
+  const { answered: answeredBefore } = before;
   const seq = useRef(0);
 
   const load = useCallback(async () => {
@@ -93,25 +106,41 @@ function useReports(query: RangeDraft, siteWide: boolean, wanted: boolean, compa
     const [d, a] = await ask(query);
     if (mine !== seq.current) return;
     setLoading(false);
-    setBefore(NOTHING);
     if (!d.ok) {
       // A report over its 10 s budget (503 QUERY_TIMEOUT): say what helps, not a generic failure.
-      setError(d.code === 'QUERY_TIMEOUT' ? 'analytics_api_err_timeout' : commonErrorKey(d.code));
+      answered(key, null, d.code === 'QUERY_TIMEOUT' ? 'analytics_api_err_timeout' : commonErrorKey(d.code));
       return;
     }
-    setError(null);
-    setVisitsFailed(a !== null && !a.ok);
-    setNow({ dashboard: d.data, audience: a?.ok ? a.data : null, whole: compared });
+    answered(key, {
+      dashboard: d.data,
+      audience: a?.ok ? a.data : null,
+      whole: compared,
+      visitsFailed: a !== null && !a.ok,
+      readAt: Math.min(d.readAt, a?.readAt ?? d.readAt),
+    });
     if (!compared) return;
     const [db, ab] = await ask({ ...query, ...previousRange(query) });
     if (mine !== seq.current) return;
-    setBefore({ dashboard: db.ok ? db.data : null, audience: ab?.ok ? ab.data : null, whole: true });
-  }, [locale, query, siteWide, compared]);
+    answeredBefore(key, {
+      ...NOTHING,
+      dashboard: db.ok ? db.data : null,
+      audience: ab?.ok ? ab.data : null,
+      whole: true,
+    });
+  }, [locale, query, key, siteWide, compared, answered, answeredBefore]);
 
   useEffect(() => {
     if (wanted) void load();
   }, [load, wanted]);
-  return { now, before, error, visitsFailed, loading, load };
+  return {
+    now: now.data ?? NOTHING,
+    before: before.data ?? NOTHING,
+    error: now.error,
+    loading,
+    load,
+    // The choice of a city stays while its numbers are on the way.
+    cities: now.last?.dashboard?.cities ?? [],
+  };
 }
 
 /**
@@ -167,9 +196,9 @@ export function AdminAnalyticsGlance() {
     if (viewed) track('admin_audience_view', viewed);
   };
   const widen = () => {
-    apply({ ...query, ...analyticsPreset(90, new Date()) });
+    apply({ ...query, ...analyticsPreset(WIDEST_DAYS, new Date()) });
   };
-  const cities = (reports.now.dashboard?.cities ?? []).map((c) => ({
+  const cities = reports.cities.map((c) => ({
     code: c.code,
     name: localName(c, locale),
   }));
@@ -256,7 +285,8 @@ function Overview({
   const t = useTranslations('portal');
   const g = useTranslations('adminGlance');
   const locale = useLocale();
-  const { now, before, error, visitsFailed, loading, load } = reports;
+  const { now, before, error, loading, load } = reports;
+  const { visitsFailed } = now;
   const today = istDateString(new Date());
   const figures = glanceFigures(
     {
@@ -273,7 +303,7 @@ function Overview({
   const city = now.dashboard?.cities.find((c) => c.code === query.city);
   const first = now.dashboard === null || !now.whole;
 
-  if (error && first)
+  if (error)
     return (
       <div role="alert" className={`${adminCard} space-y-3`}>
         <p className="text-sm font-bold text-error">{t(error)}</p>
@@ -299,22 +329,14 @@ function Overview({
           {g('comparedWith', { range: rangeLabel(past.from, past.to, locale) })}
         </span>
       </RangeLine>
-      {error ? (
-        <p role="alert" className="text-sm font-bold text-error">
-          {t(error)}
-        </p>
-      ) : null}
-      <ul
-        data-glance-figures
-        className={`grid grid-cols-2 gap-3 nav:grid-cols-4 ${loading && !first ? 'opacity-70' : ''}`}
-      >
+      <ul data-glance-figures className="grid grid-cols-2 gap-3 nav:grid-cols-4">
         {figures.map((f) => (
           <Figure
             key={f.id}
             figure={f}
             query={query}
             today={today}
-            loading={first && !error}
+            loading={first}
             everyCity={query.city !== null && SITE_WIDE.includes(f.id)}
           />
         ))}
@@ -344,7 +366,8 @@ function Overview({
           <IconTile glyph={TrendingUp} tone="blue" size="md" className="mx-auto" />
           <p className="mt-3 text-sm font-bold text-ink">{g('emptyTitle')}</p>
           <p className="mt-1 text-sm text-muted">{t('analytics_api_empty')}</p>
-          {query.from === query.to ? (
+          {/* As the empty states of Links and WhatsApp: on to more days, as long as there are more to show. */}
+          {rangeDays(query) < WIDEST_DAYS ? (
             <button
               type="button"
               data-track="admin_analytics_widen"
@@ -371,7 +394,9 @@ function Overview({
               })}
             </div>
           ) : null}
-          <p className="text-xs text-muted">{t('analytics_api_fresh')}</p>
+          {now.readAt === null ? null : (
+            <p className="text-xs text-muted">{g('readAt', { time: formatTimeIst(now.readAt, locale) })}</p>
+          )}
         </>
       )}
     </div>

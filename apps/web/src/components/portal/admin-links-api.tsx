@@ -10,6 +10,7 @@ import {
 } from '@mechdost/shared/admin-links-api';
 import { LINK_GOALS, LINK_GROUPS, LINKS_COUNTED_FROM } from '@mechdost/shared/tracked-links';
 import { formatCount, rangeLabel } from '@/lib/admin-analytics-view';
+import { askedKey, useAnswerFor } from '@/lib/answer-for';
 import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
 import { formatPrice } from '@/lib/format';
 import { DataTable, type Column } from './admin-ia/data-table';
@@ -28,8 +29,9 @@ export function AdminLinksApi({ from, to, onWiden }: { from: string; to: string;
   const t = useTranslations('portal');
   const l = useTranslations('adminLinks');
   const locale = useLocale();
-  const [data, setData] = useState<LinksReport | null>(null);
-  const [error, setError] = useState<CommonErrorKey | 'analytics_api_err_timeout' | null>(null);
+  const { data, error, answered } = useAnswerFor<LinksReport, CommonErrorKey | 'analytics_api_err_timeout'>(
+    askedKey({ from, to }),
+  );
   const [loading, setLoading] = useState(true);
   const seq = useRef(0);
 
@@ -41,14 +43,15 @@ export function AdminLinksApi({ from, to, onWiden }: { from: string; to: string;
       const res = await fetchLinksReport(locale, q);
       if (mine !== seq.current) return;
       setLoading(false);
-      if (!res.ok) {
-        setError(res.code === 'QUERY_TIMEOUT' ? 'analytics_api_err_timeout' : commonErrorKey(res.code));
-        return;
-      }
-      setError(null);
-      setData(res.data);
+      if (res.ok) answered(askedKey(q), res.data);
+      else
+        answered(
+          askedKey(q),
+          null,
+          res.code === 'QUERY_TIMEOUT' ? 'analytics_api_err_timeout' : commonErrorKey(res.code),
+        );
     },
-    [locale],
+    [locale, answered],
   );
 
   useEffect(() => {

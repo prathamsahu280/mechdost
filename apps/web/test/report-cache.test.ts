@@ -15,7 +15,8 @@ describe('a report is asked for once in two minutes', () => {
     const kept = await load();
     const ask = vi.fn(() => ok(1));
     await Promise.all([kept('/a', ask, 0), kept('/a', ask, 1_000)]);
-    expect(await kept('/a', ask, 119_000)).toEqual({ ok: true, data: 1 });
+    // With the time of the answer, not of this look at it: the screen says how old the numbers are.
+    expect(await kept('/a', ask, 119_000)).toEqual({ ok: true, data: 1, readAt: 0 });
     expect(ask).toHaveBeenCalledTimes(1);
     await kept('/a', ask, 120_000);
     expect(ask).toHaveBeenCalledTimes(2);
@@ -33,7 +34,15 @@ describe('a report is asked for once in two minutes', () => {
     const kept = await load();
     await kept('/a', () => ok(1), 0);
     (await import('../src/lib/admin-person')).bindAdminPerson('staff-b');
-    expect(await kept('/a', () => ok(2), 1)).toEqual({ ok: true, data: 2 });
+    expect(await kept('/a', () => ok(2), 1)).toEqual({ ok: true, data: 2, readAt: 1 });
+  });
+  it('"today" and "7 days" of yesterday are not today\'s: a new day in India asks again', async () => {
+    const kept = await load();
+    const midnight = Date.parse('2026-12-24T18:30:00Z');
+    await kept('/admin/analytics/audience?range=today', () => ok(1), midnight - 5_000);
+    expect(await kept('/admin/analytics/audience?range=today', () => ok(2), midnight + 5_000)).toMatchObject({
+      data: 2,
+    });
   });
 });
 
