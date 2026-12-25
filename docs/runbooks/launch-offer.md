@@ -1,0 +1,32 @@
+# Starting and ending the launch offer
+
+The launch offer is the coupon `FIRSTORDER` (spec 03 "First order offer" and "The launch offer on the site"). Who: staff with `coupons:write` (marketing, super admin). No developer and no release is needed for any step below. Changes show on the website at the next page view.
+
+## Start it
+
+1. **Admin → Catalogue & offers → Coupons.** On the row `FIRSTORDER` press **Edit**.
+2. **Name (English)** `Launch offer`, **Name (Hindi)** `लॉन्च ऑफ़र`.
+3. Check **Amount off** 100, **Minimum products** 2000, **City** Raipur, and that these three are ticked: "Show on the public offers page", "Apply automatically (no code)", "First order only".
+4. **Last day** `05-01-2027`. Leave **Ends at** on 11:59 pm: that is the whole of 5 January. The line under the fields says "Set to end 5 Jan 2027, 11:59 pm (IST)".
+5. **Save coupon**, then **Resume** on the row. The row now says **Live** and "Live until 5 Jan 2027, 11:59 pm (IST)".
+6. Look at mechdost.com signed out: the orange tag stands right below the top picture, in English and on `/hi`. Put something in the cart: the line under the total says what is missing to the minimum.
+
+Staff who have ordered with their own account, and shop accounts, do not see it. Look in a private window.
+
+## Change or end it
+
+- **Another amount, minimum, name or last day:** Edit, Save. Orders already placed keep what they were given.
+- **It ends by itself** after the last day: the row says "Ended 5 Jan 2027, 11:59 pm (IST)", the tag, the line in the cart and the card on `/raipur` are gone, the checkout takes nothing off. An order placed before and paid after keeps its discount.
+- **End it earlier:** Pause, with a reason.
+- **Hide only the block on the home page**, or move it: Admin → Home layout, section "First order offer (only while its coupon runs)". The offer itself goes on at the checkout.
+- **A limit:** "Total uses" under Edit. Empty means every new account until the last day.
+
+## What it cost
+
+Admin → Coupons → **Usage** on the row: orders, uses given back, discount given, customers, day by day.
+
+## If something looks wrong
+
+- **The tag is not there.** The row must say Live, public, automatic, first order only, an amount in rupees, no category; the home section must not be hidden; you may be signed in with an account that ordered before.
+- **The tag is there but nothing comes off at the checkout.** The account ordered before (a cancelled order does not count), the products are below the minimum, or a typed code saves more. Only one offer applies to an order.
+- **It is still there after the last day.** The website keeps pages for a minute and the worker clears them at the end (log line `offer_edge_website_refreshed`); a page also checks the end itself, by the clock of the phone or computer that shows it.

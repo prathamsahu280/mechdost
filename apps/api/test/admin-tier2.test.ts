@@ -134,7 +134,7 @@ describe('home layout API', () => {
     const pub = await ctx.app.request('/v1/site/home-layout?city=RPR');
     expect(pub.headers.get('cache-control')).toContain('s-maxage=300');
     const body = (await pub.json()) as { layout: { order: string[]; hidden: string[]; mapDefault: string } };
-    expect(body.layout.order[0]).toBe('roadside'); // a section the saved list lacks goes to its default place
+    expect(body.layout.order.slice(0, 2)).toEqual(['offer', 'roadside']); // a section the saved list lacks goes to its default place
     expect(body.layout.order.indexOf('faq')).toBeLessThan(body.layout.order.indexOf('trust'));
     expect(body.layout.hidden).toEqual(['partners']);
     expect(body.layout.mapDefault).toBe('map');

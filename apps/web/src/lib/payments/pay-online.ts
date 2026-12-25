@@ -8,6 +8,7 @@
  */
 import { missingToken } from '@/lib/auth/token-outcome';
 import { accountGuard, inPayment } from '@/lib/auth/account-switch';
+import { writeOrderedHint } from '@/lib/ordered-hint';
 
 const API = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/$/, '');
 const CHECKOUT_JS = 'https://checkout.razorpay.com/v1/checkout.js';
@@ -180,11 +181,13 @@ const errorOf = async (res: Response): Promise<ApiError> =>
   ((await res.json().catch(() => ({}))) as { error?: ApiError }).error ?? {};
 
 /** The payment holds back the account-switch reload (`inPayment`, `account-switch.ts`). */
-export function payOnline(input: PayOnlineInput): Promise<PayOnlineResult> {
-  return inPayment(
+export async function payOnline(input: PayOnlineInput): Promise<PayOnlineResult> {
+  const result = await inPayment(
     () => placeAndPay(input),
     (r) => r.ok,
   );
+  if (result.ok) writeOrderedHint(true);
+  return result;
 }
 
 async function placeAndPay(input: PayOnlineInput): Promise<PayOnlineResult> {

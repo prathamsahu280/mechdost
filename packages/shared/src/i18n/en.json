@@ -300,6 +300,17 @@
       "sample": "Sample data in this demo.",
       "loading": "Loading your counter…",
       "roadsideJobs": "Roadside jobs"
+    },
+    "firstOrder": {
+      "headline": "<big>{amount} off</big> <small>your first order</small>",
+      "minimum": "On products worth {minimum} or more.",
+      "how": "It comes off by itself at checkout.",
+      "until": "Till {day}",
+      "untilTime": "Till {day}, {time}",
+      "endsToday": "Ends today",
+      "endsTodayAt": "Ends today at {time}",
+      "terms": "Offer conditions",
+      "cta": "Shop products"
     }
   },
   "footer": {
@@ -991,7 +1002,9 @@
     "emptyCategories": "Or start with a category",
     "freeDeliveryGroupHint": "Free delivery on this part of your order at {amount} or more.",
     "sellOnOrderNote": "Some items are ordered for you: we confirm them first, then ship. Usually up to {days} days. Mechanic prices do not apply to these items.",
-    "size": "Size"
+    "size": "Size",
+    "offerBelow": "Add {more} more to get {amount} off your first order.",
+    "offerReached": "{amount} off your first order. It comes off at checkout."
   },
   "checkout": {
     "title": "Checkout",
@@ -4366,7 +4379,8 @@
     "api_set_notifications_staff_wa_ustaad_held_post": "WhatsApp staff alert: held network posts",
     "api_set_notifications_staff_wa_ustaad_verification": "WhatsApp staff alert: network verification requests",
     "api_set_notifications_staff_wa_ustaad_appeal": "WhatsApp staff alert: network appeals",
-    "api_on_errNoCentre": "Add this PIN code's map centre in Admin › Areas before approving."
+    "api_on_errNoCentre": "Add this PIN code's map centre in Admin › Areas before approving.",
+    "section_offer": "First order offer (only while its coupon runs)"
   },
   "shopGiveUp": {
     "action": "Can't fulfil this order",
@@ -7388,8 +7402,8 @@
     "f_min": "Minimum products (₹)",
     "f_min_hint": "Measured on the products the coupon applies to. Empty means no minimum.",
     "f_starts": "Starts",
-    "f_ends": "Ends",
-    "f_ends_hint": "Empty means no end date.",
+    "f_ends": "Last day",
+    "f_ends_hint": "India time (IST). 11:59 pm is the whole last day. Leave the day empty for no end date.",
     "f_ist": "India time (IST).",
     "f_limit_total": "Total uses",
     "f_limit_total_hint": "Empty means no limit. Every public code should have one.",
@@ -7402,7 +7416,7 @@
     "f_shop_hint": "Only approved shops. The coupon works only on this shop's products.",
     "f_shop_pick": "Choose a shop",
     "f_first": "First order only (one use per customer)",
-    "f_first_hint": "An account's first order; cancelled orders do not count. A rupee amount that is also public and automatic is shown on mechdost.com/raipur while the coupon runs.",
+    "f_first_hint": "An account's first order; cancelled orders do not count. A rupee amount that is also public and automatic is shown on the home page and on mechdost.com/raipur while the coupon runs. Move or hide the home block in Admin, Home layout.",
     "f_err_code": "Use 4 to 20 letters and digits.",
     "f_err_title": "Write a name of at least 2 characters.",
     "f_err_title_hi": "Write the name in Hindi.",
@@ -7468,13 +7482,21 @@
     "u_more": "Show earlier days",
     "u_export": "Export every use as CSV",
     "u_note": "A use is given back when the order was cancelled, rejected or refunded in full. Discount given counts only uses that were kept.",
-    "u_err": "Could not load the usage. Please try again."
+    "u_err": "Could not load the usage. Please try again.",
+    "auto_ended": "\"{title}\" has ended, so it is no longer taken off. Please check the new total.",
+    "auto_gone": "\"{title}\" does not apply to this order any more, so it is no longer taken off. Please check the new total.",
+    "f_ends_time": "Ends at",
+    "f_err_end_unfinished": "Finish the last day and the time, or clear them.",
+    "a_end_live": "Live until {date} (IST)",
+    "a_end_set": "Set to end {date} (IST)",
+    "a_end_over": "Ended {date} (IST)",
+    "a_end_none": "No end date: it runs until you pause it."
   },
   "offers": {
     "eyebrow": "Offers",
     "titleLine1": "Offers you can",
     "titleLine2": "use at checkout",
-    "lead": "Copy a code and paste it in your cart. Automatic offers need no code: they appear in your cart on their own. Only one offer applies to an order, the one that saves you more.",
+    "lead": "Copy a code and enter it at checkout. Automatic offers need no code: they come off by themselves at checkout. Only one offer applies to an order, the one that saves you more.",
     "metaDescription": "Current MechDost offers and coupon codes for auto parts and workshop services.",
     "listLabel": "Current offers",
     "emptyTitle": "No offers right now",
@@ -14916,7 +14938,7 @@
     "callCta": "Call: {phone}",
     "waText": "Hello MechDost, I would like to order parts",
     "offerBig": "{amount} off your first order",
-    "offerSmall": "On orders of {minimum} or more",
+    "offerSmall": "On products worth {minimum} or more",
     "offerHow": "Comes off by itself at checkout on mechdost.com.",
     "offerUntil": "Until {date}.",
     "offerRules": "Offer conditions",

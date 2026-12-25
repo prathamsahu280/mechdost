@@ -101,7 +101,9 @@ const cart = (lines: unknown[]) =>
     dropped: [],
     version: 3,
   });
-const OFFER_TITLE = { en: 'First order offer', hi: 'पहले ऑर्डर का ऑफ़र' } as const;
+/** As staff named it (founder 2026-12-25), with its last day. */
+const OFFER_TITLE = { en: 'Launch offer', hi: 'लॉन्च ऑफ़र' } as const;
+const OFFER_END = '2099-01-05T18:29:59.999Z';
 const offered = (locale: 'en' | 'hi') =>
   CouponPreviewDto.parse({
     ok: true,
@@ -115,7 +117,7 @@ const offered = (locale: 'en' | 'hi') =>
       maxDiscountPaise: null,
       funder: 'mechdost',
       shopName: null,
-      endsAt: null,
+      endsAt: OFFER_END,
       firstOrderOnly: true,
     },
     source: 'automatic',
@@ -431,8 +433,9 @@ for (const { locale, prefix, t } of LOCALES)
     await page.goto(`${prefix}/login?next=${encodeURIComponent(`${prefix}/checkout`)}`);
     await signIn(page, asha);
     const summary = page.getByRole('complementary').last();
-    const line = t.coupons.auto_applied.replace('{title}', OFFER_TITLE[locale]);
-    await expect(summary).toContainText(line);
+    const line = summary.locator('dt').filter({ hasText: new RegExp(`^${OFFER_TITLE[locale]}$`) });
+    await expect(line).toHaveCount(1);
+    await expect(page.locator('main')).toContainText('2099');
     await expect(summary).toContainText('−₹100');
     await expect(summary).toContainText('₹2,500');
     if (locale === 'hi') expect(latinOffenders((await summary.innerText()).replace(PRODUCT, ''))).toEqual([]);
@@ -448,7 +451,9 @@ for (const { locale, prefix, t } of LOCALES)
     expect(s.orders).toMatchObject([{ expectedTotalPaise: PRICE - OFFER }]);
     // The browser never names an automatic offer: the server finds it.
     expect(s.orders[0]?.couponCode ?? null).toBeNull();
-    await expect(summary).not.toContainText(line);
+    await expect(line).toHaveCount(0);
+    // And why it went up, by the offer's name.
+    await expect(page.getByText(t.coupons.auto_gone.replace('{title}', OFFER_TITLE[locale]))).toBeVisible();
     await expect(summary).toContainText('₹2,600');
     // Now the total on screen is the one the API agrees with: the next press works.
     await place.click();

@@ -2,7 +2,7 @@ import type { MyOrder } from '@mechdost/shared/checkout-api';
 
 /**
  * What the order-placed receipt prints (decision 2026-12-04, receipt A). Real order data only, integer paise. The
- * side rows (delivery, Coins) are printed only when items + delivery − Coins equal the total; otherwise (a coupon or a
+ * side rows (delivery, the offer, Coins) are printed only when items + delivery − offer − Coins equal the total; otherwise (a
  * cash-on-delivery fee the answer does not itemise) the receipt prints the items and the total, never a made-up line.
  */
 export interface ReceiptItem {
@@ -21,6 +21,8 @@ export interface ReceiptModel {
   /** null = not printed (rows would not add up). */
   deliveryPaise: number | null;
   coins: { coins: number; discountPaise: number } | null;
+  /** The offer or coupon by its name ("Launch offer"), 2026-12-25. */
+  offer: { title: string; discountPaise: number } | null;
   totalPaise: number;
   payment: ReceiptPayment;
   business: { gstin: string; businessName: string } | null;
@@ -33,8 +35,11 @@ export function receiptPayment(method: string, status: string): ReceiptPayment {
 
 function reconcile(m: ReceiptModel): ReceiptModel {
   const rows =
-    m.items.reduce((a, i) => a + i.amountPaise, 0) + (m.deliveryPaise ?? 0) - (m.coins?.discountPaise ?? 0);
-  return rows === m.totalPaise ? m : { ...m, deliveryPaise: null, coins: null };
+    m.items.reduce((a, i) => a + i.amountPaise, 0) +
+    (m.deliveryPaise ?? 0) -
+    (m.offer?.discountPaise ?? 0) -
+    (m.coins?.discountPaise ?? 0);
+  return rows === m.totalPaise ? m : { ...m, deliveryPaise: null, offer: null, coins: null };
 }
 
 interface DemoOrderLike {
@@ -61,6 +66,7 @@ export function receiptFromDemo(
       amountPaise: l.unitPaise * l.qty,
     })),
     deliveryPaise: order.deliveryPaise,
+    offer: null,
     coins: order.coins ? { coins: order.coins.coins, discountPaise: order.coins.discountPaise } : null,
     totalPaise: order.totalPaise,
     payment: 'cod',
@@ -79,6 +85,7 @@ export function receiptFromApi(
     | 'paymentStatus'
     | 'business'
     | 'coins'
+    | 'offer'
     | 'orders'
   >,
 ): ReceiptModel {
@@ -89,6 +96,7 @@ export function receiptFromApi(
       p.items.map((it) => ({ label: it.title, qty: it.qty, amountPaise: it.totalPaise })),
     ),
     deliveryPaise: order.orders.reduce((a, p) => a + p.shippingPaise, 0),
+    offer: order.offer ?? null,
     coins: order.coins ?? null,
     totalPaise: order.placedTotalPaise,
     payment: receiptPayment(order.paymentMethod, order.paymentStatus),

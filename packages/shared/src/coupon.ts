@@ -178,6 +178,14 @@ export function istLocalToDate(local: string): Date {
   return new Date(ms - 330 * 60 * 1000);
 }
 
+/**
+ * The end staff type counts to the end of its minute: "5 January, 11:59 pm" is the whole of 5 January, through 23:59:59.999
+ * (founder 2026-12-25: "it will expire on 5 january"; before, the offer stopped one minute early, at 23:59:00).
+ */
+export function istEndToDate(local: string): Date {
+  return new Date(istLocalToDate(local).getTime() + 59_999);
+}
+
 /** The reverse, for the edit form: an instant as `YYYY-MM-DDTHH:mm` in IST. */
 export function dateToIstLocal(date: Date): string {
   return new Date(date.getTime() + 330 * 60 * 1000).toISOString().slice(0, 16);

@@ -151,7 +151,7 @@ describe('admin form → API input', () => {
       error: 'f_err_percent',
     });
     expect(inputFromForm(base({ terms: 'Only English' }))).toMatchObject({ ok: false, field: 'terms' });
-    expect(inputFromForm(base({ endsAtIst: '2026-11-14T10:00' }))).toMatchObject({
+    expect(inputFromForm(base({ endsDate: '2026-11-14', endsTime: '10:00' }))).toMatchObject({
       ok: false,
       field: 'endsAtIst',
     });

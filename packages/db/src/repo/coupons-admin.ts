@@ -1,5 +1,5 @@
 import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
-import { dateToIstLocal, istLocalToDate, type CouponKind } from '@mechdost/shared/coupon';
+import { dateToIstLocal, istEndToDate, istLocalToDate, type CouponKind } from '@mechdost/shared/coupon';
 import type { AdminCoupon, CouponInput } from '@mechdost/shared/coupon-api';
 import { auditLog, categories, cities, couponShopTerms, coupons, shops } from '../schema';
 import { decodeCursor, encodeCursor, pageSize } from './cursor';
@@ -258,7 +258,7 @@ function valuesFrom(input: CouponInput, cityId: string | null, categoryId: strin
     minSubtotalPaise: input.minSubtotalPaise,
     maxDiscountPaise: input.maxDiscountPaise,
     startsAt: istLocalToDate(input.startsAtIst),
-    endsAt: input.endsAtIst ? istLocalToDate(input.endsAtIst) : null,
+    endsAt: input.endsAtIst ? istEndToDate(input.endsAtIst) : null,
     usageLimitTotal: input.usageLimitTotal,
     usageLimitPerUser: input.usageLimitPerUser,
     firstOrderOnly: input.firstOrderOnly,
@@ -352,6 +352,10 @@ export async function updateCoupon(
     const cityId = await resolveCity(tx, input.scope, input.coupon.city);
     await checkShop(tx, input.coupon, cityId);
     const next = valuesFrom(input.coupon, cityId, await resolveCategory(tx, input.coupon.categorySlug));
+    // The same minute as before keeps the stored instant: an end saved before 2026-12-25 has no seconds, and moving it by
+    // them would ask a funding shop to accept unchanged terms again.
+    if (before.endsAt && input.coupon.endsAtIst === dateToIstLocal(before.endsAt))
+      next.endsAt = before.endsAt;
     if (
       before.usedCount > 0 &&
       (next.funder !== before.funder || next.shopId !== before.shopId || next.kind !== before.kind)

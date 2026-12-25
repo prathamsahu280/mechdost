@@ -47,6 +47,8 @@ export interface CouponView {
 export interface CouponRow {
   id: string;
   code: string;
+  /** The name in both languages: the order keeps them, so its page reads right in either one. */
+  titles: { en: string; hi: string | null };
   rule: CouponRule;
   view: CouponView;
   /** Category offer: the category the discount is limited to (its lines and sub-categories). */
@@ -153,6 +155,23 @@ export interface CouponCart {
   locale: CatalogueLocale;
 }
 
+/**
+ * Has this account ordered before? THE rule of "first order" (spec 03 "First order offer"): an earlier order with a part that
+ * is not cancelled, rejected or returned undelivered; its own unpaid online order does not count.
+ */
+const hadOrderSql = (userId: string) => sql`
+        exists (select 1 from order_groups g where g.user_id = ${userId} and g.id not in ${ownUnpaidGroups(userId)}
+          and exists (select 1 from orders o where o.group_id = g.id and o.status not in ('cancelled','rejected','returned')))`;
+
+/**
+ * Would the next order of this account be its first (`GET /v1/me/first-order`)? For what the screens show only: the
+ * checkout applies the same rule again.
+ */
+export async function nextOrderIsFirst(db: Tx, userId: string): Promise<boolean> {
+  const [r] = rowsOf<{ had: boolean }>(await db.execute(sql`select ${hadOrderSql(userId)} as had`));
+  return r?.had === false;
+}
+
 /** The coupon row with everything the rules need for one customer (one statement, no read-then-write). */
 function couponSelect(userId: string) {
   return sql`
@@ -171,8 +190,7 @@ function couponSelect(userId: string) {
         case when c.first_order_only then (select count(*) from coupon_redemptions cr
           where cr.coupon_id = c.id and cr.user_id = ${userId} and cr.released_at is null
             and cr.group_id in ${ownUnpaidGroups(userId)}) else 0 end as held_uses,
-        exists (select 1 from order_groups g where g.user_id = ${userId} and g.id not in ${ownUnpaidGroups(userId)}
-          and exists (select 1 from orders o where o.group_id = g.id and o.status not in ('cancelled','rejected','returned'))) as had_order
+        ${hadOrderSql(userId)} as had_order
       from coupons c
       left join coupon_shop_terms st on st.coupon_id = c.id
       left join shops sh on sh.id = c.shop_id`;
@@ -231,7 +249,18 @@ function evaluateRow(r: RawCoupon, input: CouponCart): CouponEvaluation {
   };
   const discount = applyCoupon(rule, groupsFor(r, input));
   if ('reason' in discount) return refuse(discount.reason);
-  return { ok: true, coupon: { id: r.id, code: r.code, rule, view, categoryId: r.category_id }, discount };
+  return {
+    ok: true,
+    coupon: {
+      id: r.id,
+      code: r.code,
+      titles: { en: r.title, hi: r.title_hi },
+      rule,
+      view,
+      categoryId: r.category_id,
+    },
+    discount,
+  };
 }
 
 /** A category offer only touches the lines of its category (and sub-categories): mark them for the maths. */

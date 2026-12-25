@@ -6,7 +6,9 @@
  * pins the lists to the demo's.
  */
 export const HOME_SECTIONS = [
-  // "Stuck on the road?" band (spec 22, 2026-11-24): first below the hero; shown only where roadside is on.
+  // The running first order offer (founder 2026-12-25, "Launch offer"; spec 03): right below the hero, only while its coupon runs.
+  'offer',
+  // "Stuck on the road?" band (spec 22, 2026-11-24): shown only where roadside is on.
   'roadside',
   'audiences',
   // "For mechanics" band (founder 2026-11-30: promote the Mechanic Network): a join pitch to signed-out visitors,

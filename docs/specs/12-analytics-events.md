@@ -861,3 +861,13 @@ Read from the tables the messages already stand in; no new table, event or store
 - **Numbers of deleted accounts stand in the list,** without a name: `notification_outbox.recipient` is never cleared (Q-WA-KEEP-1).
 
 **While somebody pages through the people,** who writes in that moment moves to the top: nobody is listed twice, but somebody not yet listed can be missed until the list is opened again.
+
+## The first order offer (2026-12-25, spec 03 "The launch offer on the site")
+
+| Event                           | Properties                                                                                                          | When                                                                                           |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `first_order_offer_viewed`      | `surface: home, cart`; `state: running, last_day` (home), `below_minimum, minimum_reached` (cart)                   | half of the home block, or of the cart's line, was on the screen; once per page view and state |
+| `click`                         | `id: home_first_order_shop` or `home_first_order_terms`                                                             | the block's button; its conditions opened or closed                                            |
+| `purchase_submitted` (existing) | new `offer: code, automatic, null`: the kind of offer that came off. The code is never sent (a typed one is secret) | as before                                                                                      |
+
+**Which orders used the offer** is counted from our own rows, never from what the browser says: `order_groups.coupon_id`, `coupon_code` and `coupon_discount_paise` (server event `coupon_redeemed {couponId, orderCode, discountPaise, …}`, `coupon_released` when it goes back). Admin → Coupons → Usage shows orders, uses kept, discount given and customers per day. The Links report and Growth count orders from the same rows, so "orders of a link that used the offer" is one condition on `order_groups` there; no screen shows it yet.

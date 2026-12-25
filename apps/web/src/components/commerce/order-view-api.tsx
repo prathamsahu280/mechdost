@@ -156,6 +156,11 @@ export function OrderViewApi({
           <span className="font-bold">{t('payment')}:</span>{' '}
           {t(orderPaymentKey(order.paymentMethod, order.paymentStatus))}
         </p>
+        {order.offer ? (
+          <p className="mt-1 text-success">
+            {order.offer.title}: −{formatPrice(order.offer.discountPaise)}
+          </p>
+        ) : null}
         {order.coins ? (
           <p className="mt-1 text-success">
             {t('coinsLine', { coins: order.coins.coins })}: −{formatPrice(order.coins.discountPaise)}

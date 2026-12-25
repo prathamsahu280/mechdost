@@ -43,6 +43,8 @@ export default function CheckoutCoupon({
   const [working, setWorking] = useState(false);
   const [found, setFound] = useState<AppliedCoupon | null>(null);
   const [error, setError] = useState<CouponErrorKey | null>(null);
+  /** An automatic offer that was on this order and is not any more: its name, and whether it ended. */
+  const [gone, setGone] = useState<{ title: string; ended: boolean } | null>(null);
   const field = useRef<HTMLInputElement>(null);
   const signature = `${pincode}|${lines.map((l) => `${l.sku}:${String(l.qty)}`).join(',')}`;
   // The latest applied offer, for async callbacks that must not act on a stale copy.
@@ -86,8 +88,13 @@ export default function CheckoutCoupon({
     if (auto?.source === 'automatic') {
       if (appliedRef.current?.coupon.code !== auto.coupon.code)
         track('apply_coupon', { result: 'automatic', reason: null, funder: auto.coupon.funder });
+      setGone(null);
       onApply(auto);
-    } else if (appliedRef.current) onApply(null);
+    } else if (appliedRef.current) {
+      const { title, endsAt } = appliedRef.current.coupon;
+      setGone({ title, ended: endsAt !== null && Date.parse(endsAt) <= Date.now() });
+      onApply(null);
+    }
   }
 
   async function onCheck() {
@@ -151,7 +158,14 @@ export default function CheckoutCoupon({
           </button>
         ) : null}
       </div>
-      {applied.source === 'automatic' ? <p className="text-sm text-muted">{t('auto_note')}</p> : null}
+      {applied.source === 'automatic' ? (
+        <p className="text-sm text-muted">
+          {t('auto_note')}
+          {applied.coupon.endsAt
+            ? ` ${t('cond_ends', { date: formatDate(applied.coupon.endsAt, locale) })}.`
+            : null}
+        </p>
+      ) : null}
       {applied.beaten ? (
         <p className="text-sm text-muted">
           {t(applied.beaten.source === 'code' ? 'beaten_code' : 'beaten_auto', {
@@ -162,7 +176,12 @@ export default function CheckoutCoupon({
         </p>
       ) : null}
     </div>
-  ) : null;
+  ) : (
+    // Why the total went up: the offer ended or stopped applying while the page was open.
+    <p role="status" className="text-sm font-bold text-ink empty:hidden">
+      {gone ? t(gone.ended ? 'auto_ended' : 'auto_gone', { title: gone.title }) : null}
+    </p>
+  );
 
   // A typed code that is applied has nothing more to ask; an automatic offer leaves the code field available.
   if (applied?.source === 'code') return appliedBlock;

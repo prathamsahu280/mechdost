@@ -273,6 +273,12 @@ export function ReceiptCard({
                     </dd>
                   </div>
                 ) : null}
+                {model.offer ? (
+                  <div className={s.row}>
+                    <dt className="min-w-0 break-words">{model.offer.title}</dt>
+                    <dd className="tabular-nums">−{formatPrice(model.offer.discountPaise)}</dd>
+                  </div>
+                ) : null}
                 {model.coins ? (
                   <div className={s.row}>
                     <dt>{t('coins', { coins: model.coins.coins })}</dt>

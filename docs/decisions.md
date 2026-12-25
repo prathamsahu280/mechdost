@@ -1290,3 +1290,16 @@ Founder: "can u make a whatsapp analytics section too? which like tells me which
 - **The list of people can be switched off** (`whatsapp.people_list`, on): the privacy page says nothing yet about staff seeing the number of somebody who writes to us (Q-WA-PRIVACY-1).
 - **Short first (B):** six message types and ten people, the rest on a press. With every type open the tab was 22,000 px high on a phone, and the founder wants figures and charts, not tables.
 - **Rupees are not shown (B):** Meta reports the price group and whether a message is billed, not the amount.
+
+## 2026-12-25 – The launch offer: the first order offer gets a name, an end and a place on the home page (founder)
+
+Founder: "we can also start the 100rs off on first order offer, we can brand it as launch offer, it will expire on 5 january and u need to advertise it on the home page too". Same day: the minimum stays ₹2,000; it is switched on together with the home block; the strip at the top of the pages may say it before. Spec 03 "The launch offer on the site".
+
+- **Still one coupon, no second place for its numbers.** Staff rename it and set its last day in Admin → Coupons; every page reads the row. Rejected: a banner with its own text, which can disagree with what the checkout does.
+- **A real section of the home layout (`offer`)**, first below the hero, moved and hidden like the others.
+- **Its look (B): a garage tag**, the kind tied to a part: orange card with a hole, navy stub with the last day and the button. One loud thing on a calm page, made of the existing colours, fonts and no picture. Rejected: kibo-ui's `banner` (a client component with a close button, for a strip of text) and a photo (weight above the fold).
+- **5 January means the whole day (B).** An end typed as 11:59 pm was stored as 23:59:00, so every coupon stopped a minute early. It now counts to the end of that minute. Old rows keep their instant until staff change it: moving them would ask funding shops to accept unchanged terms again.
+- **The end holds on every page (B):** the worker refreshes the website at that moment, and a copy made earlier checks the visitor's own clock before it draws the offer. Rejected: Next's own page expiry, which 16.4 gives a page only through the `use cache` switch that is on its way out; and a shorter page life, which costs reads all day for one minute.
+- **An account that ordered before does not see it (B).** A mark in the browser, set by the order itself and by one question per tab to `GET /v1/me/first-order`, hides it before the page is drawn. Rejected: rendering the page per person (the home page is static for speed), and asking on every page view.
+- **The cart says what is missing to the minimum (B)**, not for mechanics, whose prices at the checkout may be lower than the cart's.
+- **No budget (founder's default kept):** the coupon has no total limit; the end date bounds it (Q-FIRST-4).

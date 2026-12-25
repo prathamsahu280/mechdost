@@ -1,3 +1,4 @@
+import { writeOrderedHint } from './ordered-hint';
 import { isTransientFailure, missingToken, needsFreshToken, tokenUid } from './auth/token-outcome';
 import {
   CancelledDto,
@@ -229,8 +230,8 @@ export interface PlaceInput {
 }
 
 /** Cash on delivery. The same idempotency key for a retry of the same attempt never makes a second order. */
-export function placeCodOrder(locale: string, input: PlaceInput, idempotencyKey: string) {
-  return authed(locale, '/orders', PlacedOrderDto, {
+export async function placeCodOrder(locale: string, input: PlaceInput, idempotencyKey: string) {
+  const res = await authed(locale, '/orders', PlacedOrderDto, {
     method: 'POST',
     headers: { 'idempotency-key': idempotencyKey },
     body: {
@@ -244,6 +245,8 @@ export function placeCodOrder(locale: string, input: PlaceInput, idempotencyKey:
       locale: locale === 'hi' ? 'hi' : 'en',
     },
   });
+  if (res.ok) writeOrderedHint(true);
+  return res;
 }
 
 export function fetchMyOrder(locale: string, code: string): Promise<ApiResult<MyOrder>> {

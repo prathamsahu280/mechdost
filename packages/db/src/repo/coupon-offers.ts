@@ -84,6 +84,27 @@ export async function listPublicOffers(
   }));
 }
 
+/**
+ * The moments around now at which the public offers list changes by itself: an offer starts or ends. The website keeps its
+ * pages for a minute and answers the first visit after that from the old copy, so the worker tells it at that moment
+ * (`apps/api/src/offer-edges.ts`). A few rows of a small table; `inMs` is measured by the database's clock.
+ */
+export async function publicOfferEdges(
+  db: Tx,
+  input: { pastSeconds: number; aheadSeconds: number },
+): Promise<{ at: string; inMs: number }[]> {
+  const rows = rowsOf<{ at: Date | string; in_ms: unknown }>(
+    await db.execute(sql`
+      select distinct e.at, (extract(epoch from (e.at - now())) * 1000)::bigint as in_ms
+      from coupons c cross join lateral (values (c.starts_at), (c.ends_at)) as e(at)
+      where c.is_public and c.active
+        and e.at > now() - make_interval(secs => ${input.pastSeconds}::int)
+        and e.at <= now() + make_interval(secs => ${input.aheadSeconds}::int)
+      order by e.at limit 50`),
+  );
+  return rows.map((r) => ({ at: new Date(r.at).toISOString(), inMs: num(r.in_ms) }));
+}
+
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**

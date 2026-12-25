@@ -283,7 +283,7 @@ export const WRITE_RULES: readonly WriteRule[] = [
   {
     path: /^\/v1\/admin\/coupons(\/|$)/,
     tags: ['catalogue'],
-    why: 'the offers page and the first order offer on /raipur',
+    why: 'the offers page and the first order offer on the home page and /raipur',
   },
   { path: /^\/v1\/admin\/orders(\/|$)/, tags: ['catalogue'], why: 'reject/reroute releases stock' },
   {
