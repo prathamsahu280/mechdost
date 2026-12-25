@@ -27,6 +27,7 @@ import { accountsSnapshot } from '@/demo/session';
 import { DEMO_CITY } from '@/demo/city';
 import { SectionTabs } from './admin-ia/header-tabs';
 import { useTabParam } from './admin-ia/sub-sections';
+import { EmptyState } from './admin-ui';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 
 const REAL = AUTH_MODE === 'firebase';
@@ -252,7 +253,17 @@ export function AdminCodRequests({ actor }: { actor: string }) {
       <p className="max-w-2xl text-sm text-muted">{t('intro')}</p>
 
       {/* One persistent live region: decision results, else how many requests the filter shows. */}
-      <div id={`${uid}-result`} tabIndex={-1} role="status" className="mt-3 text-sm font-bold text-ink">
+      <div
+        id={`${uid}-result`}
+        tabIndex={-1}
+        role="status"
+        // "No requests shown" over "Nothing here" said it twice: to the eye the empty card is enough.
+        className={
+          !stale && !done && load.state === 'ready' && load.items.length === 0
+            ? 'sr-only'
+            : 'mt-3 text-sm font-bold text-ink'
+        }
+      >
         {stale
           ? t('err_STALE_COD_REQUEST')
           : done
@@ -274,9 +285,7 @@ export function AdminCodRequests({ actor }: { actor: string }) {
           </button>
         </div>
       ) : load.items.length === 0 ? (
-        <p className="mt-3 text-sm text-muted">
-          {status === 'pending' ? t('empty_pending') : t('empty_other')}
-        </p>
+        <EmptyState title={t(status === 'pending' ? 'empty_pending' : 'empty_other')} />
       ) : (
         <ul className="mt-3 space-y-3">
           {load.items.map((item) => {

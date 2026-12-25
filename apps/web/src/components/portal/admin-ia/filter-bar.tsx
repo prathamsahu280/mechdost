@@ -56,7 +56,7 @@ export function FilterBar() {
       // Beside tabs the box keeps its place at the right edge while words come and go next to it.
       className="flex flex-wrap items-center gap-2 pb-2 nav:flex-none nav:flex-nowrap nav:pb-0.5 nav:peer-[:not(:empty)]:flex-row-reverse"
     >
-      <label className="relative block min-w-0 flex-1 basis-56 tab:max-w-sm nav:w-60 nav:flex-none">
+      <label className="relative block min-w-0 flex-1 basis-56 tab:max-w-sm nav:w-72 nav:flex-none">
         <span className="sr-only">{s('filterLabel')}</span>
         <Search
           aria-hidden="true"

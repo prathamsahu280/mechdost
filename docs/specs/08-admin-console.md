@@ -1175,13 +1175,18 @@ English and Hindi, what is behind a tab or a search included) asks for **184 px*
 - **The interim filter** ("Filter by name, code or phone") stands **in the row of the tabs**, at its right end, and in a row of its own where a screen has no tabs. It stands only over a list of more than eight rows, what fits under the header in that window
   (`LIST_FITS`), and never beside a filter form of the screen (Audit log). The bare number beside it is gone; "Showing 3 of 22" with
   "Clear all" comes while something is typed (the chip that repeated the typed word is gone). What is typed belongs to the open tab: another tab starts with an empty box.
-- **One tab row** (`header-tabs.tsx`, `SectionTabs`) for every screen with tabs of its own: Analytics, Partner applications, Delivery, Bulk quotes, Reviews, Customers' vehicles,
+- **A list's own filters are one row** (`ListFilterBar`): search, up to three chips, "More filters", and while something is filtered "Clear all" and "Showing 3 of 22" in the same row. A chip that is on
+  shows it by itself; only filters of the folded group are named again below. What is known about the whole list ("3 waiting, 1 overdue" in Refunds) stands at the end of the row.
+- **The audit log** has one row over it, what happened, from, to, "Search" and "More filters"; what was changed, the entity, a code and the person are folded and still part of the search.
+  "Only this person" on an entry opens the folded part. Before, seven fields pushed the first entry to 396 px.
+- **One tab row** (`header-tabs.tsx`, `SectionTabs`) for every screen with tabs of its own: Analytics, Catalogue (products, brands and ranges, sell on order; without an address), Partner applications, Delivery, Bulk quotes, Reviews, Customers' vehicles,
   Notifications, Chatbot, and the states of the cash-on-delivery requests (`?tab=cod&view=approved`). Names in a line under the title, the open one dark and underlined. They
   stay on the page and out of the side tree (decision 2026-12-25, stage 1).
 - **The side tree** has rows of 32 px for a mouse (44 px for a finger): Home, the six workspaces and one open group stand in 575 px without a scrollbar of their own. A section
   that lists its parts in the tree (Orders seven, Partners six, Catalogue six ...) is still longer and scrolls; the open entry is then brought into view. The parts stay in the tree the founder
   approved on 2026-12-13.
-- **A status pill** never breaks from 760 px on; in a place narrower than its words it ends in "…", with all of them for a reader and in the tip. **Settings** opens on its search and categories, with the city beside the search; "Who can open the Mechanic Network" stands
+- **A status pill** never breaks from 760 px on; in a place narrower than its words it ends in "…", with all of them for a reader and in the tip. **Settings** opens on its search and categories, with the city beside the search and, from 1200 px, a row per area with
+  the area's name in front (before, the names stood between the categories, and "Catalogue and pricing" under "Messages & support"); "Who can open the Mechanic Network" stands
   first in the network's own settings only, where it has been since 2026-11-26.
 
 ### Analytics at a glance

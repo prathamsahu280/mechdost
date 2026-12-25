@@ -191,7 +191,7 @@ export function AdminAuditApi() {
           >
             {s('moreFilters')}
           </button>
-          {filledFilters(query).length > 0 ? (
+          {filledFilters(query) > 0 ? (
             <button
               type="button"
               className={portalQuiet}
