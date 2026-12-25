@@ -4,7 +4,7 @@
  * in: sign out of all devices, a removed staff role, a password reset. Where some browser stays signed in, it would keep
  * showing "on" without getting anything; there the browser that lost its sign-in stops push itself.
  */
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   blockCustomer,
@@ -200,5 +200,28 @@ describe('turning push on needs a sign-in that is still live', () => {
     expect(await live(me)).toEqual([]);
     await register(me, await signIn(me));
     expect(await live(me)).toEqual([token]);
+  });
+
+  /**
+   * Whoever ends the sign-in at the same moment has to wait for the registration, and then ends the new device with it. The test
+   * database has one connection, so it cannot show the waiting; it can show the lock that causes it: Postgres writes the
+   * transaction that locked a row last into the row's `xmax`; only reading the row does not change it.
+   */
+  it('holds a lock on the sign-in until the registration is written', async () => {
+    const me = await person();
+    const session = await signIn(me);
+    const lockedBy = async (tx: Pick<TestDb, 'select'>) => {
+      const [row] = await tx
+        .select({ xmax: sql<string>`${s.userSessions}.xmax::text` })
+        .from(s.userSessions)
+        .where(eq(s.userSessions.id, session));
+      return row?.xmax;
+    };
+    await db.transaction(async (tx) => {
+      const before = await lockedBy(tx);
+      expect(await lockedBy(tx)).toBe(before);
+      await registerPushDevice(tx, me, { token, locale: 'en', uaFamily: 'chrome' }, 10, session);
+      expect(await lockedBy(tx)).not.toBe(before);
+    });
   });
 });
