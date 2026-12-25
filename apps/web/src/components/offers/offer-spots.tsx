@@ -12,7 +12,8 @@ const LINE_ID = 'product-offer';
 
 /**
  * The first order offer on the shop, category and search pages (founder 2026-12-25; research/offer-merchandising.md). It stands with the
- * page's title: beside it from 1024 px, under it on a phone, with the search and the filters between it and the products, because a
+ * page's title: beside it from 1024 px (globals.css `.offer-beside`: it never moves what is under it), one slim row under it on
+ * anything narrower, with the search and the filters between it and the products, because a
  * picture right above a list reads as the list's heading (Baymard). One link, to the offers page with its conditions. A Server
  * Component; gone like the home block (`OfferEndGuard`, globals.css `.first-offer`).
  */
@@ -41,27 +42,27 @@ export function OfferBand({
         id={BAND_ID}
         href="/offers"
         data-track="shop_offer_band"
-        className="offer-panel group flex min-h-14 items-center gap-2 px-2 py-1 text-white tab:gap-4 tab:px-4 tab:py-2.5"
+        className="offer-panel group flex min-h-14 items-center gap-2 px-2 py-1 text-white min-[1280px]:gap-4 min-[1280px]:px-4 min-[1280px]:py-2.5"
       >
         <UstaadTagSmall
           amountPaise={offer.amountPaise}
           off={t('tagOff')}
           hindi={locale === 'hi'}
           // Three lines beside it at any width: the picture is smaller at 360 px and leaves the room to the words under 340.
-          className="h-auto w-[72px] shrink-0 max-[339px]:hidden min-[380px]:w-[88px] tab:w-[136px]"
+          className="h-auto w-[72px] shrink-0 max-[339px]:hidden min-[380px]:w-[88px] min-[1280px]:w-[136px]"
         />
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-heading text-xs leading-4 font-extrabold text-campaign tab:text-sm tab:leading-5">
+          <span className="block truncate font-heading text-xs leading-4 font-extrabold text-campaign min-[1280px]:text-sm min-[1280px]:leading-5">
             {offer.title}
           </span>
-          <span className="block font-heading text-sm leading-[18px] font-extrabold tab:text-lg tab:leading-6">
+          <span className="block font-heading text-sm leading-[18px] font-extrabold min-[1280px]:text-lg min-[1280px]:leading-6">
             {t('headline', { amount: formatPrice(offer.amountPaise) })}
-            <ChevronRight aria-hidden="true" className="-mt-0.5 ml-0.5 inline size-4 tab:hidden" />
+            <ChevronRight aria-hidden="true" className="-mt-0.5 ml-0.5 inline size-4 min-[1280px]:hidden" />
           </span>
-          <span className="block text-[11px] leading-4 text-hero-copy tab:text-[13px] tab:leading-5">
+          <span className="block text-[11px] leading-4 text-hero-copy min-[1280px]:text-[13px] min-[1280px]:leading-5">
             {facts.join(' · ')}
           </span>
-          <span className="sr-only tab:not-sr-only">
+          <span className="sr-only min-[1280px]:not-sr-only">
             <span className="mt-0.5 inline-block text-[13px] font-bold underline underline-offset-4">
               {s('terms')}
             </span>

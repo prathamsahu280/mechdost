@@ -1706,6 +1706,39 @@ html[data-first-order]:not(
   }
 }
 
+/* The shop's title with the offer beside it. The offer must not push the search and the products down, so the words of the title block
+   break where they break without it: from 1280 px there is room for both; from 1024 the offer stands beside the title only and the
+   paragraph goes under the two over the full width. The slim offer is lower than the two lines of the title. */
+@media (width >= 1024px) and (width < 1280px) {
+  .offer-beside {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    column-gap: 24px;
+  }
+  .offer-beside > header {
+    display: contents;
+  }
+  .offer-beside > header > :last-child {
+    grid-column: 1 / -1;
+  }
+  .offer-beside > .first-offer {
+    grid-area: 1 / 2 / span 2;
+    align-self: end;
+  }
+}
+@media (width >= 1280px) {
+  .offer-beside {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .offer-beside > .first-offer {
+    width: 430px;
+    flex-shrink: 0;
+  }
+}
+
 /* The campaign look in small places (docs/design-system.md "Campaign look"): the navy sticker with its thick yellow edge, the name on
    a yellow chip, the bar to the minimum. Navy words on yellow stay navy in the dark theme. */
 .offer-panel {

@@ -232,9 +232,9 @@ export default async function ShopPage({ searchParams }: Props) {
     // the grid's last card at the first view (founder 2026-12-03, Q-LAUNCH-1 B; globals.css).
     <Container className="py-10 tab:py-14">
       <div data-launcher-compact hidden />
-      <div className="nav:flex nav:items-end nav:justify-between nav:gap-10">
+      <div className={offer ? 'offer-beside' : undefined}>
         <PageIntro eyebrow={t('eyebrow')} line1={t('titleLine1')} line2={t('titleLine2')} lead={t('lead')} />
-        {offer ? <OfferBand {...offer} className="mt-3 nav:mt-0 nav:w-[430px] nav:shrink-0" /> : null}
+        {offer ? <OfferBand {...offer} className="mt-3 nav:mt-0" /> : null}
       </div>
       <ClientMessages namespaces={['catalogue', 'categories', 'product', 'pages', 'segments']}>
         <ShopBrowser
