@@ -262,9 +262,9 @@ export function adminRefundRoutes(deps: AppDeps, cache: SessionCache) {
       return c.json(r, 200);
     })
     .openapi(destination, async (c) => {
+      await enforceRate(c, deps.rateLimiter, RATE_RULES.adminPersonal, c.get('auth').user.id);
       if (!deps.keyring)
         throw new ApiError(503, 'ENCRYPTION_UNAVAILABLE', 'Payout details cannot be read right now');
-      await enforceRate(c, deps.rateLimiter, RATE_RULES.adminPersonal, c.get('auth').user.id);
       const d = await revealRefundDestination(deps.db, {
         scope: cityScopeFrom(c.get('auth').grants, 'refunds:approve'),
         staffUserId: c.get('auth').user.id,

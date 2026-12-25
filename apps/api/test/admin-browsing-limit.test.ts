@@ -153,11 +153,12 @@ describe('on the real routes', () => {
       `/v1/admin/customers/${someone!.id}`,
       '/v1/admin/code-attempts',
       `/v1/admin/delivery/agents/${id}/documents/pan`,
+      `/v1/admin/refunds/${id}/destination`,
     ])
       expect((await limitOf(path, staff)).limit, path).toBe(RATE_RULES.adminPersonal.limit);
-    // Three are used; the page of a customer is refused with the thirty-first, and so is everything else in the budget.
+    // Four are used; the page of a customer is refused with the thirty-first, and so is everything else in the budget.
     let last = 200;
-    let asked = 3;
+    let asked = 4;
     while (last === 200 && asked < 40) {
       last = (await limitOf(`/v1/admin/customers/${someone!.id}`, staff)).status;
       asked += 1;
