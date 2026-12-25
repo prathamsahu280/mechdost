@@ -340,3 +340,17 @@ then after approval `--status --save` and switches the event on. Lesson: no "ver
 English: "Your MechDost {{1}} application {{2}} was not approved this time. Reason: {{3}}. If something has changed you can apply again, or call us on {{4}} for help." Hindi: "आपका MechDost {{1}} आवेदन {{2}} इस बार मंज़ूर नहीं हुआ। कारण: {{3}}। अगर कुछ बदला है तो आप फिर से आवेदन कर सकते हैं, या मदद के लिए हमें {{4}} पर कॉल करें।" Samples: shop, PA-RPR-2026-7K3QWX, "we do not serve your area yet", 7978776551; button sample
 `seller`. Submit together with the three Mechanic Network staff templates (approved 2026-12-22; the lead submits after the review), then
 `--status --save` and switch the event on in Admin -> Notifications.
+
+## Workshop without its location (founder 2026-12-25, wording and submission approved)
+
+| Event key                     | Meta name               | Category | Placeholders     | Button                                                                                                                                                            |
+| ----------------------------- | ----------------------- | -------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workshop.listing_incomplete` | `workshop_add_location` | UTILITY  | application code | static URL "Add on website" / "वेबसाइट पर जोड़ें" `https://mechdost.com/partner/workshop?listing=finish` (hi: `/hi/partner/workshop?listing=finish`), through sign-in |
+
+English: "Your MechDost workshop application {{1}} is approved, but customers cannot see your workshop yet because its location is missing. Stand at your workshop and send your location in this chat, or tap below to add it on the website."
+
+Hindi: "आपका MechDost वर्कशॉप आवेदन {{1}} मंज़ूर हो गया है, लेकिन ग्राहक अभी आपका वर्कशॉप नहीं देख सकते, क्योंकि उसकी लोकेशन नहीं है। वर्कशॉप पर खड़े होकर इसी चैट में अपनी लोकेशन भेजें, या वेबसाइट पर जोड़ने के लिए नीचे दबाएँ।"
+
+No header, no footer. Sample: PA-RPR-2026-7K3QWX. The value is the application's reference code, never the workshop's name. The first notice and the two reminders (after 3 and 10 days) use this one template. The founder said yes to these words and to the submission on 2026-12-25; the words are pinned in `packages/shared/test/workshop-add-location-template.test.ts`.
+
+**Order:** the message promises that a location sent in the chat is taken, and the button opens the "Finish your listing" block. So: submit now (Meta only reviews), but switch the event on in Admin → Notifications only after the release that carries both is live and `--status --save` says approved.

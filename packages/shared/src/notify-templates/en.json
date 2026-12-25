@@ -58,6 +58,9 @@
     "order_cancelled": "Order {{1}} was cancelled. Do not hand it over, and keep the items in your stock. Open the partner portal for details.",
     "new_service_request": "New service request {{1}} for your workshop. Open the partner portal to propose a time and an expected cost."
   },
+  "workshop": {
+    "listing_incomplete": "Your MechDost workshop application {{1}} is approved, but customers cannot see your workshop yet because its location is missing. Stand at your workshop and send your location in this chat, or tap below to add it on the website."
+  },
   "garage": {
     "paper_due": "Reminder from My Vehicles: the {{1}} of one of your vehicles ends on {{2}}. Tap below to see which vehicle and the details.",
     "service_due": "Reminder from My Vehicles: a service or part check for one of your vehicles is due around {{1}}. Tap below to see what needs attention.",

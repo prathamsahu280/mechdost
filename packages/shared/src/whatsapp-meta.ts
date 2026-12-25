@@ -360,6 +360,14 @@ export const META_TEMPLATE_COPY: Record<
   'partner.new_service_request': {
     button: { label: { en: 'Open portal', hi: 'पोर्टल खोलें' }, path: '/partner/workshop' },
   },
+  // Static on purpose: opens the "Finish your listing" block of the portal home, also after a sign-in on the way.
+  'workshop.listing_incomplete': {
+    button: {
+      label: { en: 'Add on website', hi: 'वेबसाइट पर जोड़ें' },
+      path: '/partner/workshop?listing=finish',
+      pathHi: '/hi/partner/workshop?listing=finish',
+    },
+  },
   'staff.roadside_to_route': {
     button: { label: { en: 'Open Roadside', hi: 'रोडसाइड खोलें' }, path: '/admin/roadside' },
   },
@@ -406,6 +414,7 @@ const BODIES: Record<
     delivery: Record<string, string>;
     garage: Record<string, string>;
     partner: Record<string, string>;
+    workshop: Record<string, string>;
     ustaad: Record<string, string>;
     ops: Record<string, string>;
     staff: Record<string, string>;
@@ -428,6 +437,7 @@ export function whatsAppBodyText(key: WhatsAppTemplateKey, locale: WhatsAppLocal
       | 'delivery'
       | 'garage'
       | 'partner'
+      | 'workshop'
       | 'ustaad'
       | 'ops'
       | 'staff'
