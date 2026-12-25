@@ -148,7 +148,7 @@ export function AdminAuditApi() {
         <select
           id={`audit-${name}`}
           name={name}
-          className={inline ? `${INLINE_FIELD} tab:max-w-44` : portalField}
+          className={inline ? `${INLINE_FIELD} tab:max-w-36` : portalField}
           defaultValue={query[name]}
         >
           <option value="">{t('audit_any')}</option>
@@ -176,7 +176,7 @@ export function AdminAuditApi() {
           {choice('action', t('audit_action'), ACTION_CODES, true)}
           {field('from', t('audit_from'), { type: 'date', max: 10, inline: true })}
           {field('to', t('audit_to'), { type: 'date', max: 10, inline: true })}
-          <button type="submit" disabled={loading} className={portalPrimary}>
+          <button type="submit" disabled={loading} className={`${portalPrimary} nav:!px-3`}>
             {t('audit_search')}
           </button>
           <button
@@ -184,7 +184,7 @@ export function AdminAuditApi() {
             data-track="admin_audit_more"
             aria-expanded={more}
             aria-controls="audit-more"
-            className={portalQuiet}
+            className={`${portalQuiet} nav:!px-3`}
             onClick={() => {
               setMore((m) => !m);
             }}
