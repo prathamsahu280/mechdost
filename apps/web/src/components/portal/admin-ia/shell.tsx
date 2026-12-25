@@ -203,7 +203,7 @@ function PartList() {
             onClick={() => {
               select(i.id);
             }}
-            className={`press flex min-h-11 w-full items-center gap-2 rounded-button px-2 text-left text-[13px] font-bold nav:pointer-fine:min-h-8 focus-visible:outline-3 focus-visible:outline-focus ${
+            className={`press flex min-h-11 w-full items-center gap-2 rounded-button px-2 text-left text-[13px] leading-5 font-bold nav:pointer-fine:min-h-8 focus-visible:outline-3 focus-visible:outline-focus ${
               i.id === active ? 'bg-pill text-ink' : 'text-muted hover:bg-pill hover:text-ink'
             }`}
           >

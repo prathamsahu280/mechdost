@@ -13,6 +13,8 @@ import { CurrentAgreement, InvitePage, PriceRequestPage } from '@mechdost/shared
 import { AdminProductPhotosDto, PhotoQueueDto } from '@mechdost/shared/product-photos';
 import { ReviewTargetsDto } from '@mechdost/shared/reviews-api';
 import { QuotePageDto } from '@mechdost/shared/quote-api';
+import { ServiceTypesDto } from '@mechdost/shared/service-types';
+import { seedPublicServiceTypes } from '@mechdost/shared/service-types-seed';
 import {
   AdminWorkshopListDto,
   HomeSettingsListDto,
@@ -268,6 +270,13 @@ export function adminShellQuietMocks(): Mock[] {
       roadside: null,
       refunds: null,
     }),
+    // "Add workshop" on Partners offers the services by name; the browser asks for them itself.
+    {
+      method: 'GET',
+      path: /^\/service-types$/,
+      schema: ServiceTypesDto,
+      reply: (): Reply => ({ body: { services: seedPublicServiceTypes('en'), buttonShine: true } }),
+    },
     // What an empty queue says about itself, and the newest accounts (2026-12-25): the live picture of that day.
     {
       method: 'GET',
