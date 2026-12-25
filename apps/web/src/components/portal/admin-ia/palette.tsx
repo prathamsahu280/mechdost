@@ -25,22 +25,31 @@ interface Finder {
 }
 const finders = new Map<string, Finder>();
 
-function useFinder(locale: string, open: boolean): Finder | null {
-  const [finder, setFinder] = useState<Finder | null>(finders.get(locale) ?? null);
+/** Null while it loads. `missing` = it could not be read: the box then finds the screens by their names. */
+function useFinder(locale: string, open: boolean): Finder | 'missing' | null {
+  const [finder, setFinder] = useState<Finder | 'missing' | null>(finders.get(locale) ?? null);
   useEffect(() => {
-    if (!open || finder) return;
+    if (!open || (finder !== null && finder !== 'missing')) return;
+    // The last try failed: wait for this one again before drawing anything.
+    setFinder(null);
     let live = true;
-    void import('@/lib/admin-palette-search').then(async (m) => {
-      const index = await m.loadAdminIndex(locale);
-      if (!index) return;
-      const next = { build: m.buildAdminPlaces, find: m.findPlaces, index };
-      finders.set(locale, next);
-      if (live) setFinder(next);
-    });
+    void import('@/lib/admin-palette-search')
+      .then(async (m) => {
+        const index = await m.loadAdminIndex(locale);
+        if (!index) return null;
+        const next = { build: m.buildAdminPlaces, find: m.findPlaces, index };
+        finders.set(locale, next);
+        return next;
+      })
+      .catch(() => null)
+      .then((next) => {
+        if (live) setFinder(next ?? 'missing');
+      });
     return () => {
       live = false;
     };
-  }, [open, locale, finder]);
+    // Asked once each time the box opens; an answer that did not come is asked for again the next time.
+  }, [open, locale]);
   return finder;
 }
 
@@ -56,8 +65,8 @@ interface Group {
  * The search of the admin (Ctrl/Cmd + K, or the field in the top bar; founder 2026-12-25): type what you look for in
  * English, Hinglish or Hindi and open the screen, the tab or the setting. Empty, it offers the screens this person opened
  * last on this device, then every screen in the order of the menu. It only navigates, and lists only what this person may
- * open. Until the index is there (or when it cannot be read) it still finds every screen by its name. Closable with Esc,
- * the backdrop, or choosing a place. What is typed is neither kept nor sent.
+ * open. The list is drawn once it is final: a row never moves under somebody who already presses Enter. When the index cannot
+ * be read, every screen is still found by its name. Closable with Esc, the backdrop, or choosing a place. What is typed is neither kept nor sent.
  */
 export function Palette({
   open,
@@ -77,7 +86,10 @@ export function Palette({
   const prefix = locale === 'hi' ? '/hi' : '';
   const router = useRouter();
   const access = useAdminAccess();
-  const finder = useFinder(locale, open);
+  const loaded = useFinder(locale, open);
+  const finder = loaded === 'missing' ? null : loaded;
+  // Also while it is not known what this person may open: their tabs would come into the list later.
+  const waiting = loaded === null || access.status === 'loading';
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState(0);
   const [recent, setRecent] = useState<readonly string[]>([]);
@@ -103,6 +115,7 @@ export function Palette({
   );
 
   const groups = useMemo<Group[]>(() => {
+    if (waiting) return [];
     if (query.trim() !== '')
       return [
         {
@@ -117,13 +130,14 @@ export function Palette({
       { from: 'recent' as const, label: s('searchRecent'), places: last },
       { from: 'screens' as const, label: s('searchScreens'), places: screens },
     ].filter((g) => g.places.length > 0);
-  }, [query, finder, places, screens, recent, current, s]);
+  }, [waiting, query, finder, places, screens, recent, current, s]);
   const shown = groups.flatMap((g) => g.places.map((place) => ({ place, from: g.from })));
   /** Where a group's first row stands in the whole list (arrow keys walk through all groups). */
   const startOf = (from: From) => shown.findIndex((row) => row.from === from);
   /** By the place, not by its position: a new first result is then a new active option for a screen reader. */
   const optionId = (row: (typeof shown)[number]) => `admin-pal-${row.from}-${row.place.id}`;
   const active = shown[index];
+  const nothing = !waiting && shown.length === 0;
   const activeId = active ? optionId(active) : undefined;
 
   useEffect(() => {
@@ -132,7 +146,7 @@ export function Palette({
 
   // How many were found, said once the typing pauses, and only for a search.
   const [said, setSaid] = useState('');
-  const count = query.trim() === '' ? '' : s('resultsCount', { count: shown.length });
+  const count = waiting || query.trim() === '' ? '' : s('resultsCount', { count: shown.length });
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setSaid(count);
@@ -211,17 +225,25 @@ export function Palette({
           <X aria-hidden="true" className="size-5" />
         </button>
       </div>
-      {shown.length === 0 ? <p className="px-5 py-4 text-sm text-muted">{s('noResults')}</p> : null}
+      {nothing ? <p className="px-5 py-4 text-sm text-muted">{s('noResults')}</p> : null}
       <p role="status" className="sr-only">
-        {shown.length === 0 ? s('noResults') : said}
+        {nothing ? s('noResults') : said}
       </p>
+      {waiting ? (
+        <div className="space-y-2 p-4" aria-hidden="true">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="skeleton h-9 rounded-button" />
+          ))}
+        </div>
+      ) : null}
       <div
         id="admin-palette-list"
         role="listbox"
         aria-label={s('quick')}
         // Chrome puts a scrolling box into the Tab order; the arrow keys of the field walk this list.
         tabIndex={-1}
-        className="max-h-[56vh] overflow-y-auto overscroll-contain p-2"
+        aria-busy={waiting || undefined}
+        className={`max-h-[56vh] overflow-y-auto overscroll-contain ${waiting || nothing ? '' : 'p-2'}`}
       >
         {groups.map((g) => (
           <div

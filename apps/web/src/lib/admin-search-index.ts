@@ -3,7 +3,7 @@ import { OPS_MONITORS, OPS_MONITOR_CODES } from '@mechdost/shared/ops-alerts';
 import { SETTING_KEYS } from '@mechdost/shared/settings';
 import { USAGE_METRICS, USAGE_METRIC_CODES } from '@mechdost/shared/usage';
 import { adminAnchor } from './admin-anchors';
-import { ADMIN_SECTION_WORDS, ADMIN_TAB_PLACES } from './admin-search-places';
+import { ADMIN_CATEGORY_WORDS, ADMIN_SECTION_WORDS, ADMIN_TAB_PLACES } from './admin-search-places';
 import { SETTING_LABEL } from './admin-setting-labels';
 import { SETTINGS_CATEGORY_IDS, categoryOfKey } from './admin-settings-registry';
 import type { AdminSection } from './sections';
@@ -95,7 +95,7 @@ export function buildAdminSubItems(
     add(
       { id: `settings.cat.${id}`, section: 'settings', href: `/admin/settings?cat=${id}` },
       `adminSettings.cat_${id}`,
-      both(`adminSettings.cat_${id}_help`),
+      [...both(`adminSettings.cat_${id}_help`), ...(ADMIN_CATEGORY_WORDS[id] ?? [])],
     );
   if (opts.apiSettings)
     for (const key of SETTING_KEYS) {

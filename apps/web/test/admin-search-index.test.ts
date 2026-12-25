@@ -47,6 +47,7 @@ function search(locale: 'en' | 'hi', viewer: NavViewer, query = QUERY, overrides
 const staff = (role: keyof typeof ROLES): NavViewer => ({
   role: 'admin',
   permissions: [...ROLES[role].permissions],
+  allCities: ROLES[role].scope === 'city' ? [] : [...ROLES[role].permissions],
 });
 
 describe('admin sub-items in the header search', () => {
@@ -98,6 +99,27 @@ describe('admin sub-items in the header search', () => {
     const ids = buildSubCandidates(items, sections, finance).map((s) => s.sub);
     expect(ids).toContain('delivery.tab.payouts');
     expect(ids).not.toContain('delivery.tab.jobs');
+  });
+
+  it('a city manager is offered no tab whose numbers cover every city: it would open on another tab', () => {
+    const subs = (viewer: NavViewer) => {
+      const items = buildAdminSubItems(en, hi, { apiSettings: true });
+      const sections = buildNavCandidates(pagesFor('en'), EMPTY_SEARCH_NAV, 'en', viewer);
+      return {
+        sections: sections.map((s) => s.id),
+        subs: buildSubCandidates(items, sections, viewer).map((s) => s.sub),
+      };
+    };
+    const city = subs(staff('city_manager'));
+    expect(city.subs).toContain('analytics.tab.overview');
+    for (const sub of ['analytics.tab.whatsapp', 'analytics.tab.links', 'customers.tab.accounts'])
+      expect(city.subs, sub).not.toContain(sub);
+    // Whole screens obey the same rule: usage and errors are for staff of every city.
+    expect(city.sections).not.toContain('admin_usage');
+    expect(subs(staff('super_admin')).subs).toContain('analytics.tab.whatsapp');
+    // An API that does not say which permissions cover every city yet: every one counts, and the API refuses.
+    const { role, permissions } = staff('city_manager');
+    expect(subs({ role, permissions }).subs).toContain('customers.tab.cod');
   });
 });
 

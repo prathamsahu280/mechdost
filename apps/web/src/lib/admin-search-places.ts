@@ -3,6 +3,7 @@ import { ADMIN_QUOTE_VIEWS } from '@mechdost/shared/quote-api';
 import { ADMIN_REFUND_VIEWS } from '@mechdost/shared/refunds-api';
 import { CONSOLE_SECTIONS } from './admin-ustaad-console';
 import { USTAAD_ADMIN_SECTIONS } from './admin-ustaad-view';
+import type { SettingsCategoryId } from './admin-settings-registry';
 import type { AdminSection } from './sections';
 
 /**
@@ -351,7 +352,7 @@ export const ADMIN_TAB_PLACES: readonly AdminTabPlace[] = [
     'analytics',
     'growth',
     'workshopAnalytics.admin_tab_growth',
-    ['growth', 'retention', 'active users', 'dau mau'],
+    ['growth', 'retention', 'active users', 'dau mau', 'cart', 'abandoned cart', 'left the cart'],
     { section: 'analytics', panel: 'growth' },
   ),
   tab(
@@ -395,6 +396,8 @@ export const ADMIN_SECTION_WORDS: Record<AdminSection, readonly string[]> = {
     'visitors',
     'report',
     'sales',
+    'revenue',
+    'turnover',
     'bikri',
     'aankde',
     'आँकड़े',
@@ -424,6 +427,8 @@ export const ADMIN_SECTION_WORDS: Record<AdminSection, readonly string[]> = {
     'product',
     'products',
     'part numbers',
+    'hsn',
+    'hsn code',
     'brand',
     'price',
     'item',
@@ -438,15 +443,30 @@ export const ADMIN_SECTION_WORDS: Record<AdminSection, readonly string[]> = {
   support: ['support', 'ticket', 'complaint', 'help', 'inbox', 'shikayat', 'शिकायत', 'सहायता'],
   coins: ['coin', 'loyalty', 'reward', 'कॉइन'],
   coupons: ['coupon', 'offer', 'discount', 'promo code', 'chhoot', 'कूपन', 'छूट', 'ऑफ़र'],
-  content: ['site text', 'website content', 'pages'],
+  content: ['site text', 'website content', 'pages', 'logo'],
   layout: ['home page', 'homepage layout'],
   settings: ['setting', 'configuration', 'सेटिंग'],
   notifications: ['notification', 'message', 'alert', 'सूचना', 'संदेश'],
   staff: ['add staff', 'employee', 'team', 'role', 'permission', 'karmchari', 'स्टाफ़', 'कर्मचारी'],
   audit: ['history', 'activity log', 'who changed', 'kisne badla', 'ऑडिट'],
-  exports: ['export', 'csv', 'excel', 'download', 'डाउनलोड'],
+  exports: [
+    'export',
+    'csv',
+    'excel',
+    'download',
+    // What the accountant asks for is made from these files.
+    'invoice',
+    'tax invoice',
+    'tax',
+    'gst report',
+    'bill',
+    'डाउनलोड',
+    'इनवॉइस',
+    'टैक्स',
+    'जीएसटी रिपोर्ट',
+  ],
   errors: ['error', 'sentry', 'bug', 'crash', 'website problem', 'गड़बड़ी'],
-  usage: ['limit', 'free limits', 'storage', 'server', 'system health', 'free plan'],
+  usage: ['limit', 'free limits', 'storage', 'server', 'database', 'backup', 'system health', 'free plan'],
   ai_cost: ['ai', 'ai usage', 'ai cost', 'ai bill', 'ai kharcha'],
   chatbot: ['bot', 'assistant', 'ask mechdost', 'चैटबॉट'],
   garage: ['vehicle', 'customer vehicle', 'my vehicles', 'gaadi', 'garage', 'गाड़ी', 'वाहन'],
@@ -460,4 +480,30 @@ export const ADMIN_SECTION_WORDS: Record<AdminSection, readonly string[]> = {
     'my profile',
     'पासवर्ड',
   ],
+};
+
+/**
+ * Words for whole categories of Settings, beside their names. Our own company's details stand in one card there; "gstin" alone
+ * means ours, a workshop's stands under Partners, Changes.
+ */
+export const ADMIN_CATEGORY_WORDS: Readonly<Partial<Record<SettingsCategoryId, readonly string[]>>> = {
+  store: [
+    'company',
+    'company details',
+    'company gstin',
+    'gstin',
+    'cin',
+    'legal name',
+    'company address',
+    'store address',
+    'registered address',
+    'support number',
+    'support phone',
+    'phone number',
+    'grievance officer',
+    'कंपनी',
+    'कंपनी का पता',
+    'सपोर्ट नंबर',
+  ],
+  support: ['support number', 'support hours'],
 };

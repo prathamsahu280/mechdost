@@ -122,6 +122,24 @@ const EXPECTED: readonly (readonly [query: string, place: string])[] = [
   ['mistri', 'ustaad'],
   ['gaadi', 'garage'],
   ['bikri', 'analytics'],
+  // Review of 2026-12-25: our own company against a partner's, papers for the accountant, and words that found something odd.
+  ['company details', 'settings.cat.store'],
+  ['company gstin', 'settings.cat.store'],
+  ['gstin', 'settings.cat.store'],
+  ['store address', 'settings.cat.store'],
+  ['support number', 'settings.cat.store'],
+  ['phone number', 'settings.cat.store'],
+  ['workshop gstin', 'partners.tab.changes'],
+  ['invoice', 'exports'],
+  ['tax', 'exports'],
+  ['gst report', 'exports'],
+  ['bill', 'exports'],
+  ['hsn', 'catalogue'],
+  ['revenue', 'analytics'],
+  ['abandoned cart', 'analytics.tab.growth'],
+  ['cart', 'analytics.tab.growth'],
+  ['logo', 'content'],
+  ['backup', 'usage'],
   // WhatsApp has two places: who got a message and who wrote (Analytics), and the texts we send (Notifications).
   ['whatsapp report', 'analytics.tab.whatsapp'],
   ['who wrote on whatsapp', 'analytics.tab.whatsapp'],
@@ -179,6 +197,24 @@ describe('the search of the admin finds the place (founder 2026-12-25)', () => {
       'analytics.tab.whatsapp',
     );
     expect(findPlaces('whatsapp', placesFor('finance'))[0]?.id).toBe('analytics.tab.whatsapp');
+  });
+
+  it('our own company stands before a workshop that changes its GSTIN', () => {
+    for (const lang of ['en', 'hi'] as const)
+      expect(
+        findPlaces('gstin', OWNER[lang])
+          .slice(0, 2)
+          .map((p) => p.id),
+        lang,
+      ).toEqual(['settings.cat.store', 'partners.tab.changes']);
+  });
+
+  it('what the admin does not have finds nothing, not something that only looks alike', () => {
+    for (const query of ['commission', 'referral', 'maintenance'])
+      expect(
+        findPlaces(query, OWNER.en).map((p) => p.id),
+        query,
+      ).toEqual([]);
   });
 
   it('a sure hit is not followed by words that only look alike', () => {
