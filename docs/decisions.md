@@ -1315,5 +1315,9 @@ Founder, on a laptop: "current one is ok but its not good, im still not able to 
 - **Unfinished sign-ups are a number under "In progress", not "Needs attention":** the list also keeps people already called, so Home would never be clear. B
 - **Mechanics to verify counts requests in review**, the list the console opens with. A request that still waits for the member's proofs is not our work yet; staff get a notice about it all the same. B
 - **The switch travels in the staff-only overview answer**, not in `GET /v1/me`: customers load that one on every page, and with the counts the badges and Home change together. Off brings the Home of 2026-12-13 back. B
+- **Order by urgency, not by size** (independent review): ninety reviews may not push one report with a due time down. B
+- **A count under "Needs attention" needs the permission to act,** not only to read (quotes, workshops' changes). The older counts keep their rule: support still sees orders to route, because a customer asks about them. B
+- **A record is asked for by itself when the list does not have it.** Rejected: asking for everybody's list while a panel is open (the list under the panel would load twice and still end after fifty). B
+- **"gstin" means our own company first,** a workshop's second. "support number" and "phone number" lead to Settings, Store and company, where the number is typed, and not to the support settings, which hold the hours. "commission", "referral" and "maintenance" find nothing: the admin has none of them. B
 - **Kept from the two rejected rounds of November:** nothing invented, no copied look, existing tokens only.
 - **Left for later stages:** records in the search; codes in the notice "new application"; the remaining screens that still use the interim filter bar.

@@ -1055,44 +1055,63 @@ inside Catalogue → Vehicles, the language and audience choices inside Notifica
   (`lib/admin-search-index.ts`). The tabs and their words in English, Hinglish and Hindi are the table `lib/admin-search-places.ts` (server
   only); a test holds it equal to the tabs the screens declare, so a new tab fails until it is added.
 - **How it matches:** the matcher of the shop's search (`matchDestinations`, with product words switched off): half words, typing mistakes,
-  Hindi and Hinglish. Equal matches are decided by kind: screen, tab, settings category, single setting. At most 12 rows. The table of 69
+  Hindi and Hinglish. Equal matches are decided by kind: screen, tab, settings category, single setting. At most 12 rows. The table of 86
   queries with their first result is `apps/web/test/admin-palette-search.test.ts`; a complaint "X finds nothing" becomes a row there.
   "whatsapp" finds the WhatsApp tab of Analytics first (who got a message, who wrote), the texts under Notifications second; "whatsapp
   template" goes to the texts.
 - **Who sees what:** only what this person may open, by the shared access table. New rows in `ADMIN_PANEL_ACCESS`: `analytics.growth`, the five tabs
   of `garage`, the sections of `ustaad`; the matrix test asks the real API about each, for every staff role.
+- **The list is drawn once it is final** (grey rows until then): no row moves under somebody who already presses Enter. When the index cannot be read,
+  every screen is still found by its name.
 - **Empty box:** the places opened last on this device (at most 6, codes only, `md-admin-recent`), then every screen in the order of the menu.
   Cleared on sign-out, when a session ends and when another person signs in. What is typed is neither kept nor sent.
-- **Not part of it yet:** records (orders, customers, products).
+- **Not part of it yet:** records (orders, customers, products); the line for "nothing found" says so.
 
 ### Home
 
 1. **Today:** orders today, order value today, new accounts today, visitors today. Each: a big figure, the change against yesterday in words with an
    arrow, seven small bars (today in the measure's colour, the days before in grey). "Show as a table" opens the same numbers day by day.
    A figure opens Analytics on today. Text says "so far" when today is behind, because it is compared with the whole of yesterday. Orders and value
-   are the live numbers of `GET /v1/admin/overview`; the days before come from the dashboard (7 days) and the visitors report (`7d`), both kept two
-   minutes by the API and read once per visit to Home (again after ten minutes away or on a new IST day). New: `series[].signUps` in the visitors
+   are the live numbers of `GET /v1/admin/overview`, asked every minute; the days before come from the dashboard (7 days) and the visitors report
+   (`7d`), both kept two minutes by the API and read once per visit to Home (again after ten minutes away or on a new IST day). So new accounts and
+   visitors stand still while the page is open, and a short line beside the title says as of when. New: `series[].signUps` in the visitors
    report. Only staff with `analytics:read`; staff of one city see orders and value (accounts and visits carry no city). Sign-ins today left Home;
    they stand in Analytics.
-2. **Needs attention:** whatever waits for a person here, two columns from 1024 px. Since 2026-12-25 also partner applications, reviews, cash-on-delivery
-   requests, bulk quotes that wait for our reply, workshops' changes, mechanics to verify, reports in the
-   Mechanic Network and owners' flags on vehicle records, so Home never says "Everything is clear" over them. The badges of the menu and the chips of the headers follow the same rule. A role that reads no such queue gets "No work queues for your role".
+2. **Needs attention:** whatever waits for this person here, two columns from 1024 px, **in the order of its urgency, not of its size**: orders to
+   route, roadside, support, refunds, services, then the Mechanic Network's reports (they have a due time), and last the reviews. Every row opens the
+   tab its number counts ("Refunds to check" opens Refunds, Needs attention). Since 2026-12-25 also partner applications, reviews, cash-on-delivery
+   requests, bulk quotes that wait for our reply, workshops' changes, mechanics to verify, reports in the Mechanic Network and owners' flags on vehicle
+   records, so Home never says "Everything is clear" over them. The badges of the menu and the chips of the headers follow the same rule. A role that
+   reads no such queue gets "No work queues for your role".
 3. **Waiting for you, oldest first:** a row opens the record itself: orders, support requests, refunds and roadside requests in their side panel
-   (`?open=<code>`, `admin-ia/open-record.tsx`), a partner application at its card (`#application-<code>`). A record that has left the list is said to
-   be gone. The staff notices of the bell do the same for orders, support requests, refunds and roadside requests to send out.
-   A refund's row shows its order's code (it showed the refund's internal id).
+   (`?open=<code>`), a partner application at its card (`#application-<code>`). The staff notices of the bell do the same for orders, support
+   requests, refunds and roadside requests to send out. A refund's row shows its order's code (it showed the refund's internal id).
 4. **In progress:** what waits for somebody else, plus unfinished sign-ups as a number. 5. **Workspaces.**
+
+**A named record is found wherever it is** (`useNamedRecord`, `admin-ia/open-record.tsx`; review of 2026-12-25). The loaded list is only one place to look: a
+remembered chip ("Mine"), a page that is not loaded or another tab leaves a waiting record out. So a record that is not in the list is asked for by
+itself, and an open panel closes only when the person closes it or when their own action finished the record, never because a list changed under it.
+
+| Screen               | Not in the loaded list                                                                        | Filters the API answers                   |
+| -------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Orders               | `GET /v1/admin/orders?code=<code>`: one order in any queue; a checkout's code = its first one | none (chips filter what is loaded)        |
+| Support inbox        | `GET /v1/admin/support/tickets/{code}`                                                        | "Mine", "Not assigned" (`assignee`), tabs |
+| Refunds              | `GET /v1/admin/refunds/{id}`; a notice knows the order only, so its link names the view       | the view (`?tab=`)                        |
+| Partner applications | `GET /v1/admin/partner-applications/{code}`: its card stands above the list                   | none                                      |
+| Roadside             | no answer for one request; the fifty oldest that wait are loaded                              | none                                      |
+
+A record that is not found gets one line: "We did not find this one in the list. It may be settled, or further down."
 
 At 1366 x 768 with seven kinds of work waiting, the first record stands above the fold (`e2e/real/admin-home.api.ts` measures it).
 
-**Counts added to `GET /v1/admin/overview`** (null without the permission, inside the person's cities, each equal to the list its screen opens
+**Counts added to `GET /v1/admin/overview`** (null without the permission to act on them, not only to read, inside the person's cities, each equal to the list its screen opens
 with, each on an index that was there; `packages/db/test/admin-overview-counts.test.ts`):
 
 | Field                    | Permission              | Rows                                             | Index                                                  |
 | ------------------------ | ----------------------- | ------------------------------------------------ | ------------------------------------------------------ |
 | `codRequestsPending`     | `customers:cod_approve` | status pending                                   | `cod_requests (status, id)`                            |
-| `quotesWaiting`          | `quotes:read`           | new, or the customer wrote last                  | `quote_requests (status, city_id, updated_at)`         |
-| `workshopChangesPending` | `partners:read`         | status pending                                   | `workshop_change_requests (status, created_at)`        |
+| `quotesWaiting`          | `quotes:negotiate`      | new, or the customer wrote last                  | `quote_requests (status, city_id, updated_at)`         |
+| `workshopChangesPending` | `partners:approve`      | status pending                                   | `workshop_change_requests (status, created_at)`        |
 | `verificationsPending`   | `ustaad:verify`         | in review: the proofs are there                  | `ustaad_verifications (status, created_at)`            |
 | `networkReportsOpen`     | `ustaad:moderate`       | open or taken up, held posts included            | `ustaad_reports (status, due_at)`                      |
 | `recordFlagsOpen`        | `garage:review`         | open; every city                                 | partial index of open `vehicle_record_flags`           |
@@ -1104,13 +1123,19 @@ stand inside the rider's record, there is no list to open); the chatbot's sugges
 support request and counts there.
 
 **Switch:** `ui.admin_home_today` (Settings → Store and company → Interface, global, on). Off: the Home before (`admin-ia/home-before.tsx`), loaded only then. The answer of
-`GET /v1/admin/overview` carries it (`homeToday`): staff only, and Home changes on open pages with the next poll. It covers the look of Home (1 to 5);
-names, search, badges and the filter bar have no switch.
+`GET /v1/admin/overview` carries it (`homeToday`): staff only, in no public answer (`apps/api/test/admin-setting-not-public.test.ts`), and Home changes on
+open pages with the next poll. Until the first answer is there, Home shows grey blocks and asks for no report; when that answer fails, one message with
+"Try again".
+
+- **Off takes away:** Today with its two reports, the two columns, the order by urgency, the new "In progress". The old Home has its order by size, its
+  own "In progress" with the order value, applications and reviews counted there, and the visitors of today.
+- **Off leaves:** the names, the search, the addresses, the filter bar; the badges and header chips, which count applications, reviews and the seven new
+  queues; and in the old Home itself the rows of those new queues, the right tabs and the rows that open the record.
 
 ### The filter bar
 
 "Filter by name, code or phone" stands only over a list a person would filter (`hasListToFilter`, `admin-ia/list-filter.ts`; the test names every
-screen). Gone from Analytics, the Mechanic Network, Usage & limits, AI usage & cost, Exports and My account, and from the parts Home layout, Policy
+screen). Gone from Analytics, the Mechanic Network (but for its two plain lists, Reserved names and My actions), Usage & limits, AI usage & cost, Exports and My account, and from the parts Home layout, Policy
 pages, Seller agreement and Roadside settings: there it cut the page after eight rows ("Show all (16)" hid settings, and a meter the search jumped to
 was not on the page). They keep the "Details" switch beside the title, only while a long text is folded away. An open quote is read whole.
 
