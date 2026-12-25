@@ -340,3 +340,13 @@ then after approval `--status --save` and switches the event on. Lesson: no "ver
 English: "Your MechDost {{1}} application {{2}} was not approved this time. Reason: {{3}}. If something has changed you can apply again, or call us on {{4}} for help." Hindi: "आपका MechDost {{1}} आवेदन {{2}} इस बार मंज़ूर नहीं हुआ। कारण: {{3}}। अगर कुछ बदला है तो आप फिर से आवेदन कर सकते हैं, या मदद के लिए हमें {{4}} पर कॉल करें।" Samples: shop, PA-RPR-2026-7K3QWX, "we do not serve your area yet", 7978776551; button sample
 `seller`. Submit together with the three Mechanic Network staff templates (approved 2026-12-22; the lead submits after the review), then
 `--status --save` and switch the event on in Admin -> Notifications.
+
+## Launch offer `launch_offer` (2026-12-25, catalogue only, NOT submitted)
+
+Founder: "make a nice lil template on WhatsApp, which is really eye catchy ... it's fine if it gets flagged as marketing". Catalogue entry `offer.launch`: MARKETING, en + hi, image header, a body without variables, the footer `Reply "stop notifications" to turn these off`, one static button "Shop products" / "प्रोडक्ट ख़रीदें" to `/shop?utm_source=whatsapp&utm_medium=message&utm_campaign=launch-offer` (Hindi `/hi/shop?…`; Admin → Analytics → Links lists it as "WhatsApp message: launch offer"). Its words in `notify-templates/{en,hi}.json` `offer.launch` are placeholders until the founder picks (`docs/design/wa-launch-offer-2026-12-25/`).
+
+- **It is a campaign, not an event** (`campaign: true`): no switch in Admin → Notifications, and `wa-enable-all` leaves it out. Nothing in the site sends it. The sender refuses it (`bad_image`) until the campaign tool (`feat/wa-outreach`) names its picture.
+- **"Reply STOP to stop offers" would not be true today:** a bare "STOP" changes nothing, only "stop notifications" does, and that ends every WhatsApp message (spec 10). So the footer names that phrase. Another footer needs the STOP rule changed first.
+- **The words hold the coupon's numbers and date.** Meta keeps the text as it was approved: before each send compare them with the coupon in Admin → Coupons (₹100, ₹2,000, 5 January). Changed there = do not send.
+- **To submit, after the founder's choice:** put the words into both `notify-templates` files; save the chosen picture under `apps/web/public/wa/offers/` and name it for `offer.launch` in `SAMPLE_IMAGE` (`apps/api/src/notify/wa-templates-cli.ts`), so `--submit` uploads it as Meta's example (without that line `--submit` leaves the template out); run `pnpm wa:templates` (dry run), then submit only this one.
+- Plain Cloud API sends of marketing templates end on 13 October 2027 (`docs/research/whatsapp.md`); the sender is fine until then.

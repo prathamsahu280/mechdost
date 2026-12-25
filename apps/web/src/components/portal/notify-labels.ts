@@ -38,6 +38,8 @@ export const EVENT_LABEL = {
   'cart.reminder': 'notify_ev_cart_reminder',
   'alert.price_drop': 'notify_ev_alert_price_drop',
   'alert.back_in_stock': 'notify_ev_alert_back_in_stock',
+  // A campaign, never listed as a switch; here for its name in Analytics -> WhatsApp.
+  'offer.launch': 'notify_ev_offer_launch',
   'ustaad.verified': 'notify_ev_ustaad_verified',
   'ustaad.verification_update': 'notify_ev_ustaad_verification_update',
   'ustaad.message_request': 'notify_ev_ustaad_message_request',

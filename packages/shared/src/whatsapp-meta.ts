@@ -284,6 +284,15 @@ export const META_TEMPLATE_COPY: Record<
   'garage.km_update': {
     button: { label: { en: 'Update the km', hi: 'किलोमीटर अपडेट करें' }, path: '/garage?vehicle={{1}}' },
   },
+  // The launch offer (founder 2026-12-25). The footer is the opt-out that works: a bare "STOP" changes nothing (spec 10).
+  'offer.launch': {
+    footer: WELCOME_CHROME.footer,
+    button: {
+      label: { en: 'Shop products', hi: 'प्रोडक्ट ख़रीदें' },
+      path: '/shop?utm_source=whatsapp&utm_medium=message&utm_campaign=launch-offer',
+      pathHi: '/hi/shop?utm_source=whatsapp&utm_medium=message&utm_campaign=launch-offer',
+    },
+  },
   // Cart reminders and alerts (founder 2026-12-21): the opt-out phrase in the footer, like the welcomes.
   'cart.reminder': {
     footer: WELCOME_CHROME.footer,
@@ -409,6 +418,7 @@ const BODIES: Record<
     ustaad: Record<string, string>;
     ops: Record<string, string>;
     staff: Record<string, string>;
+    offer: Record<string, string>;
   }
 > = {
   en,
@@ -431,6 +441,7 @@ export function whatsAppBodyText(key: WhatsAppTemplateKey, locale: WhatsAppLocal
       | 'ustaad'
       | 'ops'
       | 'staff'
+      | 'offer'
     ),
     string,
   ];

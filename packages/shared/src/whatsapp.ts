@@ -48,6 +48,11 @@ export interface WhatsAppTemplate {
    * language (Meta still approves it by its own name).
    */
   switchedBy?: string;
+  /**
+   * Sent only when staff start a campaign, to people with the marketing consent; no event of the site sends it, so it has no
+   * switch in Admin -> Notifications (founder 2026-12-25, the launch offer).
+   */
+  campaign?: true;
 }
 
 /** What a tapped quick-reply button does (the token's action code is the short form in `STAFF_WA_ACTION_CODE`). */
@@ -540,6 +545,19 @@ export const WHATSAPP_TEMPLATES = {
     audience: 'customer',
     header: 'image',
   },
+  /**
+   * The launch offer (founder 2026-12-25: "make a nice lil template on WhatsApp, which is really eye catchy ... it's fine if it gets
+   * flagged as marketing"). Catalogue entry only: nothing sends it yet, and the sender refuses it (`bad_image`) until the
+   * campaign tool names its picture. The text is fixed at Meta, so its amounts and its date must be the coupon's when it is sent.
+   */
+  'offer.launch': {
+    name: 'launch_offer',
+    category: 'marketing',
+    params: [],
+    audience: 'customer',
+    header: 'image',
+    campaign: true,
+  },
 } as const satisfies Record<string, WhatsAppTemplate>;
 
 /**
@@ -570,6 +588,12 @@ export function whatsAppSwitchKey(key: string): string {
   if (!isWhatsAppTemplateKey(key)) return key;
   const def = WHATSAPP_TEMPLATES[key];
   return 'switchedBy' in def ? def.switchedBy : key;
+}
+
+/** Is this an event staff switch on and off in Admin -> Notifications? Not MechDost's own ops messages, a variant or a campaign. */
+export function hasWhatsAppSwitch(key: WhatsAppTemplateKey): boolean {
+  const def: WhatsAppTemplate = WHATSAPP_TEMPLATES[key];
+  return def.audience !== 'staff' && !def.campaign && !def.switchedBy;
 }
 
 export function isWhatsAppTemplateKey(key: string): key is WhatsAppTemplateKey {

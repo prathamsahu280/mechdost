@@ -4382,7 +4382,8 @@
     "api_set_notifications_staff_wa_ustaad_verification": "स्टाफ़ व्हाट्सऐप अलर्ट: अड्डे के सत्यापन अनुरोध",
     "api_set_notifications_staff_wa_ustaad_appeal": "स्टाफ़ व्हाट्सऐप अलर्ट: अड्डे की अपीलें",
     "api_on_errNoCentre": "अनुमोदन से पहले एडमिन › इलाके में इस पिन कोड का नक्शा केंद्र जोड़ें।",
-    "section_offer": "पहले ऑर्डर का ऑफ़र (केवल जब तक उसका कूपन चालू है)"
+    "section_offer": "पहले ऑर्डर का ऑफ़र (केवल जब तक उसका कूपन चालू है)",
+    "notify_ev_offer_launch": "लॉन्च ऑफ़र (कैंपेन)"
   },
   "shopGiveUp": {
     "action": "यह ऑर्डर पूरा नहीं कर सकते",

@@ -1303,3 +1303,15 @@ Founder: "we can also start the 100rs off on first order offer, we can brand it 
 - **An account that ordered before does not see it (B).** A mark in the browser, set by the order itself and by one question per tab to `GET /v1/me/first-order`, hides it before the page is drawn. Rejected: rendering the page per person (the home page is static for speed), and asking on every page view.
 - **The cart says what is missing to the minimum (B)**, not for mechanics, whose prices at the checkout may be lower than the cart's.
 - **No budget (founder's default kept):** the coupon has no total limit; the end date bounds it (Q-FIRST-4).
+
+## 2026-12-25 – A link to our Instagram page, from the admin (founder)
+
+Founder: "Also did u add the Instagram link on our website?". There was none. The address is a company detail in Admin → Settings, empty until staff fill it; then every page has the link in the footer beside WhatsApp and Call. No address stands in the code. Only a page on instagram.com is accepted, because the field becomes a link on every page. The icon is drawn in the style of our set: Lucide has had no brand marks since its version 1.
+
+## 2026-12-25 – `launch_offer`, the first WhatsApp template that is a campaign (founder; not submitted)
+
+Founder: "make a nice lil template on WhatsApp, which is really eye catchy ... it's fine if it gets flagged as marketing". It is in the catalogue as MARKETING with a picture; the words wait for the founder's choice.
+
+- **A campaign is no event (B):** it has no switch in Admin → Notifications, so nobody switches on something that no event sends.
+- **The footer names "stop notifications", not "STOP" (B).** A bare STOP changes nothing since 2026-12-16; a message must not promise what it does not do.
+- **The words hold numbers (B)**, because Meta approves a fixed text: whoever sends it compares them with the coupon first.

@@ -10,6 +10,8 @@ import {
 } from '../src/staff-wa-words';
 import {
   RETIRED_WHATSAPP_TEMPLATE_NAMES,
+  hasWhatsAppSwitch,
+  utilityTemplateProblem,
   WHATSAPP_TEMPLATES,
   type WhatsAppTemplateKey,
 } from '../src/whatsapp';
@@ -26,7 +28,13 @@ import {
 
 const keys = Object.keys(WHATSAPP_TEMPLATES) as WhatsAppTemplateKey[];
 
-const MARKETING: ReadonlySet<string> = new Set(['cart.reminder', 'alert.price_drop', 'alert.back_in_stock']);
+const MARKETING: ReadonlySet<string> = new Set([
+  'cart.reminder',
+  'alert.price_drop',
+  'alert.back_in_stock',
+  // A campaign (founder 2026-12-25: "it's fine if it gets flagged as marketing").
+  'offer.launch',
+]);
 
 describe('Meta template payloads built from the catalogue', () => {
   const all = buildMetaTemplates();
@@ -277,5 +285,47 @@ describe('Mechanic Network templates reworded for UTILITY (2026-12-01; Meta had 
       expect(names).not.toContain(old);
       expect(statusesByKey([{ name: old, language: 'en', status: 'APPROVED' }])).toEqual({});
     }
+  });
+});
+
+describe('the launch offer (founder 2026-12-25)', () => {
+  const [en, hi] = buildMetaTemplates().filter((t) => t.key === 'offer.launch');
+
+  it('is one MARKETING template in two languages: picture, words, the opt-out, one link to the shop', () => {
+    for (const [t, path, label] of [
+      [en, '/shop', 'Shop products'],
+      [hi, '/hi/shop', 'प्रोडक्ट ख़रीदें'],
+    ] as const) {
+      expect(t?.payload).toMatchObject({
+        name: 'launch_offer',
+        category: 'MARKETING',
+        components: [
+          { type: 'HEADER', format: 'IMAGE' },
+          { type: 'BODY' },
+          // "STOP" alone changes nothing (spec 10), so the message must not promise it.
+          { type: 'FOOTER', text: expect.stringContaining('stop notifications') as string },
+          {
+            type: 'BUTTONS',
+            buttons: [
+              {
+                type: 'URL',
+                text: label,
+                url: `https://mechdost.com${path}?utm_source=whatsapp&utm_medium=message&utm_campaign=launch-offer`,
+              },
+            ],
+          },
+        ],
+      });
+      expect(t && metaTemplateProblems(t.payload)).toEqual([]);
+    }
+  });
+
+  it('is no event: staff cannot switch it on, and the utility rule would refuse its words', () => {
+    expect(hasWhatsAppSwitch('offer.launch')).toBe(false);
+    expect(hasWhatsAppSwitch('order.confirmed')).toBe(true);
+    expect(hasWhatsAppSwitch('ops.system_alert')).toBe(false);
+    expect(hasWhatsAppSwitch('staff.ustaad_held_post_photo')).toBe(false);
+    const body = en?.payload.components.find((c) => c.type === 'BODY');
+    expect(body?.type === 'BODY' && utilityTemplateProblem(body.text)).toBe('promo_wording');
   });
 });
