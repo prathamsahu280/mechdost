@@ -592,6 +592,7 @@ const ADMIN: readonly HindiPage[] = [
   admin('coupons', 'API-ADM-COUPONS', 'AUDIT10', { coupons: 'few', form: 'closed', usage: 'closed' }),
   admin('content', 'API-ADM-CONTENT', 'होम पेज की हेडलाइन', { content: 'default' }),
   admin('layout', 'API-ADM-LAYOUT', 'आपका ऑर्डर आप तक कैसे पहुँचता है', { layout: 'custom' }),
+  admin('settings', 'API-ADM-SETTINGS-HOME', 'नई दुकानें, आमंत्रण'),
   admin('settings?cat=orders', 'API-ADM-SETTINGS', 'ऑर्डर और डिलीवरी', { edit: 'clean' }),
   admin('notifications', 'API-NAV-ADMIN', 'ऑर्डर पक्का हुआ'),
   admin('notifications', 'API-NAV-ADMIN', 'ऑर्डर पक्का हुआ', {}, { as: 'the menu open', act: openMenu }),
