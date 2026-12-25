@@ -64,7 +64,7 @@ export default async function WorkshopsPage({ params }: Props) {
       />
       {/* Services first (founder 2026-12-20, option E): one picker with chips, then "Not sure" (2026-12-25). */}
       {serviceTypes && serviceTypes.services.length > 0 ? (
-        <div className="mt-8 short:mt-6">
+        <div className="mt-8 short:mt-4">
           <ServiceGrid services={serviceTypes.services} shine={serviceTypes.buttonShine} locale={locale} />
         </div>
       ) : null}

@@ -1,0 +1,82 @@
+/*
+ * The launch offer in the look the founder picked for it (2026-12-25, WhatsApp designs A and D): flat and thick, like a sticker.
+ * The picture with its words is `ustaad-tag.tsx`; the campaign colours are tokens of their own (docs/design-system.md "Campaign look").
+ */
+.panel {
+  display: grid;
+  gap: 16px;
+  /* The thick lower edge is part of the block's height, so nothing under it moves. */
+  margin-bottom: 8px;
+  padding: 20px 18px 22px;
+  border-radius: var(--radius-hero);
+  background: var(--color-navy);
+  box-shadow: 0 8px 0 var(--color-campaign);
+  color: #fff;
+}
+
+.art {
+  min-width: 0;
+  margin-inline: -8px;
+}
+
+/* The last day on a yellow sticker; its words stay navy in the dark theme too. */
+.until {
+  display: inline-block;
+  padding: 7px 14px 8px;
+  border: 3px solid #fff;
+  border-radius: 12px;
+  background: var(--color-campaign);
+  color: #101f34;
+  transform: rotate(-2deg);
+  transform-origin: 0 50%;
+}
+
+/* The sentence and "This offer has ended" share one place, so the block keeps its height when it ends in view (`data-over`). */
+.promise {
+  display: grid;
+}
+
+.live,
+.ended {
+  grid-area: 1 / 1;
+}
+
+.ended,
+.panel[data-over] :is(.live, .until) {
+  visibility: hidden;
+}
+
+.panel[data-over] .ended {
+  visibility: visible;
+}
+
+.panel[data-over] .art {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+
+/* The button is as thick as the rest: it stands on a darker edge. */
+.cta {
+  box-shadow: 0 5px 0 var(--color-campaign-burnt);
+}
+
+@media (min-width: 760px) {
+  .panel {
+    grid-template-columns: minmax(0, 1.55fr) minmax(250px, 1fr);
+    align-items: center;
+    gap: 28px;
+    padding: 22px 32px 24px 26px;
+  }
+
+  .art {
+    max-width: 660px;
+    margin-inline: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .panel {
+    gap: 44px;
+    padding-inline: 34px 48px;
+  }
+}

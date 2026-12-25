@@ -9,6 +9,7 @@ import { CompanyCopyright, CompanyLegal } from './company-legal';
 import { ConsentChoicesButton } from './consent-banner';
 import { FooterGate } from './footer-gate';
 import { BrandMark } from './header';
+import { InstagramIcon } from './instagram-icon';
 import { LanguageSwitcher } from './language-switcher';
 import { ThemeToggle } from './theme-toggle';
 import { DATA_MODE, QUOTES_AVAILABLE } from '@/lib/data-mode';
@@ -50,10 +51,13 @@ const linkClass =
 export function Footer({
   roadside = false,
   contact,
+  instagram = '',
   supportHours,
 }: {
   roadside?: boolean;
   contact: SupportContact;
+  /** The Instagram page from Admin -> Settings -> Company details ('' = not filled: no link). */
+  instagram?: string;
   /** "Support: 9 am – 9 pm, every day", built on the server from the admin's hours. */
   supportHours?: string;
 }) {
@@ -219,6 +223,19 @@ export function Footer({
                 <Phone aria-hidden="true" size={18} strokeWidth={1.9} />
                 {t('call')}
               </a>
+              {instagram ? (
+                <a
+                  href={instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-track="footer_instagram"
+                  className="press inline-flex min-h-11 items-center gap-2 rounded-xl bg-surface px-3.5 text-sm font-bold text-ink ring-1 ring-line hover:bg-pill"
+                >
+                  <InstagramIcon />
+                  {t('instagram')}
+                  <span className="sr-only"> ({t('instagramNote')})</span>
+                </a>
+              ) : null}
             </div>
             {supportHours ? <p className="mt-3 text-sm font-semibold text-ink">{supportHours}</p> : null}
           </section>

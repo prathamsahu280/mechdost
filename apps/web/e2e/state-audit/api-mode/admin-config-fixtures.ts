@@ -277,6 +277,7 @@ export function settingsMocks(c: AuditCase): Mock[] {
                   grievanceNameHi: text('आशा राव'),
                   grievanceEmail: 'grievance@mechdost.com',
                   grievancePhone: '+917978776551',
+                  instagramUrl: 'https://www.instagram.com/some.page/',
                 }
               : {},
             version: filled ? 3 : null,

@@ -47,8 +47,8 @@ describe('home audience band', () => {
   it('is wired into the home page and the demo layout list agrees with the shared one', () => {
     expect(src('app/[locale]/page.tsx')).toMatch(/audiences: <AudienceBand/);
     expect([...WEB_SECTIONS]).toEqual([...SHARED_SECTIONS]);
-    expect(WEB_SECTIONS[0]).toBe('roadside'); // spec 22, 2026-11-24: first below the hero
-    expect(WEB_SECTIONS[1]).toBe('audiences');
+    // The running offer (2026-12-25) is first below the hero, then roadside help (spec 22, 2026-11-24).
+    expect(WEB_SECTIONS.slice(0, 3)).toEqual(['offer', 'roadside', 'audiences']);
   });
   it('is documented in the analytics spec', () => {
     const spec = readFileSync(new URL('../../../docs/specs/12-analytics-events.md', import.meta.url), 'utf8');

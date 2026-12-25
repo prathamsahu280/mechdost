@@ -11,6 +11,10 @@ import { ClientMessages } from '@/components/ui/client-messages';
 import { Container } from '@/components/ui/page-intro';
 import type { Locale } from '@/i18n/routing';
 import { DATA_MODE } from '@/lib/data-mode';
+import type { CartOffer } from '@/components/commerce/cart-offer-hint';
+import { firstOrderOffer } from '@/lib/first-order-offer';
+import { formatPrice } from '@/lib/format';
+import { fetchOffers } from '@/lib/offers-source';
 import { savingsLineText } from '@mechdost/shared/content';
 import { deliveryLabelsIfOn } from '@/lib/delivery/labels';
 import { publishedSavings } from '@/lib/savings-content';
@@ -43,13 +47,23 @@ async function CartSuggestions({ locale }: { locale: Locale }) {
 /** Cart (spec 03) — demo store until the server cart with re-pricing ships in Phase 1. */
 export default async function CartPage({ params }: { params: Promise<{ locale: Locale }> }) {
   const { locale } = await params;
-  const [t, ts, published, recent, delivery] = await Promise.all([
+  const [t, ts, published, recent, delivery, offers] = await Promise.all([
     getTranslations('cart'),
     getTranslations('savings'),
     publishedSavings(locale),
     recentLabels(),
     deliveryLabelsIfOn(),
+    DATA_MODE === 'api' ? fetchOffers(locale) : null,
   ]);
+  // The running first order offer (founder 2026-12-25): its sentences are filled here but for what is still missing.
+  const running = firstOrderOffer(offers);
+  const offer: CartOffer | null = running && {
+    title: running.title,
+    minimumPaise: running.minimumPaise,
+    endsAt: running.endsAt,
+    below: t('offerBelow', { more: '{more}', amount: formatPrice(running.amountPaise) }),
+    reached: t('offerReached', { amount: formatPrice(running.amountPaise) }),
+  };
   // "Your savings" estimate (decision 2026-11-26): wording resolved here, so the cart ships no extra i18n or fetch.
   const savings = {
     label: savingsLineText('savings.cart', published['savings.cart'], ts('cart'), ''),
@@ -65,7 +79,7 @@ export default async function CartPage({ params }: { params: Promise<{ locale: L
       <TrustLine placement="checkout" className="mt-3 max-w-prose text-[15px] text-muted" />
       <div className="mt-8">
         <ClientMessages namespaces={['cart', 'catalogue', 'quote', 'categories', 'checkout']}>
-          <CartView savings={savings} delivery={delivery} />
+          <CartView savings={savings} delivery={delivery} offer={offer} />
         </ClientMessages>
       </div>
       {/* "Add before checkout" (spec 11): a Server Component under the cart, real data mode only. */}

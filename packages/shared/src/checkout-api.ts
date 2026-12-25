@@ -165,6 +165,8 @@ export const MyOrderDto = Summary.loose().extend({
   business: z.object({ gstin: z.string(), businessName: z.string() }).nullable(),
   /** MechDost Coins used at checkout (spec 20); optional so answers from an older API still parse. */
   coins: z.object({ coins: z.number().int(), discountPaise: z.number().int() }).nullable().optional(),
+  /** The offer or coupon that came off, by its name at placement (2026-12-25); optional as above. */
+  offer: z.object({ title: z.string(), discountPaise: z.number().int() }).nullable().optional(),
   orders: z.array(TrackedOrder),
   /** Admin switch `checkout.receipt_print_animation` (2026-12-04); missing in an older answer = on. */
   receiptPrint: z.boolean().optional(),
@@ -174,6 +176,9 @@ export const MyOrderDto = Summary.loose().extend({
   coinsMoment: z.boolean().optional(),
 });
 export type MyOrder = z.infer<typeof MyOrderDto>;
+
+/** `GET /v1/me/first-order` (2026-12-25): whether this account's next order would be its first; nothing else about its orders. */
+export const FirstOrderDto = z.object({ open: z.boolean() });
 
 export const MyOrdersDto = z.object({
   orders: z.array(

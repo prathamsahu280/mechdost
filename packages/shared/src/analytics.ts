@@ -1349,6 +1349,13 @@ export const CLIENT_EVENT_SCHEMAS = {
   // Checkout coupon (spec 03, 2026-11-15): the check result and, when refused, the reason code; never the typed code.
   // The public offers page (2026-11-16): how many offers were listed, and which kind of offer's code was copied.
   offers_viewed: z.object({ count: z.number().int().min(0).max(200) }).strict(),
+  // The first order offer where it is advertised (founder 2026-12-25): half of the home block, or the cart's line, was on the screen.
+  first_order_offer_viewed: z
+    .object({
+      surface: z.enum(['home', 'cart']),
+      state: z.enum(['running', 'last_day', 'below_minimum', 'minimum_reached']),
+    })
+    .strict(),
   offer_code_copied: z.object({ kind: z.enum(['percent', 'flat', 'free_shipping']) }).strict(),
   apply_coupon: z
     .object({
@@ -1377,6 +1384,9 @@ export const CLIENT_EVENT_SCHEMAS = {
       valuePaise: z.number().int().min(0),
       demo: z.boolean(),
       businessPurchase: z.boolean(),
+      // Which kind of offer came off (2026-12-25); which one it was stands on the order (`order_groups.coupon_id`) and in the
+      // server event `coupon_redeemed`. A typed code is never sent.
+      offer: z.enum(['code', 'automatic']).nullable().optional(),
       ...FIRST_TOUCH_SHAPE,
     })
     .strict(),

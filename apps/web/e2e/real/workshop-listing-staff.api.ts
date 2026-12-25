@@ -239,7 +239,7 @@ test('in Hindi, and axe in both themes', async ({ page, open }) => {
   const own = listingJob({ addressMissing: false, pinWaiting: true }).mocks;
   await open({ role: 'admin', path: '/admin/partners', row: ROW, state: QUIET, locale: 'hi', own });
   await page.getByText('साहू ऑटो वर्क्स').filter({ visible: true }).first().click();
-  await expect(note(page).getByText('ग्राहकों को नहीं दिख रहा')).toBeVisible();
+  await expect(note(page).getByText('ग्राहकों को नहीं दिख रही')).toBeVisible();
   await note(page).getByRole('button', { name: 'लोकेशन देखें' }).click();
   await expect(note(page).getByText('WhatsApp पर भेजी गई।')).toBeVisible();
   for (const theme of ['light', 'dark']) {

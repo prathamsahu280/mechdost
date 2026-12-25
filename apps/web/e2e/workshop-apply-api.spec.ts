@@ -133,7 +133,7 @@ async function standAtWorkshop(page: Page) {
   await page.getByRole('button', { name: /Set the workshop's location|वर्कशॉप की लोकेशन चुनें/ }).click();
   const d = page.getByRole('dialog');
   await expect(
-    d.getByRole('heading', { name: /Where is your workshop\?|आपका वर्कशॉप कहाँ है\?/ }),
+    d.getByRole('heading', { name: /Where is your workshop\?|आपकी वर्कशॉप कहाँ है\?/ }),
   ).toBeVisible();
   await d.getByRole('button', { name: /^Use my location$|^मेरी लोकेशन/ }).click();
   await d.getByRole('button', { name: /^Confirm this location$|^यह जगह पक्की करें$/ }).click();

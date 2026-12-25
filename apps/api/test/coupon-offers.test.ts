@@ -264,9 +264,20 @@ describe('automatic offers at the checkout', () => {
     const stale = await place(quote.totalPaise);
     expect(stale.status).toBe(409);
     expect(await code(stale)).toBe('PRICE_CHANGED');
+    // What the website asks before it shows a first order offer to somebody signed in.
+    const first = async (who: Who | null) => call(who, 'GET', '/me/first-order');
+    expect((await first(null)).status).toBe(401);
+    expect(await (await first(ravi)).json()).toEqual({ open: true });
     const placed = await place(quote.totalPaise - 4_000);
     expect(placed.status).toBe(201);
-    expect(await placed.json()).toMatchObject({ couponDiscountPaise: 4_000 });
+    const order = (await placed.json()) as { code: string };
+    expect(order).toMatchObject({ couponDiscountPaise: 4_000 });
+    expect(await (await first(ravi)).json()).toEqual({ open: false });
+    expect(await (await first(marketing)).json()).toEqual({ open: true });
+    // The order says what came off, by the name of the offer.
+    expect(await (await call(ravi, 'GET', `/orders/${order.code}?locale=hi`)).json()).toMatchObject({
+      offer: { title: 'एपीआई ऑफ़र', discountPaise: 4_000 },
+    });
 
     const bad = await call(
       marketing,

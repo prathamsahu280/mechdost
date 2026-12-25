@@ -260,6 +260,12 @@ describe('structured data', () => {
       contactPoint: { telephone: '+917978776551' },
     });
   });
+
+  it('names our Instagram page once staff filled it, and no page before that (founder 2026-12-25)', () => {
+    expect(organizationLd()).not.toHaveProperty('sameAs');
+    const page = 'https://www.instagram.com/some.page/';
+    expect(organizationLd('+917978776551', [page])).toMatchObject({ sameAs: [page] });
+  });
 });
 
 describe('sitemap and robots', () => {

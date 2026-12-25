@@ -31,6 +31,10 @@ const REWORDED = new Set(['ustaad.message_request', 'ustaad.question_answered', 
 const LEFT_OFF = new Set<string>(WELCOME_TEMPLATE_KEYS);
 for (const k of WELCOME_DEFAULT_ON_KEYS) LEFT_OFF.delete(k);
 
+const CAMPAIGNS = new Set(
+  Object.entries(WHATSAPP_TEMPLATES).flatMap(([key, t]) => ('campaign' in t ? [key] : [])),
+);
+
 type Tree = Record<string, unknown>;
 const tpl = (locale: string): Tree =>
   JSON.parse(
@@ -53,8 +57,8 @@ try {
   const trees = { en: tpl('en'), hi: tpl('hi') };
   const done: string[] = [];
   for (const key of Object.keys(WHATSAPP_TEMPLATES)) {
-    // A variant has no switch of its own (it follows its event's).
-    if (LEFT_OFF.has(key) || whatsAppSwitchKey(key) !== key) continue;
+    // A variant has no switch of its own (it follows its event's), a campaign has none at all.
+    if (LEFT_OFF.has(key) || CAMPAIGNS.has(key) || whatsAppSwitchKey(key) !== key) continue;
     for (const locale of LOCALES) {
       const row = existing.find((r) => r.key === key && r.channel === 'whatsapp' && r.locale === locale);
       const fresh = at(trees[locale], key);

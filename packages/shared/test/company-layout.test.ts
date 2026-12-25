@@ -86,7 +86,7 @@ describe('home layout', () => {
   it('accepts the default and puts any section the order leaves out at its default place', () => {
     const r = cleanHomeLayout({ ...ok, order: ['faq', 'trust'] });
     expect(r.ok && new Set(r.layout.order).size).toBe(HOME_SECTIONS.length);
-    expect(r.ok && r.layout.order[0]).toBe('roadside');
+    expect(r.ok && r.layout.order.slice(0, 2)).toEqual(['offer', 'roadside']);
     expect(r.ok && r.layout.order.indexOf('faq')).toBeLessThan(r.ok ? r.layout.order.indexOf('trust') : 0);
   });
 
@@ -125,7 +125,7 @@ describe('home layout', () => {
 
   it('renders visible sections in order and the default six tiles until chosen', () => {
     const r = cleanHomeLayout({ ...ok, order: ['faq', 'trust'], hidden: ['trust'] });
-    expect(r.ok && visibleSections(r.layout)[0]).toBe('roadside');
+    expect(r.ok && visibleSections(r.layout).slice(0, 2)).toEqual(['offer', 'roadside']);
     // The saved order put faq before every later default section (not an absolute index: new sections such as
     // 'mechanics', 2026-11-30, slot in at their default place before it).
     const v = r.ok ? visibleSections(r.layout) : [];

@@ -11,6 +11,8 @@ import { supabaseStorage } from './photos/storage';
 import { recyclingPool, runBounded } from './sweep-pool';
 import { backstopGate } from './backstop';
 import { sweepWatch } from './sweep-watch';
+import { offerEdgeWatch } from './offer-edges';
+import { createRevalidator } from './revalidate';
 import { loadKeyring, type Keyring } from '@mechdost/db/crypto';
 import { grievanceContactLine } from '@mechdost/shared/company';
 import { trustLineText } from '@mechdost/shared/content';
@@ -44,6 +46,7 @@ import {
   buildDueDataExports,
   expireDataExports,
   expireDueCoins,
+  publicOfferEdges,
   notifyServedWaitlist,
   recomputeCopurchase,
   refreshProductPopularity,
@@ -907,6 +910,15 @@ const reminderTimer = setInterval(() => {
     });
 }, 60_000);
 reminderTimer.unref();
+// A public offer that starts or ends (founder 2026-12-25, the launch offer): the website forgets its copies at that moment, so no
+// page still promises an offer that is over. One small read a minute.
+const offerEdges = offerEdgeWatch({
+  edges: (window) => publicOfferEdges(db, window),
+  refreshWebsite: () => createRevalidator(config)(['catalogue']),
+  log,
+});
+const offerEdgeTimer = setInterval(() => void offerEdges.tick(), 60_000);
+offerEdgeTimer.unref();
 // 2) Refund requests past `refunds.approval_sla_hours` alert the finance staff once each (hourly).
 let alertingRefunds = false;
 const noticeHourlyTimer = setInterval(() => {
@@ -1640,6 +1652,8 @@ function shutdown(signal: string) {
   stopStatusReport();
   stopOpsWarm();
   clearInterval(reminderTimer);
+  clearInterval(offerEdgeTimer);
+  offerEdges.stop();
   clearInterval(noticeHourlyTimer);
   clearInterval(retentionTimer);
   clearInterval(codePurgeTimer);

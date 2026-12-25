@@ -666,6 +666,10 @@ Details and rules: spec 23 § 12 and § 21-SET. All three are written by the wor
 - **A "once per month" must not live in the bell row:** a removed notice is deleted after 7 days, so the media space warning keeps its
   month in `ustaad_events`.
 
+## Campaign templates (2026-12-25)
+
+A template with `campaign: true` (`packages/shared/src/whatsapp.ts`) is sent only when staff start a campaign, to people with the marketing consent. It is no event: no switch in Admin → Notifications (`hasWhatsAppSwitch`), and no code of the site queues it. First ones: `offer.launch` (`launch_offer`, MARKETING, image header, en + hi) and `offer.launch_parts` (`launch_offer_parts`: the same message under another picture, Hindi only) (`docs/runbooks/whatsapp-templates.md`). A template names its `languages` when it does not exist in both; the CLI then builds only those, and `whatsAppTemplateApproved` refuses the other one. `campaign.image` is its own picture, the only one the sender puts on it; a message that waited past `lastDay` is refused (`template_over`) and counts as held back, not as a failed delivery. The queue takes no WhatsApp row in a language the template does not have. The sending side is built on `feat/wa-outreach`.
+
 ## Workshop without its location (2026-12-25, founder; no migration)
 
 | Who   | Kind                          | When                                                                                                        | Channels                                                                    |

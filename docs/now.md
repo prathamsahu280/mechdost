@@ -15,8 +15,9 @@ State on 2026-12-24, 14:00 IST. **Rewritten at every release, never appended to,
 - Links report ("Links" tab in Admin, Analytics): on `main`, **to be shipped** (founder, 25 December). Staff-made links later.
 - WhatsApp report, beside it: on `main` too.
 - Admin usability 1 (`feat/admin-usability-1`): reviewed, ready.
-- QR designs, round 2 (`docs/design/brand-kit-2026-12-24`, not committed): nothing is printed before a phone test.
-- Next for checkout: two double-order cases, the two-tab sign-in bug.
+- Launch offer: the coupon is **live** until 5 January; its home block (`feat/launch-offer`) waits for release (`runbooks/launch-offer.md`).
+- QR designs (`docs/design/brand-kit-2026-12-24`, not committed): nothing is printed before a phone test.
+- Next for checkout: two double-order cases, two-tab sign-in.
 
 ## Waits on the founder
 
@@ -27,7 +28,6 @@ In `questions-for-user.md` (the ten to ask first stand at its start); defaults a
 - Q-DEMO-1: still show the made-up site to partners? Default: it stays.
 - Q-DEMO-2: 40 of 58 pages are over 180 KB and not gated. Lighter, or an own limit? Default: twelve shop pages gated.
 - Q-REVIEW-1: ask every buyer for a review? Default: yes, as built.
-- Q-FIRST-4: a budget or end date for FIRSTORDER? Default: none; it stays paused.
 - Q-BOTS-1: block AI and SEO scrapers? Default: no.
 - Q-USTAAD-WS-1: may a workshop owner who is an approved mechanic use the network? Default: yes.
 - Q-PAYAUTH-1: switch on `payment.authorized` in Razorpay. Default: off; money is safe.

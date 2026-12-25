@@ -20,7 +20,7 @@ They block work, or touch money or the law.
 7. **Q-MOTUL-1, Q-SKF-2** (sales): the discount on Motul, and which vehicles VKWY 63000 fits. Both stay unsold until then.
 8. **Q-LADDER-1, Q-COINS-1** (money): the percentage of the mechanic price, and the guard before orders earn Coins. Both are off.
 9. **Q-RSA-MECH-1** (money): how a mechanic is paid for a roadside job.
-10. **Q-DEMO-1, Q-FIRST-4** (work): may the made-up site go, and does the ₹100 offer get a limit before it starts?
+10. **Q-DEMO-1** (work): may the made-up site go?
 
 ## Open questions, newest first
 
@@ -2696,7 +2696,6 @@ The offer is built and **off**. To turn it on: Admin → Coupons → FIRSTORDER 
 - **Q-FIRST-1 (default: website orders only).** The Raipur page asks people to order on WhatsApp, but the ₹100 comes off only at the website checkout. The page says "Comes off by itself at checkout on mechdost.com". Orders your team takes on WhatsApp do not get it unless they take it off by hand. Is that fine, or should WhatsApp orders be sent to the checkout by link while the offer runs?
 - **Q-FIRST-2 — BUILT 2026-12-24 (review: fix before the offer is switched on).** A new buyer whose online payment failed or was closed keeps the ₹100 when they try again, also with cash or another address: the unpaid order is closed when the new one is placed. If they still pay the old one in another window, that money goes to your refund list. ~~The ₹100 was held for 30 minutes.~~
 - **Q-FIRST-3 (default: as built).** A mechanic who buys at mechanic prices may get less than ₹100: the discount never goes below what the shop is paid. The offer's conditions say so. Fine for the Raipur mechanics, or should they get the full ₹100 at MechDost's cost?
-- **Q-FIRST-4 (default: no limit).** The offer has no total budget and no end date: every new account in Raipur gets it until you pause it. Set a cap before Resume (for example 100 uses, or an end date)? Both are fields under Edit.
 - **Q-FIRST-5 (default: included).** Courier orders to other towns are priced under Raipur, so a first order from there gets the Raipur offer too. Wanted, or only for PIN codes we deliver to ourselves? The second needs a small build.
 - **Q-FIRST-6 (default: accepted).** The offer is per account. Someone with a second phone number can make a second account and gets it again. The order must still be ₹2,000 or more. Acceptable, or should the same delivery address be checked too (a small build)?
 - **Q-PAYAUTH-1 (your action, 2 minutes; default: off, nothing breaks).** In the Razorpay Dashboard → Webhooks, open our webhook and tick **`payment.authorized`** as well. Then we know at once that a payment is on its way. A customer who orders the same products again in that moment keeps the order they paid for, instead of getting a refund and a second order. The money is safe either way: without it, it lands in Admin → Refunds.
@@ -2734,6 +2733,11 @@ Admin → Analytics → WhatsApp shows whom we sent a message and who wrote to u
 
 - **Q-WA-PRIVACY-1 (P1; default: nothing changed on the privacy page, the list is on).** The privacy page does not say that our team can see the number of somebody who writes to us on WhatsApp, also without an account. May this sentence go under "Who sees it"? English: "If you write to us on WhatsApp, our own team can see your number and when you wrote, also when you have no account, so that we can help you and see how WhatsApp is used." Hindi: "अगर आप हमें WhatsApp पर लिखते हैं, तो हमारी टीम आपका नंबर और लिखने का समय देख सकती है, चाहे आपका खाता न हो, ताकि हम मदद कर सकें और देख सकें कि WhatsApp का इस्तेमाल कैसे हो रहा है।" Until then the list can be switched off under Settings, Support.
 - **Q-WA-KEEP-1 (P1; default: unchanged, nothing is built).** Our notes say that what people write to us on WhatsApp is deleted after two days. That is true for the assistant's own list, but two tables keep more, with no end date: the log of incoming messages (`webhook_events`) has the text and the number, and the list of what we sent (`notification_outbox`) has the number, also of accounts that were deleted since, so you still see those numbers in the new list. May we clear them? The proposal: (1) in the log, for messages that are done, take out the text and the photo's id after 2 days and the number after 90 days (as long as the assistant's list is kept); the row itself stays, because it stops a message from being handled twice; messages that still wait, were set aside or whose answer is still open are never touched. (2) In the list of what we sent, take out the number when an account is deleted. The new screen shows no text and does not claim that it is deleted.
+
+### The launch offer (builder `feat/launch-offer`, 2026-12-25)
+
+- **Q-LAUNCH-OFFER-1 (default: Coins may be used on top).** The conditions say the offer "does not add up with another offer". MechDost Coins are not an offer in that sense: somebody with Coins can still use them on the same order, on what is left after the ₹100 (up to 10 % of the products). Keep it, or say it in the conditions?
+- **Q-LAUNCH-OFFER-2 (default: as built).** When one part of an order is rejected, the other part keeps its share of the ₹100, also when what is left is below ₹2,000. The buyer did nothing wrong. Fine?
 
 ### Workshops: place and notices (builder, 2026-12-25)
 

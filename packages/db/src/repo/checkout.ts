@@ -1461,7 +1461,8 @@ function couponSnapshot(ev: Extract<OfferChoice, { ok: true }>, internal: Intern
     categoryId: coupon.categoryId,
     /** What the other offer would have given (never stacked); null when there was none. */
     beaten: ev.beaten,
-    title: coupon.view.title,
+    title: coupon.titles.en,
+    titleHi: coupon.titles.hi,
     kind: coupon.rule.kind,
     value: coupon.rule.value,
     maxDiscountPaise: coupon.rule.maxDiscountPaise,

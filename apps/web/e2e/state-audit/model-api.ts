@@ -8,6 +8,7 @@
  * meaning) and the page set-up (`api-mode/prepare.ts`). Pure data plus `.ts` imports only.
  */
 import {
+  authOutIn,
   BASE_CHECKS,
   env,
   locale,
@@ -1166,6 +1167,24 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     ],
     sweep: 8,
     note: API_NOTE + ' Fixtures: api-mode/assistant-fixtures.ts (POST /assistant/messages per panel state).',
+    realApi: true,
+  },
+
+  // ─────────────── The first order offer, "Launch offer" (founder 2026-12-25) ───────────────
+  {
+    code: 'API-HOME-OFFER',
+    page: 'Home (/), real data, the first order offer runs',
+    component:
+      'Offer block right below the hero: the Ustaad with the price tag (name, saving), the last day on a sticker, the minimum, one button to the shop, "Offer conditions" (closed)',
+    path: '/',
+    scope: '#first-order-offer',
+    strategy: 'pairwise',
+    params: [...env, authOutIn],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 10,
+    note:
+      API_NOTE +
+      ' The page is the server’s, so its other states (off, last day, the longest names, over, an account that ordered before, a shop account) are driven and measured in e2e/first-order-offer.api.ts.',
     realApi: true,
   },
 

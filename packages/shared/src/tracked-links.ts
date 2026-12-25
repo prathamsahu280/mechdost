@@ -109,6 +109,13 @@ export const KNOWN_LINKS: readonly KnownLink[] = [
   whatsapp('welcome', 'welcome', 'स्वागत'),
   whatsapp('mechanic_welcome', 'mechanic welcome', 'मैकेनिक का स्वागत'),
   whatsapp('cart_reminder', 'cart reminder', 'कार्ट की याद'),
+  // A campaign staff send (`whatsapp-meta.ts` `offer.launch`): its own medium, so it stands apart from the service messages.
+  link(
+    'own',
+    ['whatsapp', 'message', 'launch-offer'],
+    'WhatsApp message: launch offer',
+    'व्हाट्सऐप संदेश: लॉन्च ऑफ़र',
+  ),
   email('welcome', 'welcome', 'स्वागत'),
   email('cart_reminder', 'cart reminder', 'कार्ट की याद'),
   email('price_alert', 'price drop', 'दाम घटा'),
@@ -130,6 +137,6 @@ export function linkTags(search: string): LinkTags {
   return { source: tag('source'), medium: tag('medium'), campaign: tag('campaign'), content: tag('content') };
 }
 
-/** The group of a link the list does not know: our messages all use one of two media. */
+/** The group of a link the list does not know: our messages all use one of three media. */
 export const linkGroupOf = (t: LinkTags): LinkGroup =>
-  t.medium === 'notification' || t.medium === 'inapp' ? 'own' : 'given';
+  ['notification', 'inapp', 'message'].includes(t.medium) ? 'own' : 'given';

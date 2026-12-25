@@ -684,6 +684,10 @@ Six 1200 x 628 PNG pictures (`apps/web/public/wa/welcome/`): `key` (customers), 
 - **Sheet**: native `<dialog class="service-sheet">`; bottom sheet (radius `hero` on top) on phones, right-hand panel 460 px from 1024 px; grab bar only on phones; close button 44 px. Opens with a 0.28 s translate and fade (off under reduced motion). Contents: icon + name, one line, two fact boxes (Estimated cost, Usual time), "What is included" with dots, the estimate note, one primary button, one text link.
 - **Shine** (`.btn-shine`, `ButtonLink variant="shine"`, `PRIMARY_SHINE`): a 45 %-wide white-to-transparent strip (peak 20 % white) crossing the button once per 6 s (about 1 s of motion, first after 1.2 s), `transform` only, `pointer-events: none`, removed under `prefers-reduced-motion` and when `data-shine="off"` is on an ancestor (admin switch `ui.button_shine`). One shine per screen, on the main booking action only; resting contrast is the normal primary button's.
 
+## Campaign look: the launch offer (2026-12-25)
+
+The home block of the launch offer follows the WhatsApp designs the founder picked ("I like the A and D"): flat, thick, like a sticker. Navy ground with a thick yellow lower edge, the Ustaad with the price tag on his moustache, the coupon's name in yellow with a solid orange shade, the last day on a yellow sticker, a button on a darker edge. Its yellow, the yellow's shade and the burnt orange are the tokens `--color-campaign` `#ffc233`, `--color-campaign-shade` `#e09a10` and `--color-campaign-burnt` `#b8390f`: for a campaign only, no other screen uses them without a decision. Contrast: navy on yellow 10:1, burnt orange on yellow 3.6:1 (large bold letters only, 19 px and more).
+
 ## Form in a pop-up (2026-12-25: "Let MechDost choose")
 
 `components/workshops/choose-dialog.tsx` is the pattern for a customer form that opens over a page. Existing tokens only.

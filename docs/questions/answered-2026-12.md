@@ -758,3 +758,11 @@ For C: may the site count every opening of a short link as a daily total per lin
 **Default meanwhile:** scans are not counted; short links would still work.
 
 **Closed:** it belonged to C, which most probably will not be built. Nothing is counted for people who refused analytics. It comes back if C does; the general question stays open as Q-GROWTH-1.
+
+### Q-FIRST-4: A budget or an end date for the ₹100 offer?
+
+Decision, money · asked 2026-12-23 · **answered 2026-12-25**
+
+The offer had no total budget and no end date. Set a cap before it starts?
+
+**Answer:** "it will expire on 5 january"; the minimum stays ₹2,000. No total limit was asked for, so there is none: every new account until the last day (the field "Total uses" under Edit sets one at any time). Decision 2026-12-25 "The launch offer".

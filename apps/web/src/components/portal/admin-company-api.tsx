@@ -39,6 +39,7 @@ const LABEL = {
   grievancePhone: 'com_grievancePhone',
   supportPhone: 'com_supportPhone',
   supportWhatsapp: 'com_supportWhatsapp',
+  instagramUrl: 'com_instagramUrl',
 } as const satisfies Record<CompanyField, string>;
 
 const GROUPS: { id: 'legal' | 'contact' | 'grievance'; fields: CompanyField[] }[] = [
@@ -46,14 +47,18 @@ const GROUPS: { id: 'legal' | 'contact' | 'grievance'; fields: CompanyField[] }[
     id: 'legal',
     fields: ['legalName', 'legalNameHi', 'cin', 'gstin', 'registeredAddress', 'registeredAddressHi'],
   },
-  { id: 'contact', fields: ['supportPhone', 'supportWhatsapp'] },
+  { id: 'contact', fields: ['supportPhone', 'supportWhatsapp', 'instagramUrl'] },
   { id: 'grievance', fields: ['grievanceName', 'grievanceNameHi', 'grievanceEmail', 'grievancePhone'] },
 ];
 const HINT: Partial<
-  Record<CompanyField, 'com_hint_cin' | 'com_hint_gstin' | 'com_hint_phone' | 'com_hint_support'>
+  Record<
+    CompanyField,
+    'com_hint_cin' | 'com_hint_gstin' | 'com_hint_phone' | 'com_hint_support' | 'com_hint_instagram'
+  >
 > = {
   supportPhone: 'com_hint_support',
   supportWhatsapp: 'com_hint_support',
+  instagramUrl: 'com_hint_instagram',
   cin: 'com_hint_cin',
   gstin: 'com_hint_gstin',
   grievancePhone: 'com_hint_phone',

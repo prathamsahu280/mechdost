@@ -300,6 +300,22 @@
       "sample": "Sample data in this demo.",
       "loading": "Loading your counter…",
       "roadsideJobs": "Roadside jobs"
+    },
+    "firstOrder": {
+      "headline": "{amount} off your first order",
+      "minimum": "On products worth {minimum} or more.",
+      "over": "This offer has ended.",
+      "counts": "What counts is the price of the products in the cart, without the delivery charge.",
+      "how": "It comes off by itself at checkout.",
+      "until": "Till {day}",
+      "untilTime": "Till {day}, {time}",
+      "endsToday": "Ends today",
+      "endsTodayAt": "Ends today at {time}",
+      "terms": "Offer conditions",
+      "cta": "Shop products",
+      "tagOff": "OFF",
+      "tagFirst": "your first",
+      "tagOrder": "order"
     }
   },
   "footer": {
@@ -342,7 +358,9 @@
     "mxJobs": "Jobs near you",
     "mxLearn": "Ustaad ki class",
     "mxLeaderboard": "Top Ustaads",
-    "mxMyCard": "My card"
+    "mxMyCard": "My card",
+    "instagram": "Instagram",
+    "instagramNote": "Opens Instagram in a new tab"
   },
   "whatsapp": {
     "general": "Hello MechDost, I have a question.",
@@ -991,7 +1009,9 @@
     "emptyCategories": "Or start with a category",
     "freeDeliveryGroupHint": "Free delivery on this part of your order at {amount} or more.",
     "sellOnOrderNote": "Some items are ordered for you: we confirm them first, then ship. Usually up to {days} days. Mechanic prices do not apply to these items.",
-    "size": "Size"
+    "size": "Size",
+    "offerBelow": "Add {more} more to get {amount} off your first order.",
+    "offerReached": "{amount} off your first order. It comes off at checkout."
   },
   "checkout": {
     "title": "Checkout",
@@ -4426,7 +4446,10 @@
     "wchanges_moved": "Pin moved. Customers do not see this workshop yet. Next: mark the location as checked, then show it to customers.",
     "wchanges_openWorkshop": "Open the workshop",
     "api_on_approvedWorkshop": "Approved. Customers do not see the workshop yet. Next: check its pin, then show it to customers.",
-    "api_on_approvedWorkshopOwner": "Approved. Customers do not see the workshop yet: its address or its place on the map is missing."
+    "api_on_approvedWorkshopOwner": "Approved. Customers do not see the workshop yet: its address or its place on the map is missing.",
+    "section_offer": "First order offer (only while its coupon runs)",
+    "notify_ev_offer_launch": "Launch offer (campaign)",
+    "notify_ev_offer_launch_parts": "Launch offer, parts picture (campaign)"
   },
   "shopGiveUp": {
     "action": "Can't fulfil this order",
@@ -7173,8 +7196,8 @@
     "com_lead": "The legal facts the law asks a shop to show, and the grievance officer. What you fill in appears in the website footer, the policy pages and the email footer. A field left empty shows nothing.",
     "com_group_legal": "Company",
     "com_groupNote_legal": "The legal name, GSTIN and address keep the built-in text until you change them. The CIN shows only when filled.",
-    "com_group_contact": "Support phone and WhatsApp",
-    "com_groupNote_contact": "The number customers call and message from the footer, the help links, the assistant and the partner pages. Empty keeps the built-in number.",
+    "com_group_contact": "Support phone, WhatsApp and Instagram",
+    "com_groupNote_contact": "The number customers call and message from the footer, the help links, the assistant and the partner pages, and our Instagram page. An empty number keeps the built-in one.",
     "com_group_grievance": "Grievance officer",
     "com_groupNote_grievance": "Shown once any detail is filled. Customers can write or call this person about a complaint.",
     "com_legalName": "Legal name",
@@ -7202,7 +7225,9 @@
     "pol_name_terms": "Terms of service",
     "pol_name_communityRules": "Community Rules",
     "pol_draftOnly": "You save drafts for your city; a colleague with publishing rights publishes them.",
-    "lay_readOnly": "The home layout goes live the moment it is saved, so only staff who can publish change it. You can see it here."
+    "lay_readOnly": "The home layout goes live the moment it is saved, so only staff who can publish change it. You can see it here.",
+    "com_instagramUrl": "Instagram page",
+    "com_hint_instagram": "The full address, like https://www.instagram.com/yourpage. While it is filled, every page has a link to it at the bottom."
   },
   "workshopAnalytics": {
     "unit_s": "{n} s",
@@ -7407,7 +7432,7 @@
     "cond_flat": "{value} off the products",
     "cond_free": "Free delivery",
     "cond_cap": "Saves at most {value}",
-    "cond_min": "On products worth {value} or more",
+    "cond_min": "On products worth {value} or more, delivery charge not counted",
     "cond_ends": "Valid until {date}",
     "cond_first": "For your first order only",
     "cond_mechdost": "Offer from MechDost",
@@ -7477,8 +7502,8 @@
     "f_min": "Minimum products (₹)",
     "f_min_hint": "Measured on the products the coupon applies to. Empty means no minimum.",
     "f_starts": "Starts",
-    "f_ends": "Ends",
-    "f_ends_hint": "Empty means no end date.",
+    "f_ends": "Last day",
+    "f_ends_hint": "India time (IST). 11:59 pm is the whole last day. Leave the day empty for no end date.",
     "f_ist": "India time (IST).",
     "f_limit_total": "Total uses",
     "f_limit_total_hint": "Empty means no limit. Every public code should have one.",
@@ -7491,7 +7516,7 @@
     "f_shop_hint": "Only approved shops. The coupon works only on this shop's products.",
     "f_shop_pick": "Choose a shop",
     "f_first": "First order only (one use per customer)",
-    "f_first_hint": "An account's first order; cancelled orders do not count. A rupee amount that is also public and automatic is shown on mechdost.com/raipur while the coupon runs.",
+    "f_first_hint": "An account's first order; cancelled orders do not count. A rupee amount that is also public and automatic is shown on the home page and on mechdost.com/raipur while the coupon runs. Move or hide the home block in Admin, Home layout.",
     "f_err_code": "Use 4 to 20 letters and digits.",
     "f_err_title": "Write a name of at least 2 characters.",
     "f_err_title_hi": "Write the name in Hindi.",
@@ -7528,6 +7553,7 @@
     "o_status_declined": "Declined",
     "o_err_changed": "The offer changed. We reloaded it. Please read it again before you accept.",
     "auto_applied": "{title} applied",
+    "auto_until": "Valid until {date}.",
     "auto_note": "Applied automatically. No code needed.",
     "beaten_code": "Your code would save {amount}. \"{title}\" saves more, so it was used instead. Offers are not added together.",
     "beaten_auto": "\"{title}\" would save {amount}. Your code saves more, so it was used instead. Offers are not added together.",
@@ -7557,13 +7583,21 @@
     "u_more": "Show earlier days",
     "u_export": "Export every use as CSV",
     "u_note": "A use is given back when the order was cancelled, rejected or refunded in full. Discount given counts only uses that were kept.",
-    "u_err": "Could not load the usage. Please try again."
+    "u_err": "Could not load the usage. Please try again.",
+    "auto_ended": "\"{title}\" has ended, so it is no longer taken off. Please check the new total.",
+    "auto_gone": "\"{title}\" does not apply to this order any more, so it is no longer taken off. Please check the new total.",
+    "f_ends_time": "Ends at",
+    "f_err_end_unfinished": "Finish the last day and the time, or clear them.",
+    "a_end_live": "Live until {date} (IST)",
+    "a_end_set": "Set to end {date} (IST)",
+    "a_end_over": "Ended {date} (IST)",
+    "a_end_none": "No end date: it runs until you pause it."
   },
   "offers": {
     "eyebrow": "Offers",
     "titleLine1": "Offers you can",
     "titleLine2": "use at checkout",
-    "lead": "Copy a code and paste it in your cart. Automatic offers need no code: they appear in your cart on their own. Only one offer applies to an order, the one that saves you more.",
+    "lead": "Copy a code and enter it at checkout. Automatic offers need no code: they come off by themselves at checkout. Only one offer applies to an order, the one that saves you more.",
     "metaDescription": "Current MechDost offers and coupon codes for auto parts and workshop services.",
     "listLabel": "Current offers",
     "emptyTitle": "No offers right now",
@@ -15054,7 +15088,7 @@
     "callCta": "Call: {phone}",
     "waText": "Hello MechDost, I would like to order parts",
     "offerBig": "{amount} off your first order",
-    "offerSmall": "On orders of {minimum} or more",
+    "offerSmall": "On products worth {minimum} or more",
     "offerHow": "Comes off by itself at checkout on mechdost.com.",
     "offerUntil": "Until {date}.",
     "offerRules": "Offer conditions",
