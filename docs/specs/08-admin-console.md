@@ -181,6 +181,9 @@ Stream D of the real-API launch (`docs/superpowers/plans/2026-11-14-real-api-lau
 
 ## Analytics (built 2026-11-14)
 
+**What the page looks like since 2026-12-25: "Admin usability, stage 2", "Analytics at a glance" below.** The screens described in this section and in the Growth and Visitors sections (a card with
+the dates, tabs under it, Growth's own presets) are what `ui.admin_analytics_glance` off brings back (`admin-analytics-before.tsx`). The API, the definitions and the permissions here still hold.
+
 User (2026-11-14): "i want to be able to view them in our website for the admin" — a built-in Analytics page from our
 own data (not embedded PostHog). Real sign-in builds only (`AUTH_MODE === 'firebase'`); the browser demo has no
 Analytics section.
@@ -1006,14 +1009,15 @@ Replaces the earlier grouped side bar and the Overview tiles (2026-11-24, 2026-1
   - **Customers → accounts** (`admin-customer-view-api.tsx`): the shared search box is the server search (id `customer-q`), debounced 450 ms, from
     3 typed characters, newest answer wins, never kept in the filter memory (a phone number is not stored). Results in the table (name,
     masked contact, joined); the customer opens in the panel (profile, orders, requests, tickets, refunds, coins, consents, blocks with block and
-    lift, unmasking audit as before). Header primary "Search" focuses the box; More: Clear search. No API change: the route, its `customers:read`
+    lift, unmasking audit as before). The header buttons "Search" and "Clear search" went on 2026-12-25 (the box stands
+    right there, the newest accounts under it: "stage 2" below). No API change in this round: the route, its `customers:read`
     permission, the all-cities requirement and the masking are untouched, so the role-leak tests stand.
   - **Content, Layout and Notifications** keep their editor bodies; their header is the shared one (title, one-line purpose in `adminHeader_*`,
     the declared parts as tabs, no header action of their own), pinned by a test.
   - **Phone layout:** the admin shell reserves the bottom bar's height plus the safe area under the last control (`f-sticky-cover`, below).
     Events: `admin_partners_open|add_workshop|review_next|refresh`, `admin_catalogue_open|edit|refresh`, `admin_coins_open|refresh`,
     `admin_customer_search` (unchanged), `admin_filter_<page>_<chip>`.
-- **Interim layer (DOM text filter, "Show all (n)", Compact, Details):** since 2026-12-25 only over a real list (`hasListToFilter`, see "Admin
+- **Interim layer (DOM text filter, "Show all (n)"):** since 2026-12-25 only over a real list of more than eight rows (`hasListToFilter`, `filterBarStands`, see "Admin
   usability, stage 1"). Off (`hasOwnListFilters`, `admin-ia/list-filter.ts`) for Refunds, Support, Orders,
   Services, Partners list, Catalogue products, Coins and Customers accounts (real sign-in), and the Roadside queue tab. It is still rendered by the
   remaining list sections (Shops/Workshops are gone from Partners, but Quotes, Applications, Reviews, Coupons, Delivery, Staff, Audit, Garage,
