@@ -23,16 +23,9 @@ export function Hero({ region, published = {} }: { region: string; published?: P
   const trust = useTranslations('trust');
   const locale = useLocale();
   const shopPath = localePath('/shop', locale);
-  /**
-   * What staff published in Admin -> Site content, as plain text from the server, else the locale file's. `{region}` is filled
-   * as in the built-in lead, which the editor shows as its example. The demo has no API: its texts are in this browser.
-   */
+  /** What staff published in Admin -> Site content, as plain text from the server, else the locale file's. The demo has no API: its texts are in this browser. */
   const text = (k: keyof PublishedHero, own: string) =>
-    DATA_MODE === 'api' ? (
-      (published[k]?.replaceAll('{region}', region) ?? own)
-    ) : (
-      <SiteText k={k} locale={locale} fallback={own} />
-    );
+    DATA_MODE === 'api' ? (published[k] ?? own) : <SiteText k={k} locale={locale} fallback={own} />;
 
   return (
     <section aria-labelledby="hero-title" className="px-[3%] pt-5 tab:pt-6">

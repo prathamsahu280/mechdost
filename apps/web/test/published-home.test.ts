@@ -68,14 +68,14 @@ describe('the top picture of the home page', () => {
     const own = await drawn('api', 'en', {
       'hero.eyebrow': 'Winter is here',
       'hero.titleLine1': 'Batteries in stock.',
-      'hero.lead': 'Fitted the same day in {region}.',
+      'hero.lead': 'Fitted the same day.',
     });
     expect(own).toContain('Winter is here');
     expect(own).toContain('Batteries in stock.');
     expect(own).not.toContain(en.home.hero.titleLine1);
     // Not published: the built-in second line.
     expect(own).toContain(en.home.hero.titleLine2);
-    expect(own).toContain('Fitted the same day in Chhattisgarh.');
+    expect(own).toContain('Fitted the same day.');
     expect(own.match(/<h1/g)).toHaveLength(1);
   });
 

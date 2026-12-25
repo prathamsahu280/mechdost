@@ -14,6 +14,9 @@ import { CONTENT_URL, LAYOUT_URL, type PublishedTexts } from './helpers/offer-se
 import { serverReply } from './state-audit/api-mode/server-mock.ts';
 import { AUDIT_API_ORIGIN } from './state-audit/api-mode/session.ts';
 
+// One after the other: both switch the one mock server, and each puts it back when it ends.
+test.describe.configure({ mode: 'serial' });
+
 const HERO = 'section[aria-labelledby="hero-title"]';
 const COLUMN = `${HERO} > div > div`;
 const KEYS = ['hero.eyebrow', 'hero.titleLine1', 'hero.titleLine2', 'hero.lead'] as const;
@@ -202,14 +205,19 @@ test('the top picture says what staff published, whatever its length', async ({ 
             description: `${where}: ${before ?? ''} -> ${seen.lcp}`,
           });
         expect(await fit(page), where).toEqual(FITS);
-        // Linux draws the same letters a little wider than Windows: 5 % more must still fit.
-        const wider = await page.addStyleTag({
-          content: `${COLUMN} > h1 { letter-spacing: -0.02em !important } ${COLUMN} > p { letter-spacing: 0.025em !important }`,
-        });
+        // Linux draws the same letters a little wider than Windows: 5 % more must still fit. Added to each text's own
+        // spacing (about 5 % of a letter is 0.025em), so no text gets narrower by it.
+        await page
+          .locator(COLUMN)
+          .first()
+          .evaluate((column) => {
+            for (const n of column.querySelectorAll<HTMLElement>(':scope > p, :scope > h1')) {
+              const own = getComputedStyle(n);
+              const spacing = (parseFloat(own.letterSpacing) || 0) + 0.025 * parseFloat(own.fontSize);
+              n.style.setProperty('letter-spacing', `${String(spacing)}px`, 'important');
+            }
+          });
         expect(await fit(page), `${where} wider letters`).toEqual(FITS);
-        await wider.evaluate((n) => {
-          (n as Element).remove();
-        });
       }
     }
   }
