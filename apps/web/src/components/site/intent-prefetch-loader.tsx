@@ -11,9 +11,13 @@ export function IntentPrefetchLoader() {
   const [Listener, setListener] = useState<ComponentType | null>(null);
   useEffect(() => {
     const load = () => {
-      void import('./intent-prefetch').then((m) => {
-        setListener(() => m.IntentPrefetch);
-      });
+      import('./intent-prefetch').then(
+        (m) => {
+          setListener(() => m.IntentPrefetch);
+        },
+        // The connection went away just now: links are not prefetched on this page, and nobody needs to hear of it.
+        () => undefined,
+      );
     };
     // A short wait after hydration (the idle callback is missing in Safari); nothing here is needed sooner.
     const id = window.setTimeout(load, 1500);
