@@ -9,6 +9,7 @@ import {
 import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
 import { campaignMessage } from '@mechdost/shared/whatsapp-meta';
+import { MESSAGES } from '../e2e/state-audit/api-mode/campaigns-fixtures';
 import { latinOffenders } from './hindi-allowlist';
 import {
   campaignButtons,
@@ -160,5 +161,18 @@ describe('nothing English on the Hindi screen (hard rule 10)', () => {
       const m = campaignMessage(key, 'hi', {});
       expect(latinOffenders([m?.body, m?.footer, m?.button?.label].join('\n')), key).toEqual([]);
     }
+  });
+});
+
+describe('the pretend data of the browser tests', () => {
+  it('shows the messages that go out, word for word', () => {
+    for (const [key, message] of [
+      ['outreach.mechanic_invite', MESSAGES.invite],
+      ['offer.launch', MESSAGES.launch],
+    ] as const)
+      expect(message, key).toEqual({
+        en: campaignMessage(key, 'en', {}),
+        hi: campaignMessage(key, 'hi', {}),
+      });
   });
 });

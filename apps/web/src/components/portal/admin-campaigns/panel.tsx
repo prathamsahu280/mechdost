@@ -203,7 +203,8 @@ function CampaignRow({
             id={`campaign-${c.id}`}
             aria-describedby={`campaign-${c.id}-title`}
             data-track="admin_campaign_open"
-            className={portalQuiet}
+            // Gets the focus on the way back: clear of the bars that stay at the top and, on a phone, at the bottom.
+            className={`${portalQuiet} scroll-mt-52 scroll-mb-28`}
             onClick={onOpen}
           >
             {t('open')}

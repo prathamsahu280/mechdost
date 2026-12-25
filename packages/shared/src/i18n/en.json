@@ -15546,7 +15546,7 @@
     "sure_resume": "Go on sending to the {count} people who are left?",
     "yes_resume": "Yes, go on",
     "action_stop": "End for good",
-    "does_stop": "Ends it. It cannot be started again, and the imported list is deleted later.",
+    "does_stop": "Ends it. It cannot be started again, and the numbers on its list are deleted later.",
     "sure_stop": "End this campaign for good? {count} people will not get it.",
     "yes_stop": "Yes, end it",
     "action_test": "Send a test to me",

@@ -10,7 +10,8 @@ import {
   type CampaignDetail,
   type CampaignSummary,
 } from '@mechdost/shared/admin-campaigns-api';
-import { campaignMessage } from '@mechdost/shared/whatsapp-meta';
+import wordsEn from '../../../../../packages/shared/src/notify-templates/en.json' with { type: 'json' };
+import wordsHi from '../../../../../packages/shared/src/notify-templates/hi.json' with { type: 'json' };
 import type { AuditCase } from '../cases.ts';
 import type { Mock, Reply } from './mock-api.ts';
 
@@ -21,6 +22,41 @@ export type CampaignState = (typeof CAMPAIGN_STATES)[number];
 /** The campaign that is in this state (`view=` of the audit row). */
 export const campaignId = (view: string): string => id(CAMPAIGN_STATES.findIndex((s) => s === view) + 1);
 const at = (hoursAgo: number) => new Date(Date.now() - hoursAgo * 3_600_000).toISOString();
+
+/**
+ * The messages as `campaignMessage` (`@mechdost/shared/whatsapp-meta`) makes them. Playwright cannot load that file (it imports JSON
+ * without saying so), so they stand here again; `test/admin-campaigns.test.ts` holds them to the real ones.
+ */
+const SITE = 'https://mechdost.com';
+const TAGS = 'utm_source=whatsapp&utm_medium=message&utm_campaign=';
+export const MESSAGES = {
+  invite: {
+    en: null,
+    hi: {
+      image: `${SITE}/wa/outreach/mechanic-invite-hi.png`,
+      body: wordsHi.outreach.mechanic_invite,
+      footer: 'STOP लिखकर भेजें, फिर संदेश नहीं आएगा',
+      button: {
+        label: 'अभी जुड़ें',
+        url: `${SITE}/hi/partners/apply/mechanic?${TAGS}mechanic-invite`,
+      },
+    },
+  },
+  launch: {
+    en: {
+      image: `${SITE}/wa/offers/launch-en.png`,
+      body: wordsEn.offer.launch,
+      footer: 'Reply STOP to stop offers',
+      button: { label: 'Shop now', url: `${SITE}/shop?${TAGS}launch-offer` },
+    },
+    hi: {
+      image: `${SITE}/wa/offers/launch-hi.png`,
+      body: wordsHi.offer.launch,
+      footer: 'ऑफ़र बंद करने के लिए STOP लिखें',
+      button: { label: 'अभी ख़रीदें', url: `${SITE}/hi/shop?${TAGS}launch-offer` },
+    },
+  },
+};
 
 const NOTHING = {
   total: 0,
@@ -118,7 +154,7 @@ export function campaignBody(
     skipDates: ['2027-01-26'],
     templateValues: {},
     templateStatus: { en: 'missing', hi: approved ? 'approved' : 'pending' },
-    message: { en: campaignMessage(TEMPLATE, 'en', {}), hi: campaignMessage(TEMPLATE, 'hi', {}) },
+    message: MESSAGES.invite,
     lastDay: '2027-01-05',
     startProblems: state === 'draft' ? ['no_list'] : approved || ended ? [] : ['template_not_approved'],
     lastBatchAt: started ? at(1) : null,
@@ -171,6 +207,34 @@ export function campaignBody(
     listDeletedAt: null,
   };
 }
+/** The launch offer for customers who agreed: two languages, a handful of people, and those who ordered before left out. */
+export function launchBody(state: 'draft' | 'ready'): CampaignDetail {
+  const made = state === 'ready';
+  return {
+    ...campaignBody(state),
+    key: 'launch-offer-1',
+    title: 'Launch offer to customers',
+    template: 'offer.launch',
+    audience: 'consenting_customers',
+    language: 'en',
+    counts: made ? { ...NOTHING, total: 24, pending: 17, skipped: 7 } : NOTHING,
+    consentBasis: 'marketing_consent',
+    consentNote: 'They agreed to offers in their account',
+    skipDates: [],
+    templateStatus: { en: 'approved', hi: 'approved' },
+    message: MESSAGES.launch,
+    startProblems: made ? [] : ['no_list'],
+    plan: made
+      ? { dailyLimit: 250, perDay: 175, days: 1, until: '2026-12-27' }
+      : { dailyLimit: 250, perDay: 175, days: 0, until: null },
+    estimatePaise: made ? Math.round(17 * 86.31) : 0,
+    skips: made ? [{ reason: 'ordered_before', count: 7 }] : [],
+    events: [
+      ...(made ? [event(3, { kind: 'list_built', count: 17, by: 'Asha Verma' })] : []),
+      event(1, { kind: 'created', to: 'draft', by: 'Asha Verma' }),
+    ],
+  };
+}
 function event(
   n: number,
   e: Partial<CampaignDetail['events'][number]> & Pick<CampaignDetail['events'][number], 'kind'>,
@@ -218,6 +282,20 @@ export const campaignListBody = (states: readonly CampaignState[], long = false)
       params: [],
       languages: ['hi' as const],
       status: { en: 'missing', hi: 'approved' },
+    },
+    {
+      key: 'offer.launch',
+      audiences: ['consenting_customers' as const],
+      params: [],
+      languages: ['en' as const, 'hi' as const],
+      status: { en: 'approved', hi: 'approved' },
+    },
+    {
+      key: 'offer.launch_parts',
+      audiences: ['consenting_customers' as const],
+      params: [],
+      languages: ['hi' as const],
+      status: { en: 'missing', hi: 'pending' },
     },
   ],
   defaults: { batchSize: 150, windowFromHour: 10, windowToHour: 19 },

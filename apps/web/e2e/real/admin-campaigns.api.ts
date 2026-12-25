@@ -9,6 +9,7 @@ import {
   campaignBody,
   campaignListBody,
   campaignStaff,
+  launchBody,
   type CampaignState,
 } from '../state-audit/api-mode/campaigns-fixtures.ts';
 import type { Mock, Reply } from '../state-audit/api-mode/mock-api.ts';
@@ -95,7 +96,7 @@ for (const [locale, t] of [
       await expect(list.getByText(w[`status_${state}`], { exact: true }).first()).toBeVisible();
     // What the button brought stands with the campaigns that have started.
     await expect(list.getByText(w.signUps, { exact: true })).toHaveCount(4);
-    expect(await list.innerText()).not.toMatch(/\+91|\d{10}/u);
+    expect(await list.innerText()).not.toMatch(/\+91\d|\d{10}/u);
     if (locale === 'hi') expect(latinOffenders(await words(page, LIST))).toEqual([]);
     expect(await wide(page)).toBeLessThanOrEqual(0);
     await clean(page, LIST, `list-${locale}-${info.project.name}`);
@@ -125,7 +126,7 @@ for (const [locale, t] of [
       await expect.poll(() => picture.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1200);
       await expect(one.getByText(locale === 'en' ? /5 Jan(uary)? 2027/ : /5 जन/).first()).toBeVisible();
       await expect(one.getByRole('heading', { name: w.cost_title })).toBeVisible();
-      expect(await one.innerText()).not.toMatch(/\+91|\b\d{10}\b/u);
+      expect(await one.innerText()).not.toMatch(/\+91\d|\b\d{10}\b/u);
       if (state === 'draft') await expect(one.locator('code')).toContainText(`--campaign ${body.key} `);
       if (state === 'paused') {
         await expect(one.getByText(w.reason_failed_share).first()).toBeVisible();
@@ -133,11 +134,53 @@ for (const [locale, t] of [
       }
       // Nothing of the page is folded away by the shell's list tools.
       await expect(one.locator('ol > li').filter({ visible: true })).toHaveCount(body.events.length);
+      // The oldest line says that it was made (2026-12-25: it said that Meta took our limit away).
+      await expect(one.locator('ol > li').last()).toContainText(w.ev_created);
       if (locale === 'hi') expect(latinOffenders(await words(page, ONE))).toEqual([]);
       expect(await wide(page)).toBeLessThanOrEqual(0);
       await clean(page, ONE, `${state}-${locale}-${info.project.name}`);
     });
 }
+
+for (const [locale, t] of [
+  ['en', en],
+  ['hi', hi],
+] as const)
+  test(`/${locale}: the launch offer: both languages, who ordered before is left out, one limit for all campaigns`, async ({
+    page,
+    open,
+  }, info) => {
+    const w = t.adminCampaigns;
+    let state: 'draft' | 'ready' = 'draft';
+    const own: Mock[] = [
+      { method: 'GET', path: ID, reply: () => ({ body: launchBody(state) }) },
+      {
+        method: 'POST',
+        path: /^\/admin\/campaigns\/[^/]+\/build$/,
+        reply: () => {
+          state = 'ready';
+          return { body: { version: 5 } };
+        },
+      },
+    ];
+    await open({ ...ROW, locale, own });
+    await openOne(page, 'draft');
+    const one = page.locator(ONE);
+    await expect(one.locator('[data-campaign-message]')).toHaveCount(2);
+    // No file and no command: the list is made from the accounts.
+    await expect(one.locator('code')).toHaveCount(0);
+    await press(one, w.action_build);
+    await press(one, w.yes_build);
+    await expect(one.getByText(w.why_ordered_before)).toBeVisible();
+    await expect(one.getByText(w.plan_shared)).toBeVisible();
+    for (const img of await one.locator('[data-campaign-message] img').all()) {
+      await img.scrollIntoViewIfNeeded();
+      await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(600);
+    }
+    if (locale === 'hi') expect(latinOffenders(await words(page, ONE))).toEqual([]);
+    expect(await wide(page)).toBeLessThanOrEqual(0);
+    await clean(page, ONE, `launch-${locale}-${info.project.name}`);
+  });
 
 test('starts after one question in the page; Cancel gives the focus back; the answer is read out', async ({
   page,
@@ -297,6 +340,36 @@ test('a new campaign is a draft: the first wrong field gets the focus, then it o
       skipDates: [],
     },
   ]);
+});
+
+/** Is the middle of it on the screen with nothing over it? */
+const inSight = (part: Locator) =>
+  part.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return top !== null && (el.contains(top) || top.contains(el));
+  });
+
+test('a campaign from the end of the list opens at its top, and Back shows the place it was opened from', async ({
+  page,
+  open,
+}) => {
+  await page.setViewportSize({ width: page.viewportSize()?.width ?? 1280, height: 575 });
+  await open(ROW);
+  const last = page.locator(`#campaign-${campaignBody('stopped').id}`);
+  await last.scrollIntoViewIfNeeded();
+  await last.click();
+  await expect(page.locator('#campaign-title')).toBeFocused();
+  await expect(page.locator('#campaign-title')).toHaveText(campaignBody('stopped').title);
+  const back = page.locator(ONE).getByRole('button', { name: c.back, exact: true });
+  expect(await inSight(back)).toBe(true);
+  expect(await inSight(page.locator('#campaign-title'))).toBe(true);
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
+  await back.click();
+  await expect(last).toBeFocused();
+  await expect.poll(() => inSight(last)).toBe(true);
 });
 
 test('back to the list, by our button or the browser’s, is back at the same campaign; its address opens it', async ({

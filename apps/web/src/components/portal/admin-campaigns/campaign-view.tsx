@@ -58,7 +58,9 @@ export function CampaignView({
   }, [locale, id]);
   useEffect(() => {
     void load();
-    title.current?.focus();
+    // Opened from far down the list: the campaign begins at its top, not under the bar that stays.
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    title.current?.focus({ preventScroll: true });
   }, [load]);
   // While it sends the figures follow; after a test the page learns by itself that WhatsApp took it.
   const watching = c?.status === 'sending' || c?.startProblems.includes('not_tested') === true;
@@ -413,12 +415,12 @@ function History({ c }: { c: CampaignDetail }) {
         return t('ev_list_built', { count: e.count ?? 0 });
       case 'list_deleted':
         return t('ev_list_deleted', { count: e.count ?? 0 });
-      case 'created':
-      case 'edited':
       case 'limit_changed':
         return e.count !== null && e.count < NO_DAILY_LIMIT
           ? t('ev_limit_changed', { limit: formatCount(e.count, locale) })
           : t('ev_limit_none');
+      case 'created':
+      case 'edited':
       case 'held_no_answer':
       case 'held_daily_limit':
       case 'test_sent':
