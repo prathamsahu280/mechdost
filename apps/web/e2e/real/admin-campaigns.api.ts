@@ -127,7 +127,14 @@ for (const [locale, t] of [
       await expect(one.getByText(locale === 'en' ? /5 Jan(uary)? 2027/ : /5 जन/).first()).toBeVisible();
       await expect(one.getByRole('heading', { name: w.cost_title })).toBeVisible();
       expect(await one.innerText()).not.toMatch(/\+91\d|\b\d{10}\b/u);
-      if (state === 'draft') await expect(one.locator('code')).toContainText(`--campaign ${body.key} `);
+      if (state === 'draft') {
+        // The dry run first, then what to add to load the list for real.
+        const code = one.locator('code');
+        await expect(code).toHaveCount(2);
+        await expect(code.first()).toContainText(`--campaign ${body.key} `);
+        await expect(code.first()).not.toContainText('--apply');
+        await expect(code.last()).toHaveText('--apply --yes');
+      }
       if (state === 'paused') {
         await expect(one.getByText(w.reason_failed_share).first()).toBeVisible();
         await expect(one.getByText(w.why_meta_131049).first()).toBeVisible();
