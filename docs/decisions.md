@@ -1236,6 +1236,16 @@ Three founder answers of the evening after a customer was lost at sign-up:
 - **After the independent review (same night, `fix/code-attempts-followups`).** (a) Only failure codes on our own list are kept, the rest is `auth/other`, and staff read our sentences, never a code: the reviewer had put `auth/call-…-for-your-refund` beside a number. (b) An account counts as finished as soon as anything says its owner was ever signed in (a session, an attempt whose number was cleared), not only when the email is there; an account too old for the 30-day rows to tell is masked. (c) 200 reports an hour for everybody instead of 2,000, 15 for one address or IPv6 line instead of 60, a proven number counted in neither the limit for everybody nor the one per number, and an ops alert every six hours while they are used up. Rejected: a monitor on System health, because its codes stand in database CHECKs and need a migration. (d) Limit keys of a number, and of the address in the reset email, are made with the keyring.
 - **Not built:** a WhatsApp message to staff when a sign-up fails. Follow-up.
 
+## 2026-12-24 – Firebase SMS toll-fraud threshold: raised, then rolled back the same evening (lead)
+
+Net change: none. The exact settings are not written here: this repository is public.
+
+- **Why it was touched:** a customer did not get a code. With the founder's yes to "switch off SMS toll fraud protection", the lead tried to switch it off on 2026-12-24 at about 19:05 IST.
+- **Google refused to switch it off** beside the settings around it, so the block threshold was raised instead.
+- **Put back to its earlier value at 19:50.** At 19:41 the founder's own first SMS send failed and "Send again" worked. The version live then did not record the failure code, so the cause is not proven.
+- **Rule:** this setting is not changed again without a tested plan: a second number to try with, the exact rollback command at hand, and the failure codes of `auth_code_failed` watched. Never during a sign-in incident.
+- **Found later (2026-12-25):** Google's "Error code: 39" on a send means too many attempts on one number, or trouble at the carrier. The site does not repeat such a send (entry "A failed SMS send is tried once more by the site itself").
+
 ## 2026-12-25 – Links section: the report ships, the list of links comes later, own short links most probably never (founder)
 
 Founder, about 02:30 IST: "u can ship A" and "we can do B later and C most probably we wont do". This answers Q-LINKS-1. The sizes: A = the report (Admin → Analytics → Links), B = staff create named links in the admin and download the QR, C = own short links `mechdost.com/go/<code>`.
