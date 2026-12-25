@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const user = { uid: 'u1', email: 'a@b.co', providerData: [], reload: vi.fn(() => Promise.resolve()) };
 const linkWithCredential = vi.fn();
 const updatePassword = vi.fn();
+const confirmPasswordReset = vi.fn();
 vi.mock('@firebase/app', () => ({ getApps: () => [], initializeApp: () => ({}) }));
 vi.mock('@firebase/auth', () => ({
   initializeAuth: () => ({ currentUser: user, authStateReady: () => Promise.resolve() }),
@@ -16,6 +17,7 @@ vi.mock('@firebase/auth', () => ({
   EmailAuthProvider: { credential: () => ({}) },
   linkWithCredential,
   updatePassword,
+  confirmPasswordReset,
 }));
 vi.mock('../src/lib/auth/auth-failure', async (original) => ({
   ...(await original<object>()),
@@ -24,6 +26,19 @@ vi.mock('../src/lib/auth/auth-failure', async (original) => ({
 
 const stopPush = vi.fn();
 vi.mock('../src/lib/push/leftover', () => ({ stopPush, dropLeftoverPush: () => undefined }));
+
+/** Who is signed in on the site in this browser, and whose session ended in doubt (`push/in-doubt.ts`). */
+const site = { here: null as string | null, noted: null as string | null };
+const account = (email: string) => ({ id: `id-${email}`, email });
+vi.mock('../src/demo/session', () => ({
+  sessionSnapshot: () => (site.here === null ? null : account(site.here)),
+  accountsSnapshot: () => [account('asha@example.com'), account('ravi@example.com')],
+  signOut: () => undefined,
+}));
+vi.mock('../src/lib/push/in-doubt', () => ({
+  notedPushOwner: () => site.noted,
+  notePushOwner: () => undefined,
+}));
 
 const notSaved = {
   code: 'auth/internal-error',
@@ -37,6 +52,7 @@ const client = async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  Object.assign(site, { here: null, noted: null });
   vi.stubGlobal(
     'fetch',
     vi.fn(() => Promise.resolve(new Response('{}'))),
@@ -81,6 +97,36 @@ describe('a password reset and push in this browser', () => {
   it('a password chosen at sign-up ends nothing', async () => {
     linkWithCredential.mockResolvedValue(undefined);
     await (await client()).linkEmailPassword('a@b.co', 'pw');
+    expect(stopPush).not.toHaveBeenCalled();
+  });
+});
+
+describe('a password reset by email link and push in the browser that opens it', () => {
+  const reset = async (linkFor: string) =>
+    (await client()).finishPasswordReset('code', 'Naya-Raipur-7421', 'en', linkFor);
+
+  it.each([
+    ['the person is signed in here', () => (site.here = 'asha@example.com')],
+    ['their session here ended in doubt', () => (site.noted = 'id-asha@example.com')],
+  ])('%s: the server has ended their push, so it stops here too', async (_, before) => {
+    before();
+    confirmPasswordReset.mockResolvedValue(undefined);
+    expect(await reset('Asha@Example.com')).toEqual({ ok: true });
+    expect(stopPush).toHaveBeenCalledTimes(1);
+  });
+  it.each([
+    ['somebody else is signed in here', () => (site.here = 'ravi@example.com')],
+    ['nobody is', () => undefined],
+  ])('%s: their push is not touched', async (_, before) => {
+    before();
+    confirmPasswordReset.mockResolvedValue(undefined);
+    expect(await reset('asha@example.com')).toEqual({ ok: true });
+    expect(stopPush).not.toHaveBeenCalled();
+  });
+  it('the link is refused: nothing changed', async () => {
+    site.here = 'asha@example.com';
+    confirmPasswordReset.mockRejectedValue({ code: 'auth/expired-action-code' });
+    expect((await reset('asha@example.com')).ok).toBe(false);
     expect(stopPush).not.toHaveBeenCalled();
   });
 });

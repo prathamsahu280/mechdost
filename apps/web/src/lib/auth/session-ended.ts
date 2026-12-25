@@ -1,7 +1,7 @@
-import { sessionSnapshot } from '@/demo/session';
+import { accountsSnapshot, sessionSnapshot } from '@/demo/session';
 import { readDeviceKey } from './device-key';
 import { markSessionEnded } from './session-ended-flag';
-import { notePushOwner } from '../push/in-doubt';
+import { notedPushOwner, notePushOwner } from '../push/in-doubt';
 import { stopPush } from '../push/leftover';
 import { AUTH_MODE } from './mode';
 import { forgetAccountOnDevice } from './sign-out';
@@ -42,6 +42,18 @@ export function noteFirebaseUser(uid: string | null, unread = false): void {
   endSession();
   if (unread) notePushOwner(account.id);
   else stopPush();
+}
+
+/**
+ * A password was reset by the email link opened here. The server ends the person's push devices then (spec 10), and this
+ * browser may still be signed in as them, or hold their push in doubt: it would go on saying "on" and get nothing. The link
+ * may also be opened where somebody else is signed in, and their push is not touched.
+ */
+export function notePasswordReset(email: string): void {
+  const noted = notedPushOwner();
+  const owner = sessionSnapshot() ?? accountsSnapshot().find((a) => a.id === noted);
+  const linkFor = email.trim().toLowerCase();
+  if (linkFor !== '' && owner?.email.toLowerCase() === linkFor) stopPush();
 }
 
 /**

@@ -13,13 +13,22 @@ export function notePushOwner(accountId: string): void {
   }
 }
 
-/** The account noted, once: the sign-in that asks settles it. */
-export function takePushOwner(): string | null {
+/** The account noted, or null. */
+export function notedPushOwner(): string | null {
   try {
-    const owner = localStorage.getItem(OWNER);
-    localStorage.removeItem(OWNER);
-    return owner;
+    return localStorage.getItem(OWNER);
   } catch {
     return null;
   }
+}
+
+/** The account noted, once: the sign-in that asks settles it. */
+export function takePushOwner(): string | null {
+  const owner = notedPushOwner();
+  try {
+    localStorage.removeItem(OWNER);
+  } catch {
+    // Storage blocked: nothing was noted.
+  }
+  return owner;
 }

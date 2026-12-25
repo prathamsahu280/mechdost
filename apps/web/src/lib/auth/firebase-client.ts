@@ -50,7 +50,7 @@ import { stopPush } from '@/lib/push/leftover';
 import { readDeviceKey, saveDeviceKey } from './device-key';
 import { changeFailForApi, type ChangeFail } from './password-change';
 import type { SignedInMe } from './real-account';
-import { noteFirebaseUser } from './session-ended';
+import { noteFirebaseUser, notePasswordReset } from './session-ended';
 import { parseServerTiming, serverTimingProps, type ServerTimingProps } from './server-timing';
 import { steadyStore, type AuthStore } from './steady-store';
 import { acquireToken, type ResumeOutcome } from './token-outcome';
@@ -844,8 +844,7 @@ export async function setNewPassword(password: string, locale: string): Promise<
   const done = (): LinkResult => {
     void notifyPasswordChanged(user.email ?? '', locale);
     // A reset ends the person's push devices on the server (spec 10); this browser would go on saying "on" and get nothing.
-    // Not after a reset by email: that link may be opened where somebody else is signed in, and this browser's own sign-in,
-    // if it was the person's, ends with the reset and stops push then.
+    // After a reset by email link: `notePasswordReset`.
     stopPush();
     return { ok: true };
   };
@@ -979,14 +978,16 @@ export async function checkResetLink(code: string, locale: string): Promise<Acti
   }
 }
 
-/** Email link `resetPassword`, step 2: set the new password (the code is used up). */
+/** Email link `resetPassword`, step 2: set the new password (the code is used up). `email`: whose link it is (step 1). */
 export async function finishPasswordReset(
   code: string,
   password: string,
   locale: string,
+  email: string,
 ): Promise<ActionResult> {
   try {
     await confirmPasswordReset(firebaseAuth(locale), code, password);
+    notePasswordReset(email);
     return { ok: true };
   } catch (err) {
     return { ok: false, code: analyticsAuthCode(codeOf(err)) };
