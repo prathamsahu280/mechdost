@@ -754,13 +754,14 @@ After the run:
 User, 2026-11-15: "update the states render test for the navigation too so those tests dont miss out the new
 features". Navigation is modelled as components with the new check `nav` (`nav.ts`, `nav-run.ts`):
 
-| Row                                | Surface                                                                       | Dimensions                                                              |
-| ---------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `NAV-HEADER`                       | header nav (≥ 1024 px): current item, hover, focus, the account link per role | width 1024–1920 × role (cross), route (incl. each portal), theme, en/hi |
-| `NAV-TABBAR`                       | bottom tab bar (< 1024 px): long Hindi labels, cart badge                     | width 320–1023 × language (cross), route, role, theme, cart             |
-| `NAV-ACCOUNT`, `NAV-ADMIN`         | section bars (scroll on phones, a column from 1024 px)                        | all 8 widths × every section (cross), theme, language                   |
-| `NAV-CATEGORY`, `NAV-FOOTER`       | shop category chips, footer links                                             | pairwise; `links` kind: no current marker, only the walk applies        |
-| `API-NAV-ADMIN`, `API-NAV-ACCOUNT` | the same bars in a real-sign-in build (Analytics, Refunds, Errors shown)      | § 9.7                                                                   |
+| Row                          | Surface                                                                                                                                                         | Dimensions                                                              |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `NAV-HEADER`                 | header nav (≥ 1024 px): current item, hover, focus, the account link per role                                                                                   | width 1024–1920 × role (cross), route (incl. each portal), theme, en/hi |
+| `NAV-TABBAR`                 | bottom tab bar (< 1024 px): long Hindi labels, cart badge                                                                                                       | width 320–1023 × language (cross), route, role, theme, cart             |
+| `NAV-ACCOUNT`, `NAV-ADMIN`   | section bars (scroll on phones, a column from 1024 px)                                                                                                          | all 8 widths × every section (cross), theme, language                   |
+| `NAV-CATEGORY`, `NAV-FOOTER` | shop category chips, footer links                                                                                                                               | pairwise; `links` kind: no current marker, only the walk applies        |
+| `API-NAV-ACCOUNT`            | the same bar in a real-sign-in build                                                                                                                            | § 9.7                                                                   |
+| `API-NAV-ADMIN`              | the admin's side tree on a laptop: one current item, every item of the open group opens its screen (since 2026-12-25; the bar it looked for went on 2026-12-13) | § 9.17                                                                  |
 
 What `nav` asserts (on top of the base geometry checks, which also run while each item is hovered and focused):
 
@@ -1025,3 +1026,16 @@ A build made with `next build` directly lacks the map worker: run `node scripts/
 - **Reading a run.** The list reporter prints every finding under its row; count them with
   `sed 's/\x1b\[[0-9;]*m//g' run.log | grep -E '^\s+P[12] [a-z0-9:-]+ · ' | awk '{print $1" "$2}' | sort | uniq -c`. A `--reporter=line`
   flag replaces the config's JSON reporter, so there is no report.json then.
+
+### 9.17 Admin Home, search and addresses (2026-12-25, spec 08 "Admin usability, stage 1")
+
+- **`e2e/real/admin-home.api.ts`** (real build, `playwright.real.config.ts`): the fold at 1366x768 with seven kinds of work, the four figures and
+  their table in both languages (axe, light and dark), a figure opens Analytics on today, "Everything is clear" is never said over an
+  application, roles without analytics and of one city, missing days, the switch off, a record from its address and a record that is gone,
+  and the search (first result, event, recent places, another category on the open Settings page, Hindi). `HOME_SHOTS=<dir>` saves pictures.
+- **Row `API-ADM-HOME`:** `home` gained `seven`, `onlyapps`, `daysfailed` and `before` (switch off), `staffrole` the community manager. Its `/me`
+  and the counts answer the role's real permissions, so Home shows what that role may open; the other admin rows still answer none (everything is listed).
+- **Row `API-NAV-ADMIN`** looks at the side tree. It had looked for the section bar that the shell of 2026-12-13 replaced and that is in the code no more (`NAV-ADMIN`, the demo row, still does).
+- **Row `API-ADM-TABS`** opens every tab that has an address, now also Delivery, Quotes, Reviews, Customers' vehicles, Chatbot, Analytics and
+  Notifications. A new tab goes into `ADMIN_PARTS` and `lib/admin-search-places.ts`; `test/admin-search-places.test.ts` fails until both have it.
+- **Unit:** `admin-palette-search.test.ts` holds the table "typed words → first result" in both languages; "X finds nothing" becomes a row.

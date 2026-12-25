@@ -1,3 +1,17 @@
+## 2026-12-25, morning - feat/admin-usability-1 (builder; not pushed; no migration)
+
+Founder, on a laptop: "im still not able to easily access it ... its just not so usable man". His picks: finding things, reading the numbers, too many clicks (decision 2026-12-25 "Admin: names, search, Home"; spec 08 "Admin usability, stage 1"). Six commits: names, search and addresses, Home, filter bar, switch, docs.
+
+- **Names:** Mechanic Network, Customers' vehicles, Refunds in Operate. Addresses unchanged.
+- **Search (Ctrl+K):** every screen, tab, settings category, setting, meter and Mechanic Network section, in English, Hinglish and Hindi, only what the person may open. The last six places first. Every tab has an address now.
+- **Home:** orders, order value, new accounts and visitors of today with their seven days; two columns of waiting work, now with applications, reviews, cash-on-delivery requests, bulk quotes, workshop changes, mechanics to verify, Mechanic Network reports and owners' flags on vehicle records; rows and staff notices open the record itself.
+- **Filter bar:** only over a list. **Switch:** `ui.admin_home_today` (on), reads through the staff-only overview.
+- **Found on the way and fixed:** a jump from the search to a meter of Usage & limits or another settings category went nowhere; Home showed a refund's internal id; a community manager's Home always said "could not load".
+
+**Release:** API first, then the website, as `release.sh` does: the new website needs the new fields of the overview and the visitors report. No migration, no new permission. After the deploy open Home once as super admin: the "turn on notifications" card, while it shows, pushes the list below the fold.
+
+**Left for the next stages:** records in the search; a code in the notice "new application"; the interim filter bar on the last list screens; "Show as a table" reads the days as plain cells, like every chart table of the admin.
+
 ## 2026-12-25, night - feat/links-report made ready to release (builder; not pushed; no migration)
 
 Founder, about 02:30 IST: "u can ship A", "we can do B later and C most probably we wont do" (decision 2026-12-25 "Links section"; Q-LINKS-1 and Q-LINKS-2 closed). Main (`b56e725f8`) is merged in; conflicts were in docs only. Links count from 26 December. The Links tab has a line of its own in the Hindi crawl of the real build.

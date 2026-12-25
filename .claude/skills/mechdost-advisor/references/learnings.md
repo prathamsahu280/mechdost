@@ -1305,3 +1305,11 @@ L-card-weight-1220 · 2026-12-20 · perf · a server-rendered card list pays twi
 
 - L-ANSWER-REACH-1225 · 2026-12-25 · decisions · "u can ship A … C most probably we wont do" answered Q-LINKS-1 and also ended Q-LINKS-2 (it belonged to C) and freed the printing that waited for it; spec 08, `now.md` and two ledger lines still said "waits for the founder" → when an answer comes, search every file for the question's id and for what was said to wait on it, and close those too.
 - L-SCHEMA-QUERY-1225 · 2026-12-25 · api · The report's SQL hid phone numbers by one rule and the answer's schema refused them by another; tightening only the schema would have failed the whole tab on one old row → a rule that a query and its answer schema both apply is one exported constant, and a stricter rule is tested with a row stored before it.
+
+## 2026-12-25 - Admin usability, stage 1 (feat/admin-usability-1)
+
+- L-INDEX-UNSEEN-1225 · 2026-12-25 · admin search · The index the founder asked for on 2026-12-06 was complete and fed only a search box that the admin shell hid a week later → when a frame replaces another, list what the old frame gave (bell, search, language) and look for each in the new one.
+- L-REPLACE-STATE-1225 · 2026-12-25 · Next.js · `history.replaceState(history.state, '', url)` changes the address and `useSearchParams` never hears of it, because Next skips calls that carry its own state object; opening the same address again then does nothing → pass `null`.
+- L-CUT-BY-COUNT-1225 · 2026-12-25 · admin UI · A layer that hides "rows after the eighth" works on every `<li>` of a page: it hid settings, meters the search jumped to, and messages of an open quote → a layer over foreign markup names the screens it belongs to, and a test names every screen.
+- L-DAY-NOT-OVER-1225 · 2026-12-25 · numbers · "Down against yesterday" is true every morning → compare a running day in words ("so far") and never in red.
+- L-MAIN-MOVED-1225 · 2026-12-25 · git · While this branch was built, another one landed on `main`. Splitting the work with `git reset --soft origin/main` would have taken that branch's 26 commits back without a word → squash and split onto the merge base (`git merge-base HEAD origin/main`), and read the file list of the diff first.

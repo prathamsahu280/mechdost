@@ -651,7 +651,7 @@ order card shows the delivery timeline. Spec 24 § Web screens.
 
 ## My Garage (2026-11-29, spec 01 "My Garage", spec 14)
 
-Admin section **My Garage** (`/admin/garage`, real sign-in only; side bar group Operations; `portal.nav_garage`, `portal.adminHeader_garage`; texts `adminGarage.*` en + hi, namespace in the admin layout's `ClientMessages`). Four tabs (`aria-pressed` buttons; a person sees the tabs their permissions allow):
+Admin section **Customers' vehicles** (until 2026-12-25 "My Vehicles", before that "My Garage"; `/admin/garage`, real sign-in only; side bar group Operations; `portal.nav_garage`, `portal.adminHeader_garage`; texts `adminGarage.*` en + hi, namespace in the admin layout's `ClientMessages`). Four tabs (`aria-pressed` buttons; a person sees the tabs their permissions allow):
 
 - **Owner flags** (`garage:review`): the queue of owners' flags on workshop entries (part check, odometer reading, job record), "Waiting" or "Decided". A row shows what was flagged, the vehicle (make, model, last four of the plate only), the workshop that wrote it, the reason code and the owner's note. One primary action, **Review**, opens a panel in place (Cancel, Escape): keep the entry (flag dismissed, an odometer reading counts again) or remove it (flag reviewed), with a reason code from the shared list. A job record cannot be removed (financial record): only kept. Removing a **part check** writes an append-only `vehicle_part_check_reviews` row (the check is never edited or deleted; `latestChecksMany` skips it); removing an **odometer reading** calls `voidOdometerReading` (the vehicle falls back). The owner gets an in-app notice (`garage.flag_kept` / `garage.flag_voided`, en + hi) and the workshop's people get `garage.entry_voided` on a removal. One decision per flag (409 `FLAG_DECIDED`).
 - **Odometer** (`garage:review`): suspect workshop readings with the previous trusted reading and the distance of the 30 days before; Review opens count it (`confirm`) or remove it (`void`) with a reason code. Not-suspect readings are 404 here.
@@ -942,9 +942,8 @@ Replaces the earlier grouped side bar and the Overview tiles (2026-11-24, 2026-1
   time; the chosen part is `?tab=<id>` (Home rows, the palette and shared links use `partHref`). Built for Orders (API and demo; ids
   needs, awaiting, done, delivered, rejected, cancelled, returned), Partners (list, prices, invites, agreement, changes, payouts, history)
   and Notifications (customer, shop, staff, budget, history). Sections without declared parts show all their panels, as before.
-- **Home.** "Needs attention" rows (oldest first when the source knows the age, else largest), "In progress" counts, order value today
-  (compact rupees), one card per workspace with its count. An item feed (the actual orders and tickets) needs a list API per queue and is not built.
-- **Palette** (Ctrl/Cmd+K): sections, named parts (order queues, price requests) and every settings category; native dialog.
+- **Home and the search (Ctrl/Cmd+K):** rebuilt on 2026-12-25, see "Admin usability, stage 1" below. The Home described here before (rows,
+  "In progress" counts, order value, one card per workspace) is what `ui.admin_home_today` off brings back.
 - **Page anatomy** (shared header): title, one-line purpose, queue chips, ONE primary action in the header slot (`AdminHeaderActions`), tab
   row, filter row. The filter row is a text filter over the rows already on the page, a result count, a removable chip with Clear all, "Show
   all (n)" over 11 rows, Compact and Details switches (calm mode folds paragraphs over 90 characters; nothing is removed). Interim: it reads
@@ -954,7 +953,7 @@ Replaces the earlier grouped side bar and the Overview tiles (2026-11-24, 2026-1
   the duplicate "Settings" title is hidden.
 - **Order cards** show the recommended shop and fold "Other shops (n)".
 - **Strings** are in `adminShell` (en + hi) and `portal`; events: client clicks `admin_part_<section>_<part>`, `admin_tree_<group>_open|close`,
-  `admin_palette_open`, `admin_palette_go` (spec 12).
+  `admin_palette_open`; the search's own event is in spec 12.
 - **Shared real components (2026-12-13, round 2):** `list-filters.tsx` (`useListFilters` + `ListFilterBar`: search, up to 3 visible chips from the
   page's real filter dimensions, closable "More filters" group, removable chips, Clear all, result count, remembered per page in
   `md-admin-filters:<page>`), `more-menu.tsx` (`MoreMenu`: secondary actions and row kebab, Esc, arrows, focus return), `side-panel.tsx`
@@ -1004,7 +1003,8 @@ Replaces the earlier grouped side bar and the Overview tiles (2026-11-24, 2026-1
   - **Phone layout:** the admin shell reserves the bottom bar's height plus the safe area under the last control (`f-sticky-cover`, below).
     Events: `admin_partners_open|add_workshop|review_next|refresh`, `admin_catalogue_open|edit|refresh`, `admin_coins_open|refresh`,
     `admin_customer_search` (unchanged), `admin_filter_<page>_<chip>`.
-- **Interim layer (DOM text filter, "Show all (n)", Compact, Details):** off (`hasOwnListFilters`, `admin-ia/list-filter.ts`) for Refunds, Support, Orders,
+- **Interim layer (DOM text filter, "Show all (n)", Compact, Details):** since 2026-12-25 only over a real list (`hasListToFilter`, see "Admin
+  usability, stage 1"). Off (`hasOwnListFilters`, `admin-ia/list-filter.ts`) for Refunds, Support, Orders,
   Services, Partners list, Catalogue products, Coins and Customers accounts (real sign-in), and the Roadside queue tab. It is still rendered by the
   remaining list sections (Shops/Workshops are gone from Partners, but Quotes, Applications, Reviews, Coupons, Delivery, Staff, Audit, Garage,
   Ustaad, Errors, Usage, Exports and the other Partners parts: price requests, invites, agreement, changes, payouts), by the Roadside
@@ -1016,6 +1016,91 @@ Replaces the earlier grouped side bar and the Overview tiles (2026-11-24, 2026-1
 - **Left to build (queued, same shared components):** the same list pattern on Quotes, Applications, Reviews, Coupons, Delivery, Staff, Audit and the
   Partners parts (price requests, invites, changes, payouts); a city chip for Partners (the API must send the city code); "More filters" as a bottom
   sheet on phones; settings as small cards; the Home item feed (needs list endpoints). When these are done the interim layer can be deleted.
+
+## Admin usability, stage 1 (2026-12-25, founder: "im still not able to easily access it")
+
+What he finds hard, in his order: finding things; reading the numbers ("charts and big figures at a glance"); too many clicks for daily jobs. The
+shell of 2026-12-13 stays. Decision 2026-12-25 "Admin: names, search, Home". No migration, no new dependency, nothing new for customers.
+
+### Names
+
+- **Mechanic Network** / "उस्ताद अड्डा" (was "Community and settings"), **Customers' vehicles** / "ग्राहकों के वाहन" (was "My Vehicles"; the customer's own
+  page keeps that name), and **Refunds** stands in **Operate**, after Support inbox (was "Money & insight"). The first page is called **Home**
+  everywhere. The header title is always the menu label. Addresses (`/admin/ustaad`, `/admin/garage`, `/admin/refunds`) and permission codes did
+  not change. Pinned by `apps/web/test/admin-names.test.ts`.
+
+### Every tab has an address
+
+`/admin/<screen>?tab=<code>` opens the tab, also on Delivery, Quotes, Reviews, Customers' vehicles, Notifications (WhatsApp, Emails, Messages),
+Chatbot and Analytics (`useTabParam` in `admin-ia/sub-sections.tsx`; their own tab row looks as before). Pressing a tab writes the address without
+asking the server again. The Mechanic Network keeps `?section=<code>` and `?section=settings&sec=<code>`; Settings keeps `?cat=<code>`. All three now
+follow the address while the screen is open (before, choosing another settings category in the search on the open Settings page did nothing).
+Analytics also takes a preset: `?range=today|yesterday|7|30|90`. Not addressed: tabs one level deeper (the product editor's, the makes and models
+inside Catalogue → Vehicles, the language and audience choices inside Notifications).
+
+### The search (Ctrl/Cmd+K)
+
+- **What it knows:** every screen, every tab above, every settings category, every single setting, every meter of Usage & limits, and every
+  section of the Mechanic Network console. One index with the shop header's search for staff: `GET /api/admin-search/<locale>`
+  (`lib/admin-search-index.ts`). The tabs and their words in English, Hinglish and Hindi are the table `lib/admin-search-places.ts` (server
+  only); a test holds it equal to the tabs the screens declare, so a new tab fails until it is added.
+- **How it matches:** the matcher of the shop's search (`matchDestinations`, with product words switched off): half words, typing mistakes,
+  Hindi and Hinglish. Equal matches are decided by kind: screen, tab, settings category, single setting. At most 12 rows. The table of 60
+  queries with their first result is `apps/web/test/admin-palette-search.test.ts`; a complaint "X finds nothing" becomes a row there.
+- **Who sees what:** only what this person may open, by the shared access table. New rows in `ADMIN_PANEL_ACCESS`: `analytics.growth`, the five tabs
+  of `garage`, the sections of `ustaad`; the matrix test asks the real API about each, for every staff role.
+- **Empty box:** the places opened last on this device (at most 6, codes only, `md-admin-recent`), then every screen in the order of the menu.
+  Cleared on sign-out, when a session ends and when another person signs in. What is typed is neither kept nor sent.
+- **Not part of it yet:** records (orders, customers, products).
+
+### Home
+
+1. **Today:** orders today, order value today, new accounts today, visitors today. Each: a big figure, the change against yesterday in words with an
+   arrow, seven small bars (today in the measure's colour, the days before in grey). "Show as a table" opens the same numbers day by day.
+   A figure opens Analytics on today. Text says "so far" when today is behind, because it is compared with the whole of yesterday. Orders and value
+   are the live numbers of `GET /v1/admin/overview`; the days before come from the dashboard (7 days) and the visitors report (`7d`), both kept two
+   minutes by the API and read once per visit to Home (again after ten minutes away or on a new IST day). New: `series[].signUps` in the visitors
+   report. Only staff with `analytics:read`; staff of one city see orders and value (accounts and visits carry no city). Sign-ins today left Home;
+   they stand in Analytics.
+2. **Needs attention:** whatever waits for a person here, two columns from 1024 px. Since 2026-12-25 also partner applications, reviews, cash-on-delivery
+   requests, bulk quotes that wait for our reply, workshops' changes, mechanics to verify, reports in the
+   Mechanic Network and owners' flags on vehicle records, so Home never says "Everything is clear" over them. The badges of the menu and the chips of the headers follow the same rule. A role that reads no such queue gets "No work queues for your role".
+3. **Waiting for you, oldest first:** a row opens the record itself: orders, support requests, refunds and roadside requests in their side panel
+   (`?open=<code>`, `admin-ia/open-record.tsx`), a partner application at its card (`#application-<code>`). A record that has left the list is said to
+   be gone. The staff notices of the bell do the same for orders, support requests, refunds and roadside requests to send out.
+   A refund's row shows its order's code (it showed the refund's internal id).
+4. **In progress:** what waits for somebody else, plus unfinished sign-ups as a number. 5. **Workspaces.**
+
+At 1366 x 768 with seven kinds of work waiting, the first record stands above the fold (`e2e/real/admin-home.api.ts` measures it).
+
+**Counts added to `GET /v1/admin/overview`** (null without the permission, inside the person's cities, each equal to the list its screen opens
+with, each on an index that was there; `packages/db/test/admin-overview-counts.test.ts`):
+
+| Field                    | Permission              | Rows                                             | Index                                                  |
+| ------------------------ | ----------------------- | ------------------------------------------------ | ------------------------------------------------------ |
+| `codRequestsPending`     | `customers:cod_approve` | status pending                                   | `cod_requests (status, id)`                            |
+| `quotesWaiting`          | `quotes:read`           | new, or the customer wrote last                  | `quote_requests (status, city_id, updated_at)`         |
+| `workshopChangesPending` | `partners:read`         | status pending                                   | `workshop_change_requests (status, created_at)`        |
+| `verificationsPending`   | `ustaad:verify`         | in review: the proofs are there                  | `ustaad_verifications (status, created_at)`            |
+| `networkReportsOpen`     | `ustaad:moderate`       | open or taken up, held posts included            | `ustaad_reports (status, due_at)`                      |
+| `recordFlagsOpen`        | `garage:review`         | open; every city                                 | partial index of open `vehicle_record_flags`           |
+| `signupsUnfinished`      | `signups:follow_up`     | one per number, not marked as sorted; every city | partial index of open sign-ups on `auth_code_attempts` |
+
+Not counted, and why: suspect odometer readings (no index for "suspect and not reviewed"); delivery jobs without a rider (their index starts with the
+city, so the count for every city would read the whole table each minute); vehicle photos (they show without a review); a rider's documents (they
+stand inside the rider's record, there is no list to open); the chatbot's suggested questions (an idea, nobody waits). An appeal in the network is a
+support request and counts there.
+
+**Switch:** `ui.admin_home_today` (Settings → Store and company → Interface, global, on). Off: the Home before (`admin-ia/home-before.tsx`), loaded only then. The answer of
+`GET /v1/admin/overview` carries it (`homeToday`): staff only, and Home changes on open pages with the next poll. It covers the look of Home (1 to 5);
+names, search, badges and the filter bar have no switch.
+
+### The filter bar
+
+"Filter by name, code or phone" stands only over a list a person would filter (`hasListToFilter`, `admin-ia/list-filter.ts`; the test names every
+screen). Gone from Analytics, the Mechanic Network, Usage & limits, AI usage & cost, Exports and My account, and from the parts Home layout, Policy
+pages, Seller agreement and Roadside settings: there it cut the page after eight rows ("Show all (16)" hid settings, and a meter the search jumped to
+was not on the page). They keep the "Details" switch beside the title, only while a long text is folded away. An open quote is read whole.
 
 ## Admin IA proposal (2026-12-10, demo only; superseded by "Admin shell" above)
 
@@ -1051,7 +1136,7 @@ Settings, Catalogue: `catalogue.price_history_enabled` (global, default on; en +
 
 ## Admin Home in real sign-in (2026-12-16)
 
-Home is one component (`admin-ia/home.tsx`) in both modes. Real sign-in reads `GET /v1/admin/overview` and `/overview/feed` through `ApiQueues` (`admin-ia/queues.tsx`, state in `queues-state.ts`: `loading`, `ok`, `failed`, plus `stale` and `feedFailed`). Home never says "all clear" unless the value loaded and the role reads at least one attention queue (`homeMode`). Audit rows `API-ADM-HOME` cover loading, empty, busy, failed, feed failed and the seven roles at 390, 768, 1024 and 1366 px, both themes and languages. Tests: `admin-ia-home-state.test.ts`, `admin-real-design-guard.test.ts`.
+Home is `admin-ia/home.tsx`; the demo build and the switch off show `admin-ia/home-before.tsx`. Both use the same queues. Real sign-in reads `GET /v1/admin/overview` and `/overview/feed` through `ApiQueues` (`admin-ia/queues.tsx`, state in `queues-state.ts`: `loading`, `ok`, `failed`, plus `stale` and `feedFailed`). Home never says "all clear" unless the value loaded and the role reads at least one attention queue (`homeMode`). Audit rows `API-ADM-HOME` cover loading, empty, busy, failed, feed failed (since 2026-12-25 also seven kinds, only an application, days failed and the switch off) and the seven roles at 390, 768, 1024 and 1366 px, both themes and languages. Tests: `admin-ia-home-state.test.ts`, `admin-real-design-guard.test.ts`.
 
 ## Workshop applications in Partners › Applications (2026-12-17, Q111)
 

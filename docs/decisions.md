@@ -1246,3 +1246,20 @@ Founder, about 02:30 IST: "u can ship A" and "we can do B later and C most proba
 - **The count of every scan falls away with C** (Q-LINKS-2): only visits of people who allowed analytics are counted, and the privacy text needs no new line for it.
 - **Printing no longer waits for this question.** It still waits for the choice of the designs (Q-QR-1) and the phone test (Q-QR-4).
 - Open: Q-LINKS-3 (poster 4's campaign name, before it is printed), Q-LINKS-4 (first or last link), Q-LINKS-5 (tags on two WhatsApp messages).
+
+## 2026-12-25 – Admin: names, search, Home (founder; stage 1 of the usability work)
+
+Founder, on a laptop: "current one is ok but its not good, im still not able to easily access it, u need to increase its visualization and accessibility ... each and every section and data its just not so usable man". Asked what is hard, he picked: finding things, reading the numbers (charts and big figures), too many clicks for daily jobs. He approved all three names. Built on `feat/admin-usability-1`; details in spec 08 "Admin usability, stage 1".
+
+- **Names:** "Community and settings" is **Mechanic Network**, the admin's "My Vehicles" is **Customers' vehicles**, **Refunds** moves to Operate after Support. Addresses and permission codes stay (links in notices, WhatsApp messages and bookmarks keep working). (Founder)
+- **One index for both searches.** The rich index built on 2026-12-06 fed only the shop header's search, which the admin hides. Ctrl+K now reads the same answer. Rejected: a second, own list for the admin (two lists drift apart, which is how "whatsapp" and "payout" came to find nothing). B
+- **A tab keeps its own row on the page and gets an address.** Rejected: turning the tab rows of Delivery, Quotes, Reviews, Customers' vehicles, Notifications, Chatbot and Analytics into shell parts: on a laptop they would leave the page for the side tree, a change of seven screens nobody asked for. B
+- **Tab rules live in the shared access table**, so the search offers no tab the API would refuse. Staff of one city are not offered numbers of every city. B
+- **"Payout" finds the shops' payouts first**, then the delivery agents'; "mechanic" finds the Mechanic Network. B
+- **New accounts per day come from the visitors report, not from the overview:** the overview is asked every minute by every open admin page, the report is kept two minutes and read once per visit. B
+- **Today is compared with the whole of yesterday, and says so** ("3 fewer so far than yesterday"). A plain "down" would be wrong every morning; behind is grey, not red, for the same reason. B
+- **Unfinished sign-ups are a number under "In progress", not "Needs attention":** the list also keeps people already called, so Home would never be clear. B
+- **Mechanics to verify counts requests in review**, the list the console opens with. A request that still waits for the member's proofs is not our work yet; staff get a notice about it all the same. B
+- **The switch travels in the staff-only overview answer**, not in `GET /v1/me`: customers load that one on every page, and with the counts the badges and Home change together. Off brings the Home of 2026-12-13 back. B
+- **Kept from the two rejected rounds of November:** nothing invented, no copied look, existing tokens only.
+- **Left for later stages:** records in the search; codes in the notice "new application"; the remaining screens that still use the interim filter bar.
