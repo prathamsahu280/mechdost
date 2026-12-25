@@ -67,7 +67,9 @@ const Person = z.object({
   id: z.uuid(),
   account: z.boolean(),
   staff: z.boolean(),
+  /** Our updates that did not fail; `failed` are the others. Somebody with none in `sent` was never reached. */
   sent: Count,
+  failed: Count,
   received: Count,
   answered: Count,
   firstAt: z.string(),

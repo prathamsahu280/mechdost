@@ -57,6 +57,7 @@ describe('the answers', () => {
     account: true,
     staff: false,
     sent: 1,
+    failed: 0,
     received: 0,
     answered: 0,
     firstAt: '2026-12-25T06:00:00.000Z',

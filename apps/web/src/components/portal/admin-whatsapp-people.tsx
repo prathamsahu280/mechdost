@@ -59,6 +59,9 @@ export function AdminWhatsappPeople({ from, to }: { from: string; to: string }) 
               </button>
             ))}
           </AdminToolbar>
+          {filter === 'sent' || filter === 'both' ? (
+            <p className="text-sm text-muted">{w('filter_reached_note')}</p>
+          ) : null}
           <PeopleList
             key={`${filter} ${from} ${to}`}
             from={from}
@@ -172,7 +175,21 @@ export function PeopleRows({ full, items }: { full: boolean; items: readonly Wha
         </div>
       ),
     },
-    count('updates', w('col_updates'), (p) => p.sent),
+    {
+      id: 'updates',
+      header: w('col_updates'),
+      numeric: true,
+      render: (p) => (
+        <>
+          <span className={p.sent === 0 ? 'text-muted' : undefined}>{formatCount(p.sent, locale)}</span>{' '}
+          {p.failed > 0 ? (
+            <span className="block text-xs whitespace-nowrap text-error">
+              {w('row_failed', { count: p.failed })}
+            </span>
+          ) : null}
+        </>
+      ),
+    },
     count('wrote', w('col_wrote'), (p) => p.received),
     count('answered', w('col_answered'), (p) => p.answered),
     { id: 'first', header: w('col_first'), render: (p) => formatDateTimeIst(p.firstAt, locale) },

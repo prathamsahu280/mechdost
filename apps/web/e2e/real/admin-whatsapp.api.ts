@@ -149,6 +149,27 @@ test('the filter and "Load more" ask the API; focus goes on when the button leav
   expect(events).not.toMatch(/\d{7}|Asha/);
 });
 
+test('somebody no message ever reached: said on their row, and not under "We sent"', async ({
+  page,
+  open,
+}) => {
+  await open({ role: 'admin', path: '/admin/analytics', row: 'API-ADM-WHATSAPP' });
+  await tab(page).click();
+  const section = page.locator(TAB);
+  const w = en.adminWhatsapp;
+  const never = whatsappPeopleBody('full', false).items.find((p) => p.sent === 0 && p.failed > 0);
+  const row = section
+    .locator('tbody tr, li')
+    .filter({ hasText: never?.phone.replace(/^\+91(\d{5})(\d{5})$/, '+91 $1 $2') ?? 'nobody' })
+    .filter({ visible: true });
+  await expect(row).toContainText('2 failed');
+  await expect(section.getByText(w.filter_reached_note)).toHaveCount(0);
+  await section.getByRole('button', { name: w.filter_sent, exact: true }).click();
+  await expect(section.getByText(w.filter_reached_note)).toBeVisible();
+  await expect(section.getByRole('status').last()).toContainText('shown');
+  await expect(row).toHaveCount(0);
+});
+
 test('a list that is switched off says so and the counts stay; a failed list can be asked for again', async ({
   page,
   open,

@@ -111,8 +111,11 @@ export function whatsappPeopleBody(
     : ['Asha Verma', 'रवि साहू'];
   const templates = ['order.confirmed', 'account.ready_photo', 'order.out_for_delivery'] as const;
   const all = Array.from({ length: 60 }, (_, i) => {
-    const sent = i % 3 === 0 ? 0 : i % 5;
-    const received = sent === 0 ? 1 + (i % 6) : i % 2;
+    // The ninth was never reached: every message to them failed, and they never wrote.
+    const never = i === 8;
+    const sent = never || i % 3 === 0 ? 0 : i % 5;
+    const failed = never ? 2 : i % 7 === 2 ? 1 : 0;
+    const received = never ? 0 : sent === 0 ? 1 + (i % 6) : i % 2;
     const account = i % 4 !== 0;
     return {
       id: `0193f3a0-0000-7000-8000-${String(i).padStart(12, '0')}`,
@@ -121,12 +124,13 @@ export function whatsappPeopleBody(
       account,
       staff: i % 11 === 5,
       sent: long ? sent * 123_456 : sent,
+      failed: long ? failed * 123_456 : failed,
       received: long ? received * 123_456 : received,
       answered: long ? received * 123_456 : received,
       firstAt: new Date(now - (i + 3) * 7_200_000).toISOString(),
       lastAt: new Date(now - i * 3_600_000).toISOString(),
       last:
-        sent > 0
+        sent + failed > 0
           ? ({ by: 'us', template: templates[i % 3] ?? templates[0] } as const)
           : ({ by: 'them', kind: WA_RECEIVED_KINDS[i % 4] ?? 'text' } as const),
     };

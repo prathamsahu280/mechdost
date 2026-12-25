@@ -192,6 +192,7 @@ async function reportIn(db: Tx, range: AnalyticsRange, now: Date): Promise<Whats
   };
 }
 
+/** "We sent" is "people reached" of the figures: somebody whose every message failed is only under `all`, or under what they wrote. */
 const MATCHES = {
   all: 'true',
   sent: 'g.sent > 0',
@@ -234,6 +235,7 @@ export async function whatsappPeople(
         account: boolean;
         staff: boolean;
         sent: unknown;
+        failed: unknown;
         received: unknown;
         answered: unknown;
         firstAt: string;
@@ -245,19 +247,20 @@ export async function whatsappPeople(
         await tx.execute(sql`
           with ${messages(range)},
           m as (
-            select phone, at, id, template, null as kind, false as answered from upd where phone is not null
+            select phone, at, id, template, failed, null as kind, false as answered from upd where phone is not null
             union all
-            select phone, at, id, null, kind, answered from inc where phone is not null
+            select phone, at, id, null, false, kind, answered from inc where phone is not null
           ),
           g as (
-            select phone, count(template)::int as sent, count(kind)::int as received,
+            select phone, (count(template) filter (where not failed))::int as sent, (count(*) filter (where failed))::int as failed,
+              count(kind)::int as received,
               (count(*) filter (where answered))::int as answered, min(at) as first_at, max(at) as last_at,
               (array_agg(id order by at desc, id desc))[1] as last_id,
               (array_agg(template order by at desc, id desc))[1] as template,
               (array_agg(kind order by at desc, id desc))[1] as kind
             from m group by phone
           )
-          select g.last_id as "id", g.phone, who.name, who.account, who.staff, g.sent, g.received, g.answered,
+          select g.last_id as "id", g.phone, who.name, who.account, who.staff, g.sent, g.failed, g.received, g.answered,
             ${iso('g.first_at')} as "firstAt", ${iso('g.last_at')} as "lastAt", g.last_at::text as "key", g.template, g.kind
           from g join who on who.phone = g.phone
           where ${sql.raw(MATCHES[filter])} ${after}
@@ -274,6 +277,7 @@ export async function whatsappPeople(
     account: r.account,
     staff: r.staff,
     sent: num(r.sent),
+    failed: num(r.failed),
     received: num(r.received),
     answered: num(r.answered),
     firstAt: r.firstAt,

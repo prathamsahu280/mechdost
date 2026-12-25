@@ -818,7 +818,7 @@ Read from the tables the messages already stand in; no new table, event or store
 - counted once WhatsApp took the message (by `sent_at`), or refused it for good (`failed` without `sent_at`, by `created_at`);
 - not counted: what still waits, and what was held back on purpose. Those rows say `failed` too, with `recipient_opted_out`, `welcome_not_allowed` or `alert_out_of_date`; the list is one constant, `OUTBOX_SKIPPED` (`repo/notify.ts`), shared with the monthly usage and the ops alert;
 - `delivered` and `read` come from Meta's receipts; `failed` = refused, or reported as failed later; what is neither is on the way. "Read" is the least it can be, because people can switch read receipts off;
-- **people reached** = distinct numbers with at least one message that did not fail.
+- **people reached** = distinct numbers with at least one message that did not fail. The list of people says the same: on a row "we sent" leaves the failed ones out and names them apart ("1 failed"), and the filter "We sent" lists exactly the people reached (our own team is listed too, marked). Somebody whose every message failed stands under "Everyone", and under "They wrote" if they did; the screen says so under the filter.
 
 **Received = what people wrote.** Rows of `whatsapp_ai_replies` (one per message that reached the assistant) and customer messages of WhatsApp support requests (`ticket_messages`) that never did. A message can stand in both ("agent", or one the assistant handed back): Meta's message id joins them, and it counts once, on the day of its first row. **With an account** = the number is the proven mobile number of an account that is not deleted.
 

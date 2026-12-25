@@ -470,6 +470,7 @@ describe('the people', () => {
         account: true,
         staff: false,
         sent: 2,
+        failed: 0,
         received: 1,
         answered: 1,
         firstAt: ist('09:00:00').toISOString(),
@@ -482,6 +483,7 @@ describe('the people', () => {
         account: false,
         staff: false,
         sent: 0,
+        failed: 0,
         received: 1,
         answered: 1,
         firstAt: ist('10:30:00').toISOString(),
@@ -510,6 +512,31 @@ describe('the people', () => {
     expect(await phones('sent')).toEqual([sentOnly, both].sort());
     expect(await phones('received')).toEqual([wroteOnly, both].sort());
     expect(await phones('both')).toEqual([both]);
+  });
+
+  it('a message that failed is not one we sent somebody: counted apart, and "we sent" lists exactly the people reached', async () => {
+    const [arrived, partly, never, neverButWrote] = [number(), number(), number(), number()];
+    await update(arrived, { state: 'read' });
+    await update(partly, { state: 'sent' });
+    await update(partly, { state: 'refused', at: ist('12:30:00') });
+    await update(partly, { state: 'failed_later', at: ist('12:40:00') });
+    await update(never, { state: 'refused' });
+    await update(neverButWrote, { state: 'failed_later' });
+    await wrote(neverButWrote);
+    const rows = async (filter: WaPeopleFilter) =>
+      Object.fromEntries((await people({ filter })).items.map((p) => [p.phone, [p.sent, p.failed]]));
+    expect(await rows('all')).toEqual({
+      [arrived]: [1, 0],
+      [partly]: [1, 2],
+      [never]: [0, 1],
+      [neverButWrote]: [0, 1],
+    });
+    const reached = await rows('sent');
+    expect(Object.keys(reached).sort()).toEqual([arrived, partly].sort());
+    expect((await report()).sent.people).toBe(Object.keys(reached).length);
+    // Somebody no message ever reached stands under "everyone", and under "they wrote" if they did.
+    expect(Object.keys(await rows('received'))).toEqual([neverButWrote]);
+    expect(await rows('both')).toEqual({});
   });
 
   it('pages of two through seven people, five of them at the very same moment: everybody once', async () => {
@@ -575,7 +602,9 @@ describe('every part adds up to its total', () => {
     expect(sum(r.results, (x) => x.messages)).toBe(r.received.messages);
     const { items } = await people({}, DAY, '2026-12-28');
     const others = items.filter((p) => !p.staff);
-    expect(sum(others, (p) => p.sent)).toBe(r.sent.messages);
+    expect(sum(others, (p) => p.sent + p.failed)).toBe(r.sent.messages);
+    expect(sum(others, (p) => p.failed)).toBe(r.sent.failed);
+    expect(others.filter((p) => p.sent > 0)).toHaveLength(r.sent.people);
     expect(sum(others, (p) => p.received)).toBe(r.received.messages);
     expect(sum(others, (p) => p.answered)).toBe(r.received.answered);
     expect(others.filter((p) => p.received > 0)).toHaveLength(r.received.people);

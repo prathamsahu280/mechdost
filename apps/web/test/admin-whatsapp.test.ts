@@ -194,7 +194,16 @@ describe('WhatsappView', () => {
 });
 
 const at = '2026-12-25T06:30:00.000Z';
-const line = { firstAt: at, lastAt: at, sent: 1, received: 2, answered: 2, account: true, staff: false };
+const line = {
+  firstAt: at,
+  lastAt: at,
+  sent: 1,
+  failed: 0,
+  received: 2,
+  answered: 2,
+  account: true,
+  staff: false,
+};
 const last = { by: 'us', template: 'order.confirmed' };
 const full = WhatsappPeopleDto.parse({
   access: 'full',
@@ -249,8 +258,17 @@ describe('PeopleRows', () => {
     expect(html).not.toContain('Asha');
   });
 
+  it('a message that failed is said on the row, never added to those we sent', () => {
+    const row = { ...full.items[0]!, sent: 3, failed: 1 };
+    const html = people({ ...full, items: [row] } as typeof full);
+    expect(words(html).replace(/\s+/g, ' ')).toMatch(/ 3 1 failed /);
+    expect(words(people({ ...full, items: [row] } as typeof full, 'hi'))).toContain('1 नहीं पहुँचा');
+    expect(people(full)).not.toContain('failed');
+  });
+
   it('is all Hindi on /hi', () => {
-    for (const data of [full, masked]) expect(latinOffenders(words(people(data, 'hi')))).toEqual([]);
+    for (const data of [full, masked, { ...full, items: [{ ...full.items[0]!, failed: 2 }] } as typeof full])
+      expect(latinOffenders(words(people(data, 'hi')))).toEqual([]);
   });
 });
 
