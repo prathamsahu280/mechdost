@@ -3,8 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 /**
  * The checkout of the build customers get (`e2e/checkout-sign-in.api.ts`: sign-in step, kept form, first order offer, cash
  * after a closed online payment) on a phone and a computer, and the offer on the home page, `/raipur` and the cart
- * (`e2e/first-order-offer.api.ts`, `e2e/offer-shop-cart.api.ts`), the footer's Instagram link (`e2e/footer-instagram.api.ts`) and the strip at
- * the top (`e2e/announcement-strip.api.ts`).
+ * (`e2e/first-order-offer.api.ts`, `e2e/offer-shop-cart.api.ts`), the footer's Instagram link (`e2e/footer-instagram.api.ts`), the strip at
+ * the top (`e2e/announcement-strip.api.ts`), and the published hero texts and workshop map view (`e2e/published-home.api.ts`).
  * SMS, Firebase, the bot check, Razorpay and the API are mocked. Blocking in CI (job `web-real-mode`, 2026-12-24).
  * Needs a real-mode build with the made-up Turnstile key: locally
  * `STATE_AUDIT_TURNSTILE_KEY=audit-fake-site-key node scripts/state-audit-api-build.mjs`, then
@@ -16,6 +16,7 @@ process.env.REVALIDATE_SECRET ??= 'checkout-suite-made-up-secret-0000';
 const OFFER = ['first-order-offer.api.ts', 'footer-instagram.api.ts', 'announcement-strip.api.ts'];
 const PHONE = { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } };
 const DESKTOP = { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } };
+const PUBLISHED = 'published-home.api.ts';
 const SHOP_CART = 'offer-shop-cart.api.ts';
 export default defineConfig({
   testDir: './e2e',
@@ -46,7 +47,10 @@ export default defineConfig({
     // One after the other, never side by side: they switch the one coupon of the one server on and off.
     { name: 'offer-phone', testMatch: OFFER, use: PHONE },
     { name: 'offer-desktop', testMatch: OFFER, dependencies: ['offer-phone'], use: DESKTOP },
-    { name: 'shop-cart-phone', testMatch: SHOP_CART, dependencies: ['offer-desktop'], use: PHONE },
+    // After the offer files: long texts in the hero would move what they measure on the home page.
+    { name: 'home-phone', testMatch: PUBLISHED, dependencies: ['offer-desktop'], use: PHONE },
+    { name: 'home-desktop', testMatch: PUBLISHED, dependencies: ['home-phone'], use: DESKTOP },
+    { name: 'shop-cart-phone', testMatch: SHOP_CART, dependencies: ['home-desktop'], use: PHONE },
     { name: 'shop-cart-desktop', testMatch: SHOP_CART, dependencies: ['shop-cart-phone'], use: DESKTOP },
   ],
   webServer: {

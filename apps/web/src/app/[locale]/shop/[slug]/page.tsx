@@ -36,7 +36,7 @@ import { CatalogueEditLazy } from '@/components/catalogue/admin-edit-lazy';
 import { ReviewsApiSection, ReviewsApiSkeleton } from '@/components/reviews/reviews-api-section';
 import { ReviewsSection } from '@/components/reviews/reviews-section';
 import { StarRating } from '@/components/reviews/star-rating';
-import { SettingValue } from '@/components/site/setting-value';
+import { PublishedSetting } from '@/components/site/published-setting';
 import { TrustLine } from '@/components/site/trust-line';
 import { OfferLine } from '@/components/offers/offer-spots';
 import { offerForSpot } from '@/lib/offers-source';
@@ -634,7 +634,7 @@ export default async function ProductPage({ params }: Props) {
                   className="inline-flex min-h-6 items-center font-bold text-accent-soft-text underline-offset-4 hover:underline"
                 >
                   {t.rich('bulkHint', {
-                    min: (chunks) => <SettingValue setting="bulkMinUnits" fallback={chunks} />,
+                    min: (chunks) => <PublishedSetting setting="bulkMinUnits" fallback={chunks} />,
                   })}
                 </LocalLink>
               </p>
