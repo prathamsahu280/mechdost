@@ -234,12 +234,19 @@ describe('the questions', () => {
     expect(await codeOf(cursor)).toBe('INVALID_CURSOR');
   });
 
-  it('each request uses one of the person’s own limit', async () => {
+  it('the counts use one of the person’s own limit; the list has the stricter one of the admin searches', async () => {
     const { headers } = await person('marketing');
     const left = async (path: string) =>
       Number((await get(path, headers)).headers.get('ratelimit-remaining'));
     const first = await left(REPORT);
     expect(await left(REPORT)).toBe(first - 1);
-    expect(await left(PEOPLE)).toBe(first - 2);
+    // Never kept and read over all days of the range: 30 a minute, like the customer search.
+    for (let n0 = 29; n0 >= 0; n0 -= 1) expect(await left(PEOPLE)).toBe(n0);
+    const over = await get(PEOPLE, headers);
+    expect(over.status).toBe(429);
+    expect(Number(over.headers.get('retry-after'))).toBeGreaterThan(0);
+    // Their own: the counts still answer them, and the list answers somebody else.
+    expect((await get(REPORT, headers)).status).toBe(200);
+    expect((await get(PEOPLE, (await person('marketing')).headers)).status).toBe(200);
   });
 });

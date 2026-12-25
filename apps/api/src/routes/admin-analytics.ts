@@ -284,6 +284,11 @@ export function adminAnalyticsRoutes(deps: AppDeps, cache: SessionCache) {
   app.use('/admin/analytics/*', requirePermission('analytics:read'));
   app.use('/admin/analytics/growth', requirePermission('analytics:growth'));
   app.use('/admin/analytics/links', requirePermission('analytics:growth'));
+  // The one answer here that is never kept, and personal: the limit of the admin searches on top of the general one.
+  app.use(
+    '/admin/analytics/whatsapp/people',
+    rateLimit(deps.rateLimiter, RATE_RULES.adminSearch, (c) => c.get('auth').user.id),
+  );
 
   return app
     .openapi(recoFunnelRoute, async (c) => {
