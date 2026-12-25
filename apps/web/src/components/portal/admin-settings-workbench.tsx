@@ -262,7 +262,7 @@ export function SettingsWorkbench(props: WorkbenchProps) {
   }
 
   return (
-    <section ref={root} aria-labelledby={`${baseId}-title`} className="space-y-2">
+    <section ref={root} aria-labelledby={`${baseId}-title`} className="space-y-1">
       <div className="sr-only">
         <h2 id={`${baseId}-title`}>{props.title}</h2>
         <p>{props.lead}</p>
@@ -460,8 +460,8 @@ function CategoryList({
   const shell = useTranslations('adminShell');
   const baseId = useId();
   return (
-    <nav aria-label={t('nav_label')} className={`${adminCard} !p-3`}>
-      <div className="grid gap-x-6 gap-y-3 tab:grid-cols-2">
+    <nav aria-label={t('nav_label')} className={`${adminCard} !p-2`}>
+      <div className="grid gap-x-6 gap-y-2 tab:grid-cols-2">
         {SETTINGS_AREAS.map((area) => {
           const inArea = categories.filter((c) => area.categories.includes(c.id));
           if (inArea.length === 0) return null;
@@ -481,7 +481,7 @@ function CategoryList({
                         e.preventDefault();
                         onOpen(c.id);
                       }}
-                      className="press flex min-h-11 items-center gap-3 rounded-button px-2 py-1 hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus"
+                      className="press flex min-h-11 items-center gap-3 rounded-button px-2 hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus"
                     >
                       <c.icon aria-hidden="true" className="size-5 shrink-0 text-accent-soft-text" />
                       <span className="min-w-0 flex-1">
@@ -588,8 +588,11 @@ function Row({
         <label id={labelId} htmlFor={item.id} className="text-[15px] font-bold text-ink">
           {item.label}
         </label>
-        <p data-ia-keep className="text-sm text-muted">
-          <span id={helpId}>{sentence}</span>{' '}
+        {/* One line from 760 px (two on a phone); the whole sentence is under "More" and read out in full. */}
+        <p data-ia-keep className="flex items-end gap-1 text-sm text-muted">
+          <span id={helpId} className={more ? 'min-w-0' : 'line-clamp-2 min-w-0 tab:line-clamp-1'}>
+            {sentence}
+          </span>
           <button
             type="button"
             aria-expanded={more}
@@ -599,7 +602,7 @@ function Row({
               setMore((v) => !v);
             }}
             // The settings are disabled for a reader without the right to save; reading more is not saving.
-            className="inline-flex min-h-6 items-center rounded-button px-1 text-xs font-bold text-accent-soft-text underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-focus"
+            className="inline-flex min-h-6 shrink-0 items-center rounded-button px-1 text-xs font-bold text-accent-soft-text underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-focus"
           >
             {t(more ? 'less' : 'more')}
           </button>

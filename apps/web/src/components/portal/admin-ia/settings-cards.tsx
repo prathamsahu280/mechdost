@@ -92,7 +92,11 @@ export function SettingsCards<T extends CardItem>({
             {list}
           </AdvancedCard>
         ) : (
-          <section key={card.id} aria-labelledby={card.id} className={`${adminCard} !py-1`}>
+          <section
+            key={card.id}
+            aria-labelledby={card.id}
+            className={`${adminCard} ${at === 0 ? '!pt-0 !pb-1' : '!py-1'}`}
+          >
             {/* The first card starts with its first setting: the screen is already named above it. */}
             <h4 id={card.id} className={at === 0 ? 'sr-only' : 'pt-3 text-sm font-extrabold text-ink'}>
               {card.heading}
