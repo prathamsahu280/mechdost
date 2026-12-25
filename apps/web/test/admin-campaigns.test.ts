@@ -1,9 +1,15 @@
 /** Admin → Notifications → Campaigns, worked out without React (founder 2026-12-25; spec 08): `lib/admin-campaigns-view.ts`. */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CAMPAIGN_REASONS, CAMPAIGN_STATUSES } from '@mechdost/shared/whatsapp-campaign';
+import {
+  CAMPAIGN_REASONS,
+  CAMPAIGN_STATUSES,
+  campaignTemplateKeys,
+} from '@mechdost/shared/whatsapp-campaign';
 import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
+import { campaignMessage } from '@mechdost/shared/whatsapp-meta';
+import { latinOffenders } from './hindi-allowlist';
 import {
   campaignButtons,
   importCommand,
@@ -133,5 +139,23 @@ describe('the import command', () => {
       'नाम-1',
     ])
       expect(importCommand(key), key).toBeNull();
+  });
+});
+
+describe('nothing English on the Hindi screen (hard rule 10)', () => {
+  it('neither in our words nor in the Hindi message', () => {
+    for (const [key, text] of Object.entries(hi.adminCampaigns))
+      expect(
+        latinOffenders(
+          text
+            .replace(/\{(\w+), plural, one \{([^}]*)\} other \{([^}]*)\}\}/gu, '$2 $3')
+            .replace(/\{\w+\}/gu, ''),
+        ),
+        key,
+      ).toEqual([]);
+    for (const key of campaignTemplateKeys()) {
+      const m = campaignMessage(key, 'hi', {});
+      expect(latinOffenders([m?.body, m?.footer, m?.button?.label].join('\n')), key).toEqual([]);
+    }
   });
 });

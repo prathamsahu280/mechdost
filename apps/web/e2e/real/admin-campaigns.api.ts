@@ -119,7 +119,10 @@ for (const [locale, t] of [
       await expect(box).toContainText(body.message.hi?.footer ?? 'no message');
       await expect(box).toContainText(body.message.hi?.button?.label ?? 'no button');
       await expect(box).toContainText('नमस्ते उस्ताद');
-      expect(await box.locator('img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1200);
+      // The very picture, once it is in view (it loads late on purpose).
+      const picture = box.locator('img');
+      await picture.scrollIntoViewIfNeeded();
+      await expect.poll(() => picture.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1200);
       await expect(one.getByText(locale === 'en' ? /5 Jan(uary)? 2027/ : /5 जन/).first()).toBeVisible();
       await expect(one.getByRole('heading', { name: w.cost_title })).toBeVisible();
       expect(await one.innerText()).not.toMatch(/\+91|\b\d{10}\b/u);

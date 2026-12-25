@@ -18,6 +18,8 @@ const TEMPLATE = 'outreach.mechanic_invite';
 const id = (n: number) => `0199f3a2-0000-7000-8000-00000000000${String(n)}`;
 export const CAMPAIGN_STATES = ['draft', 'ready', 'sending', 'paused', 'done', 'stopped'] as const;
 export type CampaignState = (typeof CAMPAIGN_STATES)[number];
+/** The campaign that is in this state (`view=` of the audit row). */
+export const campaignId = (view: string): string => id(CAMPAIGN_STATES.findIndex((s) => s === view) + 1);
 const at = (hoursAgo: number) => new Date(Date.now() - hoursAgo * 3_600_000).toISOString();
 
 const NOTHING = {

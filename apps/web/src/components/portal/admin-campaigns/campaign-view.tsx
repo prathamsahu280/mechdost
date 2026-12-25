@@ -166,7 +166,12 @@ function ImportHelp({ c }: { c: CampaignDetail }) {
       >
         {importCommand(c.key)}
       </code>
-      <div className="mt-2 text-sm text-muted">{t('list_import_apply')}</div>
+      <div className="mt-2 text-sm text-muted">
+        {t('list_import_apply')}{' '}
+        <code lang="en" translate="no" className="text-ink">
+          --apply --yes
+        </code>
+      </div>
     </div>
   );
 }
@@ -328,9 +333,13 @@ function About({ c }: { c: CampaignDetail }) {
         ))}
       </dl>
       <div className="mt-3 space-y-1 text-sm text-muted">
-        <div>{t('about_created', { who: c.createdBy ?? t('somebody'), when: when(c.createdAt) })}</div>
+        <div>
+          {t('about_created')}: <Colleague name={c.createdBy} />, {when(c.createdAt)}
+        </div>
         {c.startedAt ? (
-          <div>{t('about_started', { who: c.startedBy ?? t('somebody'), when: when(c.startedAt) })}</div>
+          <div>
+            {t('about_started')}: <Colleague name={c.startedBy} />, {when(c.startedAt)}
+          </div>
         ) : null}
         {c.audience === 'imported_list' ? (
           <div>
@@ -342,6 +351,12 @@ function About({ c }: { c: CampaignDetail }) {
       </div>
     </div>
   );
+}
+
+/** A staff member by the name they typed; without one, our word for them. */
+function Colleague({ name }: { name: string | null }) {
+  const t = useTranslations('adminCampaigns');
+  return name === null ? t('somebody') : <span data-user-content>{name}</span>;
 }
 
 function History({ c }: { c: CampaignDetail }) {
@@ -375,8 +390,7 @@ function History({ c }: { c: CampaignDetail }) {
               <div className="text-ink">{t(`reason_${e.reason}`)}</div>
             ) : null}
             <div className="text-muted">
-              {formatDateTimeIst(e.at, locale)},{' '}
-              {e.system ? t('by_system') : <span data-user-content>{e.by ?? t('somebody')}</span>}
+              {formatDateTimeIst(e.at, locale)}, {e.system ? t('by_system') : <Colleague name={e.by} />}
             </div>
           </li>
         ))}
