@@ -11,6 +11,7 @@ import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
 import { adminCard, EmptyState } from '../admin-ui';
 import { EVENT_LABEL } from '../notify-labels';
 import { portalField, portalPrimary, portalQuiet } from '../portal-styles';
+import { drawThenFocus } from './draw-then-focus';
 import { PACE_FIELD, PACE_LIMITS, PaceFields, paceText } from './pace-fields';
 
 type Problem = PaceProblem | 'err_title' | 'err_note' | 'err_value';
@@ -54,8 +55,9 @@ export function CreateForm({
   const label = (key: string) => (isWhatsAppTemplateKey(key) ? p(EVENT_LABEL[key]) : key);
 
   function refuse(what: Problem, field: string) {
-    setProblem(what);
-    document.getElementById(`${id}-${field}`)?.focus();
+    drawThenFocus(() => {
+      setProblem(what);
+    }, `${id}-${field}`);
   }
 
   async function submit(e: SyntheticEvent<HTMLFormElement>) {

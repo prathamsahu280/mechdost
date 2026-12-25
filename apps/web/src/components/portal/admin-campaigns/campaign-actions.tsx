@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import type { CampaignDetail } from '@mechdost/shared/admin-campaigns-api';
 import { formatCount } from '@/lib/admin-analytics-view';
 import { pressCampaign, testCampaign } from '@/lib/admin-campaigns-api';
@@ -10,6 +10,7 @@ import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
 import { formatPrice } from '@/lib/format';
 import { adminCard } from '../admin-ui';
 import { portalPrimary, portalQuiet } from '../portal-styles';
+import { drawThenFocus } from './draw-then-focus';
 
 type Refusal =
   | 'stale'
@@ -55,18 +56,18 @@ export function CampaignActions({
   const [asking, setAsking] = useState<CampaignButton | null>(null);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Said | null>(made ? { ok: true, what: 'create' } : null);
-  const result = useRef<HTMLParagraphElement>(null);
   const { main, others } = campaignButtons(c);
-  const next = (run: () => void) => void window.requestAnimationFrame(run);
 
   function ask(what: CampaignButton) {
-    setSaid(null);
-    setAsking(what);
-    next(() => document.getElementById(`${id}-question`)?.focus());
+    drawThenFocus(() => {
+      setSaid(null);
+      setAsking(what);
+    }, `${id}-question`);
   }
   function cancel(what: CampaignButton) {
-    setAsking(null);
-    next(() => document.getElementById(`${id}-${what}`)?.focus());
+    drawThenFocus(() => {
+      setAsking(null);
+    }, `${id}-${what}`);
   }
   async function doIt(what: CampaignButton) {
     if (busy) return;
@@ -78,17 +79,18 @@ export function CampaignActions({
         : await pressCampaign(locale, c.id, what, c.version);
     // Read again either way: a refusal mostly means that somebody was faster.
     await onChanged();
-    setBusy(false);
-    setAsking(null);
     const refused = res.ok ? undefined : REFUSED[res.code];
-    setSaid(
-      res.ok
-        ? { ok: true, what }
-        : refused
-          ? { ok: false, what: refused }
-          : { ok: false, common: commonErrorKey(res.code) },
-    );
-    next(() => result.current?.focus());
+    drawThenFocus(() => {
+      setBusy(false);
+      setAsking(null);
+      setSaid(
+        res.ok
+          ? { ok: true, what }
+          : refused
+            ? { ok: false, what: refused }
+            : { ok: false, common: commonErrorKey(res.code) },
+      );
+    }, `${id}-said`);
   }
 
   const button = (what: CampaignButton, primary: boolean) => (
@@ -170,7 +172,7 @@ export function CampaignActions({
         </div>
       )}
       <p
-        ref={result}
+        id={`${id}-said`}
         tabIndex={-1}
         role="status"
         className={`text-sm font-bold ${said ? 'mt-3' : ''} ${said?.ok === false ? 'text-error' : 'text-success'}`}

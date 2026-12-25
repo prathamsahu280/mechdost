@@ -11,6 +11,7 @@ import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
 import { formatDate, formatDateTimeIst } from '@/lib/format';
 import { adminCard } from '../admin-ui';
 import { portalPrimary, portalQuiet } from '../portal-styles';
+import { drawThenFocus } from './draw-then-focus';
 import { PACE_FIELD, PACE_LIMITS, PaceFields, paceText } from './pace-fields';
 
 /** How many an hour and when; changed in the same card until the campaign has ended. */
@@ -27,21 +28,23 @@ export function PaceCard({ c, onSaved }: { c: CampaignDetail; onSaved: () => Pro
   const [busy, setBusy] = useState(false);
   const ended = c.status === 'done' || c.status === 'stopped';
 
-  const focus = (what: string) =>
-    void window.requestAnimationFrame(() => document.getElementById(`${id}-${what}`)?.focus());
-  function close() {
-    setOpen(false);
-    setProblem(null);
-    setFailed(null);
-    focus('edit');
+  function close(done = false) {
+    drawThenFocus(() => {
+      setOpen(false);
+      setProblem(null);
+      setFailed(null);
+      setSaved(done);
+    }, `${id}-edit`);
   }
   async function save(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
     const read = readPace(value, PACE_LIMITS);
     if (!read.ok) {
-      setProblem(read.problem);
-      focus(PACE_FIELD[read.problem]);
+      const { problem: wrong } = read;
+      drawThenFocus(() => {
+        setProblem(wrong);
+      }, `${id}-${PACE_FIELD[wrong]}`);
       return;
     }
     setProblem(null);
@@ -53,8 +56,7 @@ export function PaceCard({ c, onSaved }: { c: CampaignDetail; onSaved: () => Pro
       return;
     }
     await onSaved();
-    setSaved(true);
-    close();
+    close(true);
   }
 
   return (
@@ -72,7 +74,14 @@ export function PaceCard({ c, onSaved }: { c: CampaignDetail; onSaved: () => Pro
             >
               {busy ? t('working') : t('pace_save')}
             </button>
-            <button type="button" data-panel-cancel className={portalQuiet} onClick={close}>
+            <button
+              type="button"
+              data-panel-cancel
+              className={portalQuiet}
+              onClick={() => {
+                close();
+              }}
+            >
               {t('cancel')}
             </button>
           </div>
@@ -113,10 +122,11 @@ export function PaceCard({ c, onSaved }: { c: CampaignDetail; onSaved: () => Pro
               data-track="admin_campaign_pace"
               className={`${portalQuiet} mt-2`}
               onClick={() => {
-                setValue(paceText(c));
-                setSaved(false);
-                setOpen(true);
-                focus('batch');
+                drawThenFocus(() => {
+                  setValue(paceText(c));
+                  setSaved(false);
+                  setOpen(true);
+                }, `${id}-batch`);
               }}
             >
               {t('pace_edit')}
