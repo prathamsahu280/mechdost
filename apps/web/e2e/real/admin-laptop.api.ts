@@ -501,3 +501,54 @@ test('forty screens in four minutes stay far from every limit', async ({ page, o
   expect((sum.admin / 4) * 2).toBeLessThan(300);
   expect((sum.other / 4) * 1.2).toBeLessThan(120);
 });
+
+test('counts another tab of the same person has just read are used here; somebody else’s are not', async ({
+  page,
+  open,
+}) => {
+  await open({ role: 'admin', path: '/admin/support', row: QUIET_ROW, own: quietAdmin() });
+  const badge = page.locator('[data-scroll="sidebar"] a[href="/admin/support"]');
+  await expect(badge).not.toContainText('7');
+  const tell = (mine: boolean) =>
+    page.evaluate((own) => {
+      const session = JSON.parse(window.localStorage.getItem('mechdost-demo-session') ?? '{}') as {
+        accountId?: string;
+      };
+      const counts = Object.fromEntries(
+        [
+          'ordersNeedRouting',
+          'ordersAwaitingShop',
+          'ordersInProgress',
+          'servicesNeedRouting',
+          'reviewsPending',
+          'applicationsPending',
+          'priceRequestsPending',
+          'refundsWaiting',
+          'refundsNeedChecking',
+          'roadsideNeedDispatch',
+          'codRequestsPending',
+          'quotesWaiting',
+          'workshopChangesPending',
+          'verificationsPending',
+          'networkReportsOpen',
+          'recordFlagsOpen',
+          'signupsUnfinished',
+          'ordersToday',
+          'gmvTodayPaise',
+        ].map((k) => [k, null]),
+      );
+      const other = new BroadcastChannel('mechdost-admin-overview');
+      other.postMessage({
+        account: own ? session.accountId : 'somebody-else',
+        overview: { ...counts, ticketsOpen: 7, homeToday: true, analyticsGlance: true },
+      });
+      setTimeout(() => {
+        other.close();
+      }, 500);
+    }, mine);
+  await tell(false);
+  await page.waitForTimeout(700);
+  await expect(badge).not.toContainText('7');
+  await tell(true);
+  await expect(badge).toContainText('7');
+});
