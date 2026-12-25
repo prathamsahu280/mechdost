@@ -256,11 +256,11 @@ async function answersHalt(tx: Tx, c: Campaign): Promise<Halt | null> {
       ) answered`),
   );
   const judged = num(last?.judged ?? 0);
-  const share = (key: 'failed' | 'stopped') =>
-    globalIntSetting(tx, `notifications.campaign_${key}_pause_percent`);
-  if (tooManyStopped({ judged, stopped: num(last?.stopped ?? 0), percent: await share('stopped') }))
+  const stoppedMost = await globalIntSetting(tx, 'notifications.campaign_stopped_pause_percent');
+  const failedMost = await globalIntSetting(tx, 'notifications.campaign_failed_pause_percent');
+  if (tooManyStopped({ judged, stopped: num(last?.stopped ?? 0), percent: stoppedMost }))
     return { to: 'paused', reason: 'stopped_share', code: null };
-  if (tooManyFailed({ judged, failed: num(last?.failed ?? 0), percent: await share('failed') }))
+  if (tooManyFailed({ judged, failed: num(last?.failed ?? 0), percent: failedMost }))
     return {
       to: 'paused',
       reason: 'failed_share',
