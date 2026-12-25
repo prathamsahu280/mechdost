@@ -12,6 +12,32 @@ Founder, about 1,711 mechanics whose numbers "they gave to us": "We can make it 
 
 **Not proven here:** two workers at the same moment on two real connections (the test database has one); Meta's real answers; how many of the numbers are on WhatsApp. **Found, not changed:** the API refuses a webhook delivery above 1 MB, and Meta says a delivery can hold up to 3 MB; ours have been far smaller.
 
+## 2026-12-25, evening - fix/admin-usability-1-ci (builder; not pushed; no migration)
+
+CI on `cdb32b479` was red twice, so the deploy did not run. Both were real:
+
+- **The fold of Home:** "₹4.2K less so far than yesterday" is 186 px wide in 193 px of room on Windows; the wider letters of Linux need a second line, and the first waiting record ended at 782 px instead of 762 (limit 768). A larger amount would do the same on the founder's laptop. Home is lower now: work boxes 48 px instead of 52, 16 px between the blocks instead of 20, bars 28 px instead of 34, the figure's line 36 px instead of 40. It ends at 728 px now, 748 with the second line (measured on Windows; CI drew the same pixels as Windows with that line). The test forces the second line and asks for 16 px to spare.
+- **The search lost an Enter:** pressed in the moment before the list was drawn it did nothing, and the box stayed open (1 of 10 runs on this PC too). It is kept now and opens the first result once the list is there; typing on or closing drops it. It had nothing to do with being on the same page.
+
+## 2026-12-25, morning - feat/admin-usability-1 (builder; not pushed; no migration)
+
+Founder, on a laptop: "im still not able to easily access it ... its just not so usable man". His picks: finding things, reading the numbers, too many clicks (decision 2026-12-25 "Admin: names, search, Home"; spec 08 "Admin usability, stage 1"). One commit per item, then main merged in (`04bf6bd05`), then the fixes of the independent review.
+
+- **Names:** Mechanic Network, Customers' vehicles, Refunds in Operate. Addresses unchanged.
+- **Search (Ctrl+K):** every screen, tab, settings category, setting, meter and Mechanic Network section, in English, Hinglish and Hindi, only what the person may open. The last six places first. Every tab has an address now.
+- **Home:** orders, order value, new accounts and visitors of today with their seven days; two columns of waiting work, now with applications, reviews, cash-on-delivery requests, bulk quotes, workshop changes, mechanics to verify, Mechanic Network reports and owners' flags on vehicle records; rows and staff notices open the record itself.
+- **Filter bar:** only over a list. **Switch:** `ui.admin_home_today` (on), reads through the staff-only overview.
+- **Review of the same day (FIX, one must-fix):** a request opened from Home closed itself for staff with "Mine" on; now every record named by an address is asked for by itself. Rows by urgency, right tabs, counts only for who can act, nothing drawn before the switch is known, 17 more search words, old tab bookmarks, the every-city rule in the shop header's search.
+- **Found on the way and fixed:** a jump from the search to a meter of Usage & limits or another settings category went nowhere; Home showed a refund's internal id; a community manager's Home always said "could not load".
+
+**Second review (`1188036f1`), N1 to N4 done:** after "Approve" on one refund the panel could turn into the next refund of the same checkout, under the same button. The panel is bound to one record by its own id now, and a refund's notice carries the refund's id.
+
+**Gates, this PC, 25 December.** On `e0221c0b5`, exit 0: typecheck and full lint of shared, db, api and web (zero warnings); web 5202, shared 2169, 68 db files 1431, whole api suite 4153 (3 skipped); Home, search and record spec 96; Hindi admin crawl 74; audit rows of the network console 80 and the tabs 144. The audit was red on Home (16 of 72: the boxes of "In progress" had their own corner, then a padding off the 4 px step; two one-class fixes in `home.tsx`) and on three single cases of refunds and the side tree (186 and 90 cases), which passed alone in 4 to 6 s on a quieter machine. On `db581a47e`, the last code, exit 0: real build, audit of Home 72 of 72, JS gate (`/checkout` 178.8 KB, the same as main), the fold test. Lint, typecheck and the other suites were not repeated after those two classes.
+
+**Release:** API first, then the website, as `release.sh` does: the new website needs the new fields of the overview and the visitors report. No migration, no new permission. After the deploy open Home once as super admin: the "turn on notifications" card, while it shows, pushes the list below the fold.
+
+**Left for the next stages:** records in the search; a code in the notice "new application"; the interim filter bar on the last list screens; "Show as a table" reads the days as plain cells, like every chart table of the admin.
+
 ## 2026-12-25, early morning - feat/whatsapp-analytics (builder; not pushed; no migration)
 
 Founder: "can u make a whatsapp analytics section too? which like tells me which all users the whatsapp sent a message to, and how many users communicated or texted it". **Admin → Analytics → WhatsApp**: figures of what we sent and what people wrote, our own team apart, two day charts, every message type by its name, what became of the messages we received, and the people behind them. Numbers in full and names for super admins only, `••••••4321` for other analytics staff, masked by the API (decision 2026-12-25 "WhatsApp in Analytics", specs 08, 12, 13).

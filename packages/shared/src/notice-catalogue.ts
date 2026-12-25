@@ -40,6 +40,12 @@ const roadside = (p: Record<string, string>) => `/roadside/${enc(p.requestCode ?
 const quote = (p: Record<string, string>) => `/quotes/${enc(p.quoteCode ?? '')}`;
 const ticket = (p: Record<string, string>) => `/account/support?ticket=${enc(p.ticketCode ?? '')}`;
 const at = (path: string) => () => path;
+/** A staff notice opens the record it is about (`?open=`, the screen's side panel); without a code, its queue. */
+const adminRecord = (path: string, param: string) => (p: Record<string, string>) =>
+  p[param] ? `${path}${path.includes('?') ? '&' : '?'}open=${enc(p[param])}` : path;
+/** One checkout can have several refunds, so a refund's notice names the refund; one written before 2026-12-25 its order. */
+const adminRefund = (path: string) => (p: Record<string, string>) =>
+  adminRecord(path, p.refundId ? 'refundId' : 'orderCode')(p);
 const ustaadQuestion = (p: Record<string, string>) => `/ustaad/q/${enc(p.questionCode ?? '')}`;
 /** The member's standing page (SIM-P19): reason, what is limited and until when, and the one Appeal action. */
 const ustaadStanding = () => '/ustaad/me/standing';
@@ -193,7 +199,7 @@ export const NOTICE_CATALOGUE = {
     entity: 'rsa_request',
     audience: 'staff',
     text: ['requestCode'],
-    link: at('/admin/roadside'),
+    link: adminRecord('/admin/roadside?tab=queue', 'requestCode'),
   }),
   'staff.rsa_cash': def({
     category: T,
@@ -480,28 +486,28 @@ export const NOTICE_CATALOGUE = {
     entity: 'order',
     audience: 'staff',
     text: ['orderCode'],
-    link: at('/admin/orders'),
+    link: adminRecord('/admin/orders', 'orderCode'),
   }),
   'staff.shop_declined': def({
     category: T,
     entity: 'order',
     audience: 'staff',
     text: ['orderCode'],
-    link: at('/admin/orders'),
+    link: adminRecord('/admin/orders', 'orderCode'),
   }),
   'staff.shop_timed_out': def({
     category: T,
     entity: 'order',
     audience: 'staff',
     text: ['orderCode'],
-    link: at('/admin/orders'),
+    link: adminRecord('/admin/orders', 'orderCode'),
   }),
   'staff.shop_gave_up': def({
     category: T,
     entity: 'order',
     audience: 'staff',
     text: ['orderCode'],
-    link: at('/admin/orders'),
+    link: adminRecord('/admin/orders', 'orderCode'),
   }),
   'staff.partner_whatsapp_off': def({
     category: T,
@@ -516,21 +522,21 @@ export const NOTICE_CATALOGUE = {
     entity: 'order',
     audience: 'staff',
     text: ['orderCode', 'stage'],
-    link: at('/admin/orders'),
+    link: adminRecord('/admin/orders', 'orderCode'),
   }),
   'staff.refund_overdue': def({
     category: T,
     entity: 'refund',
     audience: 'staff',
     text: ['orderCode'],
-    link: at('/admin/refunds'),
+    link: adminRefund('/admin/refunds?tab=waiting'),
   }),
   'staff.refund_alert': def({
     category: T,
     entity: 'refund',
     audience: 'staff',
     text: ['orderCode'],
-    link: at('/admin/refunds'),
+    link: adminRefund('/admin/refunds?tab=attention'),
   }),
   'staff.new_application': def({
     category: T,
@@ -544,7 +550,7 @@ export const NOTICE_CATALOGUE = {
     entity: 'ticket',
     audience: 'staff',
     text: ['ticketCode'],
-    link: at('/admin/support'),
+    link: adminRecord('/admin/support', 'ticketCode'),
   }),
   // ----- Ustaad Network (spec 23 § 12): names, codes and counts only; links stay inside /ustaad ----------
   'ustaad.question_waiting': def({

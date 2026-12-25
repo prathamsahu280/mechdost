@@ -137,6 +137,13 @@ Two different checks can appear, and they are not the same thing:
    "reCAPTCHA Enterprise API" enabled in Google Cloud → APIs & Services). Also check Authentication → Settings →
    **Authorized domains** has `mechdost.com`. Until then v2 keeps working; password sign-in never uses it.
 
+   **Hands off the SMS toll-fraud settings.** On 2026-12-24 the block threshold was raised at about 19:05 IST and put back to
+   its earlier value at 19:50; one send failed in that time (cause not proven). Google did not let us switch the protection off
+   beside the settings around it. Change it only with a tested plan: a second number to try with, the exact rollback command at
+   hand, and the codes of `auth_code_failed` watched; never during a sign-in incident. The exact values stand in the console, not
+   here: this repository is public. "Error code: 39" on a send is not this setting: it means too many attempts on one number or
+   trouble at the carrier, and the site does not repeat such a send (decision 2026-12-24 "Firebase SMS toll-fraud threshold").
+
 Harmless console lines (they come from third-party iframes, not our page, and block nothing we need): `Framing
 'https://www.google.com/' violates … frame-ancestors 'self'` (report-only policy of Google's own iframe),
 `Connecting to 'data:,' violates … connect-src` and `Fetch API cannot load data:,` (Cloudflare's challenge probes its

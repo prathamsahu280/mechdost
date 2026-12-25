@@ -12,10 +12,11 @@ State on 2026-12-24, 14:00 IST. **Rewritten at every release, never appended to,
 
 - Sign-up hotfix, then `feat/lighter-signup` (migration 0182 first).
 - Demo removal stage 2 (`chore/demo-removal-2`): reviewed, fixes under way; CI before the merge, then part (a).
-- Links report (Admin, Analytics, "Links"): on `main`, **to be shipped** (founder, 25 December).
-- WhatsApp report (`feat/whatsapp-analytics`), the tab beside it: waits for review.
-- WhatsApp campaigns (`feat/wa-outreach`): waits for review; migration 0184 first; invite at Meta.
+- Links report ("Links" tab in Admin, Analytics): on `main`, **to be shipped** (founder, 25 December).
+- WhatsApp report: on `main` too.
+- Admin usability 1 (`feat/admin-usability-1`): reviewed, ready.
 - QR designs (`docs/design/brand-kit-2026-12-24`, not committed): phone test before printing.
+- WhatsApp campaigns (`feat/wa-outreach`): waits for review; migration 0184 first.
 - Next for checkout: two double-order cases, the two-tab sign-in bug.
 
 ## Waits on the founder

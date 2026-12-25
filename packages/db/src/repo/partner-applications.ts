@@ -812,6 +812,8 @@ async function applicationProductList(db: Tx, applicationId: string): Promise<Ap
 
 export interface ApplicationDetail {
   code: string;
+  /** What the person applied as (`seller`, `garage`, `mechanic`, `delivery_agent`). */
+  kind: string;
   status: ApplicationStatus;
   version: number;
   source: string;
@@ -859,6 +861,7 @@ export async function getApplication(
   const [a] = rowsOf<{
     id: string;
     code: string;
+    kind: string;
     status: ApplicationStatus;
     version: unknown;
     source: string;
@@ -912,6 +915,7 @@ export async function getApplication(
   const areaOf = new Map(known.map((k) => [k.pincode, k]));
   return {
     code: a.code,
+    kind: a.kind,
     status: a.status,
     version: num(a.version),
     source: a.source,

@@ -46,7 +46,8 @@ export const ADMIN_PANEL_ACCESS = {
     // Visitors and sign-ins (2026-12-03): web events carry no city, so an all-cities analytics grant only
     // (`GET /admin/analytics/audience` answers 403 ALL_CITIES_REQUIRED to a city-scoped grant).
     audience: [r(['analytics:read'], true)],
-    // Links (2026-12-24): site-wide like Growth, `GET /admin/analytics/links` refuses a city-scoped grant.
+    // Growth and Links (2026-12-24) are site-wide too: `GET /admin/analytics/growth|links` refuse a city-scoped grant.
+    growth: [r(['analytics:growth'], true)],
     links: [r(['analytics:growth'], true)],
     // WhatsApp (2026-12-25): most numbers that write belong to no account, so to no city: an all-cities grant. Numbers in full are for
     // `customers:read_pii` only (the owners); the API masks them for everybody else.
@@ -74,6 +75,29 @@ export const ADMIN_PANEL_ACCESS = {
     requests: [r(['delivery_agents:manage'])],
     // A link to Admin → Settings, so it needs what that section needs.
     settings: [r(['settings:read'])],
+  },
+  // Customers' vehicles: the review queues and the catalogue have different people behind them.
+  garage: {
+    flags: [r(['garage:review'], true)],
+    odometer: [r(['garage:review'], true)],
+    photos: [r(['garage:review'], true)],
+    parts: [r(['garage:manage'], true)],
+    papers: [r(['garage:manage'], true)],
+  },
+  // The Mechanic Network console's sections. The console asks `GET /admin/ustaad/console` what to show
+  // (`consoleSectionsFor`); a test keeps the two equal for every staff role. `settings` is its ten settings sections.
+  ustaad: {
+    queue: [r(['ustaad:read', 'ustaad:moderate'])],
+    holds: [r(['ustaad:read', 'ustaad:moderate'])],
+    appeals: [r(['ustaad:read', 'ustaad:moderate'])],
+    verify: [r(['ustaad:verify'])],
+    members: [r(['ustaad:read', 'ustaad:moderate'])],
+    legal: [r(['ustaad:takedown', 'ustaad:moderate'])],
+    names: [r(['ustaad:read', 'ustaad:moderate'])],
+    pinned: [r(['ustaad:read', 'ustaad:moderate'])],
+    analytics: [r(['ustaad:analytics'])],
+    month: [r(['ustaad:read', 'ustaad:moderate', 'ustaad:recognition'])],
+    settings: [r(['ustaad:read', 'ustaad:settings'])],
   },
   roadside: {
     queue: [r(['roadside:read'])],
@@ -134,7 +158,7 @@ export const ADMIN_SECTION_ACCESS = {
   usage: [r(['settings:read'], true)],
   ai_cost: [r(['ai_cost:read'])],
   chatbot: [r(['assistant:manage'])],
-  garage: [r(['garage:manage', 'garage:review'], true)],
+  garage: anyPanel(ADMIN_PANEL_ACCESS.garage),
   ustaad: [
     r([
       'ustaad:read',

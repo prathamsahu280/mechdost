@@ -280,7 +280,8 @@ Earlier sign-ins without the claim are not listed and are ended only by "Sign ou
   check the `seller_owner` grant (`ownedShopIds`): staff of the shop 403 `OWNER_ONLY`, another shop 404. Role-leak test
   `apps/api/test/delivery-mode-owner.test.ts`.
 - **One access table for the console** (`packages/shared/src/admin-access.ts`), held equal to the route guards by
-  `apps/api/test/admin-access-matrix.test.ts`; `/v1/me` adds `allCitiesPermissions` (UI hint only).
+  `apps/api/test/admin-access-matrix.test.ts`; `/v1/me` adds `allCitiesPermissions` (UI hint only). Since 2026-12-25 it also
+  holds the tabs of Customers' vehicles, Analytics → Growth and the Mechanic Network console; the admin's search offers tabs by it.
 - **`GET /v1/admin/scope/cities?permission=`**: verified staff; 403 when the permission is not held or no city is in
   scope; city names only.
 - **Tightened:** `POST /v1/admin/usage/check` needs `settings:write` (all cities); `POST /v1/admin/agreements` needs

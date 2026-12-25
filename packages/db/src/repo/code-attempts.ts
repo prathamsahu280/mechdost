@@ -138,6 +138,11 @@ export async function finishCodeAttempts(db: Tx, input: { userId: string; phone:
 }
 
 export type CodeAttemptView = 'unfinished' | 'all';
+
+/** A line of the "unfinished" list (`auth_code_attempts a`): one per number, not sorted by staff. Also Home's count. */
+export const UNFINISHED_SIGNUP = sql`a.kind = 'signup' and a.phone is not null and a.mark is distinct from 'sorted'
+  and not exists (select 1 from auth_code_attempts n
+    where n.phone = a.phone and n.kind = 'signup' and n.id > a.id)`;
 export interface CodeAttemptItem {
   id: string;
   /** In full only for someone without a finished account, or for a viewer who may read contact details; else its last digits. */
@@ -191,12 +196,7 @@ export async function listCodeAttempts(
 ): Promise<{ items: CodeAttemptItem[]; nextCursor: string | null }> {
   const limit = pageSize(input.limit, 25, 100);
   const after = input.cursor ? sql`and a.id < ${decodeCursor(input.cursor).id}::uuid` : sql``;
-  const which =
-    input.view === 'all'
-      ? sql`true`
-      : sql`a.kind = 'signup' and a.phone is not null and a.mark is distinct from 'sorted'
-          and not exists (select 1 from auth_code_attempts n
-            where n.phone = a.phone and n.kind = 'signup' and n.id > a.id)`;
+  const which = input.view === 'all' ? sql`true` : UNFINISHED_SIGNUP;
   const iso = (column: string) =>
     sql.raw(`to_char(${column} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`);
   const rows = rowsOf<Omit<CodeAttemptItem, 'phoneMasked'> & { uncertain: boolean }>(

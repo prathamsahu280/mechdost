@@ -678,6 +678,16 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
       await settleApi(page);
     }
   }
+  // Home (review 2026-12-25): the waiting rows stand in the order of their urgency, whatever their numbers are.
+  if (c.code === 'API-ADM-HOME') {
+    const shown = await main
+      .locator('[data-home-attention] [data-queue]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('data-queue') ?? ''));
+    const ranks = shown.map((q) => URGENCY.indexOf(q));
+    if (ranks.some((r, i) => r < 0 || r < (ranks[i - 1] ?? 0)))
+      // A note would only be printed beside another finding: a wrong order fails the case by itself.
+      throw new Error(`waiting rows out of their order: ${shown.join(', ')}`);
+  }
   // WhatsApp (founder 2026-12-25): open the tab; the people come with a second question.
   if (c.code === 'API-ADM-WHATSAPP') {
     const tab = main.locator('[data-track="admin_analytics_tab_whatsapp"]');
@@ -910,6 +920,25 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
   }
   return notes;
 }
+
+/** The queues of Home by urgency: the first four are what somebody waits for on the road, at the door or for their money. */
+const URGENCY = [
+  'kpi_needsRouting',
+  'queue_roadside',
+  'kpi_support',
+  'kpi_refundsWaiting',
+  'kpi_refundsChecking',
+  'analytics_api_servicesToRoute',
+  'queue_reports',
+  'queue_cod',
+  'queue_quotes',
+  'kpi_applications',
+  'queue_verify',
+  'kpi_priceRequests',
+  'queue_changes',
+  'queue_flags',
+  'kpi_reviews',
+];
 
 export const apiHooks: ApiHooks = {
   async install(page, c, now, own = []) {

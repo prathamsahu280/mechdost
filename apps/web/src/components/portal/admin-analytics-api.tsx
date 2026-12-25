@@ -1,6 +1,7 @@
 'use client';
 
 import { TrendingUp } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   lazy,
@@ -13,8 +14,7 @@ import {
   type SyntheticEvent,
 } from 'react';
 import { track } from '@/lib/analytics';
-import { useAdminAccess, useAdminPermissions } from '@/lib/use-admin-permissions';
-import { panelsFor } from '@/lib/admin-nav-permissions';
+import { useAdminPanels } from '@/lib/use-admin-permissions';
 import type { AnalyticsDashboard } from '@mechdost/shared/admin-analytics-api';
 import { resolveAnalyticsRange } from '@mechdost/shared/analytics-range';
 import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
@@ -28,6 +28,7 @@ import {
   analyticsPreset,
   ANALYTICS_PRESETS,
   matchPreset,
+  presetFromAddress,
   rangeLabel,
   rangePreset,
   reasonLabelKey,
@@ -41,6 +42,7 @@ import { DailyBars, DataTable } from './analytics-charts';
 import { portalField, portalPrimary } from './portal-styles';
 import { adminCard } from './admin-ui';
 import { AdminToolbar } from './admin-page-header';
+import { replaceParam, useTabParam } from './admin-ia/sub-sections';
 import { IconTile } from '../ui/icon-tile';
 
 /** The Workshops tab loads its own chunk when first opened (JS budget; the screen is already behind the admin lazy). */
@@ -74,6 +76,7 @@ interface Query {
 
 /**
  * Admin → Analytics on the API (spec 08 "Analytics", real sign-in builds, loaded lazily by `admin-console.tsx`).
+ * The tab and a date preset have an address (`?tab=links`, `?range=today`): Home's figures and the search open them.
  * One calm page: dates and city on top (one primary action, "Show"), then orders and sales, customers, the funnel,
  * products, site visits and searches (all-cities staff only), workshop bookings, shops and PIN areas. Every number
  * comes from the API (counts and paise); a failed call shows the error with "Try again", never an empty dashboard.
@@ -82,20 +85,24 @@ export function AdminAnalyticsApi() {
   const t = useTranslations('portal');
   const w = useTranslations('workshopAnalytics');
   const locale = useLocale();
-  const [tab, setTab] = useState<AnalyticsTab>('overview');
-  const shows = TAB_SHOWS[tab];
-  const permissions = useAdminPermissions();
-  const panels = panelsFor('analytics', useAdminAccess());
+  const panels = useAdminPanels('analytics');
   const showAudience = panels.includes('audience');
   const mayOpen = {
     overview: true,
     workshops: true,
-    growth: permissions?.includes('analytics:growth') === true,
+    growth: panels.includes('growth'),
     links: panels.includes('links'),
     whatsapp: panels.includes('whatsapp'),
   };
   const tabs = ANALYTICS_TABS.filter((id) => mayOpen[id]);
-  const [query, setQuery] = useState<Query>(() => ({ city: null, ...rangePreset(30, new Date()) }));
+  const [chosen, setTab] = useTabParam<AnalyticsTab>(tabs);
+  const tab = chosen ?? 'overview';
+  const shows = TAB_SHOWS[tab];
+  const asked = presetFromAddress(useSearchParams().get('range'));
+  const [query, setQuery] = useState<Query>(() => ({
+    city: null,
+    ...analyticsPreset(asked ?? 30, new Date()),
+  }));
   const [draft, setDraft] = useState<Query>(query);
   const [rangeError, setRangeError] = useState(false);
   const [data, setData] = useState<AnalyticsDashboard | null>(null);
@@ -130,12 +137,24 @@ export function AdminAnalyticsApi() {
     void load(query);
   }, [load, query, shows.dashboard]);
 
+  // The address names another preset while the page is open (the search, a figure on Home): show those days.
+  useEffect(() => {
+    if (asked === null) return;
+    const days = analyticsPreset(asked, new Date());
+    setRangeError(false);
+    setDraft((d) => ({ ...d, ...days }));
+    setQuery((q) => (q.from === days.from && q.to === days.to ? q : { ...q, ...days }));
+  }, [asked]);
+
   function apply(next: Query) {
     const check = resolveAnalyticsRange({ from: next.from, to: next.to }, new Date());
     setRangeError(!check.ok);
     if (!check.ok) return;
     setDraft(next);
     setQuery(next);
+    // A preset stays in the address; own dates have none, so an older one must not come back with the page.
+    const preset = matchPreset(next, new Date());
+    replaceParam('range', preset === null ? null : String(preset));
   }
 
   const widen = () => {

@@ -1,8 +1,9 @@
-import { ADMIN_PANEL_ACCESS, type AdminPanelSection } from '@mechdost/shared/admin-access';
+import type { AdminPanelSection } from '@mechdost/shared/admin-access';
 import { OPS_MONITORS, OPS_MONITOR_CODES } from '@mechdost/shared/ops-alerts';
 import { SETTING_KEYS } from '@mechdost/shared/settings';
 import { USAGE_METRICS, USAGE_METRIC_CODES } from '@mechdost/shared/usage';
 import { adminAnchor } from './admin-anchors';
+import { ADMIN_CATEGORY_WORDS, ADMIN_SECTION_WORDS, ADMIN_TAB_PLACES } from './admin-search-places';
 import { SETTING_LABEL } from './admin-setting-labels';
 import { SETTINGS_CATEGORY_IDS, categoryOfKey } from './admin-settings-registry';
 import type { AdminSection } from './sections';
@@ -11,8 +12,8 @@ import type { AdminSection } from './sections';
  * Items INSIDE admin pages for the header search (founder 2026-12-06: "under usage and limits there's 'Resend emails
  * this month' — if I search that it doesn't work"). Generated from the registries, so a new meter, monitor, setting or
  * tab is found without touching this file: Usage & limits (every `OPS_MONITORS` check and `USAGE_METRICS` meter),
- * Settings (every category and, with the API, every operational setting), the tabbed queues of Delivery and
- * Roadside (`ADMIN_PANEL_ACCESS`) and the WhatsApp campaigns. Titles come from the locale files (hard rule 10); the other language's title is a
+ * Settings (every category and, with the API, every operational setting) and every tab of every screen, the sections of
+ * the Mechanic Network console included (`ADMIN_TAB_PLACES`, founder 2026-12-25). Titles come from the locale files (hard rule 10); the other language's title is a
  * keyword, so an English name still finds the item on `/hi`.
  *
  * Server only (the route `app/api/admin-search/[locale]`): the browser fetches the finished list with the palette, so
@@ -94,7 +95,7 @@ export function buildAdminSubItems(
     add(
       { id: `settings.cat.${id}`, section: 'settings', href: `/admin/settings?cat=${id}` },
       `adminSettings.cat_${id}`,
-      both(`adminSettings.cat_${id}_help`),
+      [...both(`adminSettings.cat_${id}_help`), ...(ADMIN_CATEGORY_WORDS[id] ?? [])],
     );
   if (opts.apiSettings)
     for (const key of SETTING_KEYS) {
@@ -110,39 +111,43 @@ export function buildAdminSubItems(
       );
     }
 
-  // The tabbed queues: each tab keeps its own permission rule.
-  for (const tab of Object.keys(ADMIN_PANEL_ACCESS.delivery))
+  // Every tab of every screen, with its own permission rule where it has one. The demo has only the two queues it shows.
+  for (const p of ADMIN_TAB_PLACES) {
+    if (p.isScreen || (!opts.apiSettings && p.section !== 'delivery' && p.section !== 'roadside')) continue;
     add(
       {
-        id: `delivery.tab.${tab}`,
-        section: 'delivery',
-        panel: { section: 'delivery', panel: tab },
-        href: `/admin/delivery#${adminAnchor.deliveryTab(tab)}`,
+        id: adminTabId(p.section, p.tab),
+        section: p.section,
+        ...(p.panel ? { panel: p.panel } : {}),
+        href: `/admin/${p.section}?${p.query ?? `tab=${p.tab}`}`,
       },
-      `deliveryAdmin.tab_${tab}`,
-      both('portal.nav_delivery'),
+      p.title,
+      [
+        ...p.words,
+        // "Refunds overdue": the screen's name with the tab's, in both languages.
+        ...[own, other].map((m) => {
+          const screen = text(m, `portal.nav_${p.section}`);
+          const title = text(m, p.title);
+          return screen === null || title === null ? null : `${screen} ${title}`;
+        }),
+      ],
     );
-  for (const tab of Object.keys(ADMIN_PANEL_ACCESS.roadside))
-    add(
-      {
-        id: `roadside.tab.${tab}`,
-        section: 'roadside',
-        panel: { section: 'roadside', panel: tab },
-        href: `/admin/roadside#${adminAnchor.roadsideTab(tab)}`,
-      },
-      `roadside.admin_${tab}`,
-      both('portal.nav_roadside'),
-    );
-  // WhatsApp campaigns: owners only (founder 2026-12-25), like the tab itself.
-  add(
-    {
-      id: 'notifications.tab.campaigns',
-      section: 'notifications',
-      panel: { section: 'notifications', panel: 'campaigns' },
-      href: '/admin/notifications?tab=campaigns',
-    },
-    'adminCampaigns.tab',
-    [...both('portal.nav_notifications'), 'WhatsApp'],
-  );
+  }
   return out;
+}
+
+/** The stable code of a tab in the index, the recent list and `admin_palette_go`. */
+export const adminTabId = (section: AdminSection, tab: string) => `${section}.tab.${tab}`;
+
+/**
+ * The words of a screen itself: its name in the other language and its own words. Not the shop header's phrases
+ * (`ADMIN_SECTION_PHRASES`): that search had no tabs, so "policy" and "suspend shop" stand there for the whole screen.
+ */
+export function adminSectionWords(section: AdminSection, other: Messages): string[] {
+  const name = text(other, `portal.nav_${section}`);
+  return [
+    ...(name === null ? [] : [name]),
+    ...ADMIN_SECTION_WORDS[section],
+    ...ADMIN_TAB_PLACES.flatMap((p) => (p.isScreen && p.section === section ? p.words : [])),
+  ];
 }

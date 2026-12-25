@@ -46,6 +46,8 @@ export const ApplicationPage = z.object({
 /** `GET /v1/admin/partner-applications/{code}`. */
 export const ApplicationDetail = z.object({
   code: z.string(),
+  /** What the person applied as; an API before 2026-12-25 does not say it. */
+  kind: z.string().optional(),
   status: z.enum(APPLICATION_STATES),
   version: z.number().int(),
   source: z.string(),

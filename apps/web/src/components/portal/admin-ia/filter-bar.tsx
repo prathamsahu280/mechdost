@@ -40,8 +40,12 @@ export function FilterBar({ toggleOnly = false }: { toggleOnly?: boolean }) {
       const rows = listRows(root);
       let shown = 0;
       const paged = !all && query === '' && rows.length > PAGE_ROWS + 3;
+      // The row the address leads to (`#application-…` from Home) is shown wherever it stands.
+      const wanted = document.getElementById(window.location.hash.slice(1));
       for (const row of rows) {
-        const hit = matchesFilter(row.textContent, query) && !(paged && shown >= PAGE_ROWS);
+        const hit =
+          matchesFilter(row.textContent, query) &&
+          (!(paged && shown >= PAGE_ROWS) || (wanted !== null && row.contains(wanted)));
         row.style.display = hit ? '' : 'none';
         if (hit) shown += 1;
       }
@@ -141,19 +145,54 @@ export function FilterBar({ toggleOnly = false }: { toggleOnly?: boolean }) {
       >
         {s('compact')}
       </button>
-      <button
-        type="button"
-        data-consistency-exempt="view chips (show all, compact, details) are toggles, a different component from the page action buttons"
-        aria-pressed={!calm}
-        onClick={() => {
-          setCalm(!calm);
-        }}
-        className={`press inline-flex min-h-11 items-center rounded-button border px-3 text-sm font-bold focus-visible:outline-3 focus-visible:outline-focus ${
-          calm ? 'border-input-border text-muted hover:bg-pill' : 'border-transparent bg-pill text-ink'
-        }`}
-      >
-        {s('details')}
-      </button>
+      <DetailsButton label={s('details')} calm={calm} />
     </div>
+  );
+}
+
+/**
+ * The "Details" switch alone, for a screen without a list to filter: it stands beside the title only while the page really
+ * has a long text that calm mode folds away, so folded help never becomes unreachable and no empty row is left.
+ */
+export function DetailsSwitch() {
+  const s = useTranslations('adminShell');
+  const calm = useCalm();
+  const [folds, setFolds] = useState(false);
+  useEffect(() => {
+    const root = document.querySelector<HTMLElement>('[data-portal-section]');
+    if (!root) return;
+    const look = () => {
+      setFolds(root.querySelector('[data-ia-long]') !== null);
+    };
+    const observer = new MutationObserver(look);
+    observer.observe(root, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-ia-long'],
+    });
+    look();
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+  return folds ? <DetailsButton label={s('details')} calm={calm} /> : null;
+}
+
+function DetailsButton({ label, calm }: { label: string; calm: boolean }) {
+  return (
+    <button
+      type="button"
+      data-consistency-exempt="view chips (show all, compact, details) are toggles, a different component from the page action buttons"
+      aria-pressed={!calm}
+      onClick={() => {
+        setCalm(!calm);
+      }}
+      className={`press inline-flex min-h-11 items-center rounded-button border px-3 text-sm font-bold focus-visible:outline-3 focus-visible:outline-focus ${
+        calm ? 'border-input-border text-muted hover:bg-pill' : 'border-transparent bg-pill text-ink'
+      }`}
+    >
+      {label}
+    </button>
   );
 }

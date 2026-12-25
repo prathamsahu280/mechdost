@@ -47,6 +47,8 @@ import {
 } from './notify-labels';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { adminCard } from './admin-ui';
+import { NOTIFICATION_TABS } from './admin-ia/section-parts';
+import { useTabParam } from './admin-ia/sub-sections';
 
 /** The Emails tab (spec 10, design 2026-11-15) is loaded on demand: its template catalogue and preview code stay out of the WhatsApp tab. */
 const NoticesPanel = dynamic(() => import('./admin-notices-api').then((m) => m.NoticesPanel), { ssr: false });
@@ -73,18 +75,15 @@ export function NotificationsApi({ defaults }: { defaults: NotifyDefaults }) {
   const locale = useLocale();
   const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState<CommonErrorKey | null>(null);
-  // The notice "a campaign stopped by itself" opens its tab (`?tab=campaigns`).
-  const wanted = useSearchParams().get('tab');
-  const [picked, setTab] = useState<'whatsapp' | 'emails' | 'notices' | 'campaigns'>(
-    wanted === 'campaigns' ? 'campaigns' : 'whatsapp',
-  );
+  const access = useAdminAccess();
+  const mayCampaign = panelsFor('notifications', access).includes('campaigns');
+  const [chosen, setTab] = useTabParam(NOTIFICATION_TABS.filter((id) => id !== 'campaigns' || mayCampaign));
+  // The address names Campaigns, and it is not known yet whether this person has them: nothing instead of another tab.
+  const unsure = useSearchParams().get('tab') === 'campaigns' && access.status === 'loading';
+  const tab = unsure ? null : chosen;
   const tabs = useTranslations('adminEmails');
   const notices = useTranslations('adminNotices');
   const campaigns = useTranslations('adminCampaigns');
-  const access = useAdminAccess();
-  const mayCampaign = panelsFor('notifications', access).includes('campaigns');
-  // The address of the tab in the hands of somebody without it opens the first one.
-  const tab = picked === 'campaigns' && !mayCampaign && access.status !== 'loading' ? 'whatsapp' : picked;
 
   const load = useCallback(async () => {
     const [templates, usage] = await Promise.all([
@@ -121,26 +120,24 @@ export function NotificationsApi({ defaults }: { defaults: NotifyDefaults }) {
   return (
     <section aria-labelledby="admin-page-title" className="space-y-5">
       <div role="tablist" aria-label={tabs('tabs_label')} className="flex flex-wrap gap-2">
-        {(['whatsapp', 'emails', 'notices', ...(mayCampaign ? (['campaigns'] as const) : [])] as const).map(
-          (id) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              className={`${portalQuiet} ${tab === id ? 'bg-pill' : ''}`}
-              onClick={() => {
-                setTab(id);
-              }}
-            >
-              {id === 'campaigns'
-                ? campaigns('tab')
-                : id === 'notices'
-                  ? notices('tab_notices')
-                  : tabs(id === 'whatsapp' ? 'tab_whatsapp' : 'tab_emails')}
-            </button>
-          ),
-        )}
+        {NOTIFICATION_TABS.filter((id) => id !== 'campaigns' || mayCampaign).map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            className={`${portalQuiet} ${tab === id ? 'bg-pill' : ''}`}
+            onClick={() => {
+              setTab(id);
+            }}
+          >
+            {id === 'campaigns'
+              ? campaigns('tab')
+              : id === 'notices'
+                ? notices('tab_notices')
+                : tabs(id === 'whatsapp' ? 'tab_whatsapp' : 'tab_emails')}
+          </button>
+        ))}
       </div>
       {tab === 'emails' ? <EmailsPanel /> : null}
       {tab === 'notices' ? <NoticesPanel /> : null}

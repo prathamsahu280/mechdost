@@ -115,6 +115,13 @@ describe('give up over HTTP', () => {
       items: { code: string; gaveUpReason: string | null }[];
     };
     expect(queue.items.find((i) => i.code === code)).toMatchObject({ gaveUpReason: 'out_of_stock' });
+    // By its code, whatever queue is asked for; a notice that names the checkout gets its first order.
+    for (const named of [code, code.replace(/-\d+$/, '')]) {
+      const res = await send('GET', `/v1/admin/orders?view=closed&code=${named}`, ops.headers);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ items: [{ code, status: 'needs_rerouting' }] });
+    }
+    expect((await send('GET', '/v1/admin/orders?code=nonsense', ops.headers)).status).toBe(400);
     const view = (await (await send('GET', `/v1/admin/orders/${code}`, ops.headers)).json()) as {
       history: { status: string; giveUpReason: string | null }[];
     };

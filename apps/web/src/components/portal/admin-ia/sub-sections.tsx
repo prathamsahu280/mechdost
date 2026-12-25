@@ -109,8 +109,48 @@ export function Part({ id, children }: { id: string; children: ReactNode }) {
   return <>{children}</>;
 }
 
-/** The address of a part: `/admin/<section>?tab=<id>` (Home rows, the palette and links use it). */
+/**
+ * One parameter of the address changes without asking the server for the page again: Next keeps `useSearchParams` in
+ * step with `history.replaceState`, as long as the call does not hand it Next's own state object. `null` takes it out.
+ */
+export function replaceParam(name: string, value: string | null): void {
+  const next = new URLSearchParams(window.location.search);
+  if (value === null) next.delete(name);
+  else next.set(name, value);
+  const query = next.toString();
+  window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}`);
+}
+
+/**
+ * A screen's own row of tabs (Delivery, Quotes, Reviews, Analytics ...) with an address, like the shell's parts:
+ * `/admin/<section>?tab=<id>`. The tab the address names wins as long as this person has it; without one the screen
+ * opens on `preferred`, else on its first tab. `null` = no tab yet (the access is still loading).
+ */
+export function useTabParam<T extends string>(
+  tabs: readonly T[],
+  preferred: T | null = null,
+): [tab: T | null, open: (tab: T) => void] {
+  const wanted = useSearchParams().get('tab');
+  const tab = tabFrom(tabs, wanted, preferred);
+  const open = useCallback((next: T) => {
+    replaceParam('tab', next);
+  }, []);
+  return [tab, open];
+}
+
+export function tabFrom<T extends string>(
+  tabs: readonly T[],
+  wanted: string | null,
+  preferred: T | null = null,
+): T | null {
+  return tabs.find((t) => t === wanted) ?? tabs.find((t) => t === preferred) ?? tabs[0] ?? null;
+}
+
+/**
+ * The address of a part: `/admin/<section>?tab=<id>` (Home rows, the palette and links use it). The Mechanic Network's
+ * console names its own places with `?section=`.
+ */
 export function partHref(prefix: string, section: AdminSection, tab?: string): string {
   const base = `${prefix}/admin${section === 'overview' ? '' : `/${section}`}`;
-  return tab ? `${base}?tab=${tab}` : base;
+  return tab ? `${base}?${section === 'ustaad' ? 'section' : 'tab'}=${tab}` : base;
 }

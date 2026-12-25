@@ -256,6 +256,14 @@ function overviewScopesOrThrow(auth: {
     prices: scopeOrNull(grants, 'prices:approve'),
     refunds: scopeOrNull(grants, 'refunds:read'),
     roadside: scopeOrNull(grants, 'roadside:read'),
+    // The counts of 2026-12-25 need the permission to act on them, not only to read: Home calls them this person's work.
+    cod: scopeOrNull(grants, 'customers:cod_approve'),
+    quotes: scopeOrNull(grants, 'quotes:negotiate'),
+    workshopChanges: scopeOrNull(grants, 'partners:approve'),
+    verifications: scopeOrNull(grants, 'ustaad:verify'),
+    networkReports: scopeOrNull(grants, 'ustaad:moderate'),
+    recordFlags: scopeOrNull(grants, 'garage:review'),
+    signups: scopeOrNull(grants, 'signups:follow_up'),
     analytics: scopeOrNull(grants, 'analytics:read'),
   };
   if (Object.values(scopes).every((sc) => sc === null)) {

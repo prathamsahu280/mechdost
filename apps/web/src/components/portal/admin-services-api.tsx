@@ -6,6 +6,7 @@ import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
 import { MoreMenu } from './admin-ia/more-menu';
 import { SidePanel } from './admin-ia/side-panel';
+import { SERVICE_VIEWS } from './admin-ia/section-parts';
 import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
 import { AdminHeaderActions } from './admin-page-header';
 import { AdminServiceTypes } from './admin-service-types';
@@ -42,7 +43,7 @@ import { useApiList } from './use-api-list';
 import { VehicleIcon } from '../ui/vehicle-icon';
 
 type View = 'needs_routing' | 'awaiting' | 'active' | 'closed';
-const VIEWS: readonly View[] = ['needs_routing', 'awaiting', 'active', 'closed'];
+const VIEWS: readonly View[] = SERVICE_VIEWS;
 const POLL_MS = 30_000;
 const SUGGESTIONS = 5;
 const loc = (locale: string) => (locale === 'hi' ? 'hi' : 'en');

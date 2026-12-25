@@ -120,6 +120,8 @@ The rulings a task can break by not knowing them. Distilled on 2026-12-24 from `
 - Moving inside the site never feels like a reload, and every opened panel can be closed. [2026-11-16 "No page may feel like a reload"] [2026-11-16 "Next builds, WhatsApp ready"]
 - The theme follows the device until the visitor chooses. (Replaces 2026-11-23.) [2026-12-02 "Audit batch A fixes"]
 - Everything works on small phones and short laptops. [2026-12-10 "Fits every screen"]
+- Admin menu names: "Mechanic Network", "Customers' vehicles", Refunds in Operate after Support. A customer's own page stays "My Vehicles". (Replaces 2026-12-13.) [2026-12-25 "Admin: names, search, Home"]
+- A new admin tab gets an address and its search words in the same change; Home says "Everything is clear" only when nothing waits for a person. B [2026-12-25 "Admin: names, search, Home"]
 
 ## Performance
 

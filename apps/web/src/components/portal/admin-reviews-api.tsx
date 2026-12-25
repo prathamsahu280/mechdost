@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import {
   REVIEW_HIDE_REASONS,
   REVIEW_NOTE_MAX,
+  REVIEW_STATES,
   type ReviewHideReason,
   type ReviewStatus,
 } from '@mechdost/shared/reviews';
@@ -13,10 +14,9 @@ import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
 import { formatDate } from '@/lib/format';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { adminCard } from './admin-ui';
+import { useTabParam } from './admin-ia/sub-sections';
 import { AdminToolbar } from './admin-page-header';
 import { StarRating } from '../reviews/star-rating';
-
-const TABS: readonly ReviewStatus[] = ['pending', 'approved', 'hidden'];
 
 /**
  * Admin → Reviews on the API (spec 08 review moderation; real sign-in builds, loaded by `admin-console.tsx`). The
@@ -28,7 +28,8 @@ export function AdminReviewsApi() {
   const t = useTranslations('reviews');
   const p = useTranslations('portal');
   const locale = useLocale();
-  const [tab, setTab] = useState<ReviewStatus>('pending');
+  const [chosen, setTab] = useTabParam<ReviewStatus>(REVIEW_STATES);
+  const tab = chosen ?? 'pending';
   const [items, setItems] = useState<AdminReview[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [error, setError] = useState<CommonErrorKey | null>(null);
@@ -49,6 +50,11 @@ export function AdminReviewsApi() {
     [locale, tab],
   );
 
+  // The tab changes by a click or by the address (the search): the other tab's rows never stand under it.
+  useEffect(() => {
+    setItems(null);
+    setNotice(null);
+  }, [tab]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -56,14 +62,12 @@ export function AdminReviewsApi() {
   return (
     <section aria-labelledby="admin-page-title" className="space-y-4">
       <AdminToolbar label={t('api_admin_filter')}>
-        {TABS.map((s) => (
+        {REVIEW_STATES.map((s) => (
           <button
             key={s}
             type="button"
             aria-pressed={tab === s}
             onClick={() => {
-              setItems(null);
-              setNotice(null);
               setTab(s);
             }}
             className={`press min-h-11 rounded-button px-5 text-sm font-bold ${

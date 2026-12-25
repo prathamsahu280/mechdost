@@ -1323,6 +1323,17 @@ L-card-weight-1220 · 2026-12-20 · perf · a server-rendered card list pays twi
 - L-MASK-SIDE-DOORS-1225 · 2026-12-25 · security · A masked number can still leave through the paging cursor, the row's key, a provider's id (a `wamid` has the number inside, base64) or an answer cached for somebody who may see it → page and key by a row's uuid, keep the personal answer apart from the shared one, and search the raw body for the number.
 - L-TWO-LISTS-ONE-MESSAGE-1225 · 2026-12-25 · data · The brief named one table for incoming messages; the code also puts them into support requests, sometimes the same message in both, and stores a STOP as an answer → before counting, follow one message from the webhook to every table it lands in, and join on the provider's id.
 
+## 2026-12-25 - Admin usability, stage 1 (feat/admin-usability-1)
+
+- L-INDEX-UNSEEN-1225 · 2026-12-25 · admin search · The index the founder asked for on 2026-12-06 was complete and fed only a search box that the admin shell hid a week later → when a frame replaces another, list what the old frame gave (bell, search, language) and look for each in the new one.
+- L-REPLACE-STATE-1225 · 2026-12-25 · Next.js · `history.replaceState(history.state, '', url)` changes the address and `useSearchParams` never hears of it, because Next skips calls that carry its own state object; opening the same address again then does nothing → pass `null`.
+- L-CUT-BY-COUNT-1225 · 2026-12-25 · admin UI · A layer that hides "rows after the eighth" works on every `<li>` of a page: it hid settings, meters the search jumped to, and messages of an open quote → a layer over foreign markup names the screens it belongs to, and a test names every screen.
+- L-DAY-NOT-OVER-1225 · 2026-12-25 · numbers · "Down against yesterday" is true every morning → compare a running day in words ("so far") and never in red.
+- L-MAIN-MOVED-1225 · 2026-12-25 · git · While this branch was built, another one landed on `main`. Splitting the work with `git reset --soft origin/main` would have taken that branch's 26 commits back without a word → squash and split onto the merge base (`git merge-base HEAD origin/main`), and read the file list of the diff first.
+- L-LIST-IS-NOT-THE-RECORD-1225 · 2026-12-25 · admin UI · "Not in the loaded list" was read as "gone", but a filter, a page or a tab leaves waiting records out → a link to one record asks for that record, and says "not found" only when that answer says so.
+- L-COUNT-FOR-WHO-CAN-ACT-1225 · 2026-12-25 · roles · A queue under "Needs attention" was counted for everybody who may read it → a number that says "your work" needs the permission of the action, not of the list.
+- L-HISTORY-IS-PUBLIC-1225 · 2026-12-25 · security · The repo is public: a security setting's exact value in a docs commit stays in the history when a later commit removes it → leave such values out from the start, and before the first push rewrite the commit itself.
+
 ## 2026-12-25 - WhatsApp campaigns (feat/wa-outreach)
 
 - L-PROMISE-AND-GATE-1225 · 2026-12-25 · messaging · The new reply to STOP said "no more offers" one commit before anything enforced it → a sentence that promises something ships in the same commit as the gate that keeps it, with a test that reads the promise and then tries to break it through every door (queue, dispatcher, a second list, alerts).
