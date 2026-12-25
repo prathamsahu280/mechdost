@@ -542,7 +542,7 @@ export async function runCase(page: Page, base: AuditCase, info: TestInfo, api?:
   const c: AuditCase = fitVp ? { ...base, width: fitVp.w } : base;
   const allowKnown = process.env.STATE_AUDIT_KNOWN === 'allow';
   const now = Date.now();
-  await page.setViewportSize({ width: c.width, height: fitVp ? fitVp.h : defaultHeight(c.width) });
+  await page.setViewportSize({ width: c.width, height: fitVp ? fitVp.h : defaultHeight(c.width, c.code) });
   // The saved theme is the opposite of the system one, so a lost choice shows; reduced motion measures the
   // final state of every transition (T7).
   await page.emulateMedia({ colorScheme: c.theme === 'light' ? 'dark' : 'light', reducedMotion: 'reduce' });

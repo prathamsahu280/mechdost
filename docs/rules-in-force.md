@@ -119,6 +119,8 @@ The rulings a task can break by not knowing them. Distilled on 2026-12-24 from `
 - The theme follows the device until the visitor chooses. (Replaces 2026-11-23.) [2026-12-02 "Audit batch A fixes"]
 - Everything works on small phones and short laptops. [2026-12-10 "Fits every screen"]
 - Admin menu names: "Mechanic Network", "Customers' vehicles", Refunds in Operate after Support. A customer's own page stays "My Vehicles". (Replaces 2026-12-13.) [2026-12-25 "Admin: names, search, Home"]
+- The admin is designed for 1280 x 575: the first real content of a screen starts at 200 px or higher, one "…" menu in the header, one tab row under the title, a filter row only over more than eight rows. B [2026-12-25 "Admin: the founder's window"]
+- An empty admin queue says when the last one came in and offers one step; no filters over nothing. "Visitors" means devices that allowed analytics without our own, everywhere. B [2026-12-25 "Admin: the founder's window"]
 - A new admin tab gets an address and its search words in the same change; Home says "Everything is clear" only when nothing waits for a person. B [2026-12-25 "Admin: names, search, Home"]
 
 ## Performance
@@ -131,6 +133,7 @@ The rulings a task can break by not knowing them. Distilled on 2026-12-24 from `
 
 - `/admin` is a 404 for everyone who is not staff; its cookie is a hint, never a permission. [2026-12-22 "/admin looks like it does not exist"]
 - A change to the database pool or driver needs a risk note, a watched two-hour run and a rollback. (Replaces 2026-12-10.) [2026-12-13 "Database pool settings are guarded"]
+- Staff reading the admin have 300 requests a minute of their own; writes, customers and public routes keep their limits. B [2026-12-25 "Admin: the founder's window"]
 - A paid AI call that may already be billed is never sent again. B [2026-12-22 "Dependabot batch"]
 - Sign-up asks for one robot check, one SMS code, and the password once: a confirmed code stands in for Cloudflare for that account and number, ten minutes, never for staff. [2026-12-24 "Lighter sign-up"]
 - Numbers that asked for a code are deleted after 30 days and never stand in the audit log, a log line or an event; numbers of finished accounts are masked in that list. The privacy text names the days. [2026-12-24 "Lighter sign-up"]

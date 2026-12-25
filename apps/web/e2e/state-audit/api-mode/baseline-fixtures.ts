@@ -5,6 +5,7 @@
  * card). They answer with the quiet, empty case; a row that wants something else lists its own mock first
  * (`mocksFor` order wins). Every body carries its shared schema (hard rule 4).
  */
+import { QuietQueueDto } from '@mechdost/shared/admin-analytics-api';
 import { CartDto, CartUnchangedDto } from '@mechdost/shared/cart-api';
 import { NoticeCountDto, NoticePageDto } from '@mechdost/shared/notice-api';
 import { CurrentAgreement, InvitePage, PriceRequestPage } from '@mechdost/shared/partner-api';
@@ -259,6 +260,16 @@ export function adminShellQuietMocks(): Mock[] {
       roadside: null,
       refunds: null,
     }),
+    // What an empty queue says about itself, and the newest accounts (2026-12-25): the live picture of that day.
+    {
+      method: 'GET',
+      path: /^\/admin\/overview\/quiet$/,
+      schema: QuietQueueDto,
+      reply: ({ query }): Reply => ({
+        body: { queue: query.get('queue'), lastAt: null, newAccounts: 19 },
+      }),
+    },
+    empty(/^\/admin\/customers$/, { items: [], nextCursor: null }),
     forbidden(/^\/admin\/analytics\/audience$/),
     forbidden(/^\/admin\/ops-health$/),
   ];

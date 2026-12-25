@@ -8,8 +8,11 @@
  * (3), My Vehicles (6), and the products of other kinds than oil with their comparison (9): the pretend catalogue has only oil.
  */
 import type { Page } from '@playwright/test';
+import hi from '../../../../packages/shared/src/i18n/hi.json' with { type: 'json' };
 import type { AuditCase, Role } from '../state-audit/cases.ts';
 import type { Mock } from '../state-audit/api-mode/mock-api.ts';
+import { QUIET_QUEUES } from '@mechdost/shared/admin-analytics-api';
+import { quietAdmin, QUIET_ROW } from './admin-quiet.ts';
 import * as answer from './hindi-answers.ts';
 import { estimate, job, serviceJob } from './service-job.ts';
 
@@ -428,6 +431,17 @@ const searchAdmin = async (page: Page) => {
   await page.getByRole('combobox').fill('refund');
   await page.locator('[data-place="refunds.tab.waiting"]').waitFor({ state: 'visible' });
 };
+const openAnalytics = async (page: Page) => {
+  await page.locator('[data-glance-chart] details summary').first().click();
+  await page.locator('[data-track="admin_analytics_custom"]').click();
+};
+/** The "…" menu with the ways to read the admin, once the long explanations are unfolded. */
+const openMenu = async (page: Page) => {
+  const menu = page.locator('[data-admin-header] [aria-haspopup="menu"]');
+  await menu.click();
+  await page.getByRole('menuitem').first().click();
+  await menu.click();
+};
 const ADMIN: readonly HindiPage[] = [
   admin('', 'API-ADM-HOME', 'मंज़ूर करने वाले रिफ़ंड', { home: 'busy', staffrole: 'super_admin' }),
   admin(
@@ -451,7 +465,21 @@ const ADMIN: readonly HindiPage[] = [
     { home: 'before', staffrole: 'super_admin' },
     { as: 'the Home before, switched off' },
   ),
-  admin('analytics', 'API-ADM-ANALYTICS', '₹5,28,900', { analytics: 'full' }),
+  admin('analytics', 'API-ADM-ANALYTICS', 'उससे पहले के 30 दिनों से', { analytics: 'full' }),
+  admin(
+    'analytics',
+    'API-ADM-ANALYTICS',
+    'इन दिनों में कुछ नहीं',
+    { analytics: 'young' },
+    { as: 'without an order, own dates and the other charts open', act: openAnalytics },
+  ),
+  admin(
+    'analytics',
+    'API-ADM-ANALYTICS',
+    '₹5,28,900',
+    { analytics: 'before' },
+    { as: 'the page before, switched off' },
+  ),
   admin('analytics', 'API-ADM-LINKS', 'पोस्टर 1: बैटरी', { links: 'full' }, { ...REACH, as: 'links' }),
   admin(
     'analytics',
@@ -470,7 +498,10 @@ const ADMIN: readonly HindiPage[] = [
   ),
   admin('services', 'API-ADM-SVCROUTE', 'होम गैराज 1 को सौंपें', { rank: 'ranked', form: 'closed' }, REACH),
   admin('roadside', 'API-NAV-ADMIN', 'RSA-RPR-2026-DEMO11', {}, { own: [answer.roadsideQueue] }),
-  admin('delivery', 'API-NAV-ADMIN', 'कोई काम एजेंट का इंतज़ार नहीं कर रहा।'),
+  // Nothing waits in any queue: each says so, with the one next step.
+  ...QUIET_QUEUES.map((queue) =>
+    admin(queue, QUIET_ROW, hi.adminQuiet[queue], {}, { as: 'nothing waits', own: quietAdmin() }),
+  ),
   admin('quotes', 'API-ADM-QUOTES', 'QT-RPR-2026-HND700', { quotes: 'mixed' }),
   admin('garage', 'API-ADM-GARAGE', 'ब्रेक पैड पिछले महीने दूसरे गैराज में बदले गए थे।', {
     tab: 'flags',
@@ -478,8 +509,29 @@ const ADMIN: readonly HindiPage[] = [
     panel: 'closed',
   }),
   admin('applications', 'API-ADM-APPS-CARDS', /PIN 492099/, { kind: 'mechanic', status: 'new' }),
+  admin(
+    'applications',
+    'API-ADM-APPS-CARDS',
+    'कोई आवेदन फ़ैसले का इंतज़ार नहीं कर रहा।',
+    { status: 'none' },
+    { as: 'none waiting' },
+  ),
+  admin(
+    'applications',
+    'API-ADM-APPS-CARDS',
+    /PIN 492099/,
+    { kind: 'garage', status: 'approved' },
+    { ...REACH, as: 'decided' },
+  ),
   admin('partners', 'API-ADM-SHOPS', 'शर्मा ऑटो पार्ट्स 1', { shops: 'many', panel: 'closed' }),
   admin('catalogue', 'API-ADM-PHOTOS', '2 प्रोडक्ट', { queue: 'items' }),
+  admin(
+    'customers',
+    'API-ADM-CUSTOMERS',
+    '••••••4410',
+    { customers: 'newest' },
+    { as: 'the newest accounts' },
+  ),
   admin('customers', 'API-ADM-CUSTOMERS', '3 ग्राहक मिले', { customers: 'results' }, REACH),
   admin(
     'customers?tab=signups',
@@ -496,6 +548,7 @@ const ADMIN: readonly HindiPage[] = [
   admin('layout', 'API-ADM-LAYOUT', 'आपका ऑर्डर आप तक कैसे पहुँचता है', { layout: 'custom' }),
   admin('settings?cat=orders', 'API-ADM-SETTINGS', 'ऑर्डर और डिलीवरी', { edit: 'clean' }),
   admin('notifications', 'API-NAV-ADMIN', 'ऑर्डर पक्का हुआ'),
+  admin('notifications', 'API-NAV-ADMIN', 'ऑर्डर पक्का हुआ', {}, { as: 'the menu open', act: openMenu }),
   admin('staff', 'API-ADM-STAFF', 'भूमिका हटाएँ', { staff: 'several', form: 'closed' }),
   admin('audit', 'API-ADM-AUDIT', 'सेटिंग · delivery.free_over_paise', { audit: 'rows', form: 'closed' }),
   admin('exports', 'API-ADM-EXPORTS', 'CSV डाउनलोड करें', { exports: 'form' }),

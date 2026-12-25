@@ -1040,3 +1040,14 @@ A build made with `next build` directly lacks the map worker: run `node scripts/
 - **Row `API-ADM-TABS`** opens every tab that has an address, now also Delivery, Quotes, Reviews, Customers' vehicles, Chatbot, Analytics and
   Notifications. A new tab goes into `ADMIN_PARTS` and `lib/admin-search-places.ts`; `test/admin-search-places.test.ts` fails until both have it.
 - **Unit:** `admin-palette-search.test.ts` holds the table "typed words → first result" in both languages; "X finds nothing" becomes a row.
+
+### 9.18 The admin in the founder's window, 1280 x 575 (2026-12-25, spec 08 "Admin usability, stage 2")
+
+- **`e2e/real/admin-laptop.api.ts`** (real build, `playwright.real.config.ts`, desktop only): opens every admin line of the Hindi crawl at 1280 x 575 in both languages and measures where
+  the first content starts (200 px or higher), that nothing is wider than the window, that the header has one "…" menu, that the side tree has no scrollbar of its own while the open
+  section lists no parts there, and that no status pill breaks. Analytics: tabs, dates and four figures inside the window, the change, own dates in place, the switch off, the five tabs.
+  The eight empty queues, Customers, Partner applications (none, two, eleven decided), the menu and its memory, axe in both themes. `LAPTOP_SHOTS=<dir>` saves the window and the whole page.
+- **The calls of forty page loads** are counted in the same file; `apps/api/test/admin-browsing-limit.test.ts` replays them on the limiter of production. A screen that asks for more moves both.
+- **The live picture as a fixture:** `e2e/real/admin-quiet.ts` (nothing waits, nothing ever came in, 19 new accounts) and the state `young` of row `API-ADM-ANALYTICS`. Use them beside the full ones for every new admin screen.
+- **UI audit:** every `API-ADM-*` row runs at 1280 px with a height of 575 (`LAPTOP`, `e2e/state-audit/fit.ts`). `API-ADM-HEADER`, `-TABS` and `-HOME` got the width; `API-ADM-ANALYTICS` the states `young` and
+  `before`, `API-ADM-CUSTOMERS` `newest`, `nobody` and `listerror`, `API-ADM-APPS-CARDS` `none`.

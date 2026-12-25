@@ -395,6 +395,10 @@ export function parseFitViewport(raw: string | undefined): { w: number; h: numbe
 }
 
 /** Default heights when no override is set (unchanged from the harness). */
-export function defaultHeight(width: number): number {
+/** The founder's window (2026-12-25): a 1366 x 768 laptop shows him about this much of a page of the admin. */
+export const LAPTOP = { width: 1280, height: 575 } as const;
+
+export function defaultHeight(width: number, code = ''): number {
+  if (width === LAPTOP.width && code.startsWith('API-ADM-')) return LAPTOP.height;
   return width < 768 ? 844 : 900;
 }

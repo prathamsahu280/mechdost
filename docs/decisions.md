@@ -1322,3 +1322,23 @@ Founder, on a laptop: "current one is ok but its not good, im still not able to 
 - **"gstin" means our own company first,** a workshop's second. "support number" and "phone number" lead to Settings, Store and company, where the number is typed, and not to the support settings, which hold the hours. "commission", "referral" and "maintenance" find nothing: the admin has none of them. B
 - **Kept from the two rejected rounds of November:** nothing invented, no copied look, existing tokens only.
 - **Left for later stages:** records in the search; codes in the notice "new application"; the remaining screens that still use the interim filter bar.
+
+## 2026-12-25 – Admin: the founder's window (founder; stage 2 of the usability work)
+
+Founder, after stage 1 was designed: "check each and everything in the admin section", "each and every filter and stuff", "its just bad bad". The lead then went through 33 screens of the live admin in his own browser. **The finding: his window is
+about 1280 x 575 px** (a 1366 x 768 laptop), while the admin was designed and tested at 1366 x 768 and up with full test data; and almost every list is empty, because the business is young. Built on `feat/admin-usability-2`; details in spec 08
+"Admin usability, stage 2".
+
+- **Measure: at 1280 x 575 the first real content of every screen starts at 200 px or higher.** The size is now a height of the UI audit for every admin row at 1280 px. B
+- **"Compact" and "Details" move into the header's one "…" menu,** as sentences, kept per person. Rejected: My account (nobody would know that a text is folded on the screen in front of them) and deleting them (calm mode is the founder's wish of 2026-12-10). B
+- **The interim filter row needs more than eight rows,** and its bare number goes. B
+- **One tab row for every screen's own tabs, on the page, under the title.** The side tree keeps the parts it had (2026-12-13). B
+- **Analytics starts with four figures, their change and one chart; the order below comes from the data.** Without an order the visits lead. The dates stand in the title's row; Growth uses the same ones and loses "This month". The old page comes back with `ui.admin_analytics_glance`. B
+- **"Visitors" means one thing on the page:** the visitors report's definition, without our own devices. The dashboard's funnel and visits followed another one. Rejected: showing both with a note. B
+- **The change is never red.** Today is not over, and a young business swings by a handful of people. B
+- **An empty queue says when the last one came in and offers one step.** The facts are a question of their own, asked only by an empty screen; the minute poll stays as light as it is (stage 1). B
+- **Customers opens on the newest accounts, masked for everybody,** the same people the reports count. No migration: the index was there. B
+- **Partner applications: "Waiting" is the screen, "Decided" a tab with rows.** The split is the API's, or a waiting one on page two would be missed. B
+- **"Who can open the Mechanic Network" leaves Settings.** It came there with the network's first commit (2026-11-26), whose own comment said it would move; the network's settings have shown the same card first ever since. No ruling of the founder put it on top. B
+- **Staff reading the admin have a budget of their own, 300 a minute** (spec 13 "Staff reading the admin"); fewer calls first. Writes, customers and public routes keep their limits. B
+- **For the lead:** with 32 px rows the side tree fits without a scrollbar for one open group, but not for a section that lists its parts in it. Fitting those needs the parts on the page at every width; that changes the tree approved on 2026-12-13, so it is not done.

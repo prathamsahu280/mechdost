@@ -319,7 +319,17 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
     }
   }
 
-  if (c.code === 'API-ADM-CUSTOMERS') {
+  // Decided applications stand behind their own tab (2026-12-25).
+  if (c.code === 'API-ADM-APPS-CARDS' && ['approved', 'rejected'].includes(String(c.state.status))) {
+    await page.locator('[data-track="admin_applications_tab_decided"]').click();
+    await settleApi(page);
+  }
+
+  // The newest accounts stand there before anybody searches.
+  if (
+    c.code === 'API-ADM-CUSTOMERS' &&
+    !['newest', 'nobody', 'listerror'].includes(String(c.state.customers))
+  ) {
     // The search is the shared filter bar's box: typing asks the server after a short pause (no submit button).
     await main.locator('#customer-q').fill('asha verma');
     await page.waitForTimeout(700);

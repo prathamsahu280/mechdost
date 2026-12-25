@@ -105,6 +105,7 @@ export const ADMIN_PARTS = [
   ...['jobs', 'applications', 'agents', 'payouts', 'requests', 'settings'].map((p) => `delivery/${p}`),
   ...['waiting', 'active', 'offered', 'expiring', 'closed'].map((p) => `quotes/${p}`),
   ...['pending', 'approved', 'hidden'].map((p) => `reviews/${p}`),
+  ...['waiting', 'decided'].map((p) => `applications/${p}`),
   ...['flags', 'odometer', 'photos', 'parts', 'papers'].map((p) => `garage/${p}`),
   ...['suggestions', 'answers', 'notes'].map((p) => `chatbot/${p}`),
   ...['overview', 'workshops', 'growth', 'links', 'whatsapp'].map((p) => `analytics/${p}`),
@@ -1138,14 +1139,17 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-ADM-ANALYTICS',
     page: 'Admin → Analytics, real sign-in',
     component:
-      'Dashboard: KPI tiles, daily chart, funnel, top lists, areas, shop and workshop tables, range and city',
+      'At a glance: five tabs and the dates in the header, four figures with their change, one chart, sections in the order of the data and one sentence for the empty ones; `young` = the live picture of 25 December (no order, 19 accounts), `before` = the page with the switch off',
     path: '/admin/analytics',
     scope: 'main',
     strategy: 'pairwise',
     params: [
       ...env,
       { name: 'auth', values: ['admin'] },
-      { name: 'analytics', values: ['empty', 'full', 'long-text', 'city-scoped', 'error'] },
+      {
+        name: 'analytics',
+        values: ['empty', 'young', 'full', 'long-text', 'city-scoped', 'error', 'before'],
+      },
     ],
     checks: [...BASE_CHECKS, 'aligned'],
     align: TABLE_ALIGN,
@@ -1655,14 +1659,27 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-ADM-CUSTOMERS',
     page: 'Admin → Customers, real sign-in',
     component:
-      'Customer search (results, none, error) and the customer view (masked, unmasked, sections hidden for the role) with blocks',
+      'The newest accounts before a search (some, none, not loaded), customer search (results, none, error) and the customer view (masked, unmasked, sections hidden for the role) with blocks',
     path: '/admin/customers',
     scope: 'main',
     strategy: 'pairwise',
     params: [
       ...env,
       { name: 'auth', values: ['admin'] },
-      { name: 'customers', values: ['results', 'none', 'error', 'masked', 'unmasked', 'sections-hidden'] },
+      {
+        name: 'customers',
+        values: [
+          'newest',
+          'nobody',
+          'listerror',
+          'results',
+          'none',
+          'error',
+          'masked',
+          'unmasked',
+          'sections-hidden',
+        ],
+      },
       { name: 'form', values: ['clean', 'open'] },
       stress,
     ],
@@ -1774,7 +1791,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     scope: 'main',
     strategy: 'pairwise',
     params: [
-      { name: 'width', values: [320, 390, 768, 1024, 1440, 1920] },
+      { name: 'width', values: [320, 390, 768, 1024, 1280, 1440, 1920] },
       { name: 'section', values: [...REAL_ADMIN_SECTIONS] },
       theme,
       locale,
@@ -1795,7 +1812,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     scope: 'main',
     strategy: 'cross',
     params: [
-      { name: 'width', values: [390, 1366] },
+      { name: 'width', values: [390, 1280, 1366] },
       { name: 'part', values: [...ADMIN_PARTS] },
       { name: 'theme', values: ['light'] },
       { name: 'locale', values: ['en'] },
@@ -1819,7 +1836,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     scope: 'main',
     strategy: 'pairwise',
     params: [
-      { name: 'width', values: [390, 768, 1024, 1366] },
+      { name: 'width', values: [390, 768, 1024, 1280, 1366] },
       {
         name: 'home',
         values: [
@@ -2818,7 +2835,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-ADM-APPS-CARDS',
     page: 'Admin → Partner applications (/admin/applications), real sign-in',
     component:
-      'Application card by kind and status: name as title, kind · status pill, meta line without the name, kind-only details (a mechanic shows vehicles, work, years, areas as chips and no "Sells"), one action row (Approve, Reject, same height) with the helper line under it, "Show details" only on decided cards (founder 2026-12-01)',
+      'Application card by kind and status: name as title, kind · status pill, meta line without the name, kind-only details (a mechanic shows vehicles, work, years, areas as chips and no "Sells"), one action row (Approve, Reject, same height) with the helper line under it, decided ones as compact rows behind the tab "Decided", one line when nothing waits (founder 2026-12-25)',
     path: '/admin/applications',
     scope: 'main',
     strategy: 'pairwise',
@@ -2826,7 +2843,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       ...env,
       { name: 'auth', values: ['admin'] },
       { name: 'kind', values: ['mechanic', 'seller', 'garage'] },
-      { name: 'status', values: ['new', 'approved', 'rejected'] },
+      { name: 'status', values: ['new', 'approved', 'rejected', 'none'] },
       stress,
     ],
     sweep: 8,
@@ -2837,7 +2854,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-ADM-APPS-USTAAD',
     page: 'Admin → Partner applications (/admin/applications), real sign-in',
     component:
-      'Notice "Mechanic applications moved to the Ustaad Network" with the open verification count and the queue link (only for verifying staff while access is open)',
+      'One line under the waiting applications: mechanics apply in the Mechanic Network, how many wait to be verified there, and the link (only for verifying staff while access is open)',
     path: '/admin/applications',
     scope: 'main',
     strategy: 'pairwise',

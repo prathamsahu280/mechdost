@@ -1333,3 +1333,11 @@ L-card-weight-1220 · 2026-12-20 · perf · a server-rendered card list pays twi
 - L-LIST-IS-NOT-THE-RECORD-1225 · 2026-12-25 · admin UI · "Not in the loaded list" was read as "gone", but a filter, a page or a tab leaves waiting records out → a link to one record asks for that record, and says "not found" only when that answer says so.
 - L-COUNT-FOR-WHO-CAN-ACT-1225 · 2026-12-25 · roles · A queue under "Needs attention" was counted for everybody who may read it → a number that says "your work" needs the permission of the action, not of the list.
 - L-HISTORY-IS-PUBLIC-1225 · 2026-12-25 · security · The repo is public: a security setting's exact value in a docs commit stays in the history when a later commit removes it → leave such values out from the start, and before the first push rewrite the commit itself.
+
+## 2026-12-25 - Admin usability, stage 2 (feat/admin-usability-2)
+
+- L-HIS-WINDOW-1225 · 2026-12-25 · design · The admin was drawn at 1366 x 768 with full test data; the founder has 575 px of height and empty lists → ask for (or read) the real window and the real numbers before designing a work tool, and put both into the audit as a size and a state.
+- L-CAP-IS-SHARED-1225 · 2026-12-25 · rate limits · "120/min per-route cap" stood in the code, the spec and 85 places; the key was the account alone, so it was one budget for everything → read the key of a limit, not its name, and replay a real session on the limiter of production (it slides and counts refused calls; the one in memory does not).
+- L-ALL-PANELS-ASK-1225 · 2026-12-25 · web · "Show every panel until the parts are declared" cost nothing to look at and one API call per panel on every visit → a panel that is not open is not mounted, not even for a moment.
+- L-TWO-VISITORS-1225 · 2026-12-25 · numbers · Two reports on one page used the word "Visitors" with two definitions, and one counted our own phones → a word on a page has one query behind it; put the definition in one module.
+- L-DECIDED-VANISHES-1225 · 2026-12-25 · admin UI · Splitting a list by status takes the card away at the moment it is decided → keep it, with its decision, until the person leaves the tab.
