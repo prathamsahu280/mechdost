@@ -118,7 +118,7 @@ export function ApplicationFields({
     }
     if (!/^[1-9]\d{5}$/.test(value('pincode'))) next.pincode = t('errPincode');
     else if (!isChhattisgarhPin(value('pincode'))) next.pincode = t('mechErrPincodeOutside');
-    if (asksPlace && !place) next.location = t('wsErrLocation');
+    if (asksPlace && !place) Object.assign(next, { location: t('wsErrLocation') });
     if (asksApplicantRole && !isWorkshopApplicantRole(applicantRole))
       next.applicantRole = t('errApplicantRole');
     if (needsVehicles && vehicles.length === 0) next.vehicles = t('errVehicles');
