@@ -92,8 +92,11 @@ export interface QueuesValue {
   feed: readonly FeedEntry[];
   /** Order value today in paise; null when the staff member has no analytics read. */
   valuePaise: number | null;
-  /** The admin setting `ui.admin_home_today`: the Home of 2026-12-25 (default), or the one before it. */
-  homeToday: boolean;
+  /**
+   * The admin setting `ui.admin_home_today`: the Home of 2026-12-25, or the one before it. Null until the first answer says
+   * which: neither is drawn and neither asks for its reports before that.
+   */
+  homeToday: boolean | null;
 }
 
 export const INITIAL_QUEUES: QueuesValue = {
@@ -103,7 +106,7 @@ export const INITIAL_QUEUES: QueuesValue = {
   queues: [],
   feed: [],
   valuePaise: null,
-  homeToday: true,
+  homeToday: null,
 };
 
 function row(
@@ -123,22 +126,24 @@ export function queuesFromOverview(
 ): Pick<QueuesValue, 'queues' | 'valuePaise' | 'homeToday'> {
   // `attention` is whatever waits for a person here (founder 2026-12-25: applications and reviews too, so Home never says
   // "everything is clear" over them); `progress` waits for somebody else, or is a number to know.
+  // The order is the urgency, and Home keeps it whatever the numbers are: somebody waits on the road or for an order, then
+  // for an answer or their money, then what has a due time, then what a partner or a customer asked for.
   const rows: (QueueCount | null)[] = [
     row(o.ordersNeedRouting, 'orders', 'kpi_needsRouting', 'attention', 'needs'),
-    row(o.roadsideNeedDispatch, 'roadside', 'queue_roadside', 'attention'),
-    row(o.servicesNeedRouting, 'services', 'analytics_api_servicesToRoute', 'attention'),
-    row(o.ticketsOpen, 'support', 'kpi_support', 'attention'),
-    row(o.priceRequestsPending, 'partners', 'kpi_priceRequests', 'attention', 'prices'),
-    row(o.refundsWaiting, 'refunds', 'kpi_refundsWaiting', 'attention'),
-    row(o.refundsNeedChecking, 'refunds', 'kpi_refundsChecking', 'attention'),
-    row(o.applicationsPending, 'applications', 'kpi_applications', 'attention'),
-    row(o.reviewsPending, 'reviews', 'kpi_reviews', 'attention', 'pending'),
+    row(o.roadsideNeedDispatch, 'roadside', 'queue_roadside', 'attention', 'queue'),
+    row(o.ticketsOpen, 'support', 'kpi_support', 'attention', 'active'),
+    row(o.refundsWaiting, 'refunds', 'kpi_refundsWaiting', 'attention', 'waiting'),
+    row(o.refundsNeedChecking, 'refunds', 'kpi_refundsChecking', 'attention', 'attention'),
+    row(o.servicesNeedRouting, 'services', 'analytics_api_servicesToRoute', 'attention', 'needs_routing'),
+    row(o.networkReportsOpen, 'ustaad', 'queue_reports', 'attention', 'queue'),
     row(o.codRequestsPending, 'customers', 'queue_cod', 'attention', 'cod'),
     row(o.quotesWaiting, 'quotes', 'queue_quotes', 'attention', 'waiting'),
-    row(o.workshopChangesPending, 'partners', 'queue_changes', 'attention', 'changes'),
-    row(o.networkReportsOpen, 'ustaad', 'queue_reports', 'attention', 'queue'),
+    row(o.applicationsPending, 'applications', 'kpi_applications', 'attention'),
     row(o.verificationsPending, 'ustaad', 'queue_verify', 'attention', 'verify'),
+    row(o.priceRequestsPending, 'partners', 'kpi_priceRequests', 'attention', 'prices'),
+    row(o.workshopChangesPending, 'partners', 'queue_changes', 'attention', 'changes'),
     row(o.recordFlagsOpen, 'garage', 'queue_flags', 'attention', 'flags'),
+    row(o.reviewsPending, 'reviews', 'kpi_reviews', 'attention', 'pending'),
     row(o.ordersAwaitingShop, 'orders', 'kpi_awaitingShop', 'progress', 'awaiting'),
     row(o.ordersInProgress, 'orders', 'analytics_api_inProgress', 'progress', 'done'),
     row(o.signupsUnfinished, 'customers', 'queue_signups', 'progress', 'signups'),
@@ -174,7 +179,7 @@ export function feedFromApi(f: AdminFeed): FeedEntry[] {
     }));
   return [
     ...take(f.orders, 'orders', 'needs'),
-    ...take(f.tickets, 'support'),
+    ...take(f.tickets, 'support', 'active'),
     ...take(f.applications, 'applications'),
     ...take(f.roadside, 'roadside', 'queue'),
     ...take(f.refunds, 'refunds', 'waiting'),

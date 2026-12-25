@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import en from '../../../packages/shared/src/i18n/en.json';
 import hi from '../../../packages/shared/src/i18n/hi.json';
 import { ALL_ADMIN_SECTIONS } from '@/lib/sections';
+import { ADMIN_TAB_PLACES } from '@/lib/admin-search-places';
 import { SETTINGS_CATEGORIES } from '@/lib/admin-settings-registry';
 import { ADMIN_TREE, SETTINGS_AREAS, treeSections } from '@/components/portal/admin-ia/trees';
 import { queuesFromOverview } from '@/components/portal/admin-ia/queues';
@@ -96,6 +97,61 @@ describe('admin queues from the overview endpoint', () => {
     expect(at('queue_flags')).toEqual(['/admin/garage?tab=flags', 'attention', 1]);
     expect(at('queue_signups')).toEqual(['/admin/customers?tab=signups', 'progress', 4]);
     expect(at('kpi_reviews')).toEqual(['/admin/reviews?tab=pending', 'attention', 5]);
+  });
+
+  it('stand in the order of their urgency, whatever their size: a report never sinks under the reviews', () => {
+    const attention = (o: typeof base) =>
+      queuesFromOverview(o)
+        .queues.filter((q) => q.kind === 'attention')
+        .map((q) => q.labelKey);
+    const order = [
+      'kpi_needsRouting',
+      'queue_roadside',
+      'kpi_support',
+      'kpi_refundsWaiting',
+      'kpi_refundsChecking',
+      'analytics_api_servicesToRoute',
+      'queue_reports',
+      'queue_cod',
+      'queue_quotes',
+      'kpi_applications',
+      'queue_verify',
+      'kpi_priceRequests',
+      'queue_changes',
+      'queue_flags',
+      'kpi_reviews',
+    ];
+    expect(attention(base)).toEqual(order);
+    expect(attention({ ...base, reviewsPending: 90, networkReportsOpen: 1 })).toEqual(order);
+  });
+
+  it('every row opens the tab its number counts, by an address the screen really has', () => {
+    const listed = new Set(ADMIN_TAB_PLACES.map((x) => `${x.section}/${x.tab}`));
+    const { queues } = queuesFromOverview(base);
+    const where = Object.fromEntries(queues.map((q) => [q.labelKey, partHref('', q.section, q.tab)]));
+    expect(where).toEqual({
+      kpi_needsRouting: '/admin/orders?tab=needs',
+      queue_roadside: '/admin/roadside?tab=queue',
+      kpi_support: '/admin/support?tab=active',
+      kpi_refundsWaiting: '/admin/refunds?tab=waiting',
+      kpi_refundsChecking: '/admin/refunds?tab=attention',
+      analytics_api_servicesToRoute: '/admin/services?tab=needs_routing',
+      queue_reports: '/admin/ustaad?section=queue',
+      queue_cod: '/admin/customers?tab=cod',
+      queue_quotes: '/admin/quotes?tab=waiting',
+      // One list without tabs.
+      kpi_applications: '/admin/applications',
+      queue_verify: '/admin/ustaad?section=verify',
+      kpi_priceRequests: '/admin/partners?tab=prices',
+      queue_changes: '/admin/partners?tab=changes',
+      queue_flags: '/admin/garage?tab=flags',
+      kpi_reviews: '/admin/reviews?tab=pending',
+      kpi_awaitingShop: '/admin/orders?tab=awaiting',
+      analytics_api_inProgress: '/admin/orders?tab=done',
+      queue_signups: '/admin/customers?tab=signups',
+      analytics_api_today_orders: '/admin/analytics',
+    });
+    for (const q of queues) if (q.tab) expect(listed, q.labelKey).toContain(`${q.section}/${q.tab}`);
   });
 
   it('builds deep links with ?tab=', () => {

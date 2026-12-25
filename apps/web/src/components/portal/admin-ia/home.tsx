@@ -4,11 +4,11 @@ import { ArrowRight, Inbox, TriangleAlert } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useRef } from 'react';
 import { SUPPORT_TICKET_KINDS, type SupportTicketKind } from '@mechdost/shared/support-api';
 import type { AdminSection } from '@/lib/sections';
 import { useTicketLabels } from '../../support/ticket-thread';
 import { SECTION_ICON } from '../admin-console';
+import { ADMIN_PAGE_TITLE_ID } from '../admin-page-header';
 import { adminCard } from '../admin-ui';
 import { portalPrimary } from '../portal-styles';
 import { useNow } from '../use-now';
@@ -26,7 +26,50 @@ const HomeBefore = dynamic(() => import('./home-before'), {
 });
 
 export function AdminHome({ allowed }: { allowed: readonly AdminSection[] }) {
-  return useQueues().homeToday ? <HomeNow allowed={allowed} /> : <HomeBefore allowed={allowed} />;
+  const { homeToday } = useQueues();
+  if (homeToday === null) return <HomeUnknown />;
+  return homeToday ? <HomeNow allowed={allowed} /> : <HomeBefore allowed={allowed} />;
+}
+
+/**
+ * Before the first answer nobody knows which Home the admin setting asks for, so neither is drawn, and no report is asked for:
+ * grey blocks, or, when the first answer failed, what happened and the one way on.
+ */
+function HomeUnknown() {
+  const s = useTranslations('adminShell');
+  const { status } = useQueues();
+  const retry = useQueuesRetry();
+  if (status === 'failed')
+    return (
+      <div role="alert" className={`${adminCard} space-y-3`}>
+        <p className="flex items-start gap-2 text-sm font-bold text-error">
+          <TriangleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+          {s('homeLoadFailed')}
+        </p>
+        <button
+          type="button"
+          className={portalPrimary}
+          onClick={() => {
+            retry();
+            // The button goes with the message: the focus goes to the title of the page, which stays.
+            document.getElementById(ADMIN_PAGE_TITLE_ID)?.focus();
+          }}
+        >
+          {s('homeRetry')}
+        </button>
+      </div>
+    );
+  return (
+    <div role="status" className="space-y-5">
+      <span className="sr-only">{s('homeLoading')}</span>
+      <div className="skeleton h-48 rounded-card" aria-hidden="true" />
+      <div className="grid gap-2 nav:grid-cols-2">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <div key={i} className="skeleton h-13 rounded-tile" aria-hidden="true" />
+        ))}
+      </div>
+    </div>
+  );
 }
 
 const h3 = 'mb-2 font-heading text-lg font-extrabold text-ink';
@@ -69,59 +112,21 @@ function useQueueLabel() {
 }
 const usePrefix = () => (useLocale() === 'hi' ? '/hi' : '');
 
-/** What needs a person now: ranked rows (oldest first when the source knows the age, else the biggest queue). */
+/** What needs a person now, in the order of its urgency (`queuesFromOverview`), whatever the numbers are. */
 function Attention({ allowed, queues }: { allowed: readonly AdminSection[]; queues: readonly QueueCount[] }) {
   const t = useTranslations('portal');
   const s = useTranslations('adminShell');
-  const locale = useLocale();
   const prefix = usePrefix();
-  const now = useNow();
   const label = useQueueLabel();
   const state = useQueues();
-  const retry = useQueuesRetry();
-  const title = useRef<HTMLHeadingElement>(null);
   const mode = homeMode(state, allowed);
-  const rows = [...queues].sort(
-    (a, b) => (a.oldestAt ?? Infinity) - (b.oldestAt ?? Infinity) || b.count - a.count,
-  );
   return (
     <div>
-      <h3
-        ref={title}
-        tabIndex={-1}
-        className={`${h3} rounded-button focus-visible:outline-3 focus-visible:outline-focus`}
-      >
-        {s('needsAttention')}
-      </h3>
+      <h3 className={h3}>{s('needsAttention')}</h3>
       <p role="status" className={state.stale ? 'mb-2 text-sm font-bold text-warning' : 'sr-only'}>
         {state.stale ? s('homeStale') : ''}
       </p>
-      {mode === 'loading' ? (
-        <div role="status" className="grid gap-2 nav:grid-cols-2">
-          <span className="sr-only">{s('homeLoading')}</span>
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="skeleton h-13 rounded-tile" aria-hidden="true" />
-          ))}
-        </div>
-      ) : mode === 'failed' ? (
-        <div role="alert" className={`${adminCard} space-y-3`}>
-          <p className="flex items-start gap-2 text-sm font-bold text-error">
-            <TriangleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
-            {s('homeLoadFailed')}
-          </p>
-          <button
-            type="button"
-            className={portalPrimary}
-            onClick={() => {
-              retry();
-              // The button goes with the message: the focus stays with the part that loads again.
-              title.current?.focus();
-            }}
-          >
-            {s('homeRetry')}
-          </button>
-        </div>
-      ) : mode === 'no-queues' ? (
+      {mode === 'no-queues' ? (
         <div className={`${adminCard} space-y-1`}>
           <p className="font-bold text-ink">{s('noQueuesTitle')}</p>
           <p className="text-sm text-muted">{s('noQueuesBody')}</p>
@@ -146,24 +151,17 @@ function Attention({ allowed, queues }: { allowed: readonly AdminSection[]; queu
         </div>
       ) : (
         <ul data-home-attention className="grid gap-2 nav:grid-cols-2">
-          {rows.map((q) => {
+          {queues.map((q) => {
             const Icon = SECTION_ICON[q.section];
             return (
-              <li key={q.labelKey} className="min-w-0">
+              <li key={q.labelKey} data-queue={q.labelKey} className="min-w-0">
                 <Link
                   href={partHref(prefix, q.section, q.tab)}
                   className="press flex h-full min-h-13 items-center gap-3 rounded-tile border border-warning-line bg-warning-bg px-3 py-1.5 hover:shadow-card-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <Icon aria-hidden="true" className="size-5 shrink-0 text-warning" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] leading-snug font-bold text-ink [overflow-wrap:anywhere]">
-                      {label(q)}
-                    </span>
-                    {q.oldestAt ? (
-                      <span className="block text-xs text-muted">
-                        {s('oldest')}: {ageText(q.oldestAt, now, locale)}
-                      </span>
-                    ) : null}
+                  <span className="min-w-0 flex-1 text-[15px] leading-snug font-bold text-ink [overflow-wrap:anywhere]">
+                    {label(q)}
                   </span>
                   <span className="font-heading text-2xl font-extrabold text-warning tabular-nums">
                     {q.count}
@@ -234,7 +232,7 @@ function Feed({ rows }: { rows: readonly FeedEntry[] }) {
   );
 }
 
-/** What waits for somebody else (a shop, a rider, a customer): counts to know, in one quiet card. */
+/** What waits for somebody else (a shop, a rider, a customer): counts to know, each in its own quiet box. */
 function Progress({ queues }: { queues: readonly QueueCount[] }) {
   const s = useTranslations('adminShell');
   const prefix = usePrefix();
@@ -242,12 +240,12 @@ function Progress({ queues }: { queues: readonly QueueCount[] }) {
   return (
     <div>
       <h3 className={h3}>{s('inProgress')}</h3>
-      <ul className={`${adminCard} grid gap-x-6 !py-1 tab:grid-cols-2 xl:grid-cols-3`}>
+      <ul className="grid gap-2 tab:grid-cols-2 xl:grid-cols-3">
         {queues.map((q) => (
-          <li key={q.labelKey}>
+          <li key={q.labelKey} className="min-w-0">
             <Link
               href={partHref(prefix, q.section, q.tab)}
-              className="press flex min-h-11 items-center gap-3 py-1.5 hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus"
+              className="press flex h-full min-h-13 items-center gap-3 rounded-tile border border-line-card bg-surface px-3 py-1.5 hover:shadow-card-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <span className="min-w-8 font-heading text-xl font-extrabold text-ink tabular-nums">
                 {q.count}

@@ -43,6 +43,15 @@ describe('queue state', () => {
     expect(INITIAL_QUEUES.queues).toEqual([]);
   });
 
+  it('which Home the switch asks for is not known before the first answer, nor when that one failed', () => {
+    expect(INITIAL_QUEUES.homeToday).toBeNull();
+    expect(nextQueuesState(INITIAL_QUEUES, { overview: null, feed: [] }).homeToday).toBeNull();
+    const off = nextQueuesState(INITIAL_QUEUES, { overview: overview({ homeToday: false }), feed: [] });
+    expect(off.homeToday).toBe(false);
+    // A refresh that fails later changes nothing.
+    expect(nextQueuesState(off, { overview: null, feed: [] }).homeToday).toBe(false);
+  });
+
   it('a first-load failure is failed, never ok and empty', () => {
     const s = nextQueuesState(INITIAL_QUEUES, { overview: null, feed: [] });
     expect(s.status).toBe('failed');

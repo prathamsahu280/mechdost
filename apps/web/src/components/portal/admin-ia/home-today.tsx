@@ -10,7 +10,7 @@ import { istDateString } from '@mechdost/shared/time';
 import { formatCount, rangePreset, shortDay } from '@/lib/admin-analytics-view';
 import { changeSinceYesterday, todayFigures, type DayValue, type TodayFigureId } from '@/lib/admin-today';
 import { track } from '@/lib/analytics';
-import { formatPrice } from '@/lib/format';
+import { formatPrice, formatTimeIst } from '@/lib/format';
 import { useAdminPanels } from '@/lib/use-admin-permissions';
 import { DataTable } from '../analytics-charts';
 import { useNow } from '../use-now';
@@ -26,6 +26,8 @@ interface SevenDays {
   day: string;
   daily: AnalyticsDashboard['daily'] | null;
   audience: Audience | null;
+  /** When they were read: the visitors report is not asked again each minute, unlike today's orders. */
+  readAt: number;
 }
 
 /**
@@ -51,6 +53,7 @@ function useSevenDays(day: string, siteWide: boolean): SevenDays | null {
         day,
         daily: days.ok ? days.data.daily : null,
         audience: people?.ok ? people.data : null,
+        readAt: at,
       });
     };
     const onVisible = () => {
@@ -99,7 +102,7 @@ export function TodayStrip() {
   const prefix = locale === 'hi' ? '/hi' : '';
   const siteWide = useAdminPanels('analytics').includes('audience');
   const day = istDateString(new Date(useNow(60_000)));
-  const { status, queues, valuePaise } = useQueues();
+  const { queues, valuePaise } = useQueues();
   const seven = useSevenDays(day, siteWide);
   const [table, setTable] = useState(false);
   const tableId = useId();
@@ -125,8 +128,12 @@ export function TodayStrip() {
 
   return (
     <div data-home-today>
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4">
+      <div className="mb-2 flex min-h-8 items-center gap-x-3 tab:min-h-7">
         <h3 className="font-heading text-lg font-extrabold text-ink">{s('todayTitle')}</h3>
+        {/* Orders and their value are asked again every minute; these two are not, and say so. */}
+        <p className="min-w-0 flex-1 text-xs text-muted">
+          {seven?.audience ? s('todayAsOf', { time: formatTimeIst(seven.readAt, locale) }) : ''}
+        </p>
         {withDays.length > 0 ? (
           <button
             type="button"
@@ -137,7 +144,7 @@ export function TodayStrip() {
             onClick={() => {
               setTable(!table);
             }}
-            className="press -my-2 inline-flex min-h-11 items-center rounded-button px-2 text-sm font-bold text-accent-soft-text underline-offset-2 hover:underline focus-visible:outline-3 focus-visible:outline-focus"
+            className="press -my-2 inline-flex min-h-11 shrink-0 items-center rounded-button px-2 text-sm font-bold text-accent-soft-text underline-offset-2 hover:underline focus-visible:outline-3 focus-visible:outline-focus"
           >
             {table ? s('todayTableHide') : t('analytics_api_chart_table')}
           </button>
@@ -163,7 +170,7 @@ export function TodayStrip() {
                   <span className="sr-only">: </span>
                 </span>
                 {f.today === null ? (
-                  loading || status === 'loading' ? (
+                  loading ? (
                     <span className="skeleton mt-1 h-9 w-20 rounded-tile" aria-hidden="true" />
                   ) : (
                     <span className="font-heading text-3xl leading-10 font-extrabold text-muted">
@@ -178,7 +185,8 @@ export function TodayStrip() {
                   </span>
                 )}
                 <span
-                  className={`flex min-h-5 items-start gap-1 text-xs leading-5 font-bold ${
+                  // Two lines on a phone, where the words wrap: they come after the figure and must not push the page down.
+                  className={`flex min-h-10 items-start gap-1 text-xs leading-5 font-bold tab:min-h-5 ${
                     change?.dir === 'up' ? 'text-success' : 'text-muted'
                   }`}
                 >
