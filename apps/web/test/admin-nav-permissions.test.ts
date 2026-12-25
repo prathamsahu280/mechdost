@@ -72,6 +72,8 @@ describe('admin nav by permission (SIM-B5, DC-B1, audit batch B)', () => {
     expect(panelsFor('partners', as('super_admin'))).toContain('agreement');
     expect(panelsFor('partners', as('city_manager'))).not.toContain('price_requests');
     // Roadside settings: super admin only.
+    expect(panelsFor('notifications', as('marketing'))).toEqual(['messages']);
+    expect(panelsFor('notifications', as('super_admin'))).toEqual(['messages', 'campaigns']);
     expect(panelsFor('roadside', as('ops_manager'))).toEqual(['queue']);
     expect(panelsFor('roadside', as('super_admin'))).toEqual(['queue', 'settings']);
     // Buttons.

@@ -13,6 +13,8 @@ import type { Permission } from './rbac';
 export interface AdminRule {
   readonly any: readonly Permission[];
   readonly allCities?: boolean;
+  /** Needed on top of one of `any`, through the same kind of grant. */
+  readonly and?: Permission;
 }
 export type AdminRules = readonly AdminRule[] | null;
 
@@ -28,7 +30,8 @@ const r = (any: readonly Permission[], allCities = false): AdminRule =>
 
 /** One rule met? */
 export function meetsRule(rule: AdminRule, view: AdminAccessView): boolean {
-  return rule.any.some((p) => (rule.allCities ? view.allCities : view.permissions).includes(p));
+  const held = rule.allCities ? view.allCities : view.permissions;
+  return rule.any.some((p) => held.includes(p)) && (rule.and === undefined || held.includes(rule.and));
 }
 
 /** Any rule of the list met (`null` = everyone)? */
@@ -57,6 +60,12 @@ export const ADMIN_PANEL_ACCESS = {
     cod: [r(['customers:cod_approve'])],
     // Sign-ups that did not finish (founder 2026-12-24): numbers have no city, so an all-cities grant only.
     signups: [r(['signups:follow_up'], true)],
+  },
+  notifications: {
+    // The texts of order, booking and team messages.
+    messages: [r(['notifications:manage'])],
+    // WhatsApp campaigns (2026-12-25): owners only, both permissions for every city (`GET /admin/campaigns`).
+    campaigns: [{ any: ['customers:read_pii'], and: 'notifications:manage', allCities: true }],
   },
   delivery: {
     jobs: [r(['delivery_jobs:assign'])],
@@ -140,7 +149,7 @@ export const ADMIN_SECTION_ACCESS = {
   content: [r(['content:write'])],
   layout: [r(['content:write'])],
   settings: [r(['settings:read'])],
-  notifications: [r(['notifications:manage'])],
+  notifications: anyPanel(ADMIN_PANEL_ACCESS.notifications),
   staff: [r(['staff:manage'])],
   audit: [r(['audit:read'])],
   exports: [r(['exports:run'])],

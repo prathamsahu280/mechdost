@@ -73,6 +73,8 @@ import { adminWorkshopAnalyticsMocks, workshopPerformanceMocks } from './worksho
 import { growthMocks } from './growth-fixtures.ts';
 import { linksMocks } from './links-fixtures.ts';
 import { whatsappMocks } from './whatsapp-fixtures.ts';
+import { campaignsMocks } from './campaigns-fixtures.ts';
+import { navQuietMocks } from './nav-fixtures.ts';
 import {
   customerPhotoMocks,
   productPhotoMocks,
@@ -2432,6 +2434,8 @@ export function mocksFor(c: AuditCase): Mock[] {
       return [...linksMocks(c), ...analyticsMocks()];
     case 'API-ADM-WHATSAPP':
       return [...whatsappMocks(c), ...analyticsMocks()];
+    case 'API-ADM-CAMPAIGNS':
+      return [...campaignsMocks(c), ...navQuietMocks()];
     case 'API-WS-PERFORMANCE':
       return [...workshopPerformanceMocks(c), ...profileMocks(c)];
     case 'API-ADM-COINS':

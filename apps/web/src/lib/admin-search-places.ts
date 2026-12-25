@@ -333,6 +333,23 @@ export const ADMIN_TAB_PLACES: readonly AdminTabPlace[] = [
   ]),
   tab('notifications', 'emails', 'adminEmails.tab_emails', ['email', 'email template', 'mail', 'ईमेल']),
   tab('notifications', 'notices', 'adminNotices.tab_notices', ['bell', 'push message', 'app message', 'घंटी']),
+  tab(
+    'notifications',
+    'campaigns',
+    'adminCampaigns.tab',
+    [
+      'whatsapp campaign',
+      'bulk message',
+      'bulk whatsapp',
+      'message to many',
+      'broadcast',
+      'invite mechanics',
+      'sabko message',
+      'व्हाट्सऐप अभियान',
+      'सबको संदेश',
+    ],
+    { section: 'notifications', panel: 'campaigns' },
+  ),
   // Chatbot
   tab('chatbot', 'suggestions', 'adminChatbot.tab_suggestions', [
     'chatbot suggestions',

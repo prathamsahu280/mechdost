@@ -1,13 +1,11 @@
 import {
   WHATSAPP_TEMPLATES,
-  campaignPicture,
   classifyWhatsAppError,
   isWhatsAppTemplateKey,
   toWhatsAppNumber,
   whatsAppParamProblem,
   whatsAppTemplateLanguages,
   whatsAppTemplateOver,
-  type WhatsAppTemplateKey,
 } from '@mechdost/shared/whatsapp';
 import {
   WA_BUTTON_LABEL_MAX,
@@ -27,6 +25,7 @@ import {
   STAFF_WA_USTAAD_EVENT,
   type StaffWaActionName,
 } from '@mechdost/shared/staff-wa';
+import { campaignImageUrl, campaignTemplate } from '@mechdost/shared/whatsapp-campaign';
 import { isWelcomeImageVariant, welcomeImageUrl } from '@mechdost/shared/whatsapp-welcome-image';
 import { ChannelError, type ChannelAdapter } from './dispatcher';
 import { log } from '../logger';
@@ -101,7 +100,7 @@ export function createWhatsAppAdapter(
         parameters: [{ type: 'image', image: { id: providerImageId } }],
       });
     } else if ('header' in template) {
-      const link = headerImageLink(row.templateKey, row);
+      const link = headerImageLink(row);
       if (link === null) throw new ChannelError('permanent', 'bad_image');
       components.unshift({ type: 'header', parameters: [{ type: 'image', image: { link } }] });
     }
@@ -152,11 +151,14 @@ export function createWhatsAppAdapter(
  * The picture of a template with an image header: a campaign goes out with its own and no other (a row that names another picture is
  * a mistake of whoever queued it), a welcome with the one the queue named. null = refuse.
  */
-function headerImageLink(key: WhatsAppTemplateKey, row: OutboxRow): string | null {
+function headerImageLink(row: OutboxRow): string | null {
   const locale = row.locale === 'hi' ? 'hi' : 'en';
   const named = row.payload.image;
-  const own = campaignPicture(key, locale);
-  if (own) return named === undefined || named === own.name ? own.url : null;
+  const campaign = campaignTemplate(row.templateKey);
+  if (campaign) {
+    const { image } = campaign;
+    return image && (named === undefined || named === image) ? campaignImageUrl(image, locale) : null;
+  }
   return isWelcomeImageVariant(named) ? welcomeImageUrl(named, locale) : null;
 }
 
@@ -254,7 +256,11 @@ export async function sendWhatsAppTemplate(
   const body = (await res.json().catch(() => ({}))) as GraphError & GraphSend;
   if (!res.ok) {
     const code = body.error?.code;
-    throw new ChannelError(classifyWhatsAppError(code, res.status), `meta_${String(code ?? res.status)}`);
+    throw new ChannelError(
+      classifyWhatsAppError(code, res.status),
+      `meta_${String(code ?? res.status)}`,
+      res.status,
+    );
   }
   const id = body.messages?.[0]?.id;
   if (!id) throw new ChannelError('retry', 'meta_no_id');

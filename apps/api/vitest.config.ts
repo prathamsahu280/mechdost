@@ -4,6 +4,7 @@ export default defineConfig({
   test: {
     include: ['test/**/*.test.ts'],
     globalSetup: ['test/global-setup.ts'],
+    setupFiles: ['test/no-network.ts'],
     testTimeout: 60_000,
     hookTimeout: 120_000,
     fileParallelism: false,

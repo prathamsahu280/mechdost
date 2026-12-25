@@ -1,8 +1,8 @@
 import type { WhatsAppLocale, WhatsAppTemplateKey } from '@mechdost/shared/whatsapp';
+import { marketingRefused, numberStance } from './marketing-optout';
 import { whatsAppEnabledFor, whatsAppUpdatesOn } from './notification-admin';
 import { enqueueNotification } from './notify';
 import { NumberIndexKeyMissing } from './optout-key';
-import { numberOptedOut } from './whatsapp-optout';
 import type { Tx } from './orders';
 
 /**
@@ -45,7 +45,13 @@ export async function queueWhatsApp(
   // With no index key the check cannot be made: fail closed (the missing key is reported once a minute as a code).
   if (to.supportThread !== true) {
     try {
-      if (await numberOptedOut(tx, to.phone)) return false;
+      const stance = await numberStance(tx, to.phone);
+      if (stance.off) return false;
+      // A bare STOP: no offers and invites any more, whoever queues them.
+      if (
+        await marketingRefused(tx, stance, { templateKey: input.event, locale: to.locale, userId: to.userId })
+      )
+        return false;
     } catch (err) {
       if (err instanceof NumberIndexKeyMissing) return false;
       throw err;

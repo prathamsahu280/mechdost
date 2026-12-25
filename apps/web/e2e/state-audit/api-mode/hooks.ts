@@ -7,6 +7,7 @@ import type { Page } from '@playwright/test';
 import type { AuditCase } from '../cases.ts';
 import type { ApiHooks } from '../harness.ts';
 import { auditMocksFor } from './baseline-fixtures.ts';
+import { campaignId } from './campaigns-fixtures.ts';
 import { clickIfPresent } from './hook-click.ts';
 import { HOME_JOB_CODE } from './home-fixtures.ts';
 import { installApi } from './mock-api.ts';
@@ -752,6 +753,21 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
     else {
       await tab.click();
       await settleApi(page);
+    }
+  }
+  // Campaigns (founder 2026-12-25): the address opens the tab; one campaign, or a new one, is a press away.
+  if (c.code === 'API-ADM-CAMPAIGNS') {
+    const view = c.state.view ?? 'list';
+    if (!['empty', 'list', 'error'].includes(view)) {
+      const press =
+        view === 'new'
+          ? main.locator('[data-track="admin_campaign_new"]')
+          : main.locator(`#campaign-${campaignId(view)}`);
+      if ((await press.count()) === 0) notes.push(`no way to ${view}`);
+      else {
+        await press.first().click();
+        await settleApi(page);
+      }
     }
   }
   // The Numbers tab (/partner/workshop/numbers, 2026-11-27 tab split) shows Performance without a toggle.

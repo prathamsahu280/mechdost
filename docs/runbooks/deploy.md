@@ -447,6 +447,7 @@ table is missing.
 
 The database is Supabase, and nothing on the server touches the schema. When a commit adds a migration (`packages/db/drizzle/NNNN_*.sql`):
 
+0. **Forgotten migrations stop the deploy, not the shop** (2026-12-25): the API and the worker look at their start for the columns the code cannot do without (`packages/db/src/repo/schema-check.ts`) and stop with the log line `migration_missing`; the new version never becomes healthy and the old one stays. Add a line there for every migration whose absence would break more than its own feature.
 1. Read the migration. It must be backward compatible (expand first, contract later; spec 14), because the running API keeps using the old code until the deploy finishes.
 2. From your machine: `pnpm db:migrate` (uses `DATABASE_URL` from your local `.env`).
 3. Then deploy (push or `gh workflow run deploy.yml`).

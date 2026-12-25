@@ -166,7 +166,7 @@ describe('one stored value for the website switch and the WhatsApp phrases', () 
     ]);
   });
 
-  it('a bare stop word changes nothing and reports the state', async () => {
+  it('a bare stop word leaves the updates on and reports the state (offers: marketing-stop.test.ts)', async () => {
     const p = await person();
     expect(await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'bare_stop' })).toMatchObject({
       scope: 'account',
@@ -223,6 +223,8 @@ describe('a message already queued when the person opts out is not sent', () => 
       .where(eq(s.notificationOutbox.recipientUserId, p.userId));
     const pick = (key: string) => rows.find((r) => r.templateKey === key)!;
     const as = (r: (typeof rows)[number]) => ({
+      templateKey: r.templateKey,
+      locale: 'en' as const,
       recipientUserId: r.recipientUserId,
       recipient: r.recipient,
       payload: r.payload as Record<string, unknown>,
@@ -232,7 +234,13 @@ describe('a message already queued when the person opts out is not sent', () => 
     expect(await whatsAppRowStillWanted(t(), as(pick('quote.message')))).toBe(false);
     expect(await whatsAppRowStillWanted(t(), as(pick('ticket.replied')))).toBe(true);
     // No account: the digest list.
-    const row = { recipientUserId: null, recipient: '+919720099002', payload: {} };
+    const row = {
+      templateKey: 'quote.message',
+      locale: 'en' as const,
+      recipientUserId: null,
+      recipient: '+919720099002',
+      payload: {},
+    };
     expect(await whatsAppRowStillWanted(t(), row)).toBe(true);
     await applyWhatsAppOptMessage(t(), { phone: '+919720099002', message: 'stop_notifications' });
     expect(await whatsAppRowStillWanted(t(), row)).toBe(false);
@@ -478,6 +486,8 @@ describe('every path that gives an account a number, and the number as the last 
     expect(await send({ userId: p.userId, phone: '+919740022005', locale: 'en' })).toBe(false);
     expect(
       await whatsAppRowStillWanted(t(), {
+        templateKey: 'quote.message',
+        locale: 'en',
         recipientUserId: p.userId,
         recipient: '+919740022005',
         payload: {},
@@ -490,7 +500,13 @@ describe('every path that gives an account a number, and the number as the last 
       .values({ userId: q.userId, channel: 'whatsapp', category: 'transactional', enabled: false });
     expect(await send({ userId: q.userId, phone: q.phone, locale: 'en' })).toBe(false);
     expect(
-      await whatsAppRowStillWanted(t(), { recipientUserId: q.userId, recipient: q.phone, payload: {} }),
+      await whatsAppRowStillWanted(t(), {
+        templateKey: 'quote.message',
+        locale: 'en',
+        recipientUserId: q.userId,
+        recipient: q.phone,
+        payload: {},
+      }),
     ).toBe(false);
   });
 
@@ -543,7 +559,13 @@ describe('every path that gives an account a number, and the number as the last 
         applyWhatsAppOptMessage(t(), { phone: '+919740022007', message: 'stop_notifications' }),
       ).rejects.toBeInstanceOf(NumberIndexKeyMissing);
       await expect(
-        whatsAppRowStillWanted(t(), { recipientUserId: null, recipient: '+919740022008', payload: {} }),
+        whatsAppRowStillWanted(t(), {
+          templateKey: 'quote.message',
+          locale: 'en',
+          recipientUserId: null,
+          recipient: '+919740022008',
+          payload: {},
+        }),
       ).rejects.toBeInstanceOf(NumberIndexKeyMissing);
       // The account switch itself still works without the key.
       await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'stop_notifications' });

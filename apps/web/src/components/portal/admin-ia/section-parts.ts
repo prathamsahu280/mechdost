@@ -14,7 +14,7 @@ export const ORDER_PARTS = [
 
 export const PARTNER_PARTS = ['list', 'invites', 'prices', 'agreement', 'history'] as const;
 
-export const NOTIFICATION_TABS = ['whatsapp', 'emails', 'notices'] as const;
+export const NOTIFICATION_TABS = ['whatsapp', 'emails', 'notices', 'campaigns'] as const;
 
 export const SERVICE_VIEWS = ['needs_routing', 'awaiting', 'active', 'closed'] as const;
 export const GARAGE_TABS = ['flags', 'odometer', 'photos', 'parts', 'papers'] as const;

@@ -1,4 +1,5 @@
 import type { StaffWaActionName } from './staff-wa';
+import type { CampaignTemplate } from './whatsapp-campaign';
 
 /**
  * WhatsApp via the Meta Cloud API directly (decision 2026-11-02, user: "i want the cheapest option";
@@ -49,13 +50,14 @@ export interface WhatsAppTemplate {
    */
   switchedBy?: string;
   /**
-   * Sent only when staff start a campaign, to people with the marketing consent; no event of the site sends it, so it has no
-   * switch in Admin -> Notifications (founder 2026-12-25, the launch offer). `image` is its own picture, the only one it goes out with.
+   * May be sent as a campaign (founder 2026-12-25, `whatsapp-campaign.ts`): marketing, a button that is the same for everybody, no
+   * value about one person, and its own picture, the only one it goes out with. No event of the site sends it, so it has no switch in
+   * Admin -> Notifications: a person starts each campaign. Meta must have approved it.
    */
-  campaign?: { image: string };
+  campaign?: CampaignTemplate;
   /** The last day its fixed words are true (`YYYY-MM-DD`, India): the sender refuses it from the next day on. */
   lastDay?: string;
-  /** The languages it exists in; both when absent. One language only is for a campaign staff send in that language. */
+  /** The languages it exists in; both when absent. One language only is for a campaign. */
   languages?: readonly WhatsAppLocale[];
 }
 
@@ -561,10 +563,24 @@ export const WHATSAPP_TEMPLATES = {
     header: 'image',
   },
   /**
+   * Invite to the mechanics who gave us their number (founder 2026-12-25: picture A, "hindi only", with the launch offer in it).
+   * Meta keeps the text as approved, and it names the offer: NEVER sent after 5 January 2027 (`lastDay`). After that a version without
+   * the offer needs its own entry and name (runbook whatsapp-templates.md).
+   */
+  'outreach.mechanic_invite': {
+    name: 'mechanic_network_invite',
+    category: 'marketing',
+    params: [],
+    audience: 'partner',
+    header: 'image',
+    campaign: { audiences: ['imported_list'], once: 'mechanic_invite', image: 'outreach/mechanic-invite' },
+    languages: ['hi'],
+    lastDay: '2027-01-05',
+  },
+  /**
    * The launch offer (founder 2026-12-25: "make a nice lil template on WhatsApp, which is really eye catchy ... it's fine if it gets
-   * flagged as marketing"; picture D and these words picked the same day). Catalogue entry only: nothing sends it yet, and the
-   * sender refuses it (`bad_image`) until the campaign tool names its picture. Meta keeps the text as approved: its amounts and its
-   * date must be the coupon's when it is sent, and it is NEVER sent after 5 January 2027 (`lastDay`).
+   * flagged as marketing"; picture D and these words picked the same day), for customers who agreed to offers. Meta keeps the text as
+   * approved: its amounts and its date must be the coupon's when it is sent, and it is NEVER sent after 5 January 2027 (`lastDay`).
    */
   'offer.launch': {
     name: 'launch_offer',
@@ -572,10 +588,18 @@ export const WHATSAPP_TEMPLATES = {
     params: [],
     audience: 'customer',
     header: 'image',
-    campaign: { image: 'offers/launch' },
+    campaign: {
+      audiences: ['consenting_customers'],
+      once: 'launch_offer',
+      onlyBefore: 'first_order',
+      image: 'offers/launch',
+    },
     lastDay: '2027-01-05',
   },
-  /** The same message with the other picture he likes, the number made of parts, in Hindi only (founder 2026-12-25). */
+  /**
+   * The same message with the other picture he likes, the number made of parts, in Hindi only (founder 2026-12-25). The same group as the
+   * first (`once`): nobody gets the offer under both pictures.
+   */
   'offer.launch_parts': {
     name: 'launch_offer_parts',
     category: 'marketing',
@@ -583,7 +607,12 @@ export const WHATSAPP_TEMPLATES = {
     audience: 'customer',
     header: 'image',
     switchedBy: 'offer.launch',
-    campaign: { image: 'offers/launch-parts' },
+    campaign: {
+      audiences: ['consenting_customers'],
+      once: 'launch_offer',
+      onlyBefore: 'first_order',
+      image: 'offers/launch-parts',
+    },
     lastDay: '2027-01-05',
     languages: ['hi'],
   },
@@ -631,15 +660,11 @@ export function whatsAppTemplateLanguages(key: WhatsAppTemplateKey): readonly Wh
   return def.languages ?? ['en', 'hi'];
 }
 
-/** A campaign's own picture, from the website's address (Meta fetches it at the send); null = not a campaign. */
-export function campaignPicture(
-  key: WhatsAppTemplateKey,
-  locale: WhatsAppLocale,
-): { name: string; url: string } | null {
-  const def: WhatsAppTemplate = WHATSAPP_TEMPLATES[key];
-  if (!def.campaign) return null;
-  const name = def.campaign.image;
-  return { name, url: `https://mechdost.com/wa/${name}-${locale}.png` };
+/** The language this reader gets the message in: their own, or the one it exists in. The queue and the sender take no other. */
+export function whatsAppTemplateLanguageFor(key: string, own: string): WhatsAppLocale {
+  const wanted: WhatsAppLocale = own === 'hi' ? 'hi' : 'en';
+  const has = isWhatsAppTemplateKey(key) ? whatsAppTemplateLanguages(key) : [wanted];
+  return has.includes(wanted) ? wanted : (has[0] ?? wanted);
 }
 
 /** Are the words of this template out of date (the day after its `lastDay` began in India)? */
@@ -648,6 +673,12 @@ export function whatsAppTemplateOver(key: WhatsAppTemplateKey, now: Date): boole
   return (
     def.lastDay !== undefined && now >= new Date(Date.parse(`${def.lastDay}T00:00:00+05:30`) + 86_400_000)
   );
+}
+
+/** The last day its words are true (`YYYY-MM-DD`, India); null for words that do not get old. */
+export function whatsAppTemplateLastDay(key: WhatsAppTemplateKey): string | null {
+  const def: WhatsAppTemplate = WHATSAPP_TEMPLATES[key];
+  return def.lastDay ?? null;
 }
 
 export function isWhatsAppTemplateKey(key: string): key is WhatsAppTemplateKey {
@@ -732,7 +763,8 @@ export function classifyWhatsAppError(code: number | undefined, httpStatus: numb
  * (`users.staff_wa_alerts`), and ops messages are not a person's setting.
  */
 export function whatsAppEventsFor(audience: 'customer' | 'partner'): WhatsAppTemplateKey[] {
+  // A campaign is not an update: it has its own way to stop (a bare STOP).
   return (Object.keys(WHATSAPP_TEMPLATES) as WhatsAppTemplateKey[]).filter(
-    (k) => WHATSAPP_TEMPLATES[k].audience === audience,
+    (k) => WHATSAPP_TEMPLATES[k].audience === audience && !('campaign' in WHATSAPP_TEMPLATES[k]),
   );
 }

@@ -38,7 +38,7 @@ in Admin -> Notifications. If Meta classes it MARKETING, keep the name rule in t
 4. **Only after your go-ahead:** `pnpm wa:templates --submit --yes`. Creates the missing templates only (never edits or
    deletes one that exists), waits through Meta rate limits, prints each result. Meta then reviews them (minutes to a day).
    **Only some of them** (2026-12-25, when the founder approved one wording and not the rest): add
-   `--only workshop_add_location` (several: `--only name_a,name_b`). It limits `--submit`, `--status` and the dry run to
+   `--only order_confirmed` (several: `--only name_a,name_b`). It limits `--submit`, `--status` and the dry run to
    these Meta names. An unknown or empty name stops the run with exit code 1 before Meta is asked. The run prints
    "Creating on Meta: ..." before it creates anything. Not together with `--save` or `--edit`. A template that sleeps on
    purpose still needs `--include`.
@@ -346,6 +346,20 @@ English: "Your MechDost {{1}} application {{2}} was not approved this time. Reas
 `seller`. Submit together with the three Mechanic Network staff templates (approved 2026-12-22; the lead submits after the review), then
 `--status --save` and switch the event on in Admin -> Notifications.
 
+## Messages of campaigns (2026-12-25)
+
+Marketing messages an owner sends to many people (`docs/runbooks/whatsapp-campaigns.md`). They carry the mark `campaign` in the catalogue, have a footer that says how to stop, and no switch in Admin → Notifications. The dry run checks them like the others, without the rule against offer wording.
+
+| Event key                  | Meta name                 | Purpose                                                          | Languages      | Button → URL                                                                                                                   | Last day       | Meta status                                                          |
+| -------------------------- | ------------------------- | ---------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------- | -------------------------------------------------------------------- |
+| `outreach.mechanic_invite` | `mechanic_network_invite` | Invites mechanics who gave us their number; names the ₹100 offer | Hindi only     | "अभी जुड़ें" `https://mechdost.com/hi/partners/apply/mechanic?utm_source=whatsapp&utm_medium=message&utm_campaign=mechanic-invite` | 5 January 2027 | submitted 2026-12-25, id 1917425666057484, waiting for Meta's review |
+| `offer.launch`             | `launch_offer`            | The launch offer, for customers who agreed to offers             | English, Hindi | "Shop now" / "अभी ख़रीदें", see below                                                                                             | 5 January 2027 | with Meta since 2026-12-25                                           |
+| `offer.launch_parts`       | `launch_offer_parts`      | The same words under the picture of parts                        | Hindi only     | as above                                                                                                                       | 5 January 2027 | see below                                                            |
+
+Picture of the invite: `apps/web/public/wa/outreach/mechanic-invite-hi.png` (design A with the offer, `docs/design/wa-mechanic-invite-2026-12-25/header-A-offer-hi.png`). The words are pinned in `packages/shared/test/whatsapp-mechanic-invite.test.ts`. Check it alone with `pnpm wa:templates --dry-run --only mechanic_network_invite`.
+
+**After 5 January 2027** the sender refuses the invite, because it names an offer that has ended. To go on inviting, a version without the offer line and with the picture `header-A-hi.png` needs its own entry and its own name at Meta (for example `mechanic_network_invite_v2`); a text Meta has approved is never changed under the same name. It carries the same group (`once: 'mechanic_invite'`), so whoever got the first version is left out: one invitation per number (founder, 2026-12-25).
+
 ## Launch offer `launch_offer` (2026-12-25, with Meta since that day) and `launch_offer_parts`
 
 Founder: "make a nice lil template on WhatsApp, which is really eye catchy ... it's fine if it gets flagged as marketing"; picture and words picked the same day ("I like the A and D"). Catalogue entry `offer.launch`: MARKETING, en + hi, image header (design D: `apps/web/public/wa/offers/launch-en.png`, `launch-hi.png`, from `docs/design/wa-launch-offer-2026-12-25/`), a body without variables (`notify-templates/{en,hi}.json` `offer.launch`), the footer "Reply STOP to stop offers" / "ऑफ़र बंद करने के लिए STOP लिखें", one static button "Shop now" / "अभी ख़रीदें" to `/shop?utm_source=whatsapp&utm_medium=message&utm_campaign=launch-offer` (Hindi `/hi/shop?…`; Admin → Analytics → Links lists it as "WhatsApp message: launch offer").
@@ -355,8 +369,8 @@ Founder: "make a nice lil template on WhatsApp, which is really eye catchy ... i
 - **NEVER send it after 5 January 2027.** The words name that day. The catalogue says so (`lastDay`), and the sender refuses the message from 6 January on, India time (`template_over`).
 - **The words and the picture hold the coupon's numbers** (₹100, ₹2,000, 5 January), and Meta keeps the text as approved. Before each send compare them with Admin → Coupons. Changed or paused there = do not send.
 - **Known wording gap, both templates:** they say "On an order of ₹2,000 or more" / "₹2,000 या ज़्यादा के ऑर्डर पर", but the minimum counts the products only, without the delivery charge. They are with Meta as they are; correct the words with an edit after the approval ("On products worth ₹2,000 or more" / "₹2,000 या ज़्यादा के सामान पर"). The home block, the offers page and the checkout say it exactly.
-- **Send nothing before `feat/wa-outreach` is live.** Until then a bare "STOP" only ends sales talk in the chat; that branch makes it switch marketing off for the number, which is what the footer promises (founder's ruling, 2026-12-25). "STOP NOTIFICATIONS" goes on ending every WhatsApp message.
-- **It is a campaign, not an event** (`campaign: true`): no switch in Admin → Notifications, and `wa-enable-all` leaves it out. Nothing in the site sends it. The sender sends it with its own picture and no other (`campaign.image` in the catalogue; a row that names another one is refused, `bad_image`), and only in a language it exists in (`template_language`). The pictures must be live on mechdost.com first (Meta fetches them by address).
+- **Send nothing before the release with campaigns is live** (migration 0183): only from then on a bare "STOP" ends offers for the number, which is what the footer promises (founder's ruling, 2026-12-25). "STOP NOTIFICATIONS" goes on ending every WhatsApp message.
+- **It is a campaign, not an event:** `campaign: { audiences: ['consenting_customers'], once: 'launch_offer', onlyBefore: 'first_order', image }`, the same mark as the invite. Customers who ordered before are left out. An owner sends it from Admin → Notifications → Campaigns; there is no switch, and `wa-enable-all` leaves it out. Both pictures carry the same group, so nobody gets the offer twice. **`launch_offer` goes out (picture D, English and Hindi); `launch_offer_parts` is the spare** (2026-12-25). The sender takes its own picture and no other (`bad_image`), and only a language it exists in (`template_language`). The pictures must be live on mechdost.com first (Meta fetches them by address).
 - Plain Cloud API sends of marketing templates end on 13 October 2027 (`docs/research/whatsapp.md`); the sender is fine until then.
 
 ## Workshop without its location (founder 2026-12-25, wording and submission approved)

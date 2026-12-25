@@ -8,6 +8,32 @@ Also fixed: the cart page no longer moves while its prices load (the footer came
 
 **Not run yet on `8e6a38bac`:** build, JS gate (the product page has one more small script), browser specs, audit, Hindi crawl, pictures, full lint, unit suites of web, shared, api and db. WebKit does not run on this PC (another browser revision is installed).
 
+## 2026-12-25, night - fix/announcement-strip-live (builder; not pushed; no migration)
+
+The launch offer was published for the strip at the top and never showed: the strip read the demo's browser store. It now shows the published text, read on the server, in English and Hindi, at one height for up to 80 letters (decision 2026-12-25 "The strip at the top", spec 08 "Content API"). Same fault, **not fixed yet:** the four `hero.*` texts and the map's first view (`docs/plans/dead-settings.md`).
+
+Checked: the unit tests of the reader and the strip, types and lint of the touched files, the strip measured on the last build at 320 to 1440 px with the default, the published and the longest texts. **Not run, for the next release:** the browser test `e2e/announcement-strip.api.ts` (phone and desktop), the full type check and lint, the JS gate.
+
+## 2026-12-25, afternoon - feat/wa-outreach (builder; not pushed; **migration 0183 by hand, before the code**)
+
+Founder, about 1,711 mechanics whose numbers "they gave to us": "We can make it in batches every hour so we send like 100-200 every hour". **Admin → Notifications → Campaigns** (owners only) sends one approved WhatsApp message to many people: one batch an hour for our number, the first of 50 at most, 10:00 to 19:00, never twice to one number, and it pauses itself when more than 8 % fail, when Meta minds, or when our rating falls. A list comes in with `pnpm db:outreach:import` (counts only; the file stays on the PC). **A bare STOP now ends offers and invites for that number, with or without an account**; order updates stay on. Decision, spec 08, 10, 12, 13, 14, runbook `whatsapp-campaigns.md`.
+
+**Nothing was sent.** No real number, no call to Meta, no live database. The founder's sheet was not opened.
+
+**The invite** is the founder's (picture A, Hindi only, with the offer): `outreach.mechanic_invite`, Meta name `mechanic_network_invite`, submitted by the lead (id 1917425666057484, waiting). Refused from 6 January 2027 on. **The policy line** he asked for stands in the terms and the privacy notice.
+
+**Order of the release:** migration `0183_wa_campaigns` by hand, deploy, look at the live policy pages (a text published in the admin would hide the new line), tick four webhook fields at Meta, `wa:templates --status --save` once Meta approved, then the runbook. **The launch offer is a campaign like the invite** since the merge of `main` 48143455e: both of its messages go to customers who agreed to offers, and nobody gets it under both pictures.
+
+**Changed on the way after three security reviews:** a landline is never read as a mobile, and an ordinary 77… or 78… mobile is never left out for its first digits; a message that may have arrived is not sent again after a pause; an entry of a webhook that cannot be read no longer costs the others their stop (statuses and messages too); the command on the page holds nothing anybody typed.
+
+**The second review the same night (N1 to N7) is in, each with a test:** after any HTTP 5xx nobody is written to twice; the API and the worker do not start without migration 0183; shares are judged over the last hundred answers and a number that is not on WhatsApp is no failure; the page says how many people will not be reached in time (started on 27 December at 10:00: about a hundred of 1,711, more with every order update); more ways to say stop, START OFFERS as the way back, and a complaint that begins like a stop is answered; the launch offer goes to nobody who ordered before and needs its coupon to run.
+
+**The Campaigns page was looked at in a browser** (1280 and 390 px, both languages): the history called "Made" a lifted limit, a campaign opened from far down the list began under the bar at the top; both fixed.
+
+**`main` 0c13e6e99 (workshops) is merged in.** One webhook: a location goes to the workshop's place or the ticket and is never a stop; one flag asks Meta to send again. **Gates on the merged tree, 26 December, 00:52 to 02:20:** types and lint of the four packages; the real build; the Campaigns specs (153) and the strip (26) three times on phone and laptop; the whole admin Home on both (76); the Hindi crawl of these pages (36); the audit rows (80); first load `/` 178.2 KB and `/checkout` 178.9 KB, as on `main`; whole suites: shared 2476, db 3591 (9 skipped), api 4269 (3 skipped), web 5285. After the build only tests and the names of two settings in the worker's code changed. The round found: a lost focus after saving on a busy phone, two guards that did not know the invite and START OFFERS, a setting read by a name in parts; all fixed.
+
+**Not proven here:** two workers at the same moment on two real connections (the test database has one); Meta's real answers; how many of the numbers are on WhatsApp.
+
 ## 2026-12-25, afternoon - feat/workshop-choose-dialog (builder; not pushed; no migration)
 
 Founder, 2026-12-25, about the Workshops page and the two approved workshops nobody can see. Items A to F of the lead's brief; decisions of the same date, specs 06, 07, 08, 10, 12, 18, runbook `workshop-listing.md`.

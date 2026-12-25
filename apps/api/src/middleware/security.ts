@@ -10,6 +10,12 @@ import { ApiError, errorBody } from '../errors';
 import type { AppEnv } from '../types';
 
 export const MAX_BODY_BYTES = 1024 * 1024; // 1 MB; photo uploads have their own limit (see below)
+/**
+ * WhatsApp deliveries: "Webhook payloads can be up to 3 MB" (Meta, Cloud API, "Set up webhooks", read 2026-12-25). Refusing a larger one
+ * than ours would lose every receipt and every STOP in it. The signature is checked on the raw bytes before anything is parsed.
+ */
+export const WHATSAPP_WEBHOOK_BODY_BYTES = 3 * 1024 * 1024;
+const WHATSAPP_WEBHOOK_PATH = '/webhooks/whatsapp';
 
 /** Client IP: the socket address, or the entry appended by the outermost trusted proxy. */
 export function clientIp(config: Config) {
@@ -58,16 +64,19 @@ const PHOTO_UPLOAD_PATH =
 /** Shop stock CSV uploads carry up to 1 MB of file plus the form envelope; that route has its own limit (routes/shop-tools.ts). */
 const SHOP_CSV_PATH = /^\/v1\/shop\/csv\/[^/]+\/(preview|apply)\/?$/;
 
-const defaultBodyLimit = bodyLimit({
-  maxSize: MAX_BODY_BYTES,
-  onError: (c) => c.json(errorBody(c, 'PAYLOAD_TOO_LARGE', 'Request body is too large'), 413),
-});
+const limitOf = (maxSize: number) =>
+  bodyLimit({
+    maxSize,
+    onError: (c) => c.json(errorBody(c, 'PAYLOAD_TOO_LARGE', 'Request body is too large'), 413),
+  });
+const defaultBodyLimit = limitOf(MAX_BODY_BYTES);
+const whatsAppWebhookLimit = limitOf(WHATSAPP_WEBHOOK_BODY_BYTES);
 /** Routes with their own, larger body limit: the global limit and the NUL check both skip them. */
 const hasOwnBodyLimit = (c: Context<AppEnv>) =>
   c.req.method === 'POST' && (PHOTO_UPLOAD_PATH.test(c.req.path) || SHOP_CSV_PATH.test(c.req.path));
 const bodyLimitExceptPhotos = createMiddleware<AppEnv>(async (c, next) => {
   if (hasOwnBodyLimit(c)) return next();
-  return defaultBodyLimit(c, next);
+  return c.req.path === WHATSAPP_WEBHOOK_PATH ? whatsAppWebhookLimit(c, next) : defaultBodyLimit(c, next);
 });
 
 /**
@@ -91,7 +100,8 @@ const imageCorp = createMiddleware<AppEnv>(async (c, next) => {
 /**
  * Postgres text cannot hold a NUL character (error 22021, a 500 per field). Refuse it once, at the edge: a `%00` in the
  * query string or a `\u0000` escape in a JSON body is a 422 INVALID_INPUT (audit 2026-12-09, M2). Only JSON bodies
- * are read (multipart photo uploads carry raw bytes and have their own checks).
+ * are read (multipart photo uploads carry raw bytes and have their own checks). WhatsApp's deliveries are left out: nothing of them is read
+ * before their signature is looked at, and that route takes the NUL out itself.
  */
 export const rejectNulBytes = createMiddleware<AppEnv>(async (c, next) => {
   const invalid = () =>
@@ -100,6 +110,7 @@ export const rejectNulBytes = createMiddleware<AppEnv>(async (c, next) => {
   const type = c.req.header('content-type') ?? '';
   if (
     !hasOwnBodyLimit(c) &&
+    c.req.path !== WHATSAPP_WEBHOOK_PATH &&
     /^application\/json/i.test(type) &&
     ['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.req.method)
   ) {

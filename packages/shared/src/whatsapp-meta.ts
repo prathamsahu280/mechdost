@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { linkTags, type LinkTags } from './tracked-links';
+import { campaignImageUrl, campaignTemplate, type CampaignReason } from './whatsapp-campaign';
 import { WELCOME_CHROME } from './whatsapp-welcome-image';
 import en from './notify-templates/en.json';
 import hi from './notify-templates/hi.json';
@@ -158,8 +160,11 @@ const TEMPLATE_SAMPLES: Partial<
   },
 };
 
+/** In both languages, or in Hindi alone for a template that exists only there (`WhatsAppTemplate.languages`). */
+type TemplateTexts = Record<WhatsAppLocale, string> | { hi: string; en?: undefined };
+
 interface ButtonCopy {
-  label: Record<WhatsAppLocale, string>;
+  label: TemplateTexts;
   /** Staff alerts: the quick-reply button shown before the link (its payload is a signed token at send time). */
   reply?: Record<WhatsAppLocale, string>;
   /** A second quick reply (a held Mechanic Network post: Remove), shown after `reply`. */
@@ -181,8 +186,8 @@ const staffLogin = (adminPath: string): { path: string; pathHi: string } => ({
 });
 
 /**
- * The launch offer (founder 2026-12-25), the same under both pictures. A bare "STOP" ends offers for a number from `feat/wa-outreach`
- * on; before that it changes nothing, so these templates must not go out earlier (that branch is also what sends them).
+ * The launch offer (founder 2026-12-25), the same under both pictures. What the footer promises is true since migration 0183: a bare
+ * "STOP" ends offers for that number.
  */
 const LAUNCH_OFFER_COPY: { button: ButtonCopy; footer: Record<WhatsAppLocale, string> } = {
   footer: { en: 'Reply STOP to stop offers', hi: 'ऑफ़र बंद करने के लिए STOP लिखें' },
@@ -196,7 +201,7 @@ const LAUNCH_OFFER_COPY: { button: ButtonCopy; footer: Record<WhatsAppLocale, st
 /** Button per catalogue entry with a `urlParam` (labels ≤ 25 characters). Partner templates have none. */
 export const META_TEMPLATE_COPY: Record<
   WhatsAppTemplateKey,
-  { button?: ButtonCopy; footer?: Record<WhatsAppLocale, string> }
+  { button?: ButtonCopy; footer?: TemplateTexts }
 > = {
   // Picture welcomes (founder 2026-12-17): image header, bold greeting, footer with the opt-out phrase, a static button with UTM marks.
   'account.welcome_photo': {
@@ -417,6 +422,14 @@ export const META_TEMPLATE_COPY: Record<
       ...staffLogin('/admin/ustaad?section=appeals'),
     },
   },
+  // The founder's words (2026-12-25), Hindi only. The footer is true because a bare STOP ends every marketing message to the number.
+  'outreach.mechanic_invite': {
+    footer: { hi: 'STOP लिखकर भेजें, फिर संदेश नहीं आएगा' },
+    button: {
+      label: { hi: 'अभी जुड़ें' },
+      path: '/hi/partners/apply/mechanic?utm_source=whatsapp&utm_medium=message&utm_campaign=mechanic-invite',
+    },
+  },
 };
 
 const BODIES: Record<
@@ -435,6 +448,7 @@ const BODIES: Record<
     ustaad: Record<string, string>;
     ops: Record<string, string>;
     staff: Record<string, string>;
+    outreach: Record<string, string>;
     offer: Record<string, string>;
   }
 > = {
@@ -459,6 +473,7 @@ export function whatsAppBodyText(key: WhatsAppTemplateKey, locale: WhatsAppLocal
       | 'ustaad'
       | 'ops'
       | 'staff'
+      | 'outreach'
       | 'offer'
     ),
     string,
@@ -468,6 +483,50 @@ export function whatsAppBodyText(key: WhatsAppTemplateKey, locale: WhatsAppLocal
   // A variant without words of its own says those of its event (`offer.launch_parts`: another picture, the same message).
   const base = whatsAppSwitchKey(key);
   return base !== key && isWhatsAppTemplateKey(base) ? whatsAppBodyText(base, locale) : '';
+}
+
+/** The link tags of a campaign template's button, the same in both languages; null when it has none (then no visit can be counted). */
+export function campaignLinkTags(key: WhatsAppTemplateKey): LinkTags | null {
+  const path = META_TEMPLATE_COPY[key].button?.path ?? '';
+  const tags = linkTags(path.slice(path.indexOf('?') + 1));
+  return tags.source === '' ? null : tags;
+}
+
+/** Why a campaign stopped by itself, as part of a sentence for the staff notice. */
+export const campaignReasonWords = (reason: CampaignReason, locale: WhatsAppLocale): string =>
+  (locale === 'hi' ? hi : en).campaignReason[reason];
+
+export interface CampaignMessage {
+  image: string | null;
+  body: string;
+  footer: string;
+  button: { label: string; url: string } | null;
+}
+
+/** A campaign message as the reader sees it, for the preview in the admin: the same texts that go to Meta. null = not in this language. */
+export function campaignMessage(
+  key: WhatsAppTemplateKey,
+  locale: WhatsAppLocale,
+  values: Readonly<Record<string, string>>,
+): CampaignMessage | null {
+  if (!whatsAppTemplateLanguages(key).includes(locale)) return null;
+  const params: readonly string[] = WHATSAPP_TEMPLATES[key].params;
+  const { footer, button } = META_TEMPLATE_COPY[key];
+  const image = campaignTemplate(key)?.image;
+  return {
+    image: image ? campaignImageUrl(image, locale) : null,
+    body: whatsAppBodyText(key, locale).replace(
+      /\{\{(\d+)\}\}/gu,
+      (hole, n: string) => values[params[Number(n) - 1] ?? ''] ?? hole,
+    ),
+    footer: footer?.[locale] ?? '',
+    button: button
+      ? {
+          label: button.label[locale] ?? '',
+          url: `${WHATSAPP_BUTTON_ORIGIN}${locale === 'hi' ? (button.pathHi ?? button.path) : button.path}`,
+        }
+      : null,
+  };
 }
 
 export function buildMetaTemplates(): BuiltMetaTemplate[] {
@@ -493,7 +552,7 @@ export function buildMetaTemplates(): BuiltMetaTemplate[] {
         },
       ];
       const footer = META_TEMPLATE_COPY[key].footer;
-      if (footer) components.push({ type: 'FOOTER', text: footer[language] });
+      if (footer) components.push({ type: 'FOOTER', text: footer[language] ?? '' });
       const button = META_TEMPLATE_COPY[key].button;
       const buttonPath = button ? (language === 'hi' ? (button.pathHi ?? button.path) : button.path) : '';
       if (button && (def.urlParam || !buttonPath.includes('{{1}}'))) {
@@ -505,7 +564,7 @@ export function buildMetaTemplates(): BuiltMetaTemplate[] {
             ...(button.reply2 ? [{ type: 'QUICK_REPLY' as const, text: button.reply2[language] }] : []),
             {
               type: 'URL',
-              text: button.label[language],
+              text: button.label[language] ?? '',
               url: `${WHATSAPP_BUTTON_ORIGIN}${buttonPath}`,
               ...(def.urlParam
                 ? { example: [`${WHATSAPP_BUTTON_ORIGIN}${buttonPath.replace('{{1}}', sample)}`] }

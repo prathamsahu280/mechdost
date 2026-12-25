@@ -15,6 +15,8 @@ export const RATE_RULES = {
   catalogueImport: { name: 'catalogue_import', limit: 30, windowSeconds: 3600 },
   /** Staff test sends of an email template to their own address (spec 10): a typo must not become a mail loop. */
   emailTest: { name: 'email_test', limit: 20, windowSeconds: 3600 },
+  /** A campaign's message to the staff member's own WhatsApp number (spec 10 "Campaigns"): each one is paid for. */
+  campaignTest: { name: 'campaign_test', limit: 10, windowSeconds: 3600 },
   /** Staff searches and audit queries (customer search, audit viewer, the people of the WhatsApp report): scans over indexes, so a typing burst is fine, a script is not. */
   adminSearch: { name: 'admin_search', limit: 30, windowSeconds: 60 },
   /** CSV exports (request and download each count): a few per hour per staff member is plenty, a script is not. */
