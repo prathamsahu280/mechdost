@@ -2,7 +2,7 @@
 
 Founder: "Can u make the offer properly branded on the shop or the cart page too, u can research on how popular and successful ecommerce websites do it". Research `research/offer-merchandising.md`; decision 2026-12-25 "The launch offer on the shop pages and in the cart"; spec 03. Built: a band beside the title of the shop pages (never above the products), one line near the price, a card with the way to the minimum in the cart, the offer as a line of the cart's total, a line in the empty cart, the same yellow chip at the checkout, and two off-switches in Admin → Settings → Catalogue. **The founder judges the pictures before anything ships.**
 
-@@STATE@@
+Checked: unit tests of the band, the line, the card and the switches. **Not run yet:** the browser tests (`e2e/offer-shop-cart.api.ts`, phone and desktop, three times), the api test of the switches, full type check, lint, suites, the audit row `API-SHOP-OFFER`, the Hindi crawl and the JS gate.
 
 ## 2026-12-25, afternoon - feat/launch-offer (builder; not pushed; no migration)
 
