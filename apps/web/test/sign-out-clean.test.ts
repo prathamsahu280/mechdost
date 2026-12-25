@@ -49,6 +49,7 @@ beforeEach(() => {
     ['mechdost-ustaad-draft:dm:t1', 'unsent message'],
     ['md-admin-filters:support', '{"flags":["late"]}'],
     ['md-admin-filters:coins', '{"query":"Asha Verma","flags":[]}'],
+    ['md-admin-recent', '{"v":1,"ids":["refunds"]}'],
   ]);
   vi.stubGlobal('localStorage', {
     get length() {
@@ -146,6 +147,13 @@ describe('sign-out leaves nothing of the account on screen', () => {
     expect(events).toContain('ls-removed:md-admin-filters:support');
     expect(events).toContain('ls-removed:md-admin-filters:coins');
     expect(events).not.toContain('ls-removed:mechdost-theme');
+  });
+
+  it('forgets the admin screens opened last, by sign-out and when the session ended elsewhere', async () => {
+    const { ADMIN_RECENT_KEY } = await import('../src/lib/admin-recent');
+    const { forgetAccountKeys } = await import('../src/lib/auth/sign-out');
+    forgetAccountKeys();
+    expect(events).toContain(`ls-removed:${ADMIN_RECENT_KEY}`);
   });
 
   it('the inline admin filter prefix matches the list filter store', async () => {

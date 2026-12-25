@@ -24,6 +24,7 @@ import {
 import { PhotoPicker, QuoteAttachments, SeenMark } from '@/components/quotes/quote-attachments';
 import { portalField, portalFieldBare, portalPrimary, portalQuiet } from './portal-styles';
 import { adminCard } from './admin-ui';
+import { useTabParam } from './admin-ia/sub-sections';
 import { AdminToolbar } from './admin-page-header';
 
 type List =
@@ -48,7 +49,8 @@ export function QuoteDeskApi() {
   const t = useTranslations('portal');
   const q = useTranslations('quote');
   const locale = useLocale();
-  const [view, setView] = useState<AdminQuoteView>('waiting');
+  const [chosen, setView] = useTabParam<AdminQuoteView>(ADMIN_QUOTE_VIEWS);
+  const view = chosen ?? 'waiting';
   const [list, setList] = useState<List>({ kind: 'loading' });
   const [selected, setSelected] = useState<string | null>(null);
   const [detail, setDetail] = useState<Detail>({ kind: 'none' });
@@ -77,6 +79,10 @@ export function QuoteDeskApi() {
     setDetail(res.ok ? { kind: 'ok', quote: res.data } : { kind: 'error', code: res.code });
   }, [locale, selected]);
 
+  // The view changes by a click or by the address (the search): the other view's rows never stand under it.
+  useEffect(() => {
+    setList({ kind: 'loading' });
+  }, [view]);
   useEffect(() => {
     void loadList();
   }, [loadList]);
@@ -107,7 +113,6 @@ export function QuoteDeskApi() {
               data-consistency-exempt="view chips are toggles, not action buttons"
               onClick={() => {
                 setView(v);
-                setList({ kind: 'loading' });
               }}
               className={`press min-h-10 rounded-button px-3 text-sm font-bold ${
                 view === v

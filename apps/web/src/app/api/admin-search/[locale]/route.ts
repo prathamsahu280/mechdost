@@ -9,7 +9,7 @@ import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
 import { searchNavPart } from '@mechdost/shared/site-nav-overrides';
 import { adminHidden } from '@/lib/admin-hidden';
-import { buildAdminSubItems } from '@/lib/admin-search-index';
+import { adminSectionWords, buildAdminSubItems } from '@/lib/admin-search-index';
 import { ADMIN_HOME_ID } from '@/lib/admin-search-items';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { routing } from '@/i18n/routing';
@@ -22,14 +22,20 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ locale: str
   if (adminHidden(req.cookies.get(STAFF_HINT)?.value) || !routing.locales.some((l) => l === locale))
     return new NextResponse(null, { status: 404 });
   const own = locale === 'hi' ? hi : en;
-  const items = buildAdminSubItems(own, locale === 'hi' ? en : hi, { apiSettings: AUTH_MODE === 'firebase' });
-  // Titled as in the admin nav.
+  const other = locale === 'hi' ? en : hi;
+  const items = buildAdminSubItems(own, other, { apiSettings: AUTH_MODE === 'firebase' });
+  // Titled as in the admin nav. `keywords` is for the admin's own search; the shop header has its phrases already.
   const pages = [
-    { id: ADMIN_HOME_ID, title: own.siteSearch.dest_admin_console },
+    {
+      id: ADMIN_HOME_ID,
+      title: own.siteSearch.dest_admin_console,
+      keywords: adminSectionWords('overview', other),
+    },
     ...ADMIN_SECTIONS.filter((s) => s !== 'overview').map((section) => ({
       id: `admin_${section}`,
       title: own.portal[`nav_${section}`],
       section,
+      keywords: adminSectionWords(section, other),
     })),
   ];
   // `entries` (retitled or hidden console pages) and `custom` (the admin's own links into the console).

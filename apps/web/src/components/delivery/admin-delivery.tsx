@@ -52,10 +52,8 @@ import type {
 } from '@/lib/delivery/types';
 import { countdown, deliveryErrorKey, deliveryPhotoHref, kmText, ratingFromX10 } from '@/lib/delivery/view';
 import { cityLabel, useScopeCities } from '../portal/admin-city-picker';
+import { useTabParam } from '../portal/admin-ia/sub-sections';
 import { PayoutsTab } from './admin-delivery-payouts';
-import type { AdminPanel } from '@mechdost/shared/admin-access';
-import { adminAnchor } from '@/lib/admin-anchors';
-import { useHashTab } from '@/lib/admin-hash-target';
 import { useAdminPanels } from '@/lib/use-admin-permissions';
 import { useDisclosureFocus } from '@/lib/use-disclosure-focus';
 import { useStatusLine } from './status-line';
@@ -63,7 +61,6 @@ import { useStatusLine } from './status-line';
 /** Staff photo links open on the API origin (signed image route, DC-B7). */
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? '';
 
-type Tab = AdminPanel<'delivery'>;
 const VIEWS: readonly AdminJobsView[] = ['needs_agent', 'offered', 'active', 'failed', 'returning', 'done'];
 const POLL_MS = 15_000;
 
@@ -78,17 +75,13 @@ export function AdminDelivery() {
   const client = useAdminDeliveryClient();
   // Only the tabs this role's API calls allow (shared access table, audit batch B): finance opens on Payouts.
   const tabs = useAdminPanels('delivery');
-  const [picked, setTab] = useState<Tab | null>(null);
-  const tab = picked !== null && tabs.includes(picked) ? picked : (tabs[0] ?? null);
-  // The header search opens a tab directly (`#admin-delivery-tab-jobs`, founder 2026-12-06).
-  useHashTab(adminAnchor.deliveryTab, tabs, setTab);
+  const [tab, setTab] = useTabParam(tabs);
   return (
     <div className="space-y-4">
       <div role="group" aria-label={t('sectionLabel')} className="flex flex-wrap gap-2">
         {tabs.map((k) => (
           <button
             key={k}
-            id={adminAnchor.deliveryTab(k)}
             type="button"
             aria-pressed={tab === k}
             className={tab === k ? portalPrimary : portalQuiet}

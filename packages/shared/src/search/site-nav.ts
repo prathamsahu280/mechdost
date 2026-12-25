@@ -911,14 +911,17 @@ export function matchDestinations(
   query: string,
   candidates: readonly NavCandidate[],
   limit = NAV_MATCH_MAX,
+  /** `false` in the admin's own search: no products there, so "brand" or "battery" is a word like any other. */
+  shop = true,
 ): NavMatch[] {
   const flat = normalizeNavText(query).slice(0, MAX_CHARS);
   if (Array.from(flat.replace(/ /g, '')).length < QUERY_MIN) return [];
   const q = navTokens(flat).slice(0, MAX_WORDS);
   if (q.length === 0) return [];
-  const roadside = matchesRoadsideIntent(query);
+  const roadside = shop && matchesRoadsideIntent(query);
+  const isProductWord = (w: string) => shop && CATALOGUE.has(w);
   // Only product words ("exide battery", "20w40 oil"): a product search, no page (unless it means a breakdown).
-  if (!roadside && q.every((t) => CATALOGUE.has(t.w) || /\d/u.test(t.w))) return [];
+  if (shop && !roadside && q.every((t) => isProductWord(t.w) || /\d/u.test(t.w))) return [];
 
   // Pass 1: how well each destination's words (title and every phrase) explain each typed word.
   const rows = candidates.map((c) => {
@@ -941,8 +944,8 @@ export function matchDestinations(
   // A product word ("bike battery", "car tyre") makes it a product search unless one phrase explains every word
   // ("battery dead", "flat tyre"), or the sentence has two or more known words that are not product words ("galat
   // part mila complaint"): then the product word is one more word.
-  const intentWords = q.filter((t, i) => known[i] === true && !CATALOGUE.has(t.w)).length;
-  const strict = q.some((t) => CATALOGUE.has(t.w)) && intentWords < 2;
+  const intentWords = q.filter((t, i) => known[i] === true && !isProductWord(t.w)).length;
+  const strict = q.some((t) => isProductWord(t.w)) && intentWords < 2;
   const shape: QueryShape = {
     q,
     k: Math.max(1, k),

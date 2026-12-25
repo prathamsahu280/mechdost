@@ -91,16 +91,23 @@ export const ADMIN_PARTS = [
     (p) => `orders/${p}`,
   ),
   ...['waiting', 'overdue', 'in_progress', 'attention', 'closed'].map((p) => `refunds/${p}`),
-  ...['needs_routing', 'awaiting', 'active', 'closed'].map((p) => `services/${p}`),
+  ...['needs_routing', 'awaiting', 'active', 'closed', 'types'].map((p) => `services/${p}`),
   ...['queue', 'settings'].map((p) => `roadside/${p}`),
   ...['active', 'done'].map((p) => `support/${p}`),
   ...['list', 'invites', 'prices', 'agreement', 'changes', 'payouts'].map((p) => `partners/${p}`),
-  ...['customer', 'shop', 'staff', 'budget', 'history'].map((p) => `notifications/${p}`),
-  ...['products', 'segments', 'synonyms', 'vehicles', 'reco'].map((p) => `catalogue/${p}`),
+  ...['whatsapp', 'emails', 'notices'].map((p) => `notifications/${p}`),
+  ...['products', 'segments', 'synonyms', 'vehicles', 'reco', 'boosts'].map((p) => `catalogue/${p}`),
   ...['texts', 'policies'].map((p) => `content/${p}`),
   ...['home', 'search'].map((p) => `layout/${p}`),
   ...['accounts', 'cod', 'signups'].map((p) => `customers/${p}`),
   ...['adjust', 'activity'].map((p) => `coins/${p}`),
+  // Screens with a tab row of their own: the address opens the tab since 2026-12-25.
+  ...['jobs', 'applications', 'agents', 'payouts', 'requests', 'settings'].map((p) => `delivery/${p}`),
+  ...['waiting', 'active', 'offered', 'expiring', 'closed'].map((p) => `quotes/${p}`),
+  ...['pending', 'approved', 'hidden'].map((p) => `reviews/${p}`),
+  ...['flags', 'odometer', 'photos', 'parts', 'papers'].map((p) => `garage/${p}`),
+  ...['suggestions', 'answers', 'notes'].map((p) => `chatbot/${p}`),
+  ...['overview', 'workshops', 'growth', 'links'].map((p) => `analytics/${p}`),
 ] as const;
 
 const adminPath = (s: string) => (s === 'overview' ? '/admin' : `/admin/${s}`);

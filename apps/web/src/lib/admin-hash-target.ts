@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-import { tabFromAnchor } from './admin-anchors';
+import { useEffect, useState } from 'react';
 
 /**
  * Arriving at an item inside an admin page from the header search (founder 2026-12-06): `/admin/usage#ops-…`. The
@@ -94,21 +93,4 @@ export function useHashTarget(): void {
       undo?.();
     };
   }, [wanted]);
-}
-
-/** A tabbed section opens the tab the address or the palette asks for (once per request; the person may switch after). */
-export function useHashTab<T extends string>(
-  anchor: (tab: string) => string,
-  tabs: readonly T[],
-  pick: (tab: T) => void,
-): void {
-  const wanted = useHashId();
-  const done = useRef<{ id: string } | null>(null);
-  useEffect(() => {
-    if (wanted === null || done.current === wanted) return;
-    const tab = tabFromAnchor(wanted.id, anchor, tabs);
-    if (tab === null) return;
-    done.current = wanted;
-    pick(tab);
-  }, [wanted, anchor, tabs, pick]);
 }

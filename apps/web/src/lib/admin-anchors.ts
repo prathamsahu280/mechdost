@@ -6,16 +6,6 @@ export const adminAnchor = {
   opsMonitor: (code: string) => `ops-${code}`,
   usageMetric: (code: string) => `usage-${code}`,
   setting: (key: string) => `api-setting-${key}`,
-  deliveryTab: (tab: string) => `admin-delivery-tab-${tab}`,
-  roadsideTab: (tab: string) => `admin-roadside-tab-${tab}`,
+  /** A partner application's card (a row on Home opens it). */
+  application: (code: string) => `application-${code}`,
 } as const;
-
-/** The tab a `#admin-<section>-tab-<tab>` id asks for, when it is one of `tabs`. */
-export function tabFromAnchor<T extends string>(
-  id: string | null | undefined,
-  anchor: (tab: string) => string,
-  tabs: readonly T[],
-): T | null {
-  if (!id) return null;
-  return tabs.find((t) => anchor(t) === id) ?? null;
-}

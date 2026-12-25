@@ -6,7 +6,6 @@
 import { describe, expect, it } from 'vitest';
 import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
-import { ADMIN_PANEL_ACCESS } from '@mechdost/shared/admin-access';
 import { OPS_MONITOR_CODES } from '@mechdost/shared/ops-alerts';
 import { ROLES } from '@mechdost/shared/rbac';
 import { SETTING_KEYS } from '@mechdost/shared/settings';
@@ -15,6 +14,7 @@ import { EMPTY_SEARCH_NAV } from '@mechdost/shared/site-nav-overrides';
 import { USAGE_METRIC_CODES } from '@mechdost/shared/usage';
 import type { SearchPage } from '../src/components/site/search-data';
 import { buildAdminSubItems } from '../src/lib/admin-search-index';
+import { ADMIN_TAB_PLACES } from '../src/lib/admin-search-places';
 import { SETTINGS_CATEGORY_IDS } from '../src/lib/admin-settings-registry';
 import { ALL_ADMIN_SECTIONS } from '../src/lib/sections';
 import { buildNavCandidates, buildSubCandidates, type NavViewer } from '../src/lib/site-nav-candidates';
@@ -61,7 +61,7 @@ describe('admin sub-items in the header search', () => {
 
   it('is hidden from a role without the Usage section (support agent: no settings:read)', () => {
     expect(ROLES.support_agent.permissions).not.toContain('settings:read');
-    expect(search('en', staff('support_agent'))).toEqual([]);
+    expect(search('en', staff('support_agent')).filter((s) => s.dest === 'admin_usage')).toEqual([]);
     expect(search('en', staff('super_admin')).length).toBeGreaterThan(0);
   });
 
@@ -87,7 +87,8 @@ describe('admin sub-items in the header search', () => {
 
   it('the admin hiding a section hides its items too', () => {
     const hidden = { ...EMPTY_SEARCH_NAV, entries: { admin_usage: { hidden: true } } };
-    expect(search('en', staff('super_admin'), QUERY, hidden)).toEqual([]);
+    const found = search('en', staff('super_admin'), QUERY, hidden);
+    expect(found.filter((s) => s.dest === 'admin_usage')).toEqual([]);
   });
 
   it('a tab keeps its own rule: finance sees Delivery payouts, not the jobs queue', () => {
@@ -104,14 +105,15 @@ describe('the generated index stays complete', () => {
   const enItems = buildAdminSubItems(en, hi, { apiSettings: true });
   const hiItems = buildAdminSubItems(hi, en, { apiSettings: true });
 
-  it('every monitor, meter, settings category, setting and queue tab has a title in both languages', () => {
+  it('every monitor, meter, settings category, setting and tab has a title in both languages', () => {
     const expected =
       OPS_MONITOR_CODES.length +
       USAGE_METRIC_CODES.length +
       SETTINGS_CATEGORY_IDS.length +
       SETTING_KEYS.length +
-      Object.keys(ADMIN_PANEL_ACCESS.delivery).length +
-      Object.keys(ADMIN_PANEL_ACCESS.roadside).length;
+      // Two tabs are the screen itself (Partners, Home layout): their words lead there, no row says it twice.
+      ADMIN_TAB_PLACES.filter((p) => !p.isScreen).length;
+    expect(ADMIN_TAB_PLACES.filter((p) => p.isScreen).map((p) => p.section)).toEqual(['partners', 'layout']);
     expect(enItems).toHaveLength(expected);
     expect(hiItems).toHaveLength(expected);
   });
@@ -130,5 +132,8 @@ describe('the generated index stays complete', () => {
     const demo = buildAdminSubItems(en, hi, { apiSettings: false });
     expect(demo.some((i) => i.id.startsWith('settings.key.'))).toBe(false);
     expect(demo.some((i) => i.id.startsWith('settings.cat.'))).toBe(true);
+    expect(new Set(demo.filter((i) => i.id.includes('.tab.')).map((i) => i.section))).toEqual(
+      new Set(['delivery', 'roadside']),
+    );
   });
 });

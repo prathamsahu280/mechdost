@@ -1,9 +1,6 @@
-import type { AdminSection } from '@/lib/sections';
-
 /**
- * Part codes (`?tab=`) that other places link to: Home rows, the command palette and shared links. The section
- * itself declares the same ids with `useSectionParts`; this table only lists the ones worth a direct link. Ids are
- * codes, never translated. `labelKey` is a `portal` message key.
+ * Tab codes (`?tab=`) of the admin screens: what the address, the Home rows, the search (Ctrl+K) and shared links name.
+ * Codes, never translated. The search's table (`lib/admin-search-places.ts`) is held equal to these by a test.
  */
 export const ORDER_PARTS = [
   'needs',
@@ -17,15 +14,8 @@ export const ORDER_PARTS = [
 
 export const PARTNER_PARTS = ['list', 'invites', 'prices', 'agreement', 'history'] as const;
 
-export const NOTIFICATION_PARTS = ['customer', 'shop', 'staff', 'budget', 'history'] as const;
+export const NOTIFICATION_TABS = ['whatsapp', 'emails', 'notices'] as const;
 
-export const PALETTE_PARTS: readonly {
-  section: AdminSection;
-  tab: string;
-  labelKey: 'queue_needs' | 'queue_awaiting' | 'queue_done' | 'kpi_priceRequests';
-}[] = [
-  { section: 'orders', tab: 'needs', labelKey: 'queue_needs' },
-  { section: 'orders', tab: 'awaiting', labelKey: 'queue_awaiting' },
-  { section: 'orders', tab: 'done', labelKey: 'queue_done' },
-  { section: 'partners', tab: 'prices', labelKey: 'kpi_priceRequests' },
-];
+export const SERVICE_VIEWS = ['needs_routing', 'awaiting', 'active', 'closed'] as const;
+export const GARAGE_TABS = ['flags', 'odometer', 'photos', 'parts', 'papers'] as const;
+export const CHATBOT_TABS = ['suggestions', 'answers', 'notes'] as const;
