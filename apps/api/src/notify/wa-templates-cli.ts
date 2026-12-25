@@ -39,9 +39,13 @@ export interface CliDeps {
 
 /**
  * Built but not wanted yet: `--submit` leaves these out unless named with `--include`. The held-post photo version waits for an
- * image-safety check on Mechanic Network uploads (Q-U6; lead 2026-12-22).
+ * image-safety check on Mechanic Network uploads (Q-U6; lead 2026-12-22). The invite to mechanics waits for the founder's words and
+ * picture (2026-12-25): a name Meta has seen cannot be used again for another text.
  */
-const ASLEEP: ReadonlySet<WhatsAppTemplateKey> = new Set(['staff.ustaad_held_post_photo']);
+const ASLEEP: ReadonlySet<WhatsAppTemplateKey> = new Set([
+  'staff.ustaad_held_post_photo',
+  'outreach.mechanic_invite',
+]);
 
 /**
  * The example picture Meta reviews with an image-header template: always a MechDost brand picture from the repo, never

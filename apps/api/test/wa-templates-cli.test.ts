@@ -15,6 +15,8 @@ const ENV = {
 const CATALOGUE_COUNT = Object.keys(WHATSAPP_TEMPLATES).length;
 /** Image-header templates are submitted by hand (Meta's upload handle), never by this command. */
 const IMAGE_TEMPLATE_COUNT = Object.values(WHATSAPP_TEMPLATES).filter((t) => 'header' in t).length;
+/** Kept asleep without a picture: the invite to mechanics, until the founder has seen its final words (2026-12-25). */
+const ASLEEP_TEXT_COUNT = 1;
 
 interface Call {
   method: string;
@@ -168,7 +170,10 @@ describe('--submit', () => {
     const code = await runWaTemplates(['--submit', '--yes'], ENV, h.deps);
     expect(code).toBe(0);
     const posts = h.calls.filter((c) => c.method === 'POST');
-    expect(posts).toHaveLength((CATALOGUE_COUNT - IMAGE_TEMPLATE_COUNT) * 2 - 1);
+    expect(posts).toHaveLength((CATALOGUE_COUNT - IMAGE_TEMPLATE_COUNT - ASLEEP_TEXT_COUNT) * 2 - 1);
+    // A name Meta has seen cannot be used again: the first version of a text must not go out by accident.
+    expect(posts.some((c) => (c.body as { name: string }).name === 'mechanic_invite')).toBe(false);
+    expect(h.text()).toContain('skipped mechanic_invite/hi: kept asleep on purpose');
     expect(h.text()).toContain('skipped account_welcome_photo/en: image header');
     expect(h.calls.every((c) => c.method === 'GET' || c.method === 'POST')).toBe(true);
     expect(posts.every((c) => c.url.endsWith('/112233445566778/message_templates'))).toBe(true);

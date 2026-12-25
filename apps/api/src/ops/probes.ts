@@ -66,6 +66,9 @@ interface PhoneFields {
   messaging_limit_tier?: string;
   status?: string;
 }
+interface BusinessLimit {
+  whatsapp_business_manager_messaging_limit?: string;
+}
 interface DebugToken {
   data?: { expires_at?: number; is_valid?: boolean };
 }
@@ -99,7 +102,14 @@ export async function whatsAppHealth(
     quality = q === 'GREEN' ? 0 : q === 'YELLOW' ? 1 : q === 'RED' ? 2 : null;
     if (phone.status && !['CONNECTED', 'MIGRATED'].includes(phone.status.toUpperCase())) quality = 2;
   }
-  const tierLimit = phone?.messaging_limit_tier ? (TIER_LIMIT[phone.messaging_limit_tier] ?? null) : null;
+  // Meta moved the limit from the number to the business and calls the old field deprecated (read 2026-12-25): when it is gone, the new one
+  // is asked for on its own, so that an answer without it costs nothing else.
+  let tier = phone?.messaging_limit_tier;
+  if (phone && tier === undefined) {
+    const field = 'whatsapp_business_manager_messaging_limit';
+    tier = (await get<BusinessLimit>(`${base}/${cfg.phoneNumberId}?fields=${field}`))?.[field];
+  }
+  const tierLimit = tier === undefined ? null : (TIER_LIMIT[tier] ?? null);
   let tokenDays: number | null = null;
   const expires = token?.data?.expires_at;
   if (token?.data?.is_valid === false) tokenDays = 0;

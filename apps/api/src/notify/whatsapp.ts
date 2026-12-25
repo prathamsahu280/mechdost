@@ -23,6 +23,7 @@ import {
   STAFF_WA_USTAAD_EVENT,
   type StaffWaActionName,
 } from '@mechdost/shared/staff-wa';
+import { campaignImageUrl, campaignTemplate } from '@mechdost/shared/whatsapp-campaign';
 import { isWelcomeImageVariant, welcomeImageUrl } from '@mechdost/shared/whatsapp-welcome-image';
 import { ChannelError, type ChannelAdapter } from './dispatcher';
 import { log } from '../logger';
@@ -91,14 +92,9 @@ export function createWhatsAppAdapter(
         parameters: [{ type: 'image', image: { id: providerImageId } }],
       });
     } else if ('header' in template) {
-      const variant = row.payload.image;
-      if (!isWelcomeImageVariant(variant)) throw new ChannelError('permanent', 'bad_image');
-      components.unshift({
-        type: 'header',
-        parameters: [
-          { type: 'image', image: { link: welcomeImageUrl(variant, row.locale === 'hi' ? 'hi' : 'en') } },
-        ],
-      });
+      const link = headerImageLink(row);
+      if (link === null) throw new ChannelError('permanent', 'bad_image');
+      components.unshift({ type: 'header', parameters: [{ type: 'image', image: { link } }] });
     }
     // Staff alerts (2026-12-10): button 0 is the quick reply carrying the signed one-time action token, button 1 the View link.
     // A held Mechanic Network post (2026-12-22) has a second quick reply (Remove, its own token): the link is then button 2.
@@ -141,6 +137,14 @@ export function createWhatsAppAdapter(
 
     return sendWhatsAppTemplate(cfg, { to, name: template.name, locale: row.locale, components }, opts);
   }
+}
+
+/** The picture of a template with an image header: a campaign's own, or the welcome picture the queue named; null = none we know. */
+function headerImageLink(row: OutboxRow): string | null {
+  const image = campaignTemplate(row.templateKey)?.image;
+  if (image) return campaignImageUrl(image, row.locale);
+  const variant = row.payload.image;
+  return isWelcomeImageVariant(variant) ? welcomeImageUrl(variant, row.locale) : null;
 }
 
 /**

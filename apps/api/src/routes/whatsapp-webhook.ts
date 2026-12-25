@@ -7,6 +7,7 @@ import { log, safeError } from '../logger';
 import { classifyOptMessage } from '@mechdost/shared/whatsapp-optout';
 import { handleOptMessage } from '../notify/wa-optout';
 import { STAFF_BUTTON_PREFIX, handleStaffButton } from '../notify/staff-wa-button';
+import { handleMetaNews, isCampaignField } from '../notify/wa-campaigns';
 import { createWhatsAppTextSender } from '../notify/whatsapp';
 import type { AppDeps, AppEnv } from '../types';
 
@@ -110,11 +111,14 @@ const Payload = z.object({
   entry: z
     .array(
       z.object({
+        /** When Meta sent it (seconds); tells the news of an account apart from the same news delivered again. */
+        time: z.number().int().optional().catch(undefined),
         changes: z
           .array(
             z.object({
               field: z.string(),
-              value: z.object({
+              // The other fields are read by their own rules (`notify/wa-campaigns.ts`).
+              value: z.looseObject({
                 statuses: z.array(Status).max(1000).optional(),
                 messages: z.array(Inbound).max(1000).optional(),
               }),
@@ -182,9 +186,21 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
     }
     let woken = false;
     // A "STOP NOTIFICATIONS" whose state change failed: Meta must redeliver it (see below), never a silent 200.
-    let optFailed = false;
+    let redeliver = false;
     for (const entry of parsed.entry) {
       for (const change of entry.changes) {
+        // News about our account, our number, a template, or a person who switched our offers off in WhatsApp.
+        if (isCampaignField(change.field)) {
+          const { field, value } = change;
+          try {
+            await handleMetaNews(deps.db, { field, value, time: entry.time, now: new Date() });
+          } catch (error: unknown) {
+            // Nothing was kept, so Meta has to send it again: a restriction that is missed keeps a campaign running.
+            redeliver = true;
+            log('error', 'wa_news_failed', { requestId: c.get('requestId'), field, ...safeError(error) });
+          }
+          continue;
+        }
         for (const s of change.value.statuses ?? []) {
           if (s.status === 'deleted' || s.status === 'warning') continue;
           const category = s.pricing?.category;
@@ -254,7 +270,7 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
             } catch (error: unknown) {
               // The change and the event row are one transaction, so a failure leaves no trace: the redelivery applies it
               // once. The rest of the batch is still handled now (each message is recorded once, so a redelivery repeats none).
-              optFailed = true;
+              redeliver = true;
               log('error', 'wa_optout_failed', { requestId: c.get('requestId'), ...safeError(error) });
             }
             continue;
@@ -280,7 +296,7 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
     // Messages stored: wake the worker's bridge now instead of its next 2 s tick. Best effort, never fails the webhook.
     if (woken) await wakeWhatsAppBridge(deps.db).catch(() => undefined);
     // Meta retries a non-2xx delivery: a person who asked to stop must not be left switched on by a lost 200.
-    if (optFailed) return c.text('retry', 500);
+    if (redeliver) return c.text('retry', 500);
     return c.text('ok', 200);
   });
 

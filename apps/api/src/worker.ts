@@ -26,6 +26,9 @@ import {
   runCartReminderSweep,
   runPriceAlertSweep,
   runReviewRequestSweep,
+  runCampaignSweep,
+  purgeCampaignLists,
+  stopIdleCampaigns,
   bridgeInboundWhatsApp,
   emailOverrideFor,
   ensureEventPartitions,
@@ -104,6 +107,7 @@ import { createEmailAdapter } from './notify/email';
 import { createBillAttachmentLoader } from './notify/pdf/attachment';
 import { createFirebaseTransport, createPushAdapter } from './notify/push';
 import { createWhatsAppAdapter } from './notify/whatsapp';
+import { campaignHealth } from './notify/wa-campaigns';
 import { startRelay } from './live/relay';
 import { createRtdbPublisher } from './live/rtdb';
 import { createHeldPhotoSource } from './notify/held-photo';
@@ -707,6 +711,61 @@ const reviewRequestTimer = setInterval(() => {
     });
 }, 600_000);
 reviewRequestTimer.unref();
+
+// WhatsApp campaigns (founder 2026-12-25; spec 10 "Campaigns"): every minute one small read; while a campaign sends, what Meta answered is
+// written down, the guards are looked at (failures, Meta's rating of our number, the approval of the message), and one batch an hour goes
+// into the outbox. Only where WhatsApp is configured. One transaction per step under a lock, so several workers may run it.
+let sweepingCampaigns = false;
+const askMetaHealth = config.whatsapp ? campaignHealth(config.whatsapp) : null;
+const campaignTimer = askMetaHealth
+  ? setInterval(() => {
+      if (sweepingCampaigns) return;
+      sweepingCampaigns = true;
+      void boundedShared('wa_campaigns', (pool) =>
+        runCampaignSweep(pool, {
+          now: new Date(),
+          health: askMetaHealth,
+          onError: (campaignId, err) => {
+            log('error', 'wa_campaign_failed', { campaignId, ...safeError(err) });
+          },
+        }),
+      )
+        .then((r) => {
+          if (r.queued + r.paused + r.stopped + r.done > 0) log('info', 'wa_campaigns_swept', { ...r });
+        })
+        .catch((err: unknown) => {
+          log('error', 'wa_campaigns_failed', safeError(err));
+        })
+        .finally(() => {
+          sweepingCampaigns = false;
+        });
+    }, 60_000)
+  : null;
+campaignTimer?.unref();
+
+// The numbers of an imported list are deleted `notifications.campaign_list_keep_days` after its campaign ended (spec 13); a campaign nobody
+// touched for 30 days ends first. Every hour and at start, also where WhatsApp is off. One transaction per campaign.
+let deletingLists = false;
+const deleteCampaignLists = () => {
+  if (deletingLists) return;
+  deletingLists = true;
+  void boundedShared('wa_campaign_lists', async (pool) => ({
+    idle: await stopIdleCampaigns(pool, new Date()),
+    ...(await purgeCampaignLists(pool, new Date())),
+  }))
+    .then((r) => {
+      if (r.idle + r.campaigns > 0) log('info', 'wa_campaign_lists_deleted', { ...r });
+    })
+    .catch((err: unknown) => {
+      log('error', 'wa_campaign_lists_failed', safeError(err));
+    })
+    .finally(() => {
+      deletingLists = false;
+    });
+};
+deleteCampaignLists();
+const campaignListTimer = setInterval(deleteCampaignLists, 3_600_000);
+campaignListTimer.unref();
 
 // Unpaid online orders (Razorpay, plan 2026-11-12): after `checkout.online_payment_minutes` of the order's city the
 // order is cancelled and its stock goes back on sale. Every 60 s; one transaction per group.

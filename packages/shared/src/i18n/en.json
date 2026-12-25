@@ -4373,7 +4373,8 @@
     "api_set_notifications_campaign_failed_pause_percent": "WhatsApp campaigns: pause above this share of failed messages (%)",
     "api_set_notifications_campaign_limit_percent": "WhatsApp campaigns: share of Meta's daily limit they may use (%)",
     "api_set_notifications_campaign_list_keep_days": "WhatsApp campaigns: delete an imported list after (days)",
-    "api_set_notifications_campaign_price_millipaise": "WhatsApp campaigns: price of one message (thousandths of a paisa)"
+    "api_set_notifications_campaign_price_millipaise": "WhatsApp campaigns: price of one message (thousandths of a paisa)",
+    "notify_ev_outreach_mechanic_invite": "Invite to mechanics"
   },
   "shopGiveUp": {
     "action": "Can't fulfil this order",

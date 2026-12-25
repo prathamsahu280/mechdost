@@ -357,7 +357,8 @@ export function adminNotificationRoutes(deps: AppDeps, cache: SessionCache) {
         synced ? (synced.templates[key]?.[locale] ?? 'missing') : 'unknown';
       // The ops alert template (audience staff) is sent directly by the ops alerts, never switched here (2026-12-02).
       const whatsappCatalogue = Object.entries(WHATSAPP_TEMPLATES)
-        .filter(([key, t]) => t.audience !== 'staff' && whatsAppSwitchKey(key) === key)
+        // Nor is a campaign message (2026-12-25): a person starts each campaign.
+        .filter(([key, t]) => t.audience !== 'staff' && !('campaign' in t) && whatsAppSwitchKey(key) === key)
         .map(([key, t]) => ({
           key,
           metaName: t.name,

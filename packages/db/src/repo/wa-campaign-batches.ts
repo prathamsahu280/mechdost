@@ -112,17 +112,37 @@ export async function runCampaignSweep(
 
 // ── What Meta answered ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+interface Receipt {
+  id: string;
+  phone: string;
+  status: string;
+  failed: boolean;
+  error: string | null;
+  read: boolean;
+  delivered: boolean;
+}
+interface Outcome {
+  status: string;
+  reason: string | null;
+  failed: boolean;
+}
+
+/** What a receipt makes of the person on the list. Who said stop stays that, whatever arrives later. */
+function outcomeOf(r: Receipt): Outcome {
+  if (r.status === 'opted_out') return { status: 'opted_out', reason: null, failed: false };
+  if (!r.failed)
+    return { status: r.read ? 'read' : r.delivered ? 'delivered' : 'sent', reason: null, failed: false };
+  if (r.error === 'recipient_opted_out')
+    return { status: 'opted_out', reason: 'replied_stop', failed: false };
+  const reason = recipientReason(r.error);
+  return metaActionFor(r.error)?.kind === 'opted_out'
+    ? { status: 'opted_out', reason, failed: false }
+    : { status: 'failed', reason, failed: true };
+}
+
 /** Brings the list up to date with the outbox, where the dispatcher and Meta's receipts write. Only rows that changed are written. */
 async function writeReceipts(tx: Tx, campaignId: string, now: Date): Promise<void> {
-  const changed = rowsOf<{
-    id: string;
-    phone: string;
-    status: string;
-    failed: boolean;
-    error: string | null;
-    read: boolean;
-    delivered: boolean;
-  }>(
+  const changed = rowsOf<Receipt>(
     await tx.execute(sql`
       select r.id, r.phone, r.status, o.status = 'failed' as failed, o.last_error as error, o.read_at is not null as read,
         o.delivered_at is not null as delivered
@@ -134,33 +154,16 @@ async function writeReceipts(tx: Tx, campaignId: string, now: Date): Promise<voi
   );
   if (changed.length === 0) return;
   // One statement per outcome: a few, however many people.
-  const outcomes = new Map<
-    string,
-    { status: string; reason: string | null; failed: boolean; ids: string[] }
-  >();
+  const outcomes = new Map<string, Outcome & { ids: string[] }>();
   const refusedUs: string[] = [];
   for (const r of changed) {
-    const action = r.failed ? metaActionFor(r.error) : null;
-    const stopped = action?.kind === 'opted_out' || r.error === 'recipient_opted_out';
-    if (action?.kind === 'opted_out' && r.status !== 'opted_out') refusedUs.push(r.phone);
-    const [status, reason] =
-      r.status === 'opted_out'
-        ? ['opted_out', null]
-        : r.failed && stopped
-          ? ['opted_out', action ? recipientReason(r.error) : 'replied_stop']
-          : r.failed
-            ? ['failed', recipientReason(r.error)]
-            : [r.read ? 'read' : r.delivered ? 'delivered' : 'sent', null];
-    const failed = r.failed && !stopped && r.status !== 'opted_out';
-    const key = [status, reason, failed].join();
-    const outcome = outcomes.get(key) ?? {
-      status: status ?? r.status,
-      reason: reason ?? null,
-      failed,
-      ids: [],
-    };
-    outcome.ids.push(r.id);
-    outcomes.set(key, outcome);
+    const outcome = outcomeOf(r);
+    if (outcome.status === 'opted_out' && r.status !== 'opted_out' && r.error !== 'recipient_opted_out')
+      refusedUs.push(r.phone);
+    const key = Object.values(outcome).join();
+    const same = outcomes.get(key) ?? { ...outcome, ids: [] };
+    same.ids.push(r.id);
+    outcomes.set(key, same);
   }
   for (const o of outcomes.values())
     await tx.execute(sql`
@@ -178,7 +181,11 @@ async function writeReceipts(tx: Tx, campaignId: string, now: Date): Promise<voi
 
 // ── The guards ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-type Halt = { to: 'paused' | 'stopped'; reason: CampaignReason; code: string | null };
+interface Halt {
+  to: 'paused' | 'stopped';
+  reason: CampaignReason;
+  code: string | null;
+}
 
 /** Meta's answer about the message in the languages that are still needed. */
 async function templateHalt(tx: Tx, c: Campaign): Promise<Halt | null> {

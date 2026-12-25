@@ -799,7 +799,7 @@ export const NOTICE_CATALOGUE = {
     entity: 'platform',
     audience: 'staff',
     text: ['campaign', 'reason'],
-    link: at('/admin/notifications'),
+    link: at('/admin/notifications?tab=campaigns'),
   }),
   /** System health (2026-12-02): an ops alert or its resolution; once per monitor, level and period or incident. */
   'staff.ops_alert': def({

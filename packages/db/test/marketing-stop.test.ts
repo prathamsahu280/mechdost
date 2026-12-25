@@ -46,7 +46,10 @@ const stranger = () => {
   n += 1;
   return { userId: null as string | null, phone: `+9197300${String(50_000 + n)}` };
 };
-type Someone = { userId: string | null; phone: string };
+interface Someone {
+  userId: string | null;
+  phone: string;
+}
 
 const queue = (key: WhatsAppTemplateKey, who: Someone, dedupeKey = `${key}:${randomUUID()}`) =>
   queueWhatsApp(t(), { event: key, dedupeKey, to: { ...who, locale: 'en' }, payload: { x: 'y' } });
@@ -123,14 +126,14 @@ describe.each([
     const who = await make();
     const deliver = (breaks: boolean) =>
       db.transaction(async (tx) => {
-        const first = await recordWebhookEvent(tx as unknown as Tx, {
+        const first = await recordWebhookEvent(tx, {
           id: `wa:stop:${who.phone}`,
           provider: 'whatsapp',
           type: 'optout',
           payload: {},
         });
         if (!first) return;
-        await applyWhatsAppOptMessage(tx as unknown as Tx, { phone: who.phone, message: 'bare_stop' });
+        await applyWhatsAppOptMessage(tx, { phone: who.phone, message: 'bare_stop' });
         if (breaks) throw new Error('the connection went');
       });
     await expect(deliver(true)).rejects.toThrow();

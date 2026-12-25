@@ -307,7 +307,7 @@ export async function purgeCampaignLists(db: Tx, now: Date): Promise<PurgeResult
 
 async function purgeOne(tx: Tx, id: string, now: Date): Promise<{ deleted: number; kept: number } | null> {
   const c = await lockCampaign(tx, id);
-  if (!c || c.listDeletedAt !== null) return null;
+  if (c?.listDeletedAt !== null) return null;
   await tx.execute(sql`
     update wa_campaign_recipients r set user_id = u.id
     from users u where r.campaign_id = ${id}::uuid and r.user_id is null and u.phone = r.phone and u.deleted_at is null`);

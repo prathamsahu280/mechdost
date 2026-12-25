@@ -4373,7 +4373,8 @@
     "api_set_notifications_campaign_failed_pause_percent": "WhatsApp अभियान: इतने प्रतिशत संदेश न पहुँचें तो रुकें (%)",
     "api_set_notifications_campaign_limit_percent": "WhatsApp अभियान: Meta की रोज़ की सीमा का कितना हिस्सा (%)",
     "api_set_notifications_campaign_list_keep_days": "WhatsApp अभियान: लाई गई सूची कितने दिन बाद मिटाएँ",
-    "api_set_notifications_campaign_price_millipaise": "WhatsApp अभियान: एक संदेश की कीमत (पैसे का हज़ारवाँ हिस्सा)"
+    "api_set_notifications_campaign_price_millipaise": "WhatsApp अभियान: एक संदेश की कीमत (पैसे का हज़ारवाँ हिस्सा)",
+    "notify_ev_outreach_mechanic_invite": "मैकेनिकों को न्योता"
   },
   "shopGiveUp": {
     "action": "यह ऑर्डर पूरा नहीं कर सकते",

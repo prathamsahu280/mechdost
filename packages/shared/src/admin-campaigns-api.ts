@@ -17,7 +17,8 @@ import {
 } from './whatsapp-campaign';
 
 const Count = z.number().int().min(0);
-const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+/** A real day: 2026-02-30 is refused here, not by the database. */
+const Day = z.iso.date();
 const Locale = z.enum(['en', 'hi']);
 const When = z.string().nullable();
 
