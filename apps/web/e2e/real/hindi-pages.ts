@@ -549,7 +549,8 @@ const ADMIN: readonly HindiPage[] = [
       'API-ADM-CAMPAIGNS',
       CAMPAIGN_SAYS[view],
       { view },
-      { ...REACH, as: `campaigns, ${view}` },
+      // The list is there at once; the others are opened from it.
+      { ...(view === 'list' ? {} : REACH), as: `campaigns, ${view}` },
     ),
   ),
   admin('staff', 'API-ADM-STAFF', 'भूमिका हटाएँ', { staff: 'several', form: 'closed' }),
