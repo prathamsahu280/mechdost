@@ -1392,6 +1392,17 @@ describe('customers, up to the last moment (review 2026-12-25)', () => {
     expect((await people(c.id)).filter((r) => r.reason === 'not_queued')).toEqual([]);
   });
 
+  it.each([
+    ['offer.launch', 'offer.launch_parts'],
+    ['offer.launch_parts', 'offer.launch'],
+  ] as const)('%s goes by its own approval, not by that of %s', async (own, other) => {
+    const both = { en: 'approved', hi: 'approved' };
+    await saveWhatsAppTemplateStatuses(t(), { [own]: both, [other]: { en: 'pending', hi: 'rejected' } });
+    expect((await languages(await running(own))).map(([status]) => status)).toEqual(['queued', 'queued']);
+    await saveWhatsAppTemplateStatuses(t(), { [own]: { en: 'pending', hi: 'pending' }, [other]: both });
+    await expect(running(own)).rejects.toMatchObject({ code: 'CAMPAIGN_NOT_APPROVED' });
+  });
+
   it('who takes the yes back while the message waits does not get it', async () => {
     const c = await running('offer.launch');
     const claimToken = '00000000-0000-4000-8000-000000000007';
