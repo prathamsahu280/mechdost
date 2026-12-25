@@ -4,10 +4,15 @@
  * riders' lists of Delivery. The first ones are answered in full (the catalogue, the messages, one boost), the rest are empty.
  */
 import { EmailTemplateList } from '@mechdost/shared/admin-config-api';
-import { AdminAgentPage, AdminShopModeRequestPage, AgentInvitePage } from '@mechdost/shared/delivery/api';
+import {
+  AdminAgentPage,
+  AdminShopModeRequestPage,
+  AgentInvitePage,
+  AgentPayoutPage,
+  AgentPayoutSummary,
+} from '@mechdost/shared/delivery/api';
 import { AdminOwnerPhotoListDto } from '@mechdost/shared/garage';
 import { NoticeTemplateListDto } from '@mechdost/shared/notice-api';
-import { defaultNoticeCopy, NOTICE_CATALOGUE, noticeKinds } from '@mechdost/shared/notice-catalogue';
 import { ProductBoostCityListDto, ProductBoostListDto } from '@mechdost/shared/product-boosts';
 import { AdminServiceTypeListDto } from '@mechdost/shared/service-types';
 import { SERVICE_TYPE_SEEDS } from '@mechdost/shared/service-types-seed';
@@ -22,6 +27,22 @@ const get = (path: RegExp, body: () => unknown, schema?: Mock['schema']): Mock =
   path,
   ...(schema ? { schema } : {}),
   reply: (): Reply => ({ body: body() }),
+});
+
+/** One message of the editor. Written here: the real catalogue reads the locale files, which Playwright cannot load. */
+const notice = (
+  key: string,
+  audience: 'customer' | 'partner' | 'staff',
+  placeholders: string[],
+  title: string,
+  body: string,
+  hi: readonly [title: string, body: string],
+) => ({
+  key,
+  audience,
+  category: 'transactional' as const,
+  placeholders,
+  defaults: { en: { title, body }, hi: { title: hi[0], body: hi[1] } },
 });
 
 export function adminTabMocks(): Mock[] {
@@ -47,13 +68,28 @@ export function adminTabMocks(): Mock[] {
       /^\/admin\/notifications\/notices$/,
       () => ({
         templates: [],
-        catalogue: noticeKinds().map((key) => ({
-          key,
-          audience: NOTICE_CATALOGUE[key].audience,
-          category: NOTICE_CATALOGUE[key].category,
-          placeholders: [...NOTICE_CATALOGUE[key].text],
-          defaults: { en: defaultNoticeCopy(key, 'en'), hi: defaultNoticeCopy(key, 'hi') },
-        })),
+        catalogue: [
+          notice('order.placed', 'customer', ['code'], 'Order placed', 'We have your order {{code}}.', [
+            'ऑर्डर हो गया',
+            'आपका ऑर्डर {{code}} हमें मिल गया।',
+          ]),
+          notice(
+            'shop.order_routed',
+            'partner',
+            ['code'],
+            'New order',
+            'Order {{code}} waits for your answer.',
+            ['नया ऑर्डर', 'ऑर्डर {{code}} आपके जवाब का इंतज़ार कर रहा है।'],
+          ),
+          notice(
+            'staff.new_ticket',
+            'staff',
+            ['code'],
+            'New support request',
+            '{{code}} waits for an answer.',
+            ['नया सपोर्ट अनुरोध', '{{code}} जवाब का इंतज़ार कर रहा है।'],
+          ),
+        ],
       }),
       NoticeTemplateListDto,
     ),
@@ -98,5 +134,7 @@ export function adminTabMocks(): Mock[] {
     get(/^\/admin\/delivery\/applications$/, () => emptyPage),
     get(/^\/admin\/delivery\/invites$/, () => emptyPage, AgentInvitePage),
     get(/^\/admin\/delivery\/shop-mode-requests$/, () => emptyPage, AdminShopModeRequestPage),
+    get(/^\/admin\/delivery\/payouts$/, () => ({ ...emptyPage, totalPaise: 0 }), AgentPayoutPage),
+    get(/^\/admin\/delivery\/payouts\/summary$/, () => ({ items: [] }), AgentPayoutSummary),
   ];
 }

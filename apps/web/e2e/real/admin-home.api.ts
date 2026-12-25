@@ -291,9 +291,13 @@ test.describe('the search of the admin', () => {
     await expect(page.getByRole('group', { name: en.adminShell.searchRecent })).toHaveCount(0);
     await expect(rows(page).first()).toContainText(en.portal.nav_overview);
     await box(page).fill('whatsapp');
-    const first = rows(page).first();
-    await expect(first).toHaveAttribute('data-place', 'notifications.tab.whatsapp');
+    // Two places have this name: who got a message and who wrote comes first, the texts we send second.
+    const [first, second] = [rows(page).first(), rows(page).nth(1)];
+    await expect(first).toHaveAttribute('data-place', 'analytics.tab.whatsapp');
     await expect(first).toHaveAttribute('aria-selected', 'true');
+    await expect(second).toHaveAttribute('data-place', 'notifications.tab.whatsapp');
+    await page.keyboard.press('ArrowDown');
+    await expect(second).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/admin\/notifications\?tab=whatsapp$/);
     expect(await seen()).toContain('admin_palette_go:{"dest":"notifications.tab.whatsapp","from":"results"}');
@@ -302,6 +306,32 @@ test.describe('the search of the admin', () => {
     await page.goto('/admin');
     await openSearch(page);
     await expect(rows(page).first()).toHaveAttribute('data-place', 'notifications.tab.whatsapp');
+  });
+
+  test('"whatsapp" opens the new tab of Analytics, also from Analytics itself; no filter bar cuts it', async ({
+    page,
+    open,
+  }, info) => {
+    await open({
+      role: 'admin',
+      path: '/admin/analytics',
+      row: 'API-ADM-WHATSAPP',
+      state: { whatsapp: 'full', people: 'full' },
+    });
+    await openSearch(page);
+    await box(page).fill('whatsapp');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/admin\/analytics\?tab=whatsapp$/);
+    await expect(page.locator('[data-track="admin_analytics_tab_whatsapp"]')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.getByRole('heading', { name: en.adminWhatsapp.people_title })).toBeVisible();
+    await expect(page.getByPlaceholder(en.adminShell.filterPlaceholder)).toHaveCount(0);
+    // The interim layer hides a row by its style; on this tab it hides none.
+    await expect(page.locator('[data-portal-section] li[style*="display: none"]')).toHaveCount(0);
+    if (SHOTS)
+      await page.screenshot({ path: `${SHOTS}/analytics-whatsapp-${info.project.name}.png`, fullPage: true });
   });
 
   test('on the page already open, another tab, category or setting still opens', async ({ page, open }) => {
