@@ -86,8 +86,9 @@ interface Group {
  * The search of the admin (Ctrl/Cmd + K, or the field in the top bar; founder 2026-12-25): type what you look for in
  * English, Hinglish or Hindi and open the screen, the tab or the setting. Empty, it offers the screens this person opened
  * last on this device, then every screen in the order of the menu. It only navigates, and lists only what this person may
- * open. The list is drawn once it is final: a row never moves under somebody who already presses Enter. When the index cannot
- * be read, every screen is still found by its name. Closable with Esc, the backdrop, or choosing a place. What is typed is neither kept nor sent.
+ * open. The list is drawn once it is final: a row never moves under somebody who already presses Enter, and an Enter on typed
+ * words that comes before the list is kept for it (typing on or closing drops it). When the index cannot be read, every screen
+ * is still found by its name. Closable with Esc, the backdrop, or choosing a place. What is typed is neither kept nor sent.
  */
 export function Palette({
   open,
@@ -114,6 +115,8 @@ export function Palette({
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState(0);
   const [recent, setRecent] = useState<readonly string[]>([]);
+  /** Enter was pressed on typed words before the list was there: the first result opens as soon as it is. */
+  const [enterWaits, setEnterWaits] = useState(false);
 
   const screens = useMemo<AdminPlace[]>(
     () =>
@@ -178,6 +181,7 @@ export function Palette({
   }, [count]);
 
   useEffect(() => {
+    setEnterWaits(false);
     if (open) {
       setQuery('');
       setIndex(0);
@@ -200,6 +204,12 @@ export function Palette({
       }, 0);
   }
 
+  useEffect(() => {
+    if (!open || waiting || !enterWaits) return;
+    setEnterWaits(false);
+    go(active);
+  });
+
   return (
     <DialogSheet open={open} onClose={onClose} label={s('search')} closeLabel={s('close')} side="top">
       <div className="flex items-center gap-3 border-b border-line-card px-4">
@@ -218,6 +228,7 @@ export function Palette({
           onChange={(e) => {
             setQuery(e.target.value);
             setIndex(0);
+            setEnterWaits(false);
           }}
           onKeyDown={(e) => {
             // The Hindi keyboard is still putting a letter together: its Enter and arrows are its own.
@@ -230,7 +241,8 @@ export function Palette({
               setIndex((i) => Math.max(i - 1, 0));
             } else if (e.key === 'Enter') {
               e.preventDefault();
-              go(active);
+              if (waiting) setEnterWaits(query.trim() !== '');
+              else go(active);
             }
           }}
           placeholder={s('search')}
