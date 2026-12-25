@@ -1,135 +1,23 @@
 /**
  * The admin in the founder's window: 1280 x 575 (2026-12-25: "check each and everything in the admin section", "each and every filter and
  * stuff", "its just bad bad"). It was designed at 1366 x 768 and up with full test data; here it is measured where he works, with the
- * numbers he has. Pictures: `LAPTOP_SHOTS=<folder>`.
+ * numbers he has. Where every screen starts and what it asks the API for: `admin-laptop-screens.api.ts`. Pictures:
+ * `LAPTOP_SHOTS=<folder>`.
  */
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import en from '../../../../packages/shared/src/i18n/en.json' with { type: 'json' };
-import hi from '../../../../packages/shared/src/i18n/hi.json' with { type: 'json' };
 import { QUIET_QUEUES } from '@mechdost/shared/admin-analytics-api';
 import { ApplicationPage } from '@mechdost/shared/partner-api';
 import type { Mock } from '../state-audit/api-mode/mock-api.ts';
 import { LAPTOP } from '../state-audit/fit.ts';
 import { quietAdmin, QUIET_ROW } from './admin-quiet.ts';
-import { HINDI_PAGES } from './hindi-pages.ts';
+import { BOX_AT, measure, onLaptop, setTheme, shoot, SHOTS, TEXTS } from './admin-laptop.ts';
 import type { Opening } from './open.ts';
 import { expect, test } from './open.ts';
 
-const SHOTS = process.env.LAPTOP_SHOTS;
-/** The measure of 2026-12-25: the first real content of every screen starts here or higher. */
-const FIRST_CONTENT = 200;
-const TEXTS = { en, hi } as const;
-
-/** On the phone project the same screens are opened at its own size: what is said and pressed has to hold there too. */
-const onLaptop = () => test.info().project.name === 'desktop';
-/** Tests that open every screen: only in the window of a laptop, and with time for sixty openings on a busy machine. */
-const everyScreen = () => {
-  test.skip(!onLaptop(), 'measured in the window of a laptop');
-  test.setTimeout(900_000);
-};
-
 test.beforeEach(async ({ page }) => {
   if (onLaptop()) await page.setViewportSize(LAPTOP);
-});
-
-const setTheme = (page: Page, theme: 'light' | 'dark') =>
-  page.evaluate((v) => {
-    document.documentElement.dataset.theme = v;
-  }, theme);
-
-/** The window as he sees it and the whole page, light and dark. */
-async function shoot(page: Page, name: string, themes: readonly ('light' | 'dark')[] = ['light', 'dark']) {
-  if (!SHOTS || !onLaptop()) return;
-  await page.evaluate(() => {
-    window.scrollTo(0, 0);
-  });
-  for (const theme of themes) {
-    await setTheme(page, theme);
-    await page.waitForTimeout(150);
-    await page.screenshot({ path: `${SHOTS}/${name}-${theme}.png` });
-    await page.screenshot({ path: `${SHOTS}/${name}-${theme}-full.png`, fullPage: true });
-  }
-  await setTheme(page, 'light');
-}
-
-/**
- * Where the screen's own content begins: the first thing with words or a value under the header that is not a tab, a filter row, the
- * dates of Analytics or a row of queue counters.
- */
-const measure = (page: Page) =>
-  page.evaluate(() => {
-    const section = document.querySelector('[data-portal-section]');
-    const header = document.querySelector('[data-admin-header]');
-    if (!section || !header) throw new Error('no admin section');
-    const controls =
-      '[data-admin-header], [role="search"], [data-filter-row], [data-analytics-range], [data-admin-toolbar], [data-queue-views], .sr-only';
-    let first = Number.POSITIVE_INFINITY;
-    for (const el of section.querySelectorAll<HTMLElement>('*')) {
-      if (el.closest(controls) || !el.checkVisibility()) continue;
-      const own =
-        [...el.childNodes].some(
-          (n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim() !== '',
-        ) || /^(INPUT|SELECT|TEXTAREA|SVG|IMG)$/i.test(el.tagName);
-      const box = el.getBoundingClientRect();
-      if (own && box.width > 1 && box.height > 1) first = Math.min(first, box.top);
-    }
-    const aside = document.querySelector('[data-scroll="sidebar"]');
-    return {
-      header: Math.round(header.getBoundingClientRect().bottom),
-      first: Math.round(first),
-      wide: document.documentElement.scrollWidth - window.innerWidth,
-      tree: aside ? aside.scrollHeight - aside.clientHeight : 0,
-      parts: document.querySelectorAll('[data-scroll="sidebar"] ul ul ul button').length,
-      menus: header.querySelectorAll('[aria-haspopup="menu"]').length,
-    };
-  });
-
-const ADMIN_PAGES = (HINDI_PAGES.admin ?? []).filter((p) => p.act === undefined && p.reach !== true);
-
-test('every screen starts high, is as wide as the window, and has one "…" menu', async ({
-  page,
-  open,
-}, info) => {
-  everyScreen();
-  const table: string[] = [];
-  const low: string[] = [];
-  for (const p of ADMIN_PAGES)
-    for (const locale of ['en', 'hi'] as const) {
-      await open({ ...p, locale } as Opening);
-      await expect(page.locator('[data-admin-header]')).toBeVisible();
-      const m = await measure(page);
-      const name = `${locale} ${p.path}${p.as ? ` (${p.as})` : ''}`;
-      table.push(
-        `${name}: header ends ${String(m.header)}, content from ${String(m.first)}${m.tree > 0 ? `, tree ${String(m.tree)} px over (${String(m.parts)} parts)` : ''}`,
-      );
-      if (m.first > FIRST_CONTENT) low.push(`${name}: content from ${String(m.first)}`);
-      expect.soft(m.wide, `${name}: wider than the window`).toBeLessThanOrEqual(0);
-      expect.soft(m.menus, `${name}: menus in the header`).toBe(p.path === '/admin' ? 0 : 1);
-      // Home, six workspaces and one open group: no scrollbar of its own. A section that lists its parts there is longer.
-      if (m.parts === 0) expect.soft(m.tree, `${name}: the side tree scrolls`).toBeLessThanOrEqual(0);
-    }
-  console.log(table.join('\n'));
-  info.annotations.push({ type: 'first content', description: table.join('\n') });
-  expect(low).toEqual([]);
-});
-
-test('no status pill breaks a word over two lines', async ({ page, open }) => {
-  everyScreen();
-  const broken: string[] = [];
-  for (const p of ADMIN_PAGES)
-    for (const locale of ['en', 'hi'] as const) {
-      await open({ ...p, locale } as Opening);
-      const found = await page
-        .locator('[data-portal-section] [data-status-badge]')
-        .evaluateAll((els) =>
-          els
-            .filter((el) => el.checkVisibility() && el.getBoundingClientRect().height > 28)
-            .map((el) => el.textContent.trim()),
-        );
-      if (found.length > 0) broken.push(`${locale} ${p.path}: ${found.join(' | ')}`);
-    }
-  expect(broken).toEqual([]);
 });
 
 test.describe('Analytics', () => {
@@ -212,6 +100,33 @@ test.describe('Analytics', () => {
     expect((now[1] ?? 0) - (now[0] ?? 0)).toBe((before[1] ?? 0) - (before[0] ?? 0));
   });
 
+  test('days that cannot be read leave no old numbers under their name, and the way back works', async ({
+    page,
+    open,
+  }) => {
+    await open(analytics('full'));
+    await expect(figure(page, 'orders')).toContainText(en.adminGlance.before_days.replace('{days}', '30'));
+    const month = await page.getByTestId('analytics-range-label').innerText();
+    await page.route(
+      (url) => url.pathname.endsWith('/admin/analytics/dashboard'),
+      (route) =>
+        route.request().method() === 'OPTIONS'
+          ? route.fallback()
+          : route.fulfill({
+              status: 503,
+              headers: { 'access-control-allow-origin': '*' },
+              json: { error: { code: 'QUERY_TIMEOUT', message: 'QUERY_TIMEOUT' } },
+            }),
+    );
+    await page.locator('[data-track="admin_analytics_preset_7"]').click();
+    await expect(page.getByText(en.portal.analytics_api_err_timeout)).toBeVisible();
+    await expect(page.locator('[data-glance-figures]')).toHaveCount(0);
+    // The thirty days were read a moment ago: they stand there again under their own dates.
+    await page.locator('[data-track="admin_analytics_preset_30"]').click();
+    await expect(figure(page, 'orders')).toContainText(en.adminGlance.before_days.replace('{days}', '30'));
+    await expect(page.getByTestId('analytics-range-label')).toHaveText(month);
+  });
+
   test('own dates open in place, take the focus, refuse a wrong range and close', async ({ page, open }) => {
     await open(analytics('full'));
     const custom = page.locator('[data-track="admin_analytics_custom"]');
@@ -250,15 +165,17 @@ test.describe('Analytics', () => {
         await expect(page.locator('[data-analytics-range]')).toHaveCount(1);
         await expect(page.locator('[data-track^="admin_growth_preset_"]')).toHaveCount(0);
         const m = await measure(page);
-        if (onLaptop()) expect(m.first).toBeLessThanOrEqual(FIRST_CONTENT);
+        if (onLaptop()) expect(m.box).toBeLessThanOrEqual(BOX_AT);
         expect(m.wide).toBeLessThanOrEqual(0);
         await shoot(page, `analytics-${tab}-${locale}`);
       });
 });
 
 test.describe('a quiet day', () => {
+  // In Hindi the crawl reads the words and `admin-laptop-screens` measures the place; here only for the pictures.
+  const languages = SHOTS ? (['en', 'hi'] as const) : (['en'] as const);
   for (const queue of QUIET_QUEUES)
-    for (const locale of ['en', 'hi'] as const)
+    for (const locale of languages)
       test(`/${locale} ${queue}: says so, offers one step, and shows no filters`, async ({ page, open }) => {
         const s = TEXTS[locale].adminQuiet;
         await open({ role: 'admin', path: `/admin/${queue}`, row: QUIET_ROW, locale, own: quietAdmin() });
@@ -272,7 +189,7 @@ test.describe('a quiet day', () => {
         // No row of zeros and no button that cannot be pressed.
         await expect(page.locator('[data-portal-section] button:disabled')).toHaveCount(0);
         const m = await measure(page);
-        if (onLaptop()) expect(m.first).toBeLessThanOrEqual(FIRST_CONTENT);
+        if (onLaptop()) expect(m.box).toBeLessThanOrEqual(BOX_AT);
         await shoot(page, `quiet-${queue}-${locale}`, locale === 'en' ? ['light', 'dark'] : ['light']);
       });
 
@@ -467,7 +384,7 @@ test.describe('the header', () => {
     ['orders', '/admin/orders', 'API-ADM-QUEUE', { queue: 'both' }],
   ] as const)
     test(`${name}: pictures, and axe in both themes`, async ({ page, open }) => {
-      for (const locale of ['en', 'hi'] as const) {
+      for (const locale of onLaptop() ? (['en', 'hi'] as const) : (['en'] as const)) {
         await open({ role: 'admin', path, row, state, locale });
         await shoot(page, `${name}-${locale}`);
         for (const theme of ['light', 'dark'] as const) {
@@ -479,6 +396,33 @@ test.describe('the header', () => {
       }
     });
 
+  test('a pressed tab is a step: Back returns to the tab before it, and what was typed stays with its tab', async ({
+    page,
+    open,
+  }) => {
+    await open({ role: 'admin', path: '/admin/notifications', row: 'API-NAV-ADMIN' });
+    const tab = (id: string) => page.locator(`[data-admin-header] [data-tab="${id}"]`);
+    const typed = page.getByPlaceholder(en.adminShell.filterPlaceholder);
+    await typed.fill('order');
+    await expect(
+      page.getByText(new RegExp(`^${en.adminShell.showing} \\d+ ${en.adminShell.of} \\d+$`)),
+    ).toBeVisible();
+    if (onLaptop()) {
+      // One row: the box stands beside the tabs, not under them.
+      const row = await tab('emails').boundingBox();
+      const box = await typed.boundingBox();
+      if (!row || !box) throw new Error('no tabs or no filter box');
+      expect(Math.abs(row.y + row.height / 2 - (box.y + box.height / 2))).toBeLessThan(8);
+    }
+    await tab('emails').click();
+    await expect(page).toHaveURL(/\?tab=emails$/);
+    await expect(tab('emails')).toHaveAttribute('aria-current', 'true');
+    for (const box of await typed.all()) await expect(box).toHaveValue('');
+    await page.goBack();
+    await expect(page).toHaveURL(/\/admin\/notifications$/);
+    await expect(tab('emails')).not.toHaveAttribute('aria-current', 'true');
+  });
+
   test('Settings opens on its categories; who may open the network is asked in the network', async ({
     page,
     open,
@@ -487,42 +431,8 @@ test.describe('the header', () => {
     await expect(page.locator('input[name="ustaad-access"]')).toHaveCount(0);
     if (!onLaptop()) return;
     const nav = await page.getByRole('navigation', { name: en.adminSettings.nav_label }).boundingBox();
-    expect(nav?.y ?? 9_999).toBeLessThan(FIRST_CONTENT + 40);
+    expect(nav?.y ?? 9_999).toBeLessThan(240);
   });
-});
-
-test('forty screens in four minutes stay far from every limit', async ({ page, open }, info) => {
-  everyScreen();
-  // Every call to our API that carries the sign-in, by the screen that made it. The limiter itself is replayed in
-  // `apps/api/test/admin-browsing-limit.test.ts` with these numbers.
-  let admin = 0;
-  let other = 0;
-  page.on('request', (r) => {
-    const path = new URL(r.url()).pathname;
-    if (!path.startsWith('/v1/') || r.method() === 'OPTIONS' || !r.headers().authorization) return;
-    if (path.startsWith('/v1/admin/') && r.method() === 'GET') admin += 1;
-    else other += 1;
-  });
-  const table: string[] = [];
-  const most = { admin: 0, other: 0 };
-  const sum = { admin: 0, other: 0 };
-  for (const p of [...ADMIN_PAGES, ...ADMIN_PAGES].slice(0, 40)) {
-    admin = 0;
-    other = 0;
-    await open(p as Opening);
-    await page.waitForTimeout(400);
-    table.push(`${p.path}${p.as ? ` (${p.as})` : ''}: ${String(admin)} admin, ${String(other)} other`);
-    most.admin = Math.max(most.admin, admin);
-    most.other = Math.max(most.other, other);
-    sum.admin += admin;
-    sum.other += other;
-  }
-  const line = `40 page loads: ${String(sum.admin)} admin reads (at most ${String(most.admin)}), ${String(sum.other)} others (at most ${String(most.other)})`;
-  console.log([line, ...table].join('\n'));
-  info.annotations.push({ type: 'calls', description: [line, ...table].join('\n') });
-  // Ten screens a minute: the staff budget is 300 admin reads, everything else has 120.
-  expect((sum.admin / 4) * 2).toBeLessThan(300);
-  expect((sum.other / 4) * 1.2).toBeLessThan(120);
 });
 
 test('counts another tab of the same person has just read are used here; somebody else’s are not', async ({

@@ -12,6 +12,8 @@ Founder: "check each and everything in the admin section", "each and every filte
 
 **For the lead:** the side tree fits without a scrollbar with one group open, but not for a section that lists its parts in it (Orders, Partners, Catalogue ...). That needs the parts on the page at every width and changes the tree approved on 13 December, so it is asked, not done.
 
+**Code review of 6d0f7a134 (evening): no security or privacy blocker, eight SHOULD, all written; browser runs still to come.** (1) "Load more" on the waiting applications repeated the last row of a page: the cursor was cut to milliseconds. Both application lists now keep the whole timestamp (`repo/cursor.ts`). (2) The measure of 200 px means the content's box, the test asks for 184, also with wider letters; the filter of a long list stands in the tab row. (3) A report stands only under the days it answers (`lib/answer-for.ts`). (4) An empty queue opens the tab the last one stands in (`lastTab`). (5) Whole personal data keeps 30 answers a minute (`adminPersonal`), the list of the newest accounts leaves an audit row. (6) The measurements are a spec of their own, one test per screen. (7) Numbers nobody has counted are called estimates. (8) The page says when its numbers were read. Also: a pressed tab is a step for Back; Home waits for the list of this visit; the roadside queue asks again when somebody looks.
+
 ## 2026-12-25, evening - fix/admin-usability-1-ci (builder; not pushed; no migration)
 
 CI on `cdb32b479` was red twice, so the deploy did not run. Both were real:

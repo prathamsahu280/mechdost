@@ -88,7 +88,7 @@ section with parts mounted all its panels for a moment and each asked for its li
   accounts 30 a minute, exports 40 an hour). Guest, flood and server limits are untouched.
 
 Tests: `apps/api/test/admin-browsing-limit.test.ts` (a replay of forty screens in four minutes on the sliding limiter of production; who gets which budget). How many calls one screen makes is an **estimate from
-the code** there (8 of the admin, 4 of every signed-in page) until the browser has counted it (`e2e/real/admin-laptop.api.ts` prints the numbers); with it the old rule refuses and the new one does not.
+the code** there (8 of the admin, 4 of every signed-in page) until the browser has counted it (`e2e/real/admin-laptop-screens.api.ts` asks every screen to stay at or under the same numbers); with it the old rule refuses and the new one does not.
 
 **Known, not changed:** the comment "per-route cap" was wrong from the start for everybody else too: a customer's own pages share 120 a minute.
 

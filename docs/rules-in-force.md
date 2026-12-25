@@ -119,7 +119,7 @@ The rulings a task can break by not knowing them. Distilled on 2026-12-24 from `
 - The theme follows the device until the visitor chooses. (Replaces 2026-11-23.) [2026-12-02 "Audit batch A fixes"]
 - Everything works on small phones and short laptops. [2026-12-10 "Fits every screen"]
 - Admin menu names: "Mechanic Network", "Customers' vehicles", Refunds in Operate after Support. A customer's own page stays "My Vehicles". (Replaces 2026-12-13.) [2026-12-25 "Admin: names, search, Home"]
-- The admin is designed for 1280 x 575: the first real content of a screen starts at 200 px or higher, one "…" menu in the header, one tab row under the title, a filter row only over more than eight rows. B [2026-12-25 "Admin: the founder's window"]
+- The admin is designed for 1280 x 575: the content of a screen (its first box) starts at 200 px or higher, one "…" menu in the header, one tab row under the title, a filter row only over more than eight rows. B [2026-12-25 "Admin: the founder's window"]
 - An empty admin queue says when the last one came in and offers one step; no filters over nothing. "Visitors" means devices that allowed analytics without our own, everywhere. B [2026-12-25 "Admin: the founder's window"]
 - A new admin tab gets an address and its search words in the same change; Home says "Everything is clear" only when nothing waits for a person. B [2026-12-25 "Admin: names, search, Home"]
 

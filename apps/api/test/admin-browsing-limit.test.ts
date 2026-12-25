@@ -17,8 +17,8 @@ import { bearer, buildApp, FakePasswordAuthority } from './helpers';
 
 /**
  * What one screen asks the API for when it is opened by its address (a whole page load): reads of the admin, and reads of every
- * signed-in page (the profile, the bell, the saved cart and wishlist). An ESTIMATE from the code until the browser has counted it
- * (`apps/web/e2e/real/admin-laptop.api.ts`, "forty screens" prints the numbers).
+ * signed-in page (the profile, the bell, the saved cart and wishlist). An ESTIMATE from the code until the browser has counted it:
+ * `apps/web/e2e/real/admin-laptop-screens.api.ts` opens every screen and refuses one that asks for more than these numbers.
  */
 export const PER_SCREEN = { admin: 8, everywhere: 4 };
 const SCREENS = 40;

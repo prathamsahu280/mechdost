@@ -9,6 +9,7 @@ import hi from '../../../packages/shared/src/i18n/hi.json';
 import { filterBarStands, LIST_FITS } from '../src/components/portal/admin-ia/list-filter';
 import { bindAdminPerson } from '../src/lib/admin-person';
 import { HeaderTabs } from '../src/components/portal/admin-ia/header-tabs';
+import { pushParam, replaceParam } from '../src/components/portal/admin-ia/sub-sections';
 
 /**
  * The admin's compact header (founder 2026-12-25: "its just bad bad"; his window is 1280 x 575). The heights are measured in the
@@ -30,6 +31,29 @@ describe('the interim filter row stands only over a list longer than the window'
   it('shows no bare number: a count stands only in "Showing 3 of 22"', () => {
     const src = read('admin-ia/filter-bar.tsx');
     expect(src.match(/\{counts\.total\}/g)).toBeNull();
+  });
+});
+
+describe('the address of a tab', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  const at = (search: string) => {
+    const history = { pushState: vi.fn(), replaceState: vi.fn() };
+    vi.stubGlobal('window', { location: { pathname: '/admin/quotes', search }, history });
+    return history;
+  };
+  it('a pressed tab is a step of its own, so Back returns to the tab before it', () => {
+    const history = at('?tab=waiting&open=QT-1');
+    pushParam('tab', 'closed');
+    expect(history.pushState).toHaveBeenCalledWith(null, '', '/admin/quotes?tab=closed&open=QT-1');
+    expect(history.replaceState).not.toHaveBeenCalled();
+  });
+  it('what the page changes by itself only corrects the address', () => {
+    const history = at('?range=7');
+    replaceParam('range', null);
+    expect(history.replaceState).toHaveBeenCalledWith(null, '', '/admin/quotes');
+    expect(history.pushState).not.toHaveBeenCalled();
   });
 });
 

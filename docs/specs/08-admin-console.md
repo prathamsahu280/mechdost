@@ -958,8 +958,8 @@ Replaces the earlier grouped side bar and the Overview tiles (2026-11-24, 2026-1
 - **Home and the search (Ctrl/Cmd+K):** rebuilt on 2026-12-25, see "Admin usability, stage 1" below. The Home described here before (rows,
   "In progress" counts, order value, one card per workspace) is what `ui.admin_home_today` off brings back.
 - **Page anatomy** (shared header): title, one-line purpose, queue chips, ONE primary action in the header slot (`AdminHeaderActions`), tab
-  row, filter row (since 2026-12-25: one row, see "stage 2" below). The filter row is a text filter over the rows already on the page, a removable chip
-  with Clear all and "Show all (n)" over 11 rows; calm mode folds paragraphs over 90 characters, nothing is removed. Interim: it reads
+  row, filter row (since 2026-12-25: one row, see "stage 2" below). The filter row is a text filter over the rows already on the page, how many match with
+  Clear all and "Show all (n)" over 11 rows; calm mode folds paragraphs over 90 characters, nothing is removed. Interim: it reads
   the page's rows from the DOM; real per-section filters, a "More" menu for secondary actions, a "More filters" panel, a row detail
   side panel with sticky actions, settings as small titled cards and tables to cards on phones are NOT built yet (queued below).
 - **Settings.** Category chips run across the full width, grouped by area (Selling, Partners & service, Messages & support, Platform);
@@ -1159,20 +1159,26 @@ quiet day. Decision 2026-12-25 "Admin: the founder's window". No migration, no n
 ### The header
 
 One row on a laptop (`admin-ia/section-header.tsx`): title, waiting counts, one line of purpose, the one primary action, one "…" menu. Under it the screen's tabs; under
-them a filter row only where a list needs it. **Measure: the first real content of every screen starts at 200 px or higher at 1280 x 575**
-(`e2e/real/admin-laptop.api.ts`). Not counted as content: the header, tabs, a filter row, the dates of Analytics and the queue counters of Delivery.
+them a filter row only where a list needs it. **Measure: the content of every screen starts at 200 px or higher at 1280 x 575.** Meant is its **box**: the top edge of the
+first thing one sees, a card, a table, a row of figures or a line of text; its first words may stand a card's padding lower. Not content: the header, the tabs, a filter
+row, the dates of Analytics. The counters of Delivery are content: they are the numbers of the queue. The test (`e2e/real/admin-laptop-screens.api.ts`, one test per screen,
+English and Hindi, what is behind a tab or a search included) asks for **184 px**, so 16 px stay free, and asks again with letters about 6 % wider, as Linux draws them.
 
 - **"Compact" and "Details"** left the header of every screen. Both live in the **"…" menu** as sentences that say what a press does ("Show all explanations" / "Hide long
   explanations", "Tighter rows" / "Normal rows"). A screen's own secondary actions stand above them in the same menu (`AdminHeaderActions menu`, `header-menu.tsx`),
   so there is never a second "…". The choice is kept per person on this device (`md-admin-calm:<account>`, `md-admin-compact:<account>`), and holds on every screen.
-- **The interim filter row** ("Filter by name, code or phone") stands only over a list of more than eight rows, what fits under the header in that window
-  (`LIST_FITS`), and never beside a filter form of the screen (Audit log). The bare number beside it is gone; "Showing 3 of 22" comes while something is typed.
+- **A tab somebody presses is a step:** Back returns to the tab before it, then to the screen before (parts in the side tree and tabs in the header alike; until 2026-12-25 the address was
+  replaced and Back left the screen). The dates of Analytics, an opened record and a tab the page corrects by itself still replace the address, and so do the categories of Settings.
+- **The interim filter** ("Filter by name, code or phone") stands **in the row of the tabs**, at its right end, and in a row of its own where a screen has no tabs. It stands only over a list of more than eight rows, what fits under the header in that window
+  (`LIST_FITS`), and never beside a filter form of the screen (Audit log). The bare number beside it is gone; "Showing 3 of 22" with
+  "Clear all" comes while something is typed (the chip that repeated the typed word is gone). What is typed belongs to the open tab: another tab starts with an empty box.
 - **One tab row** (`header-tabs.tsx`, `SectionTabs`) for every screen with tabs of its own: Analytics, Partner applications, Delivery, Bulk quotes, Reviews, Customers' vehicles,
   Notifications, Chatbot, and the states of the cash-on-delivery requests (`?tab=cod&view=approved`). Names in a line under the title, the open one dark and underlined. They
   stay on the page and out of the side tree (decision 2026-12-25, stage 1).
 - **The side tree** has rows of 32 px for a mouse (44 px for a finger): Home, the six workspaces and one open group stand in 575 px without a scrollbar of their own. A section
-  that lists its parts in the tree (Orders seven, Partners six, Catalogue six ...) is still longer; the open entry is then brought into view.
-- **A status pill** never breaks from 760 px on. **Settings** opens on its search and categories, with the city beside the search; "Who can open the Mechanic Network" stands
+  that lists its parts in the tree (Orders seven, Partners six, Catalogue six ...) is still longer and scrolls; the open entry is then brought into view. The parts stay in the tree the founder
+  approved on 2026-12-13.
+- **A status pill** never breaks from 760 px on; in a place narrower than its words it ends in "…", with all of them for a reader and in the tip. **Settings** opens on its search and categories, with the city beside the search; "Who can open the Mechanic Network" stands
   first in the network's own settings only, where it has been since 2026-11-26.
 
 ### Analytics at a glance
@@ -1185,7 +1191,11 @@ them a filter row only where a list needs it. **Measure: the first real content 
   Reasons, sources and roles are ranked bars. Staff of one city see orders, value, first-time customers and service requests.
 - **One meaning of "Visitors":** devices that allowed analytics, without our own (spec 12 "One definition of a visitor"). The funnel, visits, product views and searches of
   this page follow it since 2026-12-25; before, they counted our own phones.
-- **The change** is a second question to the same two endpoints for the days before; the API keeps each answer two minutes, and so does the open page (`lib/report-cache.ts`).
+- **Numbers never stand under other days than their own** (`lib/answer-for.ts`, all five tabs): with the press on another preset the old ones are gone; when the new ones cannot be read there is the
+  message and "Try again", nothing else.
+- **The change** is a second question to the same two endpoints for the days before. The API keeps each answer two minutes, and the open page as long again (`lib/report-cache.ts`, one person, one IST
+  day), so the page says when it read them: "Numbers as of 8:31 pm, or up to 2 minutes older"; Home's "as of" is the same time.
+- **Nothing in the chosen days:** the way to 90 days, for today, 7 and 30 days alike.
 - **Switch:** `ui.admin_analytics_glance` (Settings → Store and company → Interface, global, on). Off: the page as it was (`admin-analytics-before.tsx`), loaded only then. It travels
   in the staff-only overview like Home's.
 
