@@ -2,7 +2,7 @@
 
 import { Ellipsis } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 export interface MenuAction {
   id: string;
@@ -24,6 +24,8 @@ export function MoreMenu({
   label,
   labelIsUserText = false,
   align = 'right',
+  trigger: face,
+  triggerClassName,
 }: {
   actions: readonly MenuAction[];
   /** Accessible name; defaults to "More actions". */
@@ -31,6 +33,9 @@ export function MoreMenu({
   /** The name carries a person's own text (a customer's name): kept as written on /hi. */
   labelIsUserText?: boolean;
   align?: 'left' | 'right';
+  /** What the button shows instead of the three dots (a title that switches: a page part, a settings category). */
+  trigger?: ReactNode;
+  triggerClassName?: string;
 }) {
   const s = useTranslations('adminShell');
   const [open, setOpen] = useState(false);
@@ -47,7 +52,9 @@ export function MoreMenu({
     const away = (e: MouseEvent) => {
       if (root.current && !root.current.contains(e.target as Node)) setOpen(false);
     };
-    const dismiss = () => {
+    const dismiss = (e: Event) => {
+      // The menu's own scrolling keeps it.
+      if (e.target instanceof Node && root.current?.contains(e.target)) return;
       setOpen(false);
     };
     document.addEventListener('mousedown', away);
@@ -71,6 +78,8 @@ export function MoreMenu({
           ? { bottom: window.innerHeight - box.top + 4 }
           : { top: box.bottom + 4 }),
         ...(align === 'right' ? { right: window.innerWidth - box.right } : { left: box.left }),
+        // A long menu scrolls inside itself; it never leaves the window.
+        maxHeight: Math.max(room, box.top) - 8,
       });
     }
     setOpen((o) => !o);
@@ -96,9 +105,12 @@ export function MoreMenu({
             toggle();
           }
         }}
-        className="press inline-grid size-11 place-items-center rounded-button border border-input-border text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus"
+        className={
+          triggerClassName ??
+          'press inline-grid size-11 place-items-center rounded-button border border-input-border text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus'
+        }
       >
-        <Ellipsis aria-hidden="true" className="size-5" />
+        {face ?? <Ellipsis aria-hidden="true" className="size-5" />}
       </button>
       {open ? (
         <ul
@@ -129,7 +141,7 @@ export function MoreMenu({
             }
           }}
           style={place}
-          className="fixed z-40 min-w-48 rounded-tile border border-line-card bg-surface p-1 shadow-float"
+          className="fixed z-40 min-w-48 overflow-y-auto rounded-tile border border-line-card bg-surface p-1 shadow-float"
         >
           {actions.map((a) => (
             <li

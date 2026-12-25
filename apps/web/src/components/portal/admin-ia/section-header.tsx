@@ -7,6 +7,8 @@ import type { AdminSection } from '@/lib/sections';
 import { ACTIONS_SLOT_ID, ADMIN_PAGE_TITLE_ID } from '../admin-page-header';
 import { FilterBar } from './filter-bar';
 import { HeaderMenu, useHeaderMenuClaimed } from './header-menu';
+import { useFolded } from './side-fold';
+import { TitleSwitch } from './title-switch';
 import { HEADER_PANEL_SLOT_ID, HEADER_TABS_SLOT_ID, HeaderTabs } from './header-tabs';
 import { hasListToFilter, hasOwnListFilters } from './list-filter';
 import { useQueues } from './queues';
@@ -26,6 +28,7 @@ export function AdminSectionHeader({ section }: { section: AdminSection }) {
   const { queues } = useQueues();
   const { items, active, select } = useSubSections();
   const menuClaimed = useHeaderMenuClaimed();
+  const folded = useFolded();
   // Analytics says today's orders itself, in its figures and on Home.
   const chips = queues.filter(
     (q) => q.section === section && q.count > 0 && (q.kind === 'attention' || section !== 'analytics'),
@@ -51,6 +54,24 @@ export function AdminSectionHeader({ section }: { section: AdminSection }) {
           >
             {section === 'overview' ? s('homeTitle') : t(`nav_${section}`)}
           </h2>
+          {/* The parts of a section stand in the side tree; with the menu folded the open one is named here, with the others behind it. */}
+          {folded && items.length >= 2 ? (
+            <div className="hidden nav:block">
+              <TitleSwitch
+                label={s('onThisPage')}
+                current={items.find((i) => i.id === active)?.label ?? s('onThisPage')}
+                actions={items
+                  .filter((i) => i.id !== active)
+                  .map((i) => ({
+                    id: i.id,
+                    label: i.count ? `${i.label} (${String(i.count)})` : i.label,
+                    onSelect: () => {
+                      select(i.id);
+                    },
+                  }))}
+              />
+            </div>
+          ) : null}
           {chips.map((q) => (
             <span
               key={q.labelKey}

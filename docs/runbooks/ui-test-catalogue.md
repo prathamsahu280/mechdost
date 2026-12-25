@@ -1057,3 +1057,7 @@ Workshops page and workshop listing (2026-12-25): `API-WS-PICKER` (every chip, b
 - **The live picture as a fixture:** `e2e/real/admin-quiet.ts` (nothing waits, nothing ever came in, 19 new accounts) and the state `young` of row `API-ADM-ANALYTICS`. Use them beside the full ones for every new admin screen.
 - **UI audit:** every `API-ADM-*` row runs at 1280 px with a height of 575 (`LAPTOP`, `e2e/state-audit/fit.ts`). `API-ADM-HEADER`, `-TABS` and `-HOME` got the width; `API-ADM-ANALYTICS` the states `young` and
   `before`, `API-ADM-CUSTOMERS` `newest`, `nobody` and `listerror`, `API-ADM-APPS-CARDS` `none`.
+
+**2026-12-26 (the menu folds, Settings one thing at a time).** New rows `API-ADM-SIDE` (menu open, folded, panel; 1024 to 1920), `API-ADM-SETTINGS-HOME` (the list
+of categories), `API-ADM-SETTINGS-CITY` ("Applies to"; taken out of `API-ADM-COMPANY`, whose category has nothing per city). Browser tests: `e2e/real/admin-laptop.api.ts`
+"the side menu folds" and "Settings shows one thing at a time".

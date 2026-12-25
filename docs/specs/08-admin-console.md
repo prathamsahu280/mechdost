@@ -462,7 +462,7 @@ Admin → Catalogue has two views. **Products**: filters All / Missing Hindi / *
 `/admin/settings` is one screen with categories instead of one long stack. Nothing was added or removed: every setting, API call, validation and demo behaviour is unchanged; only the arrangement and the controls changed.
 
 - **Categories** (registry `apps/web/src/lib/admin-settings-registry.ts`; adding one is one entry plus `cat_<id>` and `cat_<id>_help` in the `adminSettings` messages): Store and company (`customers.*`, company details), Orders and delivery (`orders.*`, `checkout.*` except the payment keys, `quotes.*`), Payments and refunds (`checkout.cod_cap_paise`, `checkout.cod_fee_paise`, `checkout.online_payment_minutes`, `quotes.cod_cap_paise`, `refunds.*`), MechDost Coins (`coins.*`), Shops and partners (`partners.*`), Service and workshops (`service.*`), Service area and cities (PIN codes, PIN waiting list), Notifications (`notifications.*`: retention days, push prompt snooze, promotions per week, offer reminder minutes and, since 2026-11-25, **`notifications.info_clear_days`** (default 30, 1–365: read status updates and good news leave the bell after this many days; things that still need action stay); link to Admin → Notifications), Catalogue and pricing (`catalogue.*`), Support (`support.*`), Limits and security (`api.*`, `assistant.*`), **Roadside assistance** (prefix `roadside.`; empty and hidden until the keys exist, so the roadside branch only adds its keys, labels and help) and More settings (anything no category claims; a unit test keeps this empty today so a new key is placed on purpose). A category with no settings and no panel is not shown (the browser demo shows Orders, Coins and Service).
-- **Layout:** category icons are lucide SVGs (no emoji); a select on phones (< 760 px), pill tabs from 760 px, a side list from 1200 px (the admin side bar already uses 220 px). `?cat=<id>` opens a category (the address follows the choice without a navigation).
+- **Layout (since 2026-12-26, "One thing at a time" below):** category icons are lucide SVGs (no emoji); without `?cat=` the screen is the list of categories, `?cat=<id>` is one category.
 - **Search** over name, one-line help, range/default text and key, in the language of the page (the page's own locale file is what is searched; English key words such as "cod" also work on `/hi`). Results are grouped by category; the panels (company details, service area, PIN waiting list) are searchable by title and description.
 - **Each setting** shows its label, a one-line help (`adminSettings.help_<key>`; demo: the existing `setting_*_hint`), the range and default, the current value as a number input with its unit (₹, minutes, days, requests per minute, %) or a switch with On/Off text, a "Changed" tag when edited, and where the data exists whether it is a custom or default value and whether it is the same in every city or can differ by city. The API has no per-setting "changed by" in the settings rows, so that is not shown; the screen links to Admin → Audit log instead (demo: the existing Recent changes list).
 - **Saving:** inline validation of edited fields as you type (same checks as before: `fromInput`/`settingProblem`, limits in the demo), one **sticky save bar** that is hidden while nothing has changed and slides in with the first edit (unsaved count, Discard changes, Save changes; its status line is the live region that announces "Saved." and stays a few seconds after a save; a spacer keeps the last rows clear of it), per-category counts of unsaved changes, and a confirm dialog (native `<dialog>`) before risky changes: cash-on-delivery cap set to 0, assistant daily messages 0, coins redeem share 0, requiring a verified email, requiring the seller agreement, and lowering an API request limit (`riskOfChange`). Switching city with unsaved changes asks first (Discard and switch / Keep editing).
@@ -1190,8 +1190,7 @@ English and Hindi, what is behind a tab or a search included) asks for **184 px*
 - **The side tree** has rows of 32 px for a mouse (44 px for a finger): Home, the six workspaces and one open group stand in 575 px without a scrollbar of their own. A section
   that lists its parts in the tree (Orders seven, Partners six, Catalogue six ...) is still longer and scrolls; the open entry is then brought into view. The parts stay in the tree the founder
   approved on 2026-12-13.
-- **A status pill** never breaks from 760 px on; in a place narrower than its words it ends in "…", with all of them for a reader and in the tip. **Settings** opens on its search and categories, with the city beside the search and, from 1200 px, a row per area with
-  the area's name in front (before, the names stood between the categories, and "Catalogue and pricing" under "Messages & support"); "Who can open the Mechanic Network" stands
+- **A status pill** never breaks from 760 px on; in a place narrower than its words it ends in "…", with all of them for a reader and in the tip. **Settings** shows one thing at a time (below); "Who can open the Mechanic Network" stands
   first in the network's own settings only, where it has been since 2026-11-26.
 
 ### Analytics at a glance
@@ -1326,3 +1325,37 @@ One WhatsApp message to many people, in batches (rules: spec 10 "WhatsApp campai
 ## Workshops that customers cannot see (2026-12-25)
 
 Admin → Partners says why a workshop is not on the public page and whose turn it is; the steps are in spec 07 "A workshop's place". What an owner sends waits on Home like every other request (one count, `workshopChangesPending`, and a row that opens the request). After the owner's part, "Workshops to check or show" counts what still waits for staff. Setting `notifications.workshop_listing_enabled` (starts off) switches the owners' bell notices and emails.
+
+## Admin usability, stage 2: the menu folds, Settings shows one thing at a time (2026-12-26)
+
+Founder, looking at Settings in his 1280 x 575 window: "Ok the admin looks better but could still be improved and the sidebar could be like toggleable so we can get
+more space" and "And this page has too much in one man". Decision 2026-12-26 "Admin: the menu folds, one thing at a time". No new permission, nothing saved differently.
+
+### The side menu folds (from 1024 px; below it nothing changed)
+
+- One button at the top of the side menu (at the right end of the Home row; first in the rail) folds it to a rail of 44 px icons and opens it again. `aria-expanded`,
+  `aria-controls`, **Ctrl+B** (not while typing), the shortcut in its tooltip. The content takes the width at once; no width is animated.
+- **The rail** (`admin-ia/side-rail.tsx`): Home and one icon per group, with the name as tooltip and accessible name, what waits as a small number, the group of the
+  open page by colour. A press opens the group's entries (and the open section's parts) in a panel beside the rail: one at a time, focus goes in, closed by choosing,
+  Escape (focus comes back), pressing outside or tabbing out.
+- **Parts of a section** stand in the side tree, so while it is folded the open part is also a button beside the screen's title that opens the others.
+- **Remembered per person** on this device (`md-admin-side:<account>`), beside "Tighter rows". The console is drawn only in the browser after the account is known,
+  so its first frame already has the chosen width.
+- Analytics events: `track('click')` ids `admin_side_fold`, `admin_side_open`, `admin_rail_<group>`.
+
+### Settings
+
+- **`/admin/settings`** is only the list of categories, under the four areas in two columns (one on phones), each with icon, name and one sentence, and the search.
+  No setting below it and no "Applies to".
+- **One category** (`?cat=<id>`, the address every link and search result already used): one row with "Settings" (back), the category's name as a button that opens a
+  menu of the others, "Applies to" only where a setting of the category can differ by city (or a city is still chosen), and the search. The link to the category's
+  other screen stands under the rows. From the list a category is a step (Back returns); between categories the address is replaced. A link to one setting
+  (`#api-setting-<key>`) opens its category, a folded "Advanced" group included.
+- **A row:** name, the first sentence of its help, the control. Under it, only when the **saved** value is not the default: "Changed, default: Off"; for a city's own
+  value: "Set for this city, default: …" with "Use the all-cities value" (the only reset there is; an all-cities value has none, as before). An edit not saved yet says
+  "Not saved". **"More"** holds the rest of the help, range, default, "Same in every city / Can differ by city", "Default value / Custom value" and, with a city, where
+  the value comes from. Search still matches all of it.
+- Groups with one setting share the first card, without a heading; the first card's heading is for readers only. Tuning groups stay folded under "Advanced".
+- Choosing a category or going back while a city is chosen returns to "All cities" when the next view has nothing per city and nothing is unsaved.
+
+The same fault elsewhere: the chart's sentence no longer repeats its title; an application no longer writes the business name under a title that is that name.

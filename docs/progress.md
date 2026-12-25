@@ -1,3 +1,9 @@
+## 2026-12-26 - feat/admin-usability-2: the menu folds, Settings shows one thing at a time (builder; not pushed; no migration)
+
+Founder's words and rules: decision 2026-12-26 "Admin: the menu folds, one thing at a time"; spec 08. `origin/main` 3b97dcaec is merged in (campaigns). Pictures for
+the founder go to the session scratchpad `admin-new-3`; **nothing ships before he has seen them**. `feat/admin-usability-3` is stacked on this branch and has to take
+these commits in.
+
 ## 2026-12-25, afternoon - feat/admin-usability-2 (builder; not pushed; no migration)
 
 Founder: "check each and everything in the admin section", "each and every filter and stuff", "its just bad bad". His window is about **1280 x 575 px** and almost every list is empty; the admin was designed for neither. Stage 2, stacked on stage 1 (decision 2026-12-25 "Admin: the founder's window", spec 08 "Admin usability, stage 2").

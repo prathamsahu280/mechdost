@@ -703,3 +703,9 @@ The home block of the launch offer follows the WhatsApp designs the founder pick
 **Chips that scroll sideways** (`.chip-row`): on phones the right edge fades over 40 px so the row reads as going on; the last chip clears the fade. From 760 px they wrap and nothing fades.
 
 **A checklist without ticks** ("Finish your listing"): numbered circles and a word. Done = `accent-soft` fill and "Done", next = `ink` fill with `surface` figures (so it shows in the dark theme) and bold text, with us = `warning-bg` and "With MechDost", later = outline and muted text, its word for screen readers only.
+
+**Folded side menu and calm Settings (2026-12-26, spec 08).** Rail: 44 px column, 44 px square icon buttons (20 px icons), count as a 10 px number on the warning
+tint at the top right, the open page's group in accent-soft fill (colour, never a tick); names in a small tooltip to the right. Panel: 256 px, surface, float shadow,
+fades in over 150 ms (not with reduced motion). A title that switches (category, page part) is the name with a chevron. Settings list: one card, four areas in two
+columns, rows of at least 44 px (name 14 px bold, sentence 13/18 muted). Setting row: 12 px above and below, name 15 px bold, one sentence 14 px muted with a "More"
+link (12 px, 24 px target), control on the right from 760 px. No new colour, font or radius.

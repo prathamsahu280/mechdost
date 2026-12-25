@@ -26,11 +26,11 @@ export function foldsInCalmMode(text: string, className: string, pointedAtByInva
  * A choice belongs to a person: two staff who share a computer keep their own (the account's id stands in the key). What was
  * chosen before 2026-12-25 stands without an id and counts until that person chooses again.
  */
-function stored(key: string): string | null {
+export function readChoice(key: string): string | null {
   const id = adminPerson();
   return (id ? window.localStorage.getItem(`${key}:${id}`) : null) ?? window.localStorage.getItem(key);
 }
-function store(key: string, value: string) {
+export function writeChoice(key: string, value: string) {
   const id = adminPerson();
   try {
     window.localStorage.setItem(id ? `${key}:${id}` : key, value);
@@ -40,7 +40,7 @@ function store(key: string, value: string) {
 }
 
 export function readCalm(): boolean {
-  return stored(KEY) !== 'off';
+  return readChoice(KEY) !== 'off';
 }
 function subscribe(onChange: () => void) {
   window.addEventListener(EVENT, onChange);
@@ -55,7 +55,7 @@ export function useCalm(): boolean {
 }
 
 export function setCalm(on: boolean) {
-  store(KEY, on ? 'on' : 'off');
+  writeChoice(KEY, on ? 'on' : 'off');
   window.dispatchEvent(new Event(EVENT));
 }
 
@@ -75,7 +75,11 @@ export function useCalmMarks(scope: RefObject<HTMLElement | null>) {
     const mark = () => {
       frame = 0;
       for (const p of host.querySelectorAll<HTMLElement>('[data-portal-section] p')) {
-        if (p.closest('[data-admin-header], dialog, [role=status], [role=alert], label, button')) continue;
+        // `data-ia-keep`: the one help sentence of a setting is what the row shows, long or not (2026-12-26).
+        if (
+          p.closest('[data-admin-header], [data-ia-keep], dialog, [role=status], [role=alert], label, button')
+        )
+          continue;
         const pointedAt =
           p.id !== '' &&
           host.querySelector(`[aria-invalid="true"][aria-describedby~="${CSS.escape(p.id)}"]`) !== null;
@@ -100,7 +104,7 @@ export function useCalmMarks(scope: RefObject<HTMLElement | null>) {
 const DENSITY_KEY = 'md-admin-compact';
 const DENSITY_EVENT = 'md-admin-compact-change';
 function readCompact(): boolean {
-  return stored(DENSITY_KEY) === 'on';
+  return readChoice(DENSITY_KEY) === 'on';
 }
 function subscribeCompact(onChange: () => void) {
   window.addEventListener(DENSITY_EVENT, onChange);
@@ -123,6 +127,6 @@ export function useDensityMark() {
   }, [on]);
 }
 export function setCompact(on: boolean) {
-  store(DENSITY_KEY, on ? 'on' : 'off');
+  writeChoice(DENSITY_KEY, on ? 'on' : 'off');
   window.dispatchEvent(new Event(DENSITY_EVENT));
 }

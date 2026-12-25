@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useState, type ReactNode } from 'react';
+import { useHashId } from '@/lib/admin-hash-target';
 import { adminCard } from '../admin-ui';
 
 /** Settings whose key starts with one of these are tuning knobs: their cards start collapsed ("Advanced"). */
@@ -46,30 +47,59 @@ export function SettingsCards<T extends CardItem>({
     const base = s.has(key as 'card_orders') ? s(key as 'card_orders') : s('card_other');
     return parts > 1 ? `${base} (${String(part)}/${String(parts)})` : base;
   };
+  const cards: { id: string; heading: string; rows: T[]; advanced: boolean }[] = [];
+  const singles = new Map<boolean, T[]>();
+  for (const [g, rows] of groups) {
+    const advanced = ADVANCED_PREFIXES.includes(g);
+    // A group of one gets no card of its own (founder 2026-12-26: "this page has too much in one").
+    if (rows.length === 1) {
+      singles.set(advanced, [...(singles.get(advanced) ?? []), ...rows]);
+      continue;
+    }
+    const parts = Math.ceil(rows.length / CARD_SIZE);
+    for (let p = 0; p < parts; p += 1)
+      cards.push({
+        id: `settings-card-${g}-${String(p)}`,
+        heading: title(g, p + 1, parts),
+        rows: rows.slice(p * CARD_SIZE, (p + 1) * CARD_SIZE),
+        advanced,
+      });
+  }
+  const plain = singles.get(false);
+  if (plain)
+    cards.unshift({ id: 'settings-card-single', heading: s('card_other'), rows: plain, advanced: false });
+  const tuning = singles.get(true);
+  if (tuning)
+    cards.push({
+      id: 'settings-card-single-advanced',
+      heading: s('card_other'),
+      rows: tuning,
+      advanced: true,
+    });
   return (
     <>
-      {[...groups.entries()].flatMap(([g, rows]) => {
-        const parts = Math.ceil(rows.length / CARD_SIZE);
-        const advanced = ADVANCED_PREFIXES.includes(g);
-        return Array.from({ length: parts }, (_, p) => {
-          const chunk = rows.slice(p * CARD_SIZE, (p + 1) * CARD_SIZE);
-          const heading = title(g, p + 1, parts);
-          const list = <ul className="divide-y divide-line">{chunk.map((r) => renderRow(r))}</ul>;
-          const touched = chunk.some((r) => r.value !== r.saved || r.error);
-          const id = `settings-card-${g}-${String(p)}`;
-          return advanced ? (
-            <AdvancedCard key={id} id={id} heading={heading} touched={touched} label={s('advanced')}>
-              {list}
-            </AdvancedCard>
-          ) : (
-            <section key={id} aria-labelledby={id} className={`${adminCard} !py-2`}>
-              <h4 id={id} className="pt-2 text-sm font-extrabold text-ink">
-                {heading}
-              </h4>
-              {list}
-            </section>
-          );
-        });
+      {cards.map((card, at) => {
+        const list = <ul className="divide-y divide-line">{card.rows.map((r) => renderRow(r))}</ul>;
+        return card.advanced ? (
+          <AdvancedCard
+            key={card.id}
+            id={card.id}
+            heading={card.heading}
+            touched={card.rows.some((r) => r.value !== r.saved || r.error)}
+            holds={card.rows.map((r) => r.id)}
+            label={s('advanced')}
+          >
+            {list}
+          </AdvancedCard>
+        ) : (
+          <section key={card.id} aria-labelledby={card.id} className={`${adminCard} !py-1`}>
+            {/* The first card starts with its first setting: the screen is already named above it. */}
+            <h4 id={card.id} className={at === 0 ? 'sr-only' : 'pt-3 text-sm font-extrabold text-ink'}>
+              {card.heading}
+            </h4>
+            {list}
+          </section>
+        );
       })}
     </>
   );
@@ -83,19 +113,25 @@ function AdvancedCard({
   id,
   heading,
   touched,
+  holds,
   label,
   children,
 }: {
   id: string;
   heading: string;
   touched: boolean;
+  /** The settings inside: a link to one of them opens the group. */
+  holds: readonly string[];
   label: string;
   children: ReactNode;
 }) {
-  const [expanded, setExpanded] = useState(touched);
+  // Read while drawing for the first time: the frame looks for the linked row as soon as it is in the page.
+  const [expanded, setExpanded] = useState(() => touched || holds.includes(window.location.hash.slice(1)));
+  const wanted = useHashId();
+  const linked = wanted !== null && holds.includes(wanted.id);
   useEffect(() => {
-    if (touched) setExpanded(true);
-  }, [touched]);
+    if (touched || linked) setExpanded(true);
+  }, [touched, linked]);
   return (
     <details
       open={expanded}

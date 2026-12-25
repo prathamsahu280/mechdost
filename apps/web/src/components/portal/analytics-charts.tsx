@@ -51,8 +51,8 @@ export function DailyBars({
   for (let i = 1; i < values.length; i++) if ((values[i] ?? 0) > (values[peak] ?? 0)) peak = i;
   const total = values.reduce((sum, v) => sum + v, 0);
   const peakDay = days[peak];
+  // The chart's title stands right above: the sentence does not say it again.
   const summary = t('analytics_api_chart_summary', {
-    title,
     total: format(total),
     max: format(peakDay?.value ?? 0),
     day: peakDay ? label(peakDay.date) : '',

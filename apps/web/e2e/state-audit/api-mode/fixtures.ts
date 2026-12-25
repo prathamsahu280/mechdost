@@ -2580,6 +2580,7 @@ export function mocksFor(c: AuditCase): Mock[] {
     case 'API-ADM-SHOPS':
       return [...adminShopsMocks(), serviceTypesMock(c)];
     case 'API-ADM-QUEUE':
+    case 'API-ADM-SIDE':
       return queueMocks();
     case 'API-ADM-ERRORS':
       return errorsMocks();
@@ -2637,6 +2638,8 @@ export function mocksFor(c: AuditCase): Mock[] {
     case 'API-ADM-LAYOUT':
       return [meMock(), ...layoutMocks(c)];
     case 'API-ADM-SETTINGS':
+    case 'API-ADM-SETTINGS-HOME':
+    case 'API-ADM-SETTINGS-CITY':
     case 'API-ADM-COMPANY':
       // The PIN waiting list sits under Service area on the same screen (design 2026-11-15 item 7).
       return [meMock(), ...settingsMocks(c), ...demandMocks(c)];

@@ -1437,3 +1437,12 @@ Founder: "is their real location not there?"; "we need to somehow notify those w
 - **An address sent as chat text is not taken (B):** it would have to be guessed from ordinary text and could end up on a public page. The answer sends the link.
 - **Opening hours are not in the application (B):** there is no column for them. The owner confirms them in the portal; they never hold a workshop back.
 - **Follow-ups with the next migration:** a CHECK that a new garage application has an address and a place, as `not valid` or from a date on, because older rows have none; a column for the hours if the application should ask for them. The Garage Malik fast track asks for neither yet.
+
+## 2026-12-26 – Admin: the menu folds, one thing at a time (founder)
+
+Founder, looking at Settings at 1280 x 575: "Ok the admin looks better but could still be improved and the sidebar could be like toggleable so we can get more space"
+and "And this page has too much in one man". Spec 08 "Admin usability, stage 2: the menu folds, Settings shows one thing at a time".
+
+- **One button folds the side menu to a rail of icons** (from 1024 px), kept per person, Ctrl+B. B: the parts of a section are named in its header while folded.
+- **Settings without a category is only the list of categories;** one category shows its rows with one sentence each, and the facts behind "More". A default is not
+  announced; a changed value is, in one line. B: "Advanced" groups stay folded; reset exists only for a city's own value, as before.
