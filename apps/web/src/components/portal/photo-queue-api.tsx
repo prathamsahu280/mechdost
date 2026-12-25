@@ -84,7 +84,7 @@ export function PhotoQueueApi() {
       </h3>
       <p
         role={status?.kind === 'error' ? 'alert' : 'status'}
-        className={`min-h-5 text-sm font-bold ${status?.kind === 'error' ? 'text-error' : 'text-success'}`}
+        className={`text-sm empty:sr-only font-bold ${status?.kind === 'error' ? 'text-error' : 'text-success'}`}
       >
         {status?.text ?? ''}
       </p>

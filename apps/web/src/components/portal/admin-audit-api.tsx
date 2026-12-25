@@ -148,7 +148,7 @@ export function AdminAuditApi() {
         <select
           id={`audit-${name}`}
           name={name}
-          className={inline ? `${INLINE_FIELD} tab:max-w-48` : portalField}
+          className={inline ? `${INLINE_FIELD} tab:max-w-44` : portalField}
           defaultValue={query[name]}
         >
           <option value="">{t('audit_any')}</option>
@@ -172,7 +172,7 @@ export function AdminAuditApi() {
         // One row over the log (founder 2026-12-25: seven fields pushed the first entry to 396 px of his 575); the rest folds.
         className="space-y-3 nav:mb-2"
       >
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 nav:gap-x-2">
           {choice('action', t('audit_action'), ACTION_CODES, true)}
           {field('from', t('audit_from'), { type: 'date', max: 10, inline: true })}
           {field('to', t('audit_to'), { type: 'date', max: 10, inline: true })}

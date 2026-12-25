@@ -19,6 +19,12 @@ const PER_SCREEN = { admin: 8, everywhere: 7 };
 /** The admin pages of the Hindi crawl, the ones behind a tab or a search included; those with something opened on top are the same screens. */
 const SCREENS = (HINDI_PAGES.admin ?? []).filter((p) => p.act === undefined);
 
+/**
+ * Lower than the rule, each with its reason. Catalogue: three views as tabs and the products' own filters, together too wide for one
+ * row, so there are two.
+ */
+const LOWER: Readonly<Record<string, number>> = { '/admin/catalogue': 224 };
+
 /** Status words over two lines, or wider than their pill. */
 const brokenPills = (page: Page) =>
   page.locator('[data-portal-section] [data-status-badge]').evaluateAll((els) =>
@@ -67,7 +73,9 @@ test.describe('in the window of a laptop', () => {
             said(
               `${p.path} ${name}: header ends ${String(m.header)}, box ${String(m.box)}, words ${String(m.text)}, tree ${String(m.treeOver)} px over`,
             );
-            expect.soft(m.box, `${name}: the content begins here`).toBeLessThanOrEqual(BOX_AT);
+            expect
+              .soft(m.box, `${name}: the content begins here`)
+              .toBeLessThanOrEqual(LOWER[p.path] ?? BOX_AT);
             expect.soft(m.wide, `${name}: wider than the window`).toBeLessThanOrEqual(0);
             expect.soft(m.treeShowsPlace, `${name}: the open place stands in the side tree`).toBe(true);
             // Home has none.

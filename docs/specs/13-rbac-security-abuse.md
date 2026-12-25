@@ -87,8 +87,9 @@ section with parts mounted all its panels for a moment and each asked for its li
 - **Unchanged:** every write (120, shared as before), every other path, customers, shops, workshops, staff without the second step, and the smaller budgets on top (searches, the audit log and the newest
   accounts 30 a minute, exports 40 an hour). Guest, flood and server limits are untouched.
 
-Tests: `apps/api/test/admin-browsing-limit.test.ts` (a replay of forty screens in four minutes on the sliding limiter of production; who gets which budget). How many calls one screen makes is an **estimate from
-the code** there (8 of the admin, 4 of every signed-in page) until the browser has counted it (`e2e/real/admin-laptop-screens.api.ts` asks every screen to stay at or under the same numbers); with it the old rule refuses and the new one does not.
+Tests: `apps/api/test/admin-browsing-limit.test.ts` (a replay of forty screens in four minutes on the sliding limiter of production; who gets which budget). One screen is taken
+there as 8 answers of the admin and 7 of every signed-in page. **Counted in the browser on 2026-12-25** over 45 openings in both languages: 2 to 6 of the admin, and 4 of every page (Coupons 5, My account 7);
+`e2e/real/admin-laptop-screens.api.ts` refuses a screen that asks for more than the replay assumes. With the old rule the replay is refused, with the new one it is not, also at twice the pace.
 
 **Known, not changed:** the comment "per-route cap" was wrong from the start for everybody else too: a customer's own pages share 120 a minute.
 

@@ -317,7 +317,7 @@ export function SettingsWorkbench(props: WorkbenchProps) {
                   <Fragment key={area.id}>
                     <span
                       id={`${baseId}-area-${area.id}`}
-                      className="sr-only self-center text-xs font-bold text-muted min-[1200px]:not-sr-only"
+                      className="sr-only text-xs font-bold text-muted min-[1200px]:not-sr-only min-[1200px]:leading-11 min-[1200px]:pointer-fine:leading-8"
                     >
                       {shell(`area_${area.id}`)}
                     </span>
