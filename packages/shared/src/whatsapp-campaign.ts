@@ -46,6 +46,7 @@ export const CAMPAIGN_REASONS = [
   'template_paused',
   'template_disabled',
   'template_not_approved',
+  'template_over',
   'quality_drop',
   'account_restricted',
   'idle',
@@ -156,7 +157,7 @@ export const campaignCostPaise = (messages: number, millipaise: number): number 
 
 export type MetaAction =
   | { kind: 'pause'; reason: 'meta_rate_limit' | 'meta_policy' | 'meta_account' | 'template_error' }
-  | { kind: 'stop'; reason: 'template_paused' | 'template_disabled' }
+  | { kind: 'stop'; reason: 'template_paused' | 'template_disabled' | 'template_over' }
   | { kind: 'opted_out' };
 
 /**
@@ -182,6 +183,8 @@ const metaCode = (error: string): number | null => {
 export function metaActionFor(error: string | null): MetaAction | null {
   if (error === null) return null;
   if (OWN_TEMPLATE_ERROR.test(error)) return { kind: 'pause', reason: 'template_error' };
+  // Our own sender: the last day of its words is over (`whatsAppTemplateOver`).
+  if (error === 'template_over') return { kind: 'stop', reason: 'template_over' };
   const code = metaCode(error);
   if (code === null) return null;
   if (code === 132015) return { kind: 'stop', reason: 'template_paused' };
@@ -252,7 +255,9 @@ export function recipientReason(error: string | null): string {
   if (isUnknownOutcome(error)) return SEND_UNKNOWN;
   const code = metaCode(error);
   if (code !== null) return `meta_${String(code)}`;
-  return OWN_TEMPLATE_ERROR.test(error) || error === 'bad_recipient' ? error : 'other';
+  return OWN_TEMPLATE_ERROR.test(error) || error === 'bad_recipient' || error === 'template_over'
+    ? error
+    : 'other';
 }
 export const RECIPIENT_REASON = /^[a-z][A-Za-z0-9_]{1,47}$/u;
 
@@ -388,7 +393,7 @@ export function readPhoneColumn(
 /** The mark a catalogue entry carries when campaigns may send it. */
 export interface CampaignTemplate {
   audiences: readonly CampaignAudience[];
-  /** The file name of its picture: `apps/web/public/wa/campaign/<image>-<en|hi>.png`. Goes with `header: 'image'`. */
+  /** Its picture, one per language: `apps/web/public/wa/<image>-<en|hi>.png`. Goes with `header: 'image'`. */
   image?: string;
 }
 
@@ -404,4 +409,4 @@ export const campaignTemplateKeys = (): WhatsAppTemplateKey[] =>
 
 /** The picture of a campaign message, from the website's own address (Meta fetches it at the send). */
 export const campaignImageUrl = (image: string, locale: 'en' | 'hi'): string =>
-  `https://mechdost.com/wa/campaign/${image}-${locale}.png`;
+  `https://mechdost.com/wa/${image}-${locale}.png`;

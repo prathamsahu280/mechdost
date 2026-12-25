@@ -8,6 +8,7 @@ import {
   parseMetaTemplateList,
   categoriesByKey,
   statusesByKey,
+  type BuiltMetaTemplate,
   type WhatsAppTemplateCategories,
   type MetaTemplateRow,
   type WhatsAppTemplateStatuses,
@@ -40,20 +41,22 @@ export interface CliDeps {
 
 /**
  * Built but not wanted yet: `--submit` leaves these out unless named with `--include`. The held-post photo version waits for an
- * image-safety check on Mechanic Network uploads (Q-U6; lead 2026-12-22). The invite to mechanics waits for the founder's words and
- * picture (2026-12-25): a name Meta has seen cannot be used again for another text.
+ * image-safety check on Mechanic Network uploads (Q-U6; lead 2026-12-22).
  */
-const ASLEEP: ReadonlySet<WhatsAppTemplateKey> = new Set([
-  'staff.ustaad_held_post_photo',
-  'outreach.mechanic_invite',
-]);
+const ASLEEP: ReadonlySet<WhatsAppTemplateKey> = new Set(['staff.ustaad_held_post_photo']);
 
 /**
  * The example picture Meta reviews with an image-header template: always a MechDost brand picture from the repo, never
  * anything a member posted. An image template that is not listed is submitted by hand (runbook, picture welcomes).
  */
-const SAMPLE_IMAGE: Partial<Record<WhatsAppTemplateKey, string>> = {
+const SAMPLE_IMAGE: Partial<Record<WhatsAppTemplateKey, string | Partial<Record<'en' | 'hi', string>>>> = {
   'staff.ustaad_held_post_photo': 'apps/web/public/brand/icons/og-image.png',
+  // Its picture has words in it, so each language has its own; this one exists in Hindi only (founder's pick, 2026-12-25).
+  'outreach.mechanic_invite': { hi: 'apps/web/public/wa/outreach/mechanic-invite-hi.png' },
+};
+const samplePathOf = (t: BuiltMetaTemplate): string | undefined => {
+  const sample = SAMPLE_IMAGE[t.key];
+  return typeof sample === 'object' ? sample[t.payload.language] : sample;
 };
 
 const Env = z.object({
@@ -173,6 +176,7 @@ export async function runWaTemplates(
 
   if (!values.status && !values.submit && values.edit === undefined) {
     say('Dry run: nothing is sent to Meta.');
+    const names = new Set(wanted.map((t) => t.payload.name)).size;
     for (const t of wanted) {
       const { name, language, category, components } = t.payload;
       const body = components.find((c) => c.type === 'BODY');
@@ -187,9 +191,7 @@ export async function runWaTemplates(
             : ''),
       );
       if (components.some((c) => c.type === 'HEADER'))
-        say(
-          `        image header, sample: ${SAMPLE_IMAGE[t.key] ?? 'none here, submit it by hand (runbook)'}`,
-        );
+        say(`        image header, sample: ${samplePathOf(t) ?? 'none here, submit it by hand (runbook)'}`);
       if (body?.type === 'BODY') {
         say(`        ${body.text}`);
         say(`        samples: ${(body.example?.body_text[0] ?? []).join(', ')}`);
@@ -197,7 +199,7 @@ export async function runWaTemplates(
       for (const p of own) say(`        problem: ${p}`);
     }
     say(
-      `${String(wanted.length)} template(s) (${String(wanted.length / 2)} names x en, hi); ${String(problems.length)} problem(s).`,
+      `${String(wanted.length)} template(s) (${String(names)} ${wanted.length === names * 2 ? 'names x en, hi' : 'names, not all in both languages'}); ${String(problems.length)} problem(s).`,
     );
     return problems.length === 0 ? 0 : 1;
   }
@@ -422,7 +424,7 @@ export async function runWaTemplates(
   // An image header needs Meta's own upload handle for its example picture. Without a brand sample in the repo the lead submits
   // the template by hand (runbook whatsapp-templates.md, picture welcomes).
   const hasHeader = (t: (typeof wanted)[number]) =>
-    t.payload.components.some((c) => c.type === 'HEADER') && !(SAMPLE_IMAGE[t.key] && deps.readSample);
+    t.payload.components.some((c) => c.type === 'HEADER') && !(samplePathOf(t) && deps.readSample);
   const asleep = (t: (typeof wanted)[number]) =>
     ASLEEP.has(t.key) && !(values.include ?? []).includes(t.payload.name);
   const absent = missingTemplates(wanted, rows);
@@ -442,7 +444,7 @@ export async function runWaTemplates(
   let failed = 0;
   for (const t of todo) {
     const label = `${t.payload.name}/${t.payload.language}`;
-    const samplePath = SAMPLE_IMAGE[t.key];
+    const samplePath = samplePathOf(t);
     let payload = t.payload;
     if (samplePath && t.payload.components.some((c) => c.type === 'HEADER')) {
       const sampleHandle = await uploadSample(samplePath);

@@ -54,6 +54,10 @@ export interface WhatsAppTemplate {
    * value about one person. It has no switch in Admin -> Notifications: a person starts each campaign. Meta must have approved it.
    */
   campaign?: CampaignTemplate;
+  /** The last day its fixed words are true (`YYYY-MM-DD`, India): the sender refuses it from the next day on. */
+  lastDay?: string;
+  /** The languages it exists in at Meta, when not both (the invite to mechanics, 2026-12-25: Hindi only). */
+  languages?: readonly ('en' | 'hi')[];
 }
 
 /** What a tapped quick-reply button does (the token's action code is the short form in `STAFF_WA_ACTION_CODE`). */
@@ -547,15 +551,19 @@ export const WHATSAPP_TEMPLATES = {
     header: 'image',
   },
   /**
-   * Invite to the mechanics who gave us their number (founder 2026-12-25). The words are a first version: the founder sees the final
-   * ones, and the picture (`header: 'image'`, `campaign.image`), before anything goes to Meta (`ASLEEP` in the template CLI until then).
+   * Invite to the mechanics who gave us their number (founder 2026-12-25: picture A, "hindi only", with the launch offer in it).
+   * Meta keeps the text as approved, and it names the offer: NEVER sent after 5 January 2027 (`lastDay`). After that a version without
+   * the offer needs its own entry and name (runbook whatsapp-templates.md).
    */
   'outreach.mechanic_invite': {
-    name: 'mechanic_invite',
+    name: 'mechanic_network_invite',
     category: 'marketing',
     params: [],
     audience: 'partner',
-    campaign: { audiences: ['imported_list'] },
+    header: 'image',
+    campaign: { audiences: ['imported_list'], image: 'outreach/mechanic-invite' },
+    languages: ['hi'],
+    lastDay: '2027-01-05',
   },
 } as const satisfies Record<string, WhatsAppTemplate>;
 
@@ -587,6 +595,32 @@ export function whatsAppSwitchKey(key: string): string {
   if (!isWhatsAppTemplateKey(key)) return key;
   const def = WHATSAPP_TEMPLATES[key];
   return 'switchedBy' in def ? def.switchedBy : key;
+}
+
+/** Is this an event staff switch on and off in Admin -> Notifications? Not MechDost's own ops messages, a variant or a campaign. */
+export function hasWhatsAppSwitch(key: WhatsAppTemplateKey): boolean {
+  const def: WhatsAppTemplate = WHATSAPP_TEMPLATES[key];
+  return def.audience !== 'staff' && !def.campaign && !def.switchedBy;
+}
+
+/** Are the words of this template out of date (the day after its `lastDay` began in India)? */
+export function whatsAppTemplateOver(key: WhatsAppTemplateKey, now: Date): boolean {
+  const def: WhatsAppTemplate = WHATSAPP_TEMPLATES[key];
+  return (
+    def.lastDay !== undefined && now >= new Date(Date.parse(`${def.lastDay}T00:00:00+05:30`) + 86_400_000)
+  );
+}
+
+/** The last day its words are true (`YYYY-MM-DD`, India); null for words that do not get old. */
+export function whatsAppTemplateLastDay(key: WhatsAppTemplateKey): string | null {
+  const def: WhatsAppTemplate = WHATSAPP_TEMPLATES[key];
+  return def.lastDay ?? null;
+}
+
+/** The languages this template exists in; nobody gets it in another one. */
+export function whatsAppTemplateLanguages(key: WhatsAppTemplateKey): readonly ('en' | 'hi')[] {
+  const def: WhatsAppTemplate = WHATSAPP_TEMPLATES[key];
+  return def.languages ?? ['en', 'hi'];
 }
 
 export function isWhatsAppTemplateKey(key: string): key is WhatsAppTemplateKey {

@@ -11,6 +11,7 @@ import {
 import {
   RETIRED_WHATSAPP_TEMPLATE_NAMES,
   WHATSAPP_TEMPLATES,
+  whatsAppTemplateLanguages,
   type WhatsAppTemplateKey,
 } from '../src/whatsapp';
 import {
@@ -38,10 +39,10 @@ const MARKETING: ReadonlySet<string> = new Set([
 describe('Meta template payloads built from the catalogue', () => {
   const all = buildMetaTemplates();
 
-  it('builds one payload per catalogue template and language (en + hi)', () => {
-    expect(all).toHaveLength(keys.length * 2);
+  it('builds one payload per catalogue template and language (en + hi, or the ones it exists in)', () => {
+    expect(all).toHaveLength(keys.flatMap((key) => whatsAppTemplateLanguages(key)).length);
     for (const key of keys) {
-      for (const language of ['en', 'hi'] as const) {
+      for (const language of whatsAppTemplateLanguages(key)) {
         const p = all.find((t) => t.key === key && t.payload.language === language);
         expect(p, `${key}/${language}`).toBeDefined();
         expect(p?.payload.name).toBe(WHATSAPP_TEMPLATES[key].name);

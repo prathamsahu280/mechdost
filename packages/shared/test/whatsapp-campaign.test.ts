@@ -26,7 +26,12 @@ import {
   type CampaignWindow,
 } from '../src/whatsapp-campaign';
 import { KNOWN_LINKS, linkKey } from '../src/tracked-links';
-import { WHATSAPP_TEMPLATES, whatsAppEventsFor, whatsAppParamProblem } from '../src/whatsapp';
+import {
+  WHATSAPP_TEMPLATES,
+  whatsAppEventsFor,
+  whatsAppParamProblem,
+  whatsAppTemplateLanguages,
+} from '../src/whatsapp';
 import { campaignLinkTags, campaignMessage } from '../src/whatsapp-meta';
 
 /** An instant from an Indian wall clock. */
@@ -404,11 +409,11 @@ describe('templates a campaign may send', () => {
 
   it('say how to stop in every language, and show the message as it is sent', () => {
     for (const key of campaignTemplateKeys())
-      for (const locale of ['en', 'hi'] as const) {
+      for (const locale of whatsAppTemplateLanguages(key)) {
         const m = campaignMessage(key, locale, {});
-        expect(m.footer, `${key} ${locale}`).toMatch(/STOP/u);
-        expect(m.body.length, `${key} ${locale}`).toBeGreaterThan(20);
-        expect(m.button?.url, `${key} ${locale}`).toMatch(/^https:\/\/mechdost\.com\//u);
+        expect(m?.footer, `${key} ${locale}`).toMatch(/STOP/u);
+        expect(m?.body.length, `${key} ${locale}`).toBeGreaterThan(20);
+        expect(m?.button?.url, `${key} ${locale}`).toMatch(/^https:\/\/mechdost\.com\//u);
       }
     expect(whatsAppParamProblem('₹100')).toBeNull();
   });

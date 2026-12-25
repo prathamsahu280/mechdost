@@ -9,6 +9,7 @@ import {
   isWhatsAppTemplateKey,
   placeholderProblem,
   utilityTemplateProblem,
+  whatsAppTemplateLanguages,
   type WhatsAppLocale,
   type WhatsAppTemplateKey,
 } from './whatsapp';
@@ -158,8 +159,11 @@ const TEMPLATE_SAMPLES: Partial<
   },
 };
 
+/** In both languages, or in Hindi alone for a template that exists only there (`WhatsAppTemplate.languages`). */
+type TemplateTexts = Record<WhatsAppLocale, string> | { hi: string; en?: undefined };
+
 interface ButtonCopy {
-  label: Record<WhatsAppLocale, string>;
+  label: TemplateTexts;
   /** Staff alerts: the quick-reply button shown before the link (its payload is a signed token at send time). */
   reply?: Record<WhatsAppLocale, string>;
   /** A second quick reply (a held Mechanic Network post: Remove), shown after `reply`. */
@@ -180,16 +184,10 @@ const staffLogin = (adminPath: string): { path: string; pathHi: string } => ({
   pathHi: `/hi/login?next=${encodeURIComponent(`/hi${adminPath}`)}`,
 });
 
-/** Under every campaign message: one word ends offers and invites for good, order updates go on (`whatsapp-optout.ts`). */
-const CAMPAIGN_FOOTER = {
-  en: 'Reply STOP to get no more messages like this',
-  hi: 'ऐसे मैसेज नहीं चाहिए तो STOP लिखें',
-};
-
 /** Button per catalogue entry with a `urlParam` (labels ≤ 25 characters). Partner templates have none. */
 export const META_TEMPLATE_COPY: Record<
   WhatsAppTemplateKey,
-  { button?: ButtonCopy; footer?: Record<WhatsAppLocale, string> }
+  { button?: ButtonCopy; footer?: TemplateTexts }
 > = {
   // Picture welcomes (founder 2026-12-17): image header, bold greeting, footer with the opt-out phrase, a static button with UTM marks.
   'account.welcome_photo': {
@@ -400,13 +398,12 @@ export const META_TEMPLATE_COPY: Record<
       ...staffLogin('/admin/ustaad?section=appeals'),
     },
   },
+  // The founder's words (2026-12-25), Hindi only. The footer is true because a bare STOP ends every marketing message to the number.
   'outreach.mechanic_invite': {
-    footer: CAMPAIGN_FOOTER,
+    footer: { hi: 'STOP लिखकर भेजें, फिर संदेश नहीं आएगा' },
     button: {
-      label: { en: 'Join as a mechanic', hi: 'मैकेनिक के रूप में जुड़ें' },
-      path: '/partners/apply/mechanic?utm_source=whatsapp&utm_medium=campaign&utm_campaign=mechanic_invite',
-      pathHi:
-        '/hi/partners/apply/mechanic?utm_source=whatsapp&utm_medium=campaign&utm_campaign=mechanic_invite',
+      label: { hi: 'अभी जुड़ें' },
+      path: '/hi/partners/apply/mechanic?utm_source=whatsapp&utm_medium=message&utm_campaign=mechanic-invite',
     },
   },
 };
@@ -474,12 +471,13 @@ export interface CampaignMessage {
   button: { label: string; url: string } | null;
 }
 
-/** A campaign message as the reader sees it, for the preview in the admin: the same texts that go to Meta. */
+/** A campaign message as the reader sees it, for the preview in the admin: the same texts that go to Meta. null = not in this language. */
 export function campaignMessage(
   key: WhatsAppTemplateKey,
   locale: WhatsAppLocale,
   values: Readonly<Record<string, string>>,
-): CampaignMessage {
+): CampaignMessage | null {
+  if (!whatsAppTemplateLanguages(key).includes(locale)) return null;
   const params: readonly string[] = WHATSAPP_TEMPLATES[key].params;
   const { footer, button } = META_TEMPLATE_COPY[key];
   const image = campaignTemplate(key)?.image;
@@ -492,7 +490,7 @@ export function campaignMessage(
     footer: footer?.[locale] ?? '',
     button: button
       ? {
-          label: button.label[locale],
+          label: button.label[locale] ?? '',
           url: `${WHATSAPP_BUTTON_ORIGIN}${locale === 'hi' ? (button.pathHi ?? button.path) : button.path}`,
         }
       : null,
@@ -509,7 +507,7 @@ export function buildMetaTemplates(): BuiltMetaTemplate[] {
       urlParam?: string;
       header?: 'image';
     } = WHATSAPP_TEMPLATES[key];
-    for (const language of ['en', 'hi'] as const) {
+    for (const language of whatsAppTemplateLanguages(key)) {
       const sampleOf = (param: string) =>
         TEMPLATE_SAMPLES[key]?.[language][param] ?? SAMPLE[param] ?? 'sample';
       const components: MetaTemplatePayload['components'] = [
@@ -522,7 +520,7 @@ export function buildMetaTemplates(): BuiltMetaTemplate[] {
         },
       ];
       const footer = META_TEMPLATE_COPY[key].footer;
-      if (footer) components.push({ type: 'FOOTER', text: footer[language] });
+      if (footer) components.push({ type: 'FOOTER', text: footer[language] ?? '' });
       const button = META_TEMPLATE_COPY[key].button;
       const buttonPath = button ? (language === 'hi' ? (button.pathHi ?? button.path) : button.path) : '';
       if (button && (def.urlParam || !buttonPath.includes('{{1}}'))) {
@@ -534,7 +532,7 @@ export function buildMetaTemplates(): BuiltMetaTemplate[] {
             ...(button.reply2 ? [{ type: 'QUICK_REPLY' as const, text: button.reply2[language] }] : []),
             {
               type: 'URL',
-              text: button.label[language],
+              text: button.label[language] ?? '',
               url: `${WHATSAPP_BUTTON_ORIGIN}${buttonPath}`,
               ...(def.urlParam
                 ? { example: [`${WHATSAPP_BUTTON_ORIGIN}${buttonPath.replace('{{1}}', sample)}`] }

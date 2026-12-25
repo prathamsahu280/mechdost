@@ -209,9 +209,7 @@
     "not_a_business": "we could not confirm it is a registered business",
     "other": "we cannot take it forward right now"
   },
-  "outreach": {
-    "mechanic_invite": "*Mechanics of Raipur, MechDost is for you*\n\nYou gave us your number, so here is your invitation. As a member you can:\n\n🔧 Ask other mechanics when a fault will not go away\n🛵 Get roadside jobs near you\n📦 Order parts for your repairs\n\nJoining costs nothing. Tap below to apply."
-  },
+  "outreach": {},
   "campaignReason": {
     "failed_share": "too many messages of a batch failed",
     "meta_rate_limit": "Meta says we send too much",
@@ -221,6 +219,7 @@
     "template_paused": "Meta paused the message",
     "template_disabled": "Meta switched the message off",
     "template_not_approved": "the message is no longer approved",
+    "template_over": "the last day of the message is over",
     "quality_drop": "Meta lowered the rating of our number",
     "account_restricted": "Meta restricted our account",
     "staff": "the team stopped it",

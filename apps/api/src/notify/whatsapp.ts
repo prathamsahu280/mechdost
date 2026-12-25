@@ -4,6 +4,7 @@ import {
   isWhatsAppTemplateKey,
   toWhatsAppNumber,
   whatsAppParamProblem,
+  whatsAppTemplateOver,
 } from '@mechdost/shared/whatsapp';
 import {
   WA_BUTTON_LABEL_MAX,
@@ -72,6 +73,9 @@ export function createWhatsAppAdapter(
   async function sendTemplate(row: OutboxRow, providerImageId?: string): Promise<{ providerId: string }> {
     if (!isWhatsAppTemplateKey(row.templateKey)) throw new ChannelError('permanent', 'unknown_template');
     const template = WHATSAPP_TEMPLATES[row.templateKey];
+    // An offer that ended while the message waited is never announced.
+    if (whatsAppTemplateOver(row.templateKey, new Date()))
+      throw new ChannelError('permanent', 'template_over');
     const to = row.recipient ? toWhatsAppNumber(row.recipient) : null;
     if (!to) throw new ChannelError('permanent', 'bad_recipient');
     const values: string[] = [];
