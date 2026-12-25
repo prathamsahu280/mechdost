@@ -101,6 +101,16 @@ describe('admin sub-items in the header search', () => {
     expect(ids).not.toContain('delivery.tab.jobs');
   });
 
+  it('WhatsApp campaigns are found by owners only', () => {
+    const found = (role: keyof typeof ROLES) =>
+      search('en', staff(role), en.adminCampaigns.tab).some((s) => s.sub === 'notifications.tab.campaigns');
+    expect(found('super_admin')).toBe(true);
+    // Marketing may edit the texts, not send to a list.
+    expect(ROLES.marketing.permissions).toContain('notifications:manage');
+    for (const role of ['marketing', 'ops_manager', 'support_agent'] as const)
+      expect(found(role), role).toBe(false);
+  });
+
   it('a city manager is offered no tab whose numbers cover every city: it would open on another tab', () => {
     const subs = (viewer: NavViewer) => {
       const items = buildAdminSubItems(en, hi, { apiSettings: true });

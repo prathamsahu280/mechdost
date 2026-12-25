@@ -53,7 +53,7 @@ async function userCanBePrompted(tx: Tx, userId: string): Promise<{ phone: strin
 }
 
 /**
- * Did this person turn WhatsApp updates off within the stop-respect window (or at an unknown time)? Reads both records that
+ * Did this person turn WhatsApp updates off, or write STOP, within the stop-respect window (or at an unknown time)? Reads both records that
  * move together: the account preference and the number's opt-out entry. A missing index key cannot be read: counts as yes.
  */
 export async function whatsAppStoppedRecently(
@@ -77,11 +77,20 @@ export async function whatsAppStoppedRecently(
   if (pref && !pref.enabled && (pref.decidedAt === null || pref.decidedAt > cutoff)) return true;
   try {
     const [entry] = await tx
-      .select({ off: whatsappOptouts.off, decidedAt: whatsappOptouts.decidedAt })
+      .select({
+        off: whatsappOptouts.off,
+        decidedAt: whatsappOptouts.decidedAt,
+        marketingOffAt: whatsappOptouts.marketingOffAt,
+      })
       .from(whatsappOptouts)
       .where(eq(whatsappOptouts.numberIndex, numberIndex(phone)))
       .limit(1);
-    return entry !== undefined && entry.off && entry.decidedAt > cutoff;
+    if (!entry) return false;
+    // A bare STOP (2026-12-25) counts like the switch: whoever just wrote STOP is not asked for more WhatsApp.
+    return (
+      (entry.off && entry.decidedAt > cutoff) ||
+      (entry.marketingOffAt !== null && entry.marketingOffAt > cutoff)
+    );
   } catch (err) {
     if (err instanceof NumberIndexKeyMissing) return true;
     throw err;

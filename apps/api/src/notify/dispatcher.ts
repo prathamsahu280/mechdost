@@ -1,7 +1,10 @@
 import {
+  campaignRowVerdict,
   claimOutboxBatch,
+  haltCampaignForCode,
   hasClaimableOutbox,
   heldPostAlertStillWanted,
+  isCampaignRow,
   isHeldPostEvent,
   markOutboxFailed,
   markOutboxRetry,
@@ -19,6 +22,7 @@ import {
   type Tx,
 } from '@mechdost/db/repo';
 import type { Keyring } from '@mechdost/db/crypto';
+import { isUnknownOutcome, SEND_UNKNOWN } from '@mechdost/shared/whatsapp-campaign';
 import { log, safeError } from '../logger';
 import { PhaseTimeoutError, withDeadline } from './deadline';
 
@@ -36,6 +40,8 @@ export class ChannelError extends Error {
   constructor(
     readonly failure: Failure,
     readonly code: string,
+    /** The HTTP status of the provider's answer: the code in its body says why, this says whether it had taken the message by then. */
+    readonly status?: number,
   ) {
     super(code);
     this.name = 'ChannelError';
@@ -85,6 +91,16 @@ async function recordOutcome(
   }
 }
 
+/**
+ * A campaign writes to each person at most once (spec 10 "Campaigns"): when it is unclear whether the message arrived (no answer, or any
+ * fault on Meta's side, HTTP 5xx included), or WhatsApp held it back for this person (131049), it is over for them. A lost invite costs less
+ * than a double one. A plain refusal "not now" is tried again like any other message.
+ */
+const campaignFailure = (e: ChannelError): Failure => (e.failure === 'later' ? 'permanent' : e.failure);
+
+/** May Meta have the message although the send failed? Any HTTP 5xx says so, whatever code its body holds (review 2026-12-25). */
+const maybeSent = (e: ChannelError): boolean => (e.status ?? 0) >= 500 || isUnknownOutcome(e.code);
+
 export function backoffSeconds(attempts: number): number {
   return Math.min(3600, 30 * 2 ** Math.max(0, attempts - 1));
 }
@@ -118,7 +134,14 @@ export interface DispatchResult {
 export async function dispatchOnce(
   db: Tx,
   adapters: readonly ChannelAdapter[],
-  opts: { limit?: number; keyring?: Keyring | null; phase?: DispatchPhase; sendDeadlineMs?: number } = {},
+  opts: {
+    limit?: number;
+    keyring?: Keyring | null;
+    phase?: DispatchPhase;
+    sendDeadlineMs?: number;
+    /** The clock of a campaign's hours (tests). */
+    now?: () => Date;
+  } = {},
 ): Promise<DispatchResult> {
   const phase = opts.phase ?? { current: 'idle', since: Date.now() };
   const enter = (name: string) => {
@@ -152,9 +175,11 @@ export async function dispatchOnce(
   }
   const rows = await step('claim', (tx) => claimOutboxBatch(tx, { channels, limit }));
   const result: DispatchResult = { claimed: rows.length, sent: 0, failed: 0, retried: 0, skipped: 0 };
+  const clock = opts.now ?? (() => new Date());
   for (const row of rows) {
     const adapter = byChannel.get(row.channel);
     if (!adapter) continue;
+    const campaign = isCampaignRow(row.payload);
     if (!(await step('renew', (tx) => renewOutboxClaim(tx, row)))) {
       result.skipped += 1;
       continue;
@@ -162,6 +187,16 @@ export async function dispatchOnce(
     // WhatsApp: the person may have said "STOP NOTIFICATIONS" (or switched it off in Account) after this row was queued.
     // Re-checked right before the Meta call; a support-thread reply they asked for is never silenced.
     if (row.channel === 'whatsapp') {
+      // First of all, because it alone knows that an earlier try ended without an answer (then nothing below may write over that). A
+      // campaign that was paused, or whose hours are over, takes its message back; the person stays on the list.
+      if (campaign) {
+        const verdict = await step('wanted_campaign', (tx) => campaignRowVerdict(tx, row, clock()));
+        if (verdict.kind === 'skip') await step('record', (tx) => markOutboxFailed(tx, row, verdict.code));
+        if (verdict.kind !== 'send') {
+          result.skipped += 1;
+          continue;
+        }
+      }
       let wanted: boolean;
       try {
         wanted = await step('wanted', (tx) => whatsAppRowStillWanted(tx, row));
@@ -222,13 +257,36 @@ export async function dispatchOnce(
         err instanceof ChannelError
           ? err
           : new ChannelError('retry', err instanceof PhaseTimeoutError ? 'send_timeout' : 'unexpected');
-      if (e.failure === 'permanent') {
+      // Decided before the code is looked at: this person never goes back on the list. The code may still say something about us, so the
+      // campaign pauses for it; what waits of it is taken back, this message is not.
+      if (campaign && maybeSent(e)) {
+        if (await step('record', (tx) => markOutboxFailed(tx, row, SEND_UNKNOWN))) {
+          result.failed += 1;
+          await outcomeOf(row, { sent: false, code: e.code });
+        }
+        const halted = await step('campaign_halt', (tx) =>
+          haltCampaignForCode(tx, row, e.code, clock(), true),
+        );
+        log('warn', halted ? 'wa_campaign_halted' : 'notify_send_failed', {
+          channel: row.channel,
+          code: e.code,
+        });
+        continue;
+      }
+      // Meta said something about us, not about this number: the campaign stops here, before the next message.
+      if (campaign && (await step('campaign_halt', (tx) => haltCampaignForCode(tx, row, e.code, clock())))) {
+        result.skipped += 1;
+        log('warn', 'wa_campaign_halted', { code: e.code });
+        continue;
+      }
+      const failure = campaign ? campaignFailure(e) : e.failure;
+      if (failure === 'permanent') {
         if (await step('record', (tx) => markOutboxFailed(tx, row, e.code))) {
           result.failed += 1;
           await outcomeOf(row, { sent: false, code: e.code });
         }
       } else {
-        const delay = e.failure === 'later' ? 86_400 : backoffSeconds(row.attempts);
+        const delay = failure === 'later' ? 86_400 : backoffSeconds(row.attempts);
         const outcome = await step('record', (tx) =>
           markOutboxRetry(tx, row, { error: e.code, delaySeconds: delay }),
         );
@@ -238,7 +296,7 @@ export async function dispatchOnce(
         } else if (outcome === 'retry') result.retried += 1;
       }
       // Codes only: never log the recipient or payload (PII, rule 16).
-      log('warn', 'notify_send_failed', { channel: row.channel, code: e.code, failure: e.failure });
+      log('warn', 'notify_send_failed', { channel: row.channel, code: e.code, failure });
     }
   }
   enter('idle');

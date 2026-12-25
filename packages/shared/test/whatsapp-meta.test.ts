@@ -26,6 +26,7 @@ import {
   whatsAppTemplateApproved,
   type MetaTemplatePayload,
 } from '../src/whatsapp-meta';
+import { campaignTemplateKeys } from '../src/whatsapp-campaign';
 
 const keys = Object.keys(WHATSAPP_TEMPLATES) as WhatsAppTemplateKey[];
 
@@ -33,17 +34,19 @@ const MARKETING: ReadonlySet<string> = new Set([
   'cart.reminder',
   'alert.price_drop',
   'alert.back_in_stock',
-  // A campaign (founder 2026-12-25: "it's fine if it gets flagged as marketing").
-  'offer.launch',
-  'offer.launch_parts',
+  // Campaigns are marketing by nature (founder 2026-12-25: "it's fine if it gets flagged as marketing").
+  ...campaignTemplateKeys(),
 ]);
 
 describe('Meta template payloads built from the catalogue', () => {
   const all = buildMetaTemplates();
 
-  it('builds one payload per catalogue template and language: en + hi, except the one that is Hindi only', () => {
-    expect(all).toHaveLength(keys.length * 2 - 1);
-    expect(keys.filter((k) => whatsAppTemplateLanguages(k).length !== 2)).toEqual(['offer.launch_parts']);
+  it('builds one payload per catalogue template and language: en + hi, except the two that are Hindi only', () => {
+    expect(all).toHaveLength(keys.length * 2 - 2);
+    expect(keys.filter((k) => whatsAppTemplateLanguages(k).length !== 2)).toEqual([
+      'outreach.mechanic_invite',
+      'offer.launch_parts',
+    ]);
     for (const key of keys) {
       for (const language of whatsAppTemplateLanguages(key)) {
         const p = all.find((t) => t.key === key && t.payload.language === language);
@@ -305,7 +308,7 @@ describe('the launch offer (founder 2026-12-25)', () => {
         components: [
           { type: 'HEADER', format: 'IMAGE' },
           { type: 'BODY' },
-          // True with `feat/wa-outreach`: a bare STOP then ends offers for that number (founder's ruling, 2026-12-25).
+          // A bare STOP ends offers for that number (founder's ruling, 2026-12-25; `marketing-stop.test.ts`).
           { type: 'FOOTER', text: footer },
           {
             type: 'BUTTONS',

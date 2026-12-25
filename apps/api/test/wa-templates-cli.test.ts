@@ -5,6 +5,7 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { WHATSAPP_TEMPLATES } from '@mechdost/shared/whatsapp';
+import { buildMetaTemplates } from '@mechdost/shared/whatsapp-meta';
 import { runWaTemplates, type CliDeps } from '../src/notify/wa-templates-cli';
 
 const TOKEN = 'EAAG-fake-management-token-0123456789';
@@ -13,11 +14,9 @@ const ENV = {
   WHATSAPP_ACCESS_TOKEN: TOKEN,
   WHATSAPP_API_VERSION: 'v23.0',
 };
-const CATALOGUE_COUNT = Object.keys(WHATSAPP_TEMPLATES).length;
-/** Templates that exist in Hindi only (`offer.launch_parts`): one payload instead of two. */
-const ONE_LANGUAGE_COUNT = Object.values(WHATSAPP_TEMPLATES).filter((t) => 'languages' in t).length;
-/** Image-header templates are submitted by hand (Meta's upload handle), never by this command. */
-const IMAGE_TEMPLATE_COUNT = Object.values(WHATSAPP_TEMPLATES).filter((t) => 'header' in t).length;
+const CATALOGUE = buildMetaTemplates();
+/** Without an uploader (`readSample`) image-header templates are not submitted. */
+const TEXT_ONLY = CATALOGUE.filter((t) => !('header' in WHATSAPP_TEMPLATES[t.key]));
 
 interface Call {
   method: string;
@@ -72,7 +71,7 @@ describe('dry run (default)', () => {
     expect(h.calls).toHaveLength(0);
     expect(h.text()).toContain('order_confirmed');
     expect(h.text()).toContain('hi');
-    expect(h.text()).toContain(`${String(CATALOGUE_COUNT * 2 - ONE_LANGUAGE_COUNT)} template`);
+    expect(h.text()).toContain(`${String(CATALOGUE.length)} template`);
     expect(h.text()).toMatch(/dry run/i);
   });
 });
@@ -171,7 +170,7 @@ describe('--submit', () => {
     const code = await runWaTemplates(['--submit', '--yes'], ENV, h.deps);
     expect(code).toBe(0);
     const posts = h.calls.filter((c) => c.method === 'POST');
-    expect(posts).toHaveLength((CATALOGUE_COUNT - IMAGE_TEMPLATE_COUNT) * 2 - 1);
+    expect(posts).toHaveLength(TEXT_ONLY.length - 1);
     expect(h.text()).toContain('skipped account_welcome_photo/en: image header');
     expect(h.calls.every((c) => c.method === 'GET' || c.method === 'POST')).toBe(true);
     expect(posts.every((c) => c.url.endsWith('/112233445566778/message_templates'))).toBe(true);
@@ -548,3 +547,48 @@ describe.each(['order_out_for_delivery', 'workshop_add_location'])(
     });
   },
 );
+
+describe('a template in one language (founder 2026-12-25: the invite to mechanics, "hindi only")', () => {
+  const NAME = 'mechanic_network_invite';
+
+  it('passes the dry run by itself, with its picture named', async () => {
+    const h = harness([]);
+    expect(await runWaTemplates(['--dry-run', '--only', NAME], {}, h.deps)).toBe(0);
+    expect(h.text()).toContain('1 template(s)');
+    expect(h.text()).toContain('0 problem(s)');
+    expect(h.text()).toContain('sample: apps/web/public/wa/outreach/mechanic-invite-hi.png');
+  });
+
+  it('goes to Meta once, in Hindi, with its own picture as the example; nobody waits for an English one', async () => {
+    const read: string[] = [];
+    const h = harness((call) => {
+      if (call.url.includes('/app?')) return { status: 200, json: { id: '4455' } };
+      if (call.url.includes('/uploads?')) return { status: 200, json: { id: 'upload:abc' } };
+      if (call.url.endsWith('/upload:abc')) return { status: 200, json: { h: '4::handle' } };
+      if (call.method === 'GET') return existing([]);
+      return { status: 200, json: { id: '1', status: 'PENDING', category: 'MARKETING' } };
+    });
+    h.deps.readSample = (p) => {
+      read.push(p);
+      return Promise.resolve(new Uint8Array([1, 2, 3]));
+    };
+    expect(await runWaTemplates(['--submit', '--yes', '--only', NAME], ENV, h.deps)).toBe(0);
+    expect(read).toEqual(['apps/web/public/wa/outreach/mechanic-invite-hi.png']);
+    const created = h.calls.filter((c) => c.method === 'POST' && c.url.endsWith('/message_templates'));
+    expect(created).toHaveLength(1);
+    const body = created[0]?.body as { components: unknown[] };
+    expect(body).toMatchObject({ name: NAME, language: 'hi', category: 'MARKETING' });
+    expect(body.components[0]).toEqual({
+      type: 'HEADER',
+      format: 'IMAGE',
+      example: { header_handle: ['4::handle'] },
+    });
+  });
+
+  it('--status asks for the Hindi one only', async () => {
+    const h = harness([existing([])]);
+    expect(await runWaTemplates(['--status', '--only', NAME], ENV, h.deps)).toBe(0);
+    expect(h.text()).toMatch(/mechanic_network_invite +hi +missing/);
+    expect(h.text()).not.toMatch(/mechanic_network_invite +en/);
+  });
+});

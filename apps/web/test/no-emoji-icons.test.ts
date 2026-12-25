@@ -55,6 +55,8 @@ const ALLOW_LINES: readonly RegExp[] = [
   // The launch offer's WhatsApp message (founder 2026-12-25: "in the message u can add lil icons and emojis"), words he picked and
   // Meta reviews: this message by its first words, not every line called "launch".
   /^\s*"launch": "(?:Battery slow on these cold mornings|ठंडी सुबह में बैटरी)/,
+  // The invite to mechanics, the same day: the founder's own words with their emoji, submitted to Meta as they stand.
+  /^\s*"mechanic_invite": "🙏 \*नमस्ते उस्ताद, हम MechDost हैं/u,
 ];
 
 const FILES = /\.(tsx?|css|json|mjs)$/;

@@ -108,6 +108,13 @@ export const KNOWN_LINKS: readonly KnownLink[] = [
   // whatsapp-meta.ts, email-catalogue.ts, notice-catalogue.ts.
   whatsapp('welcome', 'welcome', 'स्वागत'),
   whatsapp('mechanic_welcome', 'mechanic welcome', 'मैकेनिक का स्वागत'),
+  // A campaign staff send (`whatsapp-meta.ts` `outreach.mechanic_invite`), with the medium of campaigns.
+  link(
+    'own',
+    ['whatsapp', 'message', 'mechanic-invite'],
+    'WhatsApp message: invite to mechanics',
+    'व्हाट्सऐप संदेश: मैकेनिकों को न्योता',
+  ),
   whatsapp('cart_reminder', 'cart reminder', 'कार्ट की याद'),
   // A campaign staff send (`whatsapp-meta.ts` `offer.launch`): its own medium, so it stands apart from the service messages.
   link(

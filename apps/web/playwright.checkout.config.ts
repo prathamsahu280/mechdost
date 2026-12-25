@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 /**
  * The checkout of the build customers get (`e2e/checkout-sign-in.api.ts`: sign-in step, kept form, first order offer, cash
  * after a closed online payment) on a phone and a computer, and the offer on the home page, `/raipur` and the cart
- * (`e2e/first-order-offer.api.ts`), and the footer's Instagram link (`e2e/footer-instagram.api.ts`).
+ * (`e2e/first-order-offer.api.ts`), the footer's Instagram link (`e2e/footer-instagram.api.ts`) and the strip at the top (`e2e/announcement-strip.api.ts`).
  * SMS, Firebase, the bot check, Razorpay and the API are mocked. Blocking in CI (job `web-real-mode`, 2026-12-24).
  * Needs a real-mode build with the made-up Turnstile key: locally
  * `STATE_AUDIT_TURNSTILE_KEY=audit-fake-site-key node scripts/state-audit-api-build.mjs`, then
@@ -12,7 +12,7 @@ import { defineConfig, devices } from '@playwright/test';
 const port = process.env.CHECKOUT_PORT ?? '3109';
 /** For this run only, shared by the website and the spec that plays the API's refresh call; nothing real knows it. */
 process.env.REVALIDATE_SECRET ??= 'checkout-suite-made-up-secret-0000';
-const OFFER = ['first-order-offer.api.ts', 'footer-instagram.api.ts'];
+const OFFER = ['first-order-offer.api.ts', 'footer-instagram.api.ts', 'announcement-strip.api.ts'];
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,

@@ -30,8 +30,8 @@ export function configureNumberIndex(keyring: Keyring | null, report?: (code: st
   if (report) onMissing = report;
 }
 
-/** The keyed index of an E.164 number (with or without `+`); throws when no keyring is set. */
-export function numberIndex(phone: string): string {
+/** The keyed index of an E.164 number (with or without `+`); throws when no keyring is set. Another purpose gives another index. */
+export function numberIndex(phone: string, purpose: string = NUMBER_INDEX_PURPOSE): string {
   if (!ring) {
     // One report a minute: a missing key shows on every queued message, which would flood the log.
     const now = Date.now();
@@ -41,7 +41,7 @@ export function numberIndex(phone: string): string {
     }
     throw new NumberIndexKeyMissing();
   }
-  return blindIndex(phone.replace(/^\+/u, ''), ring, NUMBER_INDEX_PURPOSE);
+  return blindIndex(phone.replace(/^\+/u, ''), ring, purpose);
 }
 
 const lastByCode = new Map<string, number>();

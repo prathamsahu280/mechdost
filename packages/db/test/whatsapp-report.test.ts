@@ -224,7 +224,13 @@ describe('what we sent', () => {
   it('leaves out what waits, what was held back on purpose, and every other channel', async () => {
     const a = number();
     await update(a, { state: 'pending' });
-    for (const error of ['recipient_opted_out', 'welcome_not_allowed', 'alert_out_of_date', 'template_over'])
+    for (const error of [
+      'recipient_opted_out',
+      'welcome_not_allowed',
+      'alert_out_of_date',
+      'campaign_held',
+      'template_over',
+    ])
       await update(a, { state: 'held_back', error });
     await update(a, { channel: 'sms' });
     const r = await report();

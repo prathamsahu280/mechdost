@@ -2,6 +2,8 @@
 
 **Settled the same day** on `feat/settings-that-work`: all 21 work or are gone (spec 23 § 21-SET, decision "Admin settings do what they say"). Below is the report as it was written.
 
+**Found later, the same kind but not in this list** (it covered the settings registry, not Site content and Home layout; 2026-12-25): the admin saved and published a text, the API gave it out, and the page read the demo's browser store. The strip at the top of every page (`announcement.orders`, `announcement.workshops`) works since `fix/announcement-strip-live`. **Still dead on the real site:** the four texts of the top picture (`hero.eyebrow`, `hero.titleLine1`, `hero.titleLine2`, `hero.lead`; `apps/web/src/components/home/hero.tsx`) and the first view of the workshop map (`mapDefault` of Admin → Home layout; `apps/web/src/components/workshops/workshop-map.tsx:312`), which is always the satellite picture.
+
 381 settings exist. **21 are read by no code:** changing them in the console does nothing. 17 can be changed, 4 are locked on.
 Checked on `a0a5b3868`. The live database holds no saved value for any of them (checked by the lead, 2026-12-24).
 This is a report. Nothing was removed, added or fixed.
