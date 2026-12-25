@@ -235,10 +235,10 @@ export type MetaAction =
 
 /**
  * Codes that say something about us and not about one number, from Meta's own list (developers.facebook.com, WhatsApp Cloud API, "Error
- * codes", read 2026-12-25; the runbook quotes each). Everything else, for example 131026 "not on WhatsApp" or 131049 "this person has
+ * codes", read 2026-12-25; the runbook quotes each). 429 is the HTTP status of an answer without a code. Everything else, for example 131026 "not on WhatsApp" or 131049 "this person has
  * had enough marketing messages", is one failed message and counts in the failed share.
  */
-const RATE_LIMIT = new Set([4, 80007, 130429, 131048, 131064]);
+const RATE_LIMIT = new Set([4, 429, 80007, 130429, 131048, 131064]);
 const POLICY = new Set([368, 130497, 131031, 132007]);
 /** 0, 401 and 403: our access is not accepted, by Meta or by its gateway. */
 const ACCOUNT = new Set([0, 3, 10, 33, 190, 401, 403, 131005, 131042, 131045, 131057, 131063, 133010]);

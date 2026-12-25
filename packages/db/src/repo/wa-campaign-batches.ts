@@ -595,13 +595,15 @@ export async function campaignRowVerdict(
 
 /**
  * Meta refused a message with a code that is about us and not about the number: the campaign pauses (or ends) now, and this message goes
- * back on the list with the others. False = the code is about this one number: the row fails like any other.
+ * back on the list with the others. False = the code is about this one number: the row fails like any other. `failed` = Meta may have this
+ * message (HTTP 5xx with such a code): it is recorded as failed by now and stays so; only the campaign stops.
  */
 export async function haltCampaignForCode(
   tx: Tx,
   row: { id: string; claimToken: string },
   code: string,
   now: Date,
+  failed = false,
 ): Promise<boolean> {
   const action = metaActionFor(code);
   if (!action || action.kind === 'opted_out') return false;
@@ -611,7 +613,7 @@ export async function haltCampaignForCode(
     .where(eq(waCampaignRecipients.outboxId, row.id))
     .limit(1);
   const c = found ? await lockCampaign(tx, found.campaignId) : null;
-  if (!c || !(await releaseClaimed(tx, row))) return false;
+  if (!c || (!failed && !(await releaseClaimed(tx, row)))) return false;
   if (c.status === 'sending')
     await applyMove(tx, c, {
       to: action.kind === 'stop' ? 'stopped' : 'paused',

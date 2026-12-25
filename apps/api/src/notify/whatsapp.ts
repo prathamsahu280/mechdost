@@ -256,7 +256,11 @@ export async function sendWhatsAppTemplate(
   const body = (await res.json().catch(() => ({}))) as GraphError & GraphSend;
   if (!res.ok) {
     const code = body.error?.code;
-    throw new ChannelError(classifyWhatsAppError(code, res.status), `meta_${String(code ?? res.status)}`);
+    throw new ChannelError(
+      classifyWhatsAppError(code, res.status),
+      `meta_${String(code ?? res.status)}`,
+      res.status,
+    );
   }
   const id = body.messages?.[0]?.id;
   if (!id) throw new ChannelError('retry', 'meta_no_id');

@@ -41,6 +41,7 @@ import { createTurnstileVerifier } from './auth/turnstile';
 import { httpRazorpay } from './payments/razorpay';
 import { ConfigError, loadConfig } from './config';
 import { log, safeError } from './logger';
+import { schemaGate } from './schema-gate';
 import { reportException, startSentry } from './monitoring/sentry';
 import { createSentryIssuesClient } from './monitoring/sentry-issues';
 import { supabaseStorage } from './photos/storage';
@@ -82,6 +83,7 @@ const { db, sql } = createDb(config.databaseUrl, {
   transactionPooler: true,
   queryDeadlineMs: config.databaseReplyDeadlineMs,
 });
+await schemaGate(db, { exit: (code) => process.exit(code) });
 // Heavy list reads share a few connections (concurrency-limit.ts); the deep health check knows when they are queued.
 const heavyReads = createLimiter({ max: HEAVY_READS_MAX, maxWaitMs: HEAVY_READS_MAX_WAIT_MS });
 const dbHealth = createDbHealth({

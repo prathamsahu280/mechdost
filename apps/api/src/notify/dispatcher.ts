@@ -22,7 +22,7 @@ import {
   type Tx,
 } from '@mechdost/db/repo';
 import type { Keyring } from '@mechdost/db/crypto';
-import { isUnknownOutcome } from '@mechdost/shared/whatsapp-campaign';
+import { isUnknownOutcome, SEND_UNKNOWN } from '@mechdost/shared/whatsapp-campaign';
 import { log, safeError } from '../logger';
 import { PhaseTimeoutError, withDeadline } from './deadline';
 
@@ -40,6 +40,8 @@ export class ChannelError extends Error {
   constructor(
     readonly failure: Failure,
     readonly code: string,
+    /** The HTTP status of the provider's answer: the code in its body says why, this says whether it had taken the message by then. */
+    readonly status?: number,
   ) {
     super(code);
     this.name = 'ChannelError';
@@ -94,8 +96,10 @@ async function recordOutcome(
  * fault on Meta's side, HTTP 5xx included), or WhatsApp held it back for this person (131049), it is over for them. A lost invite costs less
  * than a double one. A plain refusal "not now" is tried again like any other message.
  */
-const campaignFailure = (e: ChannelError): Failure =>
-  e.failure === 'later' || isUnknownOutcome(e.code) ? 'permanent' : e.failure;
+const campaignFailure = (e: ChannelError): Failure => (e.failure === 'later' ? 'permanent' : e.failure);
+
+/** May Meta have the message although the send failed? Any HTTP 5xx says so, whatever code its body holds (review 2026-12-25). */
+const maybeSent = (e: ChannelError): boolean => (e.status ?? 0) >= 500 || isUnknownOutcome(e.code);
 
 export function backoffSeconds(attempts: number): number {
   return Math.min(3600, 30 * 2 ** Math.max(0, attempts - 1));
@@ -253,6 +257,22 @@ export async function dispatchOnce(
         err instanceof ChannelError
           ? err
           : new ChannelError('retry', err instanceof PhaseTimeoutError ? 'send_timeout' : 'unexpected');
+      // Decided before the code is looked at: this person never goes back on the list. The code may still say something about us, so the
+      // campaign pauses for it; what waits of it is taken back, this message is not.
+      if (campaign && maybeSent(e)) {
+        if (await step('record', (tx) => markOutboxFailed(tx, row, SEND_UNKNOWN))) {
+          result.failed += 1;
+          await outcomeOf(row, { sent: false, code: e.code });
+        }
+        const halted = await step('campaign_halt', (tx) =>
+          haltCampaignForCode(tx, row, e.code, clock(), true),
+        );
+        log('warn', halted ? 'wa_campaign_halted' : 'notify_send_failed', {
+          channel: row.channel,
+          code: e.code,
+        });
+        continue;
+      }
       // Meta said something about us, not about this number: the campaign stops here, before the next message.
       if (campaign && (await step('campaign_halt', (tx) => haltCampaignForCode(tx, row, e.code, clock())))) {
         result.skipped += 1;

@@ -2,8 +2,10 @@
 -- spec 10 "Campaigns", spec 13 "WhatsApp campaigns"). Additive: four new empty tables (campaigns, the numbers they go to, what
 -- happened, and by keyed codes instead of numbers who got a message of which group) and one nullable column on the opt-out list: since when a
 -- number wants no more offers or invites.
--- Apply by hand BEFORE the code ships: the new code reads the column for every reply "STOP" and before every marketing message, so without
--- it a STOP is answered with a 5xx and comes again. Harmless if the code is rolled back: older code reads neither.
+-- APPLY BY HAND BEFORE THE DEPLOY, OR ORDERS BREAK: the new code reads the column whenever it queues or sends a WhatsApp message, and an
+-- order queues its message inside its own transaction. Without the column that transaction fails, and the run of the dispatcher with it,
+-- emails and push included. The API and the worker look for it when they start and stop if it is missing. Harmless if the code is rolled
+-- back: older code reads neither.
 -- One DO block, so it lands whole or not at all, never with a table of phone numbers open before its RLS; safe to run twice.
 -- Locks: SHARE ROW EXCLUSIVE on `users` and `notification_outbox` for the foreign keys and ACCESS EXCLUSIVE on `whatsapp_optouts` for the
 -- column (no default, no rewrite), all for a moment: the new tables are empty, nothing is scanned.
@@ -11,7 +13,6 @@
 DO $$
 BEGIN
   PERFORM set_config('lock_timeout', '5s', true);
-  ALTER TABLE "whatsapp_optouts" ADD COLUMN IF NOT EXISTS "marketing_off_at" timestamp with time zone;
   CREATE TABLE IF NOT EXISTS "wa_campaigns" (
   	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
   	"key" text NOT NULL,
@@ -165,5 +166,7 @@ BEGIN
     FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
   CREATE OR REPLACE TRIGGER wa_campaign_events_append_only BEFORE UPDATE OR DELETE ON public.wa_campaign_events
     FOR EACH ROW EXECUTE FUNCTION public.forbid_update_delete();
+  -- Last: it locks the list every message is checked against, so nothing of this block may wait while it is held.
+  ALTER TABLE "whatsapp_optouts" ADD COLUMN IF NOT EXISTS "marketing_off_at" timestamp with time zone;
 END
 $$;

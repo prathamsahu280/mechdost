@@ -118,6 +118,7 @@ import { mediaHostFromConfig } from './ustaad/media/from-config';
 import { log, safeError } from './logger';
 import { backgroundInvalidator, publicCacheFromConfig } from './cache/from-config';
 import { startSentry } from './monitoring/sentry';
+import { schemaGate } from './schema-gate';
 import { runUsageCheck, usageSourcesFromConfig } from './usage/check';
 import { startWorkerOps } from './ops/loops';
 import { createReadingCollector } from './ops/readings';
@@ -155,6 +156,7 @@ onDbReplyTimeout((afterMs) => {
   log('warn', 'db_reply_timeout', { afterMs });
 });
 const { db, sql } = createDb(config.databaseUrl, { max: 2, transactionPooler: true });
+await schemaGate(db, { exit: (code) => process.exit(code) });
 const sweepPool = recyclingPool(() => {
   const c = createDb(config.databaseUrl, { max: 2, transactionPooler: true });
   return { db: c.db, close: () => c.sql.end({ timeout: 0 }) };

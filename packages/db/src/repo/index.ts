@@ -169,6 +169,7 @@ export * from './roadside-messages';
 export * from './whatsapp-send';
 export * from './whatsapp-optout';
 export * from './marketing-optout';
+export * from './schema-check';
 export * from './wa-campaigns';
 export * from './wa-campaign-list';
 export * from './wa-campaign-batches';

@@ -246,6 +246,75 @@ describe('from the batch to Meta', () => {
     expect((await campaign(c.id)).status).toBe('done');
   });
 
+  /** The real sender, with Meta answering this to every message. */
+  const meta5xx = (status: number, code: number | null) => {
+    const posts: string[] = [];
+    const adapter = createWhatsAppAdapter(
+      { phoneNumberId: '1', accessToken: 'x', apiVersion: 'v23.0' },
+      {
+        fetchImpl: ((_: string, init: RequestInit) => {
+          posts.push((JSON.parse(init.body as string) as { to: string }).to);
+          return Promise.resolve(Response.json(code === null ? {} : { error: { code } }, { status }));
+        }) as unknown as typeof fetch,
+      },
+    );
+    return { posts, adapter };
+  };
+
+  // Whatever the body says, a 5xx may come after Meta took the message (review 2026-12-25).
+  it.each([
+    [500, 99, 'sending'],
+    [500, -1, 'sending'],
+    [500, 100, 'paused'],
+    [503, 4, 'paused'],
+  ] as const)(
+    'HTTP %i with code %i: that person is never written to again, not after Resume either',
+    async (status, code, state) => {
+      const c = await sending(3);
+      const down = meta5xx(status, code);
+      await dispatch(down.adapter);
+      await due();
+      await dispatch(down.adapter);
+      expect(new Set(down.posts).size).toBe(down.posts.length);
+      expect((await campaign(c.id)).status).toBe(state);
+      expect(down.posts).toHaveLength(state === 'paused' ? 1 : 3);
+      if (state !== 'paused') return;
+      await moveCampaign(t(), {
+        id: c.id,
+        action: 'resume',
+        version: (await campaign(c.id)).version,
+        staffUserId: owner.id,
+        now: at('11:05'),
+      });
+      await sweep(at('11:06'));
+      await due();
+      const up = fakeAdapter();
+      await dispatch(up.adapter, at('11:07'));
+      expect(up.sent.map((r) => r.recipient?.slice(1)).sort()).toEqual(
+        c.phones
+          .map((p) => p.slice(1))
+          .filter((p) => p !== down.posts[0])
+          .sort(),
+      );
+      const [lost] = await ctx.db
+        .select({ status: s.waCampaignRecipients.status, reason: s.waCampaignRecipients.reason })
+        .from(s.waCampaignRecipients)
+        .where(eq(s.waCampaignRecipients.phone, `+${down.posts[0] ?? ''}`));
+      expect(lost).toEqual({ status: 'failed', reason: 'send_unknown' });
+    },
+  );
+
+  it('HTTP 429 without a code: one post, then the campaign pauses, and nobody is lost', async () => {
+    const c = await sending(5);
+    const busy = meta5xx(429, null);
+    await dispatch(busy.adapter);
+    await due();
+    await dispatch(busy.adapter);
+    expect(busy.posts).toHaveLength(1);
+    expect(await campaign(c.id)).toMatchObject({ status: 'paused', reason: 'meta_rate_limit' });
+    expect(await statuses(c.id)).toEqual({ pending: 5 });
+  });
+
   it('the first stop code pauses at once: the rest of the batch never reaches Meta', async () => {
     const c = await sending(20);
     const meta = fakeAdapter((_, nth) => (nth === 4 ? new ChannelError('retry', 'meta_131048') : 'ok'));
@@ -292,7 +361,7 @@ describe('from the batch to Meta', () => {
 
   it('a plain refusal "not now" is tried again like any message', async () => {
     const c = await sending(1);
-    const fake = fakeAdapter((_, nth) => (nth === 1 ? new ChannelError('retry', 'meta_429') : 'ok'));
+    const fake = fakeAdapter((_, nth) => (nth === 1 ? new ChannelError('retry', 'meta_131056') : 'ok'));
     await dispatch(fake.adapter);
     await due();
     await dispatch(fake.adapter);
