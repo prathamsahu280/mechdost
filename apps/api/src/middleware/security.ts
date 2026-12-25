@@ -100,7 +100,8 @@ const imageCorp = createMiddleware<AppEnv>(async (c, next) => {
 /**
  * Postgres text cannot hold a NUL character (error 22021, a 500 per field). Refuse it once, at the edge: a `%00` in the
  * query string or a `\u0000` escape in a JSON body is a 422 INVALID_INPUT (audit 2026-12-09, M2). Only JSON bodies
- * are read (multipart photo uploads carry raw bytes and have their own checks).
+ * are read (multipart photo uploads carry raw bytes and have their own checks). WhatsApp's deliveries are left out: nothing of them is read
+ * before their signature is looked at, and that route takes the NUL out itself.
  */
 export const rejectNulBytes = createMiddleware<AppEnv>(async (c, next) => {
   const invalid = () =>
@@ -109,10 +110,11 @@ export const rejectNulBytes = createMiddleware<AppEnv>(async (c, next) => {
   const type = c.req.header('content-type') ?? '';
   if (
     !hasOwnBodyLimit(c) &&
+    c.req.path !== WHATSAPP_WEBHOOK_PATH &&
     /^application\/json/i.test(type) &&
     ['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.req.method)
   ) {
-    // Runs after the body limit (1 MB; 3 MB for WhatsApp's deliveries), and never on the routes that skip it, so the read is always bounded.
+    // Runs after the 1 MB body limit, and never on the routes that skip it, so the read is always bounded.
     // `text()` is cached by Hono, so the validator reads the same body afterwards.
     const raw = await c.req.text();
     if (raw.toLowerCase().includes(String.raw`\u0000`) || raw.includes(String.fromCharCode(0)))

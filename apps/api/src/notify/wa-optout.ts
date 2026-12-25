@@ -47,7 +47,7 @@ export interface OptDeps {
   now?: () => Date;
 }
 
-type ReplyKey = 'stopped' | 'started' | 'bare' | 'alreadyOff';
+type ReplyKey = 'stopped' | 'started' | 'bare' | 'offersOn' | 'alreadyOff';
 
 /** The reply text in the person's language: Hinglish and English from the English file, Hindi from the Hindi file. */
 export function optReplyText(style: ReplyStyle, key: ReplyKey): string {
@@ -74,7 +74,8 @@ export function alsoLoseText(style: ReplyStyle, kinds: readonly WhatsAppLossKind
 function keyFor(message: OptMessage, result: OptResult): ReplyKey {
   if (message === 'stop_notifications') return 'stopped';
   if (message === 'start_notifications') return 'started';
-  return result.on ? 'bare' : 'alreadyOff';
+  if (!result.on) return 'alreadyOff';
+  return message === 'start_offers' ? 'offersOn' : 'bare';
 }
 
 /**
@@ -83,14 +84,23 @@ function keyFor(message: OptMessage, result: OptResult): ReplyKey {
  */
 export async function handleOptMessage(
   deps: OptDeps,
-  m: { id: string; from: string; text: string; timestamp: string; message: OptMessage },
+  m: {
+    id: string;
+    from: string;
+    text: string;
+    timestamp: string;
+    message: OptMessage;
+    /** Only the wider rule for the readers of a campaign saw a stop in it: the message itself is handled as an ordinary one too. */
+    aside?: boolean;
+  },
 ): Promise<'done' | 'duplicate' | 'stale'> {
   const now = (deps.now ?? (() => new Date()))();
   const seconds = Number(m.timestamp);
   // Meta's message time, never later than our clock; an unreadable one counts as now.
   const at = Number.isFinite(seconds) && seconds > 0 ? cappedAt(new Date(seconds * 1000), now) : now;
   const phone = `+${m.from}`;
-  const eventId = `wa:${m.id}`;
+  // Beside an ordinary message the stop needs a name of its own: the message's own name marks the message.
+  const eventId = m.aside ? `wa:${m.id}:stop` : `wa:${m.id}`;
   // Over the limit the choice is still stored; only the outgoing reply and the staff notice are skipped (never a refused opt-out).
   const rule = { ...WA_OPT_NUMBER_RATE, failClosed: true };
   const key = optNumberKey(phone);
@@ -129,7 +139,7 @@ export async function handleOptMessage(
       log('warn', 'wa_optout_reply_failed', { kind: m.message, ...safeError(err) });
     }
   // A stop (bare or "stop notifications") ends sales talk for the conversation whether or not a reply went out.
-  if (m.message !== 'start_notifications') {
+  if (m.message !== 'start_notifications' && m.message !== 'start_offers' && !m.aside) {
     try {
       await recordBareStopTurn(deps.db, {
         phone,

@@ -155,6 +155,11 @@ const PRICING = new Set([
   'referral_conversion',
 ]);
 
+const SIGNATURE = /^sha256=[0-9a-f]{64}$/iu;
+/** Postgres text cannot hold a NUL. The check of the other routes reads the body before the signature, so this one takes it out itself. */
+const withoutNul = (_: string, value: unknown): unknown =>
+  typeof value === 'string' ? value.replaceAll(String.fromCharCode(0), '') : value;
+
 export function validSignature(raw: Uint8Array, header: string | undefined, secret: string): boolean {
   if (!header?.startsWith('sha256=')) return false;
   const given = Buffer.from(header.slice(7), 'hex');
@@ -186,6 +191,11 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
 
   app.post('/webhooks/whatsapp', async (c) => {
     if (!cfg) return c.notFound();
+    // Nothing of an unsigned request is read: a delivery may be 3 MB.
+    if (!SIGNATURE.test(c.req.header('x-hub-signature-256') ?? '')) {
+      log('warn', 'whatsapp_webhook_bad_signature', { requestId: c.get('requestId') });
+      return c.text('unauthorized', 401);
+    }
     const raw = new Uint8Array(await c.req.arrayBuffer());
     if (!validSignature(raw, c.req.header('x-hub-signature-256'), cfg.appSecret)) {
       log('warn', 'whatsapp_webhook_bad_signature', { requestId: c.get('requestId') });
@@ -193,7 +203,7 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
     }
     let parsed: z.infer<typeof Payload>;
     try {
-      parsed = Payload.parse(JSON.parse(new TextDecoder().decode(raw)));
+      parsed = Payload.parse(JSON.parse(new TextDecoder().decode(raw), withoutNul));
     } catch {
       // Signed by Meta but a shape we do not handle (e.g. a new field): acknowledge so Meta does not retry.
       log('warn', 'whatsapp_webhook_unparsed', { requestId: c.get('requestId') });
@@ -286,15 +296,16 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
             try {
               const answersCampaign = async () =>
                 (await lastCampaignMessage(deps.db, { phone: `+${m.from}`, now: new Date() })) !== null;
+              const said = classifyOptMessage(text);
               const message =
-                classifyOptMessage(text) ??
-                (beginsWithStop(text) && (await answersCampaign()) ? ('bare_stop' as const) : null);
+                said ?? (beginsWithStop(text) && (await answersCampaign()) ? ('bare_stop' as const) : null);
               if (message !== null) {
                 await handleOptMessage(
                   { db: deps.db, send: createWhatsAppTextSender(cfg), limiter: deps.rateLimiter },
-                  { id: m.id, from: m.from, text, timestamp: m.timestamp, message },
+                  { id: m.id, from: m.from, text, timestamp: m.timestamp, message, aside: said === null },
                 );
-                continue;
+                // Only the wider rule saw a stop: it may be a complaint as well ("stop, galat part bheja"), so somebody answers it.
+                if (said !== null) continue;
               }
             } catch (error: unknown) {
               // The change and the event row are one transaction, so a failure leaves no trace: the redelivery applies it

@@ -5844,8 +5844,10 @@
     "stopped_hinglish": "Done. Ab MechDost aapko orders, bookings aur support ke WhatsApp updates nahi bhejega. Sab kuch aapke account mein dikhta rahega. Inhe wapas chalu karne ke liye START NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein chalu karein.",
     "started": "Done. WhatsApp updates about your orders, bookings and support are on. To stop them, reply STOP NOTIFICATIONS or turn them off in Account > Notifications.",
     "started_hinglish": "Done. Aapke orders, bookings aur support ke WhatsApp updates chalu hain. Inhe rokne ke liye STOP NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein band karein.",
-    "bare": "Done. You will get no more offers or invitations from MechDost on WhatsApp. Messages about your own orders, bookings and support still come. To stop those too, reply STOP NOTIFICATIONS.",
-    "bare_hinglish": "Done. Ab MechDost aapko WhatsApp par offer ya invitation nahi bhejega. Aapke apne orders, bookings aur support ke messages aate rahenge. Unhe bhi rokne ke liye STOP NOTIFICATIONS likhkar bhejein.",
+    "bare": "Done. You will get no more offers or invitations from MechDost on WhatsApp. Messages about your own orders, bookings and support still come. To stop those too, reply STOP NOTIFICATIONS. To get offers again, reply START OFFERS.",
+    "offersOn": "Done. This number can get offers and invitations from MechDost again. If you have an account, offers also need the switch in Account > Notifications. To stop them, reply STOP.",
+    "bare_hinglish": "Done. Ab MechDost aapko WhatsApp par offer ya invitation nahi bhejega. Aapke apne orders, bookings aur support ke messages aate rahenge. Unhe bhi rokne ke liye STOP NOTIFICATIONS likhkar bhejein. Offers phir se chahiye to START OFFERS likhkar bhejein.",
+    "offersOn_hinglish": "Done. Is number par MechDost ke offers aur invitations phir aa sakte hain. Account ho to Account > Notifications mein offers bhi chalu rakhein. Rokne ke liye STOP likhkar bhejein.",
     "alreadyOff": "WhatsApp updates are already off. To switch them back on, reply START NOTIFICATIONS or turn them on in Account > Notifications.",
     "alreadyOff_hinglish": "WhatsApp updates pehle se band hain. Inhe wapas chalu karne ke liye START NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein chalu karein."
   },

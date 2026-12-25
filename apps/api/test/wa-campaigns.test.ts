@@ -595,6 +595,91 @@ describe('what Meta tells us', () => {
     expect(await marketingOptedOut(t(), meta.sent[2]!.recipient!)).toBe(false);
   });
 
+  /** What the support bridge and the assistant will find: the messages handed on as ordinary ones. */
+  const handedOn = async () =>
+    (await ctx.db.select().from(s.webhookEvents)).filter((e) => e.type === 'message').length;
+
+  it('a complaint that begins like a stop ends the offers AND is handed on, so somebody answers it (second review)', async () => {
+    const { phones } = await sending(4);
+    const words = ['stop, galat part bheja', 'band gaadi ka kya karu', 'nahi chahiye', 'STOP'];
+    for (const [i, text] of words.entries()) {
+      const delivery = typed(phones[i]!, text);
+      expect((await hook(delivery)).status).toBe(200);
+      expect(await marketingOptedOut(t(), phones[i]!), text).toBe(true);
+      // Meta delivers it again: nothing twice.
+      await hook(delivery);
+    }
+    // The plain STOP has said everything; the other three are messages too.
+    expect(await handedOn()).toBe(3);
+    expect(replies().filter((r) => r.body.includes('ऑफ़र चालू करो'))).toHaveLength(4);
+  });
+
+  it('the same words from somebody no campaign wrote to are about their order', async () => {
+    const stranger = '+919700000001';
+    for (const text of ['mat bhejo', 'ruko', 'nahi chahiye', 'stop, galat part bheja'])
+      await hook(typed(stranger, text));
+    expect(await marketingOptedOut(t(), stranger)).toBe(false);
+    expect(await handedOn()).toBe(4);
+  });
+
+  it('START OFFERS is the way back, also without an account; an older one does not undo a later STOP', async () => {
+    const stranger = '+919700000002';
+    await hook(typed(stranger, 'STOP'));
+    expect(await marketingOptedOut(t(), stranger)).toBe(true);
+    const early = typed(stranger, 'start offers');
+    const [message] = (early.entry[0]!.changes[0]!.value as { messages: { timestamp: string }[] }).messages;
+    message!.timestamp = String(Number(message!.timestamp) - 600);
+    await hook(early);
+    expect(await marketingOptedOut(t(), stranger)).toBe(true);
+    await hook(typed(stranger, 'START NOTIFICATIONS'));
+    expect(await marketingOptedOut(t(), stranger)).toBe(true);
+    await hook(typed(stranger, 'START OFFERS'));
+    expect(await marketingOptedOut(t(), stranger)).toBe(false);
+    expect(replies().at(-1)?.body).toBe(optReplyText('en', 'offersOn'));
+    expect(replies()[0]?.body).toContain('START OFFERS');
+    expect(await handedOn()).toBe(0);
+  });
+
+  it('whoever may have got the message is answered as its reader', async () => {
+    const c = await sending(1);
+    await dispatch(fakeAdapter(() => new ChannelError('retry', 'meta_500', 500)).adapter);
+    await sweep(at('10:10'));
+    expect(await statuses(c.id)).toEqual({ failed: 1 });
+    await hook(typed(c.phones[0]!, 'nahi chahiye'));
+    expect(await marketingOptedOut(t(), c.phones[0]!)).toBe(true);
+    expect(replies().at(-1)?.body).toBe(optReplyText('hi', 'bare'));
+  });
+
+  it('nothing of an unsigned delivery is read; a NUL in a signed one costs nothing', async () => {
+    for (const signature of [undefined, 'sha256=short', `sha1=${'0'.repeat(64)}`]) {
+      let read = 0;
+      const res = await ctx.app.request('/webhooks/whatsapp', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'content-length': '2000000',
+          ...(signature ? { 'x-hub-signature-256': signature } : {}),
+        },
+        body: new ReadableStream(
+          {
+            pull: (out) => {
+              read += 1;
+              out.enqueue(new Uint8Array(1_000));
+            },
+          },
+          { highWaterMark: 0 },
+        ),
+        duplex: 'half',
+      } as RequestInit);
+      expect(res.status).toBe(401);
+      expect(read).toBe(0);
+    }
+    const stranger = '+919700000003';
+    const nul = String.fromCharCode(0);
+    expect((await hook(typed(stranger, `kal ${nul}milega?`))).status).toBe(200);
+    expect(await handedOn()).toBe(1);
+  });
+
   it('WhatsApp’s own switch for offers counts like a STOP', async () => {
     const c = await sending(2);
     const phone = c.phones[0]!;

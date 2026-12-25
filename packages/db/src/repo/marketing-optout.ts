@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, lte, sql } from 'drizzle-orm';
 import { PRICE_ALERTS_CONSENT_PURPOSE } from '@mechdost/shared/engagement';
 import { campaignTemplate } from '@mechdost/shared/whatsapp-campaign';
 import { isWhatsAppTemplateKey, WHATSAPP_TEMPLATES, type WhatsAppLocale } from '@mechdost/shared/whatsapp';
@@ -65,6 +65,16 @@ export async function setMarketingOff(tx: Tx, phone: string, at: Date): Promise<
       // greatest() leaves out a missing value.
       set: { marketingOffAt: sql`greatest(${whatsappOptouts.marketingOffAt}, excluded.marketing_off_at)` },
     });
+}
+
+/** "START OFFERS" at `at`: offers again, unless a later STOP stands. Nothing changes about updates. True = there was a STOP to lift. */
+export async function liftMarketingOff(tx: Tx, phone: string, at: Date): Promise<boolean> {
+  const lifted = await tx
+    .update(whatsappOptouts)
+    .set({ marketingOffAt: null })
+    .where(and(eq(whatsappOptouts.numberIndex, numberIndex(phone)), lte(whatsappOptouts.marketingOffAt, at)))
+    .returning({ id: whatsappOptouts.numberIndex });
+  return lifted.length > 0;
 }
 
 /** Marketing by our list or by what Meta bills it as (Meta changed the welcomes, 2026-12-16). An unknown template counts as marketing. */

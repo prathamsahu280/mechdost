@@ -5842,11 +5842,13 @@
     "lose_staff_hinglish": "team alerts (nayi applications, route karne wale orders)",
     "stopped": "ठीक है। अब MechDost आपको ऑर्डर, बुकिंग और सपोर्ट के WhatsApp अपडेट नहीं भेजेगा। सब कुछ आपके अकाउंट में दिखता रहेगा। इन्हें फिर चालू करने के लिए \"नोटिफिकेशन चालू करो\" लिखकर भेजें, या अकाउंट > नोटिफिकेशन में चालू करें।",
     "started": "ठीक है। आपके ऑर्डर, बुकिंग और सपोर्ट के WhatsApp अपडेट चालू हैं। इन्हें रोकने के लिए \"नोटिफिकेशन बंद करो\" लिखकर भेजें, या अकाउंट > नोटिफिकेशन में बंद करें।",
-    "bare": "ठीक है। अब MechDost आपको WhatsApp पर कोई ऑफ़र या न्योता नहीं भेजेगा। आपके अपने ऑर्डर, बुकिंग और सपोर्ट के संदेश आते रहेंगे। उन्हें भी रोकने के लिए \"नोटिफिकेशन बंद करो\" लिखकर भेजें।",
+    "bare": "ठीक है। अब MechDost आपको WhatsApp पर कोई ऑफ़र या न्योता नहीं भेजेगा। आपके अपने ऑर्डर, बुकिंग और सपोर्ट के संदेश आते रहेंगे। उन्हें भी रोकने के लिए \"नोटिफिकेशन बंद करो\" लिखकर भेजें। ऑफ़र फिर पाने के लिए \"ऑफ़र चालू करो\" लिखकर भेजें।",
+    "offersOn": "ठीक है। इस नंबर पर MechDost के ऑफ़र और न्योते फिर आ सकते हैं। अकाउंट हो तो अकाउंट > नोटिफिकेशन में ऑफ़र भी चालू रखें। रोकने के लिए \"बंद करो\" लिखकर भेजें।",
     "alreadyOff": "WhatsApp अपडेट पहले से बंद हैं। इन्हें फिर चालू करने के लिए \"नोटिफिकेशन चालू करो\" लिखकर भेजें, या अकाउंट > नोटिफिकेशन में चालू करें।",
     "stopped_hinglish": "Done. Ab MechDost aapko orders, bookings aur support ke WhatsApp updates nahi bhejega. Sab kuch aapke account mein dikhta rahega. Inhe wapas chalu karne ke liye START NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein chalu karein.",
     "started_hinglish": "Done. Aapke orders, bookings aur support ke WhatsApp updates chalu hain. Inhe rokne ke liye STOP NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein band karein.",
-    "bare_hinglish": "Done. Ab MechDost aapko WhatsApp par offer ya invitation nahi bhejega. Aapke apne orders, bookings aur support ke messages aate rahenge. Unhe bhi rokne ke liye STOP NOTIFICATIONS likhkar bhejein.",
+    "bare_hinglish": "Done. Ab MechDost aapko WhatsApp par offer ya invitation nahi bhejega. Aapke apne orders, bookings aur support ke messages aate rahenge. Unhe bhi rokne ke liye STOP NOTIFICATIONS likhkar bhejein. Offers phir se chahiye to START OFFERS likhkar bhejein.",
+    "offersOn_hinglish": "Done. Is number par MechDost ke offers aur invitations phir aa sakte hain. Account ho to Account > Notifications mein offers bhi chalu rakhein. Rokne ke liye STOP likhkar bhejein.",
     "alreadyOff_hinglish": "WhatsApp updates pehle se band hain. Inhe wapas chalu karne ke liye START NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein chalu karein."
   },
   "waPrompt": {

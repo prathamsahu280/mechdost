@@ -26,7 +26,7 @@ import { whatsAppUpdatesOn } from './notification-admin';
 import { queueStaffNotice, resolveNotices } from './notices';
 import { loadGrants } from './rbac';
 import { markCampaignStop, recordMarketingStop } from './wa-campaign-stop';
-import { marketingRefused, numberStance, setMarketingOff } from './marketing-optout';
+import { marketingRefused, numberStance, setMarketingOff, liftMarketingOff } from './marketing-optout';
 import { NumberIndexKeyMissing, numberIndex, reportOptOutCode } from './optout-key';
 import type { Tx } from './orders';
 import { globalFlagSetting } from './settings-admin';
@@ -449,6 +449,14 @@ export async function applyWhatsAppOptMessage(
     .where(and(eq(users.phone, input.phone), eq(users.status, 'active'), isNull(users.deletedAt)))
     .limit(1);
   const at = input.at ?? new Date();
+  if (input.message === 'start_offers') {
+    const changed = await liftMarketingOff(tx, input.phone, cappedAt(at));
+    if (changed)
+      await recordServerEvent(tx, 'wa_marketing_restarted', { props: { known: user !== undefined } });
+    const accountOn = user?.verified ? await whatsAppUpdatesOn(tx, user.id) : true;
+    const on = accountOn && !(await numberOptedOut(tx, input.phone));
+    return { scope: user?.verified ? 'account' : 'number', on, changed, stale: false, lossKinds: [] };
+  }
   // Both kinds of stop, first and for the number itself: the reply to a bare STOP promises exactly this, so a STOP that cannot be stored
   // fails and Meta delivers it again. Without the key an account's "stop notifications" still works: its switch alone silences everything.
   if (input.message !== 'start_notifications')

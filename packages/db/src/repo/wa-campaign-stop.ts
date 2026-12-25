@@ -1,4 +1,5 @@
-import { and, desc, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { SEND_UNKNOWN } from '@mechdost/shared/whatsapp-campaign';
+import { and, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { notificationOutbox, users, waCampaignRecipients } from '../schema';
 import { recordServerEvent } from './events';
 import { setMarketingOff } from './marketing-optout';
@@ -62,7 +63,11 @@ export async function lastCampaignMessage(
         eq(waCampaignRecipients.phone, input.phone),
         isNotNull(waCampaignRecipients.outboxId),
         gt(waCampaignRecipients.queuedAt, since),
-        inArray(waCampaignRecipients.status, ['queued', 'sent', 'delivered', 'read', 'opted_out']),
+        or(
+          inArray(waCampaignRecipients.status, ['queued', 'sent', 'delivered', 'read', 'opted_out']),
+          // Nobody knows whether they got it, so they may be answering it.
+          and(eq(waCampaignRecipients.status, 'failed'), eq(waCampaignRecipients.reason, SEND_UNKNOWN)),
+        ),
       ),
     )
     .orderBy(desc(waCampaignRecipients.queuedAt))

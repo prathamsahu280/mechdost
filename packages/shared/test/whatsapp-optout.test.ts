@@ -128,8 +128,6 @@ const ENDS_OFFERS = [
   'सन्देश बन्द करें',
   'मैसेज मत भेजो',
   'message mat bhejo',
-  'mat bhejo',
-  'मत भेजो',
   'बंद करो भाई',
   'stop offers',
   'stop promotions',
@@ -193,5 +191,86 @@ describe('the wider rule for an answer to a campaign', () => {
     'no',
   ])('"%s" is not, also there', (t) => {
     expect(beginsWithStop(t)).toBe(false);
+  });
+});
+
+describe('the second review (2026-12-25)', () => {
+  // The first has the invisible joiner some Hindi keyboards put in.
+  it.each([
+    'स्\u200dटॉप',
+    'ＳＴＯＰ',
+    'S.T.O.P',
+    's t o p',
+    'S.T.O.P. please',
+    'message mat karo',
+    'msg mat karo',
+    'मैसेज मत करो',
+    'मत करो मैसेज',
+    'dont message me',
+    "Don't message me again",
+    'do not send messages',
+    'do not send me any more messages',
+    'message rok do',
+    'मैसेज रोक दो',
+    'mera number hatao',
+    'मेरा नंबर हटा दो',
+    'remove my number',
+    'delete my number from your list',
+  ])('"%s" stops offers for everybody', (text) => {
+    expect(classifyOptMessage(text)).toBe('bare_stop');
+  });
+
+  it.each([
+    'ruko',
+    'रुको',
+    'mat bhejo',
+    'मत भेजो',
+    'rok do',
+    'रोक दो',
+    'nahi chahiye',
+    'mujhe nahi chahiye',
+    'नहीं चाहिए',
+  ])('"%s" is about an order from most people, and a stop only from a reader of a campaign', (text) => {
+    expect(classifyOptMessage(text)).toBeNull();
+    expect(beginsWithStop(text)).toBe(true);
+  });
+
+  it.each([
+    'stopper rod milega kya',
+    'nahi chahiye ye wala, dusra bhejo',
+    'order mat bhejo',
+    'dont send',
+    'battery nahi chahiye',
+    'message aaya nahi',
+    'mera number badalna hai',
+    'number plate hatao',
+  ])('"%s" is no stop at all', (text) => {
+    expect(classifyOptMessage(text)).toBeNull();
+    expect(beginsWithStop(text)).toBe(false);
+  });
+
+  it.each([
+    'START OFFERS',
+    'start offers please',
+    'offers chalu karo',
+    'offer on karo',
+    'ऑफ़र चालू',
+    'ऑफ़र चालू करो',
+    'चालू करो ऑफ़र',
+    'resume invitations',
+  ])('"%s" brings offers back', (text) => {
+    expect(classifyOptMessage(text)).toBe('start_offers');
+  });
+
+  it.each(['offers', 'koi offer chalu hai kya', 'start', 'offer kab start hoga', 'ऑफ़र क्या है'])(
+    '"%s" is a question, not a choice',
+    (text) => {
+      expect(classifyOptMessage(text)).toBeNull();
+    },
+  );
+
+  it('notifications stay a choice of their own', () => {
+    expect(classifyOptMessage('START NOTIFICATIONS')).toBe('start_notifications');
+    expect(classifyOptMessage('updates mat bhejo')).toBeNull();
   });
 });

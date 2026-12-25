@@ -1019,6 +1019,8 @@ export interface ServerEventProps
   wa_campaign_list_deleted: { campaignId: string; deleted: number };
   /** Somebody wants no more offers or invites on WhatsApp. `known` = the number belongs to an account. */
   wa_marketing_stopped: { source: 'reply' | 'meta_switch' | 'meta_error'; known: boolean };
+  /** START OFFERS after a stop; `known` = the number has an account. */
+  wa_marketing_restarted: { known: boolean };
 }
 export type ServerEvent = keyof ServerEventProps;
 
