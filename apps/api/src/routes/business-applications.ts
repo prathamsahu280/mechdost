@@ -30,7 +30,7 @@ import {
   requirePermission,
   requireVerified,
 } from '../middleware/auth';
-import { enforceRateRefundable, rateLimit, rateLimitRefunding, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit, enforceRateRefundable, rateLimitRefunding } from '../middleware/rate-limit';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
@@ -85,10 +85,7 @@ export function businessAccountRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   for (const path of ['/me/trade-application', '/me/fleet-application', '/me/trade']) {
     app.use(path, authenticate(deps, cache));
-    app.use(
-      path,
-      rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-    );
+    app.use(path, accountRateLimit(deps.rateLimiter));
   }
   for (const path of ['/me/trade-application', '/me/fleet-application']) {
     app.use(path, requireCustomerVerified(deps));
@@ -185,10 +182,7 @@ export function businessAdminRoutes(deps: AppDeps, cache: SessionCache) {
   const prefix = '/admin/business-applications/*';
   for (const path of ['/admin/business-applications', prefix]) {
     app.use(path, authenticate(deps, cache));
-    app.use(
-      path,
-      rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-    );
+    app.use(path, accountRateLimit(deps.rateLimiter));
     app.use(path, requireVerified);
     app.use(path, requirePermission('applications:review'));
   }
@@ -207,6 +201,7 @@ export function businessAdminRoutes(deps: AppDeps, cache: SessionCache) {
       request: {
         query: z.object({
           status: z.enum(BUSINESS_APPLICATION_STATES).optional(),
+          view: z.enum(['waiting', 'decided']).optional(),
           kind: z.enum(BUSINESS_APPLICATION_KINDS).optional(),
           ...PageQuery,
         }),
@@ -217,6 +212,7 @@ export function businessAdminRoutes(deps: AppDeps, cache: SessionCache) {
       const q = c.req.valid('query');
       const r = await listBusinessApplications(deps.db, scope(c, 'applications:review'), {
         status: q.status ?? null,
+        view: q.view ?? null,
         kind: q.kind ?? null,
         before: decodeCursor(q.cursor),
         ...(q.limit ? { limit: q.limit } : {}),

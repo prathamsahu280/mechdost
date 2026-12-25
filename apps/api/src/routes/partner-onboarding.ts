@@ -50,11 +50,11 @@ import { ApiError } from '../errors';
 import { log, safeError } from '../logger';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
 import {
+  accountRateLimit,
   enforceRate,
   enforceRateRefundable,
   rateLimit,
   rateLimitRefunding,
-  RATE_RULES,
 } from '../middleware/rate-limit';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
@@ -276,10 +276,7 @@ export function partnerAdminRoutes(deps: AppDeps, cache: SessionCache) {
   ] as const;
   for (const [prefix, permission] of prefixes) {
     app.use(prefix, authenticate(deps, cache));
-    app.use(
-      prefix,
-      rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-    );
+    app.use(prefix, accountRateLimit(deps.rateLimiter));
     app.use(prefix, requireVerified);
     app.use(prefix, requirePermission(permission));
   }
@@ -299,9 +296,15 @@ export function partnerAdminRoutes(deps: AppDeps, cache: SessionCache) {
       method: 'get',
       path: '/admin/partner-applications',
       tags: ['admin'],
-      summary: 'Applications in your cities, newest first',
+      summary: 'Applications in your cities, newest first; `view=waiting` has the longest wait first',
       security: [{ bearerAuth: [] }],
-      request: { query: z.object({ status: z.enum(APPLICATION_STATES).optional(), ...PageQuery }) },
+      request: {
+        query: z.object({
+          status: z.enum(APPLICATION_STATES).optional(),
+          view: z.enum(['waiting', 'decided']).optional(),
+          ...PageQuery,
+        }),
+      },
       responses: {
         200: json(Page('PartnerApplicationPage'), 'Applications'),
         ...errorResponses,
@@ -311,6 +314,7 @@ export function partnerAdminRoutes(deps: AppDeps, cache: SessionCache) {
       const q = c.req.valid('query');
       const r = await listApplications(deps.db, scope(c, 'applications:review'), {
         status: q.status ?? null,
+        view: q.view ?? null,
         before: decodeCursor(q.cursor),
         ...(q.limit ? { limit: q.limit } : {}),
       });
@@ -664,10 +668,7 @@ export function shopOnboardingRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   const prefix = '/shop-onboarding/*';
   app.use(prefix, authenticate(deps, cache));
-  app.use(
-    prefix,
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use(prefix, accountRateLimit(deps.rateLimiter));
   app.use(prefix, requireVerified);
   app.use(prefix, requirePermission('inventory:write'));
   const own = (c: Context<AppEnv>, shopId: string) => {
@@ -813,10 +814,7 @@ const MECHANIC_APPLY_PER_USER: RateRule = { name: 'mechanic_apply_user', limit: 
 export function partnerMechanicRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   app.use('/me/mechanic-application', authenticate(deps, cache));
-  app.use(
-    '/me/mechanic-application',
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use('/me/mechanic-application', accountRateLimit(deps.rateLimiter));
   return app
     .openapi(
       createRoute({
@@ -880,10 +878,7 @@ const WORKSHOP_APPLY_PER_IP: RateRule = { name: 'workshop_apply_ip', limit: 30, 
 export function partnerWorkshopRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   app.use('/me/workshop-application', authenticate(deps, cache));
-  app.use(
-    '/me/workshop-application',
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use('/me/workshop-application', accountRateLimit(deps.rateLimiter));
   return app
     .openapi(
       createRoute({

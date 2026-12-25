@@ -161,6 +161,44 @@ describe('public seller applications', () => {
     expect((await getApplication(t(), ALL, r.code, keyring)).pincode).toBe('495999');
   });
 
+  it('splits what waits from what is decided: together the whole list, each application once', async () => {
+    const everything = (await listApplications(t(), ALL, { limit: 100 })).items;
+    const some = everything.slice(0, 1).map((i) => i.id);
+    await db
+      .update(s.partnerApplications)
+      .set({ status: 'rejected' })
+      .where(eq(s.partnerApplications.id, some[0]!));
+    const page = async (view: 'waiting' | 'decided') =>
+      (await listApplications(t(), ALL, { view, limit: 100 })).items;
+    const [waiting, decided] = [await page('waiting'), await page('decided')];
+    expect(waiting.every((i) => i.status === 'new' || i.status === 'in_review')).toBe(true);
+    expect(decided.map((i) => i.id)).toContain(some[0]);
+    expect([...waiting, ...decided].map((i) => i.id).sort()).toEqual(everything.map((i) => i.id).sort());
+    // The longest wait first; decided ones newest first.
+    const times = (l: typeof waiting) => l.map((i) => i.createdAt.getTime());
+    expect(times(waiting)).toEqual([...times(waiting)].sort((a, b) => a - b));
+    expect(times(decided)).toEqual([...times(decided)].sort((a, b) => b - a));
+    await db
+      .update(s.partnerApplications)
+      .set({ status: 'new' })
+      .where(eq(s.partnerApplications.id, some[0]!));
+  });
+
+  it('pages through what waits from the oldest on, without a gap', async () => {
+    const whole = (await listApplications(t(), ALL, { view: 'waiting', limit: 100 })).items.map((i) => i.id);
+    const seen: string[] = [];
+    let before: { createdAt: string; id: string } | null = null;
+    for (let i = 0; i <= whole.length; i++) {
+      const page = await listApplications(t(), ALL, { view: 'waiting', limit: 1, before });
+      const row = page.items[0];
+      if (!row) break;
+      seen.push(row.id);
+      before = { createdAt: row.createdAt.toISOString(), id: row.id };
+      if (!page.more) break;
+    }
+    expect(seen).toEqual(whole);
+  });
+
   it('flags a GSTIN that another application already used; refuses unknown products', async () => {
     const r = await submitSellerApplication(t(), { application: application(), source: 'public', keyring });
     expect((await getApplication(t(), ALL, r.code, keyring)).duplicateGstin).toBe(true);

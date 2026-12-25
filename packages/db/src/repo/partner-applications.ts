@@ -1,5 +1,5 @@
 import { stockTracked, UNTRACKED_ON_HAND } from './stock-mode';
-import { and, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, lt, notInArray, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { publicCode } from '@mechdost/shared/ids';
 import {
@@ -964,12 +964,20 @@ export async function getApplication(
   };
 }
 
-/** Applications in the staff member's cities, newest first (keyset on created_at, id). */
+/** The applications that wait for a decision: the same two states Home and the menu count (`applicationsPending`). */
+export const WAITING_APPLICATIONS = ['new', 'in_review'] as const satisfies readonly ApplicationStatus[];
+export type ApplicationView = 'waiting' | 'decided';
+
+/**
+ * Applications in the staff member's cities, newest first (keyset on created_at, id). `view` splits them (founder 2026-12-25: eleven
+ * decided ones hid what waits): `waiting` has the longest wait first, `decided` everything else, newest first.
+ */
 export async function listApplications(
   db: Tx,
   scope: CityScope,
   opts: {
     status?: ApplicationStatus | null;
+    view?: ApplicationView | null;
     before?: { createdAt: string; id: string } | null;
     limit?: number;
   },
@@ -978,6 +986,9 @@ export async function listApplications(
   // Left join: a Chhattisgarh PIN that is not in `pincodes` still lists (city falls back like everywhere, founder 2026-12-21).
   const p = alias(pincodes, 'p');
   const cityOf = sql<string>`${APPLICATION_CITY_SQL}`;
+  const oldestFirst = opts.view === 'waiting';
+  const past = oldestFirst ? gt : lt;
+  const along = oldestFirst ? asc : desc;
   const rows = await db
     .select({
       id: partnerApplications.id,
@@ -1000,18 +1011,22 @@ export async function listApplications(
           ? undefined
           : inArray(cityOf, scope.cityIds.length ? scope.cityIds : ['00000000-0000-0000-0000-000000000000']),
         opts.status ? eq(partnerApplications.status, opts.status) : undefined,
+        opts.view === 'waiting' ? inArray(partnerApplications.status, [...WAITING_APPLICATIONS]) : undefined,
+        opts.view === 'decided'
+          ? notInArray(partnerApplications.status, [...WAITING_APPLICATIONS])
+          : undefined,
         opts.before
           ? or(
-              lt(partnerApplications.createdAt, new Date(opts.before.createdAt)),
+              past(partnerApplications.createdAt, new Date(opts.before.createdAt)),
               and(
                 eq(partnerApplications.createdAt, new Date(opts.before.createdAt)),
-                lt(partnerApplications.id, opts.before.id),
+                past(partnerApplications.id, opts.before.id),
               ),
             )
           : undefined,
       ),
     )
-    .orderBy(desc(partnerApplications.createdAt), desc(partnerApplications.id))
+    .orderBy(along(partnerApplications.createdAt), along(partnerApplications.id))
     .limit(limit + 1);
   return { items: rows.slice(0, limit), more: rows.length > limit };
 }

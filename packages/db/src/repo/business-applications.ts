@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, lt, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, lt, notInArray, or, sql } from 'drizzle-orm';
 import type { FleetApplication, TradeApplication } from '@mechdost/shared/business-applications';
 import {
   BUSINESS_APPLICATION_KINDS,
@@ -228,6 +228,8 @@ export async function listBusinessApplications(
   scope: CityScope,
   opts: {
     status?: BusinessApplicationStatus | null;
+    /** `waiting`: new or in review; `decided`: everything else (founder 2026-12-25, as for the partner applications). */
+    view?: 'waiting' | 'decided' | null;
     kind?: BusinessApplicationKind | null;
     before?: { createdAt: string; id: string } | null;
     limit?: number;
@@ -251,6 +253,8 @@ export async function listBusinessApplications(
       and(
         cityFilter(scope),
         opts.status ? eq(businessApplications.status, opts.status) : undefined,
+        opts.view === 'waiting' ? inArray(businessApplications.status, ['new', 'in_review']) : undefined,
+        opts.view === 'decided' ? notInArray(businessApplications.status, ['new', 'in_review']) : undefined,
         opts.kind ? eq(businessApplications.kind, opts.kind) : undefined,
         opts.before
           ? or(
