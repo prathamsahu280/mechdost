@@ -119,7 +119,7 @@ export function AdminUsageApi() {
       ) : null}
 
       {/* One polite region for progress and results; failures go to an alert (a11y review 2026-11-26). */}
-      <p role="status" className="min-h-5 text-sm font-bold text-ink">
+      <p role="status" className="text-sm font-bold text-ink empty:sr-only">
         {state.kind === 'loading' ? t('loading') : notice?.kind === 'ok' ? notice.text : ''}
       </p>
       {notice?.kind === 'error' ? (

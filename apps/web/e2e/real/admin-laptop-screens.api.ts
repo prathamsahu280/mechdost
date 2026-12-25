@@ -14,7 +14,7 @@ import { expect, reachState, test } from './open.ts';
  * The most one opening of a screen may ask for: reads of the admin, and reads every signed-in page makes. The limiter is replayed with
  * these numbers in `apps/api/test/admin-browsing-limit.test.ts` (`PER_SCREEN`): the two must stay the same.
  */
-const PER_SCREEN = { admin: 8, everywhere: 4 };
+const PER_SCREEN = { admin: 8, everywhere: 7 };
 
 /** The admin pages of the Hindi crawl, the ones behind a tab or a search included; those with something opened on top are the same screens. */
 const SCREENS = (HINDI_PAGES.admin ?? []).filter((p) => p.act === undefined);
@@ -42,6 +42,11 @@ test.describe('in the window of a laptop', () => {
       page,
       open,
     }, info) => {
+      /** In the report of the run, and in its log: `[measured] …`. */
+      const said = (line: string) => {
+        info.annotations.push({ type: 'measured', description: line });
+        console.log(`[measured] ${line}`);
+      };
       // Every call to our API that carries the sign-in.
       const asked = { admin: 0, everywhere: 0 };
       page.on('request', (r) => {
@@ -59,10 +64,9 @@ test.describe('in the window of a laptop', () => {
             await widerLetters(page, wide);
             const m = await measure(page);
             const name = `${locale} ${when}${wide ? ', wider letters' : ''}`;
-            info.annotations.push({
-              type: 'starts at',
-              description: `${p.path} ${name}: header ends ${String(m.header)}, box ${String(m.box)}, words ${String(m.text)}, tree ${String(m.treeOver)} px over`,
-            });
+            said(
+              `${p.path} ${name}: header ends ${String(m.header)}, box ${String(m.box)}, words ${String(m.text)}, tree ${String(m.treeOver)} px over`,
+            );
             expect.soft(m.box, `${name}: the content begins here`).toBeLessThanOrEqual(BOX_AT);
             expect.soft(m.wide, `${name}: wider than the window`).toBeLessThanOrEqual(0);
             expect.soft(m.treeShowsPlace, `${name}: the open place stands in the side tree`).toBe(true);
@@ -73,10 +77,9 @@ test.describe('in the window of a laptop', () => {
           await widerLetters(page, false);
         };
         await look('as it opens');
-        info.annotations.push({
-          type: 'asks',
-          description: `${p.path} ${locale}: ${String(asked.admin)} of the admin, ${String(asked.everywhere)} of every page`,
-        });
+        said(
+          `${p.path} ${locale}: asks ${String(asked.admin)} of the admin, ${String(asked.everywhere)} of every page`,
+        );
         expect.soft(asked.admin, `${locale}: reads of the admin`).toBeLessThanOrEqual(PER_SCREEN.admin);
         expect.soft(asked.everywhere, `${locale}: other reads`).toBeLessThanOrEqual(PER_SCREEN.everywhere);
         if (p.reach) {

@@ -115,7 +115,7 @@ export function AdminOpsHealth() {
         </h2>
         <p className="mt-1 max-w-prose text-sm text-muted">{t('intro')}</p>
       </div>
-      <p role="status" className="min-h-5 text-sm font-bold text-ink">
+      <p role="status" className="text-sm font-bold text-ink empty:sr-only">
         {state.kind === 'loading' ? t('loading') : status}
       </p>
       {state.kind === 'failed' ? (

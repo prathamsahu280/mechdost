@@ -48,7 +48,7 @@ export function AdminGaragePhotos({ onNotice }: { onNotice: (text: string) => vo
               setOpenId(null);
               setStatus(k);
             }}
-            className={status === k ? portalPrimary : portalQuiet}
+            className={`${portalQuiet} aria-pressed:border-accent-button aria-pressed:bg-accent-soft`}
           >
             {t(k === 'live' ? 'photos_filter_live' : 'photos_filter_hidden')}
           </button>

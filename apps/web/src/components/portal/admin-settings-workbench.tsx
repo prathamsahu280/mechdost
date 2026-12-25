@@ -102,12 +102,6 @@ export interface WorkbenchProps {
 
 type Via = 'list' | 'select' | 'search';
 
-/** True when `id` is the first shown category of its settings area (admin IA proposal: area headings). */
-function firstInArea(id: string, shown: readonly { id: string }[]): boolean {
-  const area = SETTINGS_AREAS.find((a) => a.categories.includes(id));
-  return area?.categories.find((c) => shown.some((v) => v.id === c)) === id;
-}
-
 export function SettingsWorkbench(props: WorkbenchProps) {
   const { items, panels, onChange, onSave, onDiscard, busy, status, focusRequest } = props;
   const t = useTranslations('adminSettings');
@@ -314,53 +308,61 @@ export function SettingsWorkbench(props: WorkbenchProps) {
           </div>
 
           <nav aria-label={t('nav_label')} className="hidden max-w-full min-w-0 tab:block">
-            <ul className="no-scrollbar relative flex gap-2 overflow-x-auto pb-1 min-[1200px]:flex-wrap min-[1200px]:overflow-visible">
-              {visible.map((c) => (
-                <Fragment key={c.id}>
-                  {firstInArea(c.id, visible) ? (
-                    <li
-                      aria-hidden="true"
-                      className="hidden self-center px-1 text-xs font-bold text-muted min-[1200px]:block"
+            {/* From 1200 px a row per area with its name in front, so the names stand under each other. */}
+            <div className="no-scrollbar relative flex gap-2 overflow-x-auto pb-1 min-[1200px]:grid min-[1200px]:grid-cols-[auto_minmax(0,1fr)] min-[1200px]:gap-x-3 min-[1200px]:gap-y-1 min-[1200px]:overflow-visible min-[1200px]:pb-0">
+              {SETTINGS_AREAS.map((area) => {
+                const inArea = visible.filter((c) => area.categories.includes(c.id));
+                if (inArea.length === 0) return null;
+                return (
+                  <Fragment key={area.id}>
+                    <span
+                      id={`${baseId}-area-${area.id}`}
+                      className="sr-only self-center text-xs font-bold text-muted min-[1200px]:not-sr-only"
                     >
-                      {shell(
-                        `area_${SETTINGS_AREAS.find((x) => x.categories.includes(c.id))?.id ?? 'platform'}`,
-                      )}
-                    </li>
-                  ) : null}
-                  <li className="shrink-0">
-                    <button
-                      type="button"
-                      aria-current={!searching && c.id === active ? 'true' : undefined}
-                      onClick={() => {
-                        pick(c.id, 'list');
-                      }}
-                      className={`press flex min-h-11 w-full items-center gap-2 rounded-button px-5 text-left text-sm font-bold whitespace-nowrap min-[1200px]:whitespace-normal focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus min-[1200px]:rounded-button ${
-                        !searching && c.id === active
-                          ? 'bg-accent-soft text-accent-soft-text'
-                          : searching && hits(c.id) === 0
-                            ? 'text-muted hover:bg-pill'
-                            : 'text-ink hover:bg-pill'
-                      }`}
+                      {shell(`area_${area.id}`)}
+                    </span>
+                    <ul
+                      aria-labelledby={`${baseId}-area-${area.id}`}
+                      className="flex shrink-0 gap-2 min-[1200px]:shrink min-[1200px]:flex-wrap min-[1200px]:gap-1"
                     >
-                      <c.icon aria-hidden="true" className="size-5 shrink-0" />
-                      <span className="min-w-0 flex-1">{t(`cat_${c.id}`)}</span>
-                      {searching && hits(c.id) > 0 ? (
-                        <StatusBadge tone="neutral">{hits(c.id)}</StatusBadge>
-                      ) : null}
-                      {dirtyIn(c.id) > 0 ? (
-                        <span
-                          className="rounded-pill bg-warning-bg px-2 text-xs text-warning"
-                          title={t('bar_dirty', { count: dirtyIn(c.id) })}
-                        >
-                          <span className="sr-only">{t('bar_dirty', { count: dirtyIn(c.id) })}</span>
-                          <span aria-hidden="true">{dirtyIn(c.id)}</span>
-                        </span>
-                      ) : null}
-                    </button>
-                  </li>
-                </Fragment>
-              ))}
-            </ul>
+                      {inArea.map((c) => (
+                        <li key={c.id} className="shrink-0">
+                          <button
+                            type="button"
+                            aria-current={!searching && c.id === active ? 'true' : undefined}
+                            onClick={() => {
+                              pick(c.id, 'list');
+                            }}
+                            className={`press flex min-h-11 items-center gap-2 rounded-button px-5 text-left text-sm font-bold whitespace-nowrap focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus min-[1200px]:px-3 min-[1200px]:pointer-fine:min-h-8 ${
+                              !searching && c.id === active
+                                ? 'bg-accent-soft text-accent-soft-text'
+                                : searching && hits(c.id) === 0
+                                  ? 'text-muted hover:bg-pill'
+                                  : 'text-ink hover:bg-pill'
+                            }`}
+                          >
+                            <c.icon aria-hidden="true" className="size-5 shrink-0" />
+                            <span className="min-w-0 flex-1">{t(`cat_${c.id}`)}</span>
+                            {searching && hits(c.id) > 0 ? (
+                              <StatusBadge tone="neutral">{hits(c.id)}</StatusBadge>
+                            ) : null}
+                            {dirtyIn(c.id) > 0 ? (
+                              <span
+                                className="rounded-pill bg-warning-bg px-2 text-xs text-warning"
+                                title={t('bar_dirty', { count: dirtyIn(c.id) })}
+                              >
+                                <span className="sr-only">{t('bar_dirty', { count: dirtyIn(c.id) })}</span>
+                                <span aria-hidden="true">{dirtyIn(c.id)}</span>
+                              </span>
+                            ) : null}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </Fragment>
+                );
+              })}
+            </div>
           </nav>
         </div>
 

@@ -48,7 +48,7 @@ export function AdminGarageFlags({ onNotice }: { onNotice: (text: string) => voi
               setOpenId(null);
               setStatus(k);
             }}
-            className={status === k ? portalPrimary : portalQuiet}
+            className={`${portalQuiet} aria-pressed:border-accent-button aria-pressed:bg-accent-soft`}
           >
             {t(k === 'open' ? 'filter_open' : 'filter_resolved')}
           </button>

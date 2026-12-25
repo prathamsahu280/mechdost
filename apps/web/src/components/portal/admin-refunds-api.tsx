@@ -191,11 +191,6 @@ export function RefundQueueApi() {
           </button>
         ) : null}
       </AdminHeaderActions>
-      {counts && counts.waiting + counts.overdue > 0 ? (
-        <p className="text-sm text-muted" role="status">
-          {t('waitingCount', { count: counts.waiting, overdue: counts.overdue })}
-        </p>
-      ) : null}
       {all.length > 0 ? (
         <ListFilterBar
           filters={filterDefs}
@@ -205,6 +200,11 @@ export function RefundQueueApi() {
           onClear={filters.clear}
           shown={visible.length}
           total={all.length}
+          note={
+            counts && counts.waiting + counts.overdue > 0
+              ? t('waitingCount', { count: counts.waiting, overdue: counts.overdue })
+              : null
+          }
         />
       ) : null}
       <RecordMissing missing={missing} />

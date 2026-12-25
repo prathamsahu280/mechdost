@@ -61,10 +61,11 @@ export function AdminWhatsappApi({ from, to, onWiden }: { from: string; to: stri
   return (
     <section aria-labelledby="admin-whatsapp-title" className="min-w-0 space-y-6">
       <div>
-        <h2 id="admin-whatsapp-title" className="font-heading text-lg font-extrabold text-ink">
+        {/* The open tab says it to the eye. */}
+        <h2 id="admin-whatsapp-title" className="sr-only">
           {w('title')}
         </h2>
-        <p className="mt-1 max-w-prose text-sm text-muted">{w('intro')}</p>
+        <p className="max-w-prose text-sm text-muted">{w('intro')}</p>
       </div>
       {error ? (
         <div role="alert" className={`${adminCard} space-y-3`}>

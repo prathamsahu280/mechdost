@@ -619,7 +619,7 @@ function RoutingCard({
                   disabled={busy}
                   aria-describedby={`why-${r.code}-${s.workshopId}`}
                   onClick={() => void send(s.workshopId, s.rank)}
-                  className={`${s.rank === 1 ? portalPrimary : portalQuiet} w-full justify-between`}
+                  className={`${s.rank === 1 ? portalPrimary : portalQuiet} w-full !justify-between gap-3 text-left`}
                 >
                   <span>
                     <Wrench aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
@@ -648,7 +648,7 @@ function RoutingCard({
                   type="button"
                   disabled={busy}
                   onClick={() => void send(w.id)}
-                  className={`${i === 0 ? portalPrimary : portalQuiet} w-full justify-between`}
+                  className={`${i === 0 ? portalPrimary : portalQuiet} w-full !justify-between gap-3 text-left`}
                 >
                   <span>
                     <Wrench aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />

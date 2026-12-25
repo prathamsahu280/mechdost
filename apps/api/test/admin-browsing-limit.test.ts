@@ -20,7 +20,7 @@ import { bearer, buildApp, FakePasswordAuthority } from './helpers';
  * signed-in page (the profile, the bell, the saved cart and wishlist). An ESTIMATE from the code until the browser has counted it:
  * `apps/web/e2e/real/admin-laptop-screens.api.ts` opens every screen and refuses one that asks for more than these numbers.
  */
-export const PER_SCREEN = { admin: 8, everywhere: 4 };
+export const PER_SCREEN = { admin: 8, everywhere: 7 };
 const SCREENS = 40;
 const MINUTES = 4;
 

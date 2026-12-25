@@ -61,10 +61,11 @@ export function AdminLinksApi({ from, to, onWiden }: { from: string; to: string;
   return (
     <section aria-labelledby="admin-links-title" className="min-w-0 space-y-5">
       <div>
-        <h2 id="admin-links-title" className="font-heading text-lg font-extrabold text-ink">
+        {/* The open tab says it to the eye. */}
+        <h2 id="admin-links-title" className="sr-only">
           {l('title')}
         </h2>
-        <p className="mt-1 max-w-prose text-sm text-muted">{l('intro')}</p>
+        <p className="max-w-prose text-sm text-muted">{l('intro')}</p>
       </div>
       {error ? (
         <div role="alert" className={`${adminCard} space-y-3`}>

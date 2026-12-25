@@ -134,7 +134,8 @@ test.describe('Analytics', () => {
     await custom.click();
     const from = page.getByLabel(en.portal.analytics_api_from, { exact: true });
     await expect(from).toBeFocused();
-    await expect(page.getByLabel(en.portal.analytics_api_city, { exact: true })).toBeVisible();
+    // Its label holds the options too, so the exact name does not find it.
+    await expect(page.locator('select[name="city"]')).toBeVisible();
     await expect(page.locator('dialog[open]')).toHaveCount(0);
     await shoot(page, 'analytics-custom-en', ['light']);
     await from.fill('2026-12-20');
@@ -308,6 +309,8 @@ test.describe('Partner applications', () => {
           landmark: null,
           location: null,
           products: 12,
+          productSlugs: [],
+          reasonCode: null,
         },
       }),
     },
@@ -445,9 +448,10 @@ test('counts another tab of the same person has just read are used here; somebod
   await expect(badge).not.toContainText('7');
   const tell = (mine: boolean) =>
     page.evaluate((own) => {
-      const session = JSON.parse(window.localStorage.getItem('mechdost-demo-session') ?? '{}') as {
-        accountId?: string;
-      };
+      // The store keeps a list with one entry.
+      const [session] = JSON.parse(window.localStorage.getItem('mechdost-demo-session') ?? '[]') as {
+        accountId: string;
+      }[];
       const counts = Object.fromEntries(
         [
           'ordersNeedRouting',
@@ -473,7 +477,7 @@ test('counts another tab of the same person has just read are used here; somebod
       );
       const other = new BroadcastChannel('mechdost-admin-overview');
       other.postMessage({
-        account: own ? session.accountId : 'somebody-else',
+        account: own ? session?.accountId : 'somebody-else',
         overview: { ...counts, ticketsOpen: 7, homeToday: true, analyticsGlance: true },
       });
       setTimeout(() => {
