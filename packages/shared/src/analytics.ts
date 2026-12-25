@@ -1003,6 +1003,7 @@ export interface ServerEventProps
     added: number;
     hasAccount: number;
     hasApplication: number;
+    orderedBefore: number;
     optedOut: number;
     elsewhere: number;
   };

@@ -1,6 +1,10 @@
 import { and, asc, eq, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 import { isWhatsAppTemplateKey, whatsAppTemplateLanguages } from '@mechdost/shared/whatsapp';
-import { CAMPAIGN_IDLE_DAYS, CAMPAIGN_MEMORY_DAYS } from '@mechdost/shared/whatsapp-campaign';
+import {
+  CAMPAIGN_IDLE_DAYS,
+  CAMPAIGN_MEMORY_DAYS,
+  campaignTemplate,
+} from '@mechdost/shared/whatsapp-campaign';
 import { ROLES } from '@mechdost/shared/rbac';
 import {
   auditLog,
@@ -10,6 +14,7 @@ import {
   waCampaigns,
   webhookEvents,
 } from '../schema';
+import { hadOrderSql } from './coupons';
 import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import { marketingRefused, numberStances } from './marketing-optout';
@@ -39,6 +44,8 @@ export interface ListCounts {
   /** Has an account, or applied to be a partner: they are here already. */
   hasAccount: number;
   hasApplication: number;
+  /** Has ordered, and the message is about a first order: on the list as left out, so that the page says how many. */
+  orderedBefore: number;
   optedOut: number;
   /** Got this message from another campaign, or is about to. */
   elsewhere: number;
@@ -115,6 +122,7 @@ export async function importCampaignList(
       added: 0,
       hasAccount: 0,
       hasApplication: 0,
+      orderedBefore: 0,
       optedOut: 0,
       elsewhere: 0,
       already: 0,
@@ -180,10 +188,19 @@ async function listBuilt(
     entityId: c.id,
     after: { ...counts, consentBasis: c.consentBasis },
   });
-  const { added, hasAccount, hasApplication, optedOut, elsewhere } = counts;
+  const { added, hasAccount, hasApplication, orderedBefore, optedOut, elsewhere } = counts;
   await recordServerEvent(tx, 'wa_campaign_list_built', {
     userId: staffUserId,
-    props: { campaignId: c.id, audience: c.audience, added, hasAccount, hasApplication, optedOut, elsewhere },
+    props: {
+      campaignId: c.id,
+      audience: c.audience,
+      added,
+      hasAccount,
+      hasApplication,
+      orderedBefore,
+      optedOut,
+      elsewhere,
+    },
   });
   if (c.status !== 'draft' || added === 0) return c;
   return applyMove(tx, c, { to: 'ready', now: new Date(), staffUserId });
@@ -199,6 +216,7 @@ const NOT_CUSTOMERS = sql.join(
 /**
  * Everybody who said yes to offers and can get them on WhatsApp: an active account with a confirmed number, the marketing consent and the
  * promotions switch on, WhatsApp updates not off, no STOP since. Not our own team, not the shops (they cannot order), not test accounts.
+ * Whom the promise of the message no longer holds for (`onlyBefore`) stands on the list as left out, with the reason.
  */
 export async function buildCustomerList(
   db: Tx,
@@ -215,11 +233,16 @@ export async function buildCustomerList(
     // Everybody in their own language, or in the only one the message has.
     const languages = isWhatsAppTemplateKey(c.templateKey) ? whatsAppTemplateLanguages(c.templateKey) : [];
     const only = languages.length === 1 ? (languages[0] ?? null) : null;
-    const added = rowsOf<{ phone: string; user_id: string; language: 'en' | 'hi' }>(
+    const over =
+      campaignTemplate(c.templateKey)?.onlyBefore === 'first_order' ? hadOrderSql(sql`u.id`) : sql`false`;
+    // A list that came out empty is made anew: who was left out then may order for the first time now.
+    await tx.delete(waCampaignRecipients).where(eq(waCampaignRecipients.campaignId, c.id));
+    const found = rowsOf<{ phone: string; user_id: string; language: 'en' | 'hi'; status: string }>(
       await tx.execute(sql`
-        insert into wa_campaign_recipients (campaign_id, phone, user_id, created_by, language)
-        select ${c.id}::uuid, u.phone, u.id, ${input.staffUserId}::uuid, coalesce(${only}::text, case when u.language = 'hi' then 'hi' else 'en' end)
-        from users u
+        insert into wa_campaign_recipients (campaign_id, phone, user_id, created_by, language, status, reason)
+        select ${c.id}::uuid, u.phone, u.id, ${input.staffUserId}::uuid, coalesce(${only}::text, case when u.language = 'hi' then 'hi' else 'en' end),
+          case when f.gone then 'skipped' else 'pending' end, case when f.gone then 'ordered_before' end
+        from users u cross join lateral (select ${over} as gone) f
         where u.status = 'active' and u.deleted_at is null and u.phone is not null and u.phone_verified_at is not null
           and coalesce((select m.granted from consents m where m.user_id = u.id and m.purpose = 'marketing'
             order by m.created_at desc, m.id desc limit 1), false)
@@ -234,11 +257,12 @@ export async function buildCustomerList(
           and not exists (select 1 from wa_campaign_recipients r join wa_campaigns k on k.id = r.campaign_id
             where r.phone = u.phone and k.once_group = ${c.onceGroup} and r.status <> 'skipped')
         on conflict do nothing
-        returning phone, user_id, language`),
+        returning phone, user_id, language, status`),
     );
     let optedOut = 0;
     let elsewhere = 0;
-    for (const part of chunks(added)) {
+    let orderedBefore = 0;
+    for (const part of chunks(found)) {
       const phones = part.map((r) => r.phone);
       const stances = await numberStances(tx, phones);
       // Of a list that is deleted by now only the keyed codes are left.
@@ -249,7 +273,10 @@ export async function buildCustomerList(
         const message = { templateKey: c.templateKey, locale: r.language, userId: r.user_id };
         if (stance && (stance.off || (await marketingRefused(tx, stance, message)))) optedOut += 1;
         else if (before.has(r.phone)) elsewhere += 1;
-        else continue;
+        else {
+          if (r.status === 'skipped') orderedBefore += 1;
+          continue;
+        }
         leave.push(r.phone);
       }
       if (leave.length > 0)
@@ -258,9 +285,10 @@ export async function buildCustomerList(
           .where(and(eq(waCampaignRecipients.campaignId, c.id), inArray(waCampaignRecipients.phone, leave)));
     }
     const counts: ListCounts = {
-      added: added.length - optedOut - elsewhere,
+      added: found.length - orderedBefore - optedOut - elsewhere,
       hasAccount: 0,
       hasApplication: 0,
+      orderedBefore,
       optedOut,
       elsewhere,
       already: 0,

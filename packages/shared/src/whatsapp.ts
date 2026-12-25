@@ -577,7 +577,12 @@ export const WHATSAPP_TEMPLATES = {
     params: [],
     audience: 'customer',
     header: 'image',
-    campaign: { audiences: ['consenting_customers'], once: 'launch_offer', image: 'offers/launch' },
+    campaign: {
+      audiences: ['consenting_customers'],
+      once: 'launch_offer',
+      onlyBefore: 'first_order',
+      image: 'offers/launch',
+    },
     lastDay: '2027-01-05',
   },
   /**
@@ -591,7 +596,12 @@ export const WHATSAPP_TEMPLATES = {
     audience: 'customer',
     header: 'image',
     switchedBy: 'offer.launch',
-    campaign: { audiences: ['consenting_customers'], once: 'launch_offer', image: 'offers/launch-parts' },
+    campaign: {
+      audiences: ['consenting_customers'],
+      once: 'launch_offer',
+      onlyBefore: 'first_order',
+      image: 'offers/launch-parts',
+    },
     lastDay: '2027-01-05',
     languages: ['hi'],
   },

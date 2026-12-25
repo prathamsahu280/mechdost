@@ -179,6 +179,7 @@ function PlanCard({ c }: { c: CampaignDetail }) {
             {t('plan_limit', { limit: formatCount(dailyLimit, locale), perDay: formatCount(perDay, locale) })}
           </div>
         )}
+        {perDay === null ? null : <div>{t('plan_shared')}</div>}
         {days !== null && days > 0 && until !== null ? (
           <div className="font-bold">
             {t('plan_days', { count: formatCount(c.counts.pending, locale), days, until: day(until) })}

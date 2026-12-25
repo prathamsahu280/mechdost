@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, sql, type SQL } from 'drizzle-orm';
 import {
   applyCoupon,
   type CouponDiscount,
@@ -157,15 +157,16 @@ export interface CouponCart {
 
 /**
  * Has this account ordered before? THE rule of "first order" (spec 03 "First order offer"): an earlier order with a part that
- * is not cancelled, rejected or returned undelivered; its own unpaid online order does not count.
+ * is not cancelled, rejected or returned undelivered; its own unpaid online order does not count. `userId` may be a column of
+ * the statement it stands in: the list of a WhatsApp campaign asks it for everybody at once.
  */
-const hadOrderSql = (userId: string) => sql`
+export const hadOrderSql = (userId: string | SQL) => sql`
         exists (select 1 from order_groups g where g.user_id = ${userId} and g.id not in ${ownUnpaidGroups(userId)}
           and exists (select 1 from orders o where o.group_id = g.id and o.status not in ('cancelled','rejected','returned')))`;
 
 /**
- * Would the next order of this account be its first (`GET /v1/me/first-order`)? For what the screens show only: the
- * checkout applies the same rule again.
+ * Would the next order of this account be its first (`GET /v1/me/first-order`)? For what the screens show and for whom an
+ * offer is sent to: the checkout applies the same rule again.
  */
 export async function nextOrderIsFirst(db: Tx, userId: string): Promise<boolean> {
   const [r] = rowsOf<{ had: boolean }>(await db.execute(sql`select ${hadOrderSql(userId)} as had`));

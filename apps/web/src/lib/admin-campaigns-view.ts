@@ -55,6 +55,7 @@ const KNOWN_WHY = [
   'send_unknown',
   'has_account',
   'has_application',
+  'ordered_before',
   'reached_before',
   'consent_gone',
   'campaign_stopped',

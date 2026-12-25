@@ -867,15 +867,15 @@ Read from the tables the messages already stand in; no new table, event or store
 
 Server events, ids, codes and counts only; never a number, a name or a text:
 
-| Event                      | Props                                                                          | When                                                               |
-| -------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| `wa_campaign_created`      | `campaignId, template, audience, consentBasis`                                 | an owner made a draft                                              |
-| `wa_campaign_list_built`   | `campaignId, audience, added, hasAccount, hasApplication, optedOut, elsewhere` | the list was made or imported                                      |
-| `wa_campaign_moved`        | `campaignId, from, to, reason, code`                                           | every change of state, by a person or by itself                    |
-| `wa_campaign_batch_queued` | `campaignId, batch, queued, skipped`                                           | a batch went into the outbox                                       |
-| `wa_campaign_test_sent`    | `campaignId, language`                                                         | "Send a test to me"                                                |
-| `wa_campaign_list_deleted` | `campaignId, deleted`                                                          | the numbers were deleted                                           |
-| `wa_marketing_stopped`     | `source: reply \| meta_switch \| meta_error, known`                            | somebody wants no more offers; `known` = the number has an account |
+| Event                      | Props                                                                                         | When                                                               |
+| -------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `wa_campaign_created`      | `campaignId, template, audience, consentBasis`                                                | an owner made a draft                                              |
+| `wa_campaign_list_built`   | `campaignId, audience, added, hasAccount, hasApplication, orderedBefore, optedOut, elsewhere` | the list was made or imported                                      |
+| `wa_campaign_moved`        | `campaignId, from, to, reason, code`                                                          | every change of state, by a person or by itself                    |
+| `wa_campaign_batch_queued` | `campaignId, batch, queued, skipped`                                                          | a batch went into the outbox                                       |
+| `wa_campaign_test_sent`    | `campaignId, language`                                                                        | "Send a test to me"                                                |
+| `wa_campaign_list_deleted` | `campaignId, deleted`                                                                         | the numbers were deleted                                           |
+| `wa_marketing_stopped`     | `source: reply \| meta_switch \| meta_error, known`                                           | somebody wants no more offers; `known` = the number has an account |
 
 Clicks in the screen carry `data-track="admin_campaign_…"` (open, new, create, back, pace, and each button with its confirmation `_yes`).
 

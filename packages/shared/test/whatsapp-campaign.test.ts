@@ -444,11 +444,13 @@ describe('templates a campaign may send', () => {
       'offer.launch': {
         audiences: ['consenting_customers'],
         once: 'launch_offer',
+        onlyBefore: 'first_order',
         image: 'offers/launch',
       },
       'offer.launch_parts': {
         audiences: ['consenting_customers'],
         once: 'launch_offer',
+        onlyBefore: 'first_order',
         image: 'offers/launch-parts',
       },
     });

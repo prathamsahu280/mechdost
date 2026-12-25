@@ -4,6 +4,7 @@ import {
   dailyAllowance,
   CAMPAIGN_BATCH_GAP_MS,
   CAMPAIGN_RECEIPT_DAYS,
+  campaignTemplate,
   campaignWindowOpen,
   isUnknownOutcome,
   metaActionFor,
@@ -15,6 +16,7 @@ import {
   type CampaignHold,
   type CampaignReason,
   type CampaignWindow,
+  type SkipReason,
 } from '@mechdost/shared/whatsapp-campaign';
 import {
   WHATSAPP_TEMPLATES,
@@ -32,6 +34,7 @@ import {
   waCampaignRecipients,
   waCampaigns,
 } from '../schema';
+import { nextOrderIsFirst } from './coupons';
 import { recordServerEvent } from './events';
 import { marketingRefused, numberStances } from './marketing-optout';
 import { promotionsAllowed } from './notices';
@@ -426,6 +429,16 @@ async function finish(tx: Tx, c: Campaign, now: Date): Promise<{ queued: number;
   return { queued: 0, done: true };
 }
 
+/**
+ * Why a customer's offer no longer holds: they take their yes back, or its promise is over for them (`onlyBefore`). Asked for each batch
+ * and again right before the send, because a batch takes most of an hour.
+ */
+async function offerGone(tx: Tx, c: Campaign, userId: string | null): Promise<SkipReason | null> {
+  if (userId === null || !(await promotionsAllowed(tx, userId))) return 'consent_gone';
+  const firstOnly = campaignTemplate(c.templateKey)?.onlyBefore === 'first_order';
+  return firstOnly && !(await nextOrderIsFirst(tx, userId)) ? 'ordered_before' : null;
+}
+
 /** Why this person gets nothing after all; null = they get it. Asked right before queueing, whenever the list was made. */
 async function leftOut(
   tx: Tx,
@@ -444,8 +457,8 @@ async function leftOut(
     if (known.account) return { status: 'skipped', reason: 'has_account' };
     return known.applicant ? { status: 'skipped', reason: 'has_application' } : null;
   }
-  if (p.userId === null || !(await promotionsAllowed(tx, p.userId)))
-    return { status: 'skipped', reason: 'consent_gone' };
+  const gone = await offerGone(tx, c, p.userId);
+  if (gone !== null || p.userId === null) return { status: 'skipped', reason: gone ?? 'consent_gone' };
   return (await whatsAppUpdatesOn(tx, p.userId)) ? null : { status: 'opted_out', reason: 'updates_off' };
 }
 
@@ -568,16 +581,13 @@ export async function campaignRowVerdict(
   const [c] = await tx.select().from(waCampaigns).where(eq(waCampaigns.id, found.campaignId)).limit(1);
   const goes =
     c?.status === 'sending' && !templateOver(c.templateKey, now) && campaignWindowOpen(now, windowOf(c));
-  // An offer needs the person's yes at the moment it goes out, not when it was queued: a batch takes most of an hour.
-  const agreed =
-    c?.audience !== 'consenting_customers' ||
-    (found.userId !== null && (await promotionsAllowed(tx, found.userId)));
-  if (goes && agreed) return { kind: 'send' };
+  const gone = c?.audience === 'consenting_customers' ? await offerGone(tx, c, found.userId) : null;
+  if (goes && gone === null) return { kind: 'send' };
   await releaseClaimed(tx, row);
-  if (!agreed)
+  if (gone !== null)
     await tx
       .update(waCampaignRecipients)
-      .set({ status: 'skipped', reason: 'consent_gone' })
+      .set({ status: 'skipped', reason: gone })
       .where(and(eq(waCampaignRecipients.id, found.id), eq(waCampaignRecipients.status, 'pending')));
   if (c?.status === 'stopped') await skipPending(tx, c.id);
   return { kind: 'released' };

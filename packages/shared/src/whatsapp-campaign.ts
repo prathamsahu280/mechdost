@@ -351,7 +351,13 @@ export const RECIPIENT_REASON = /^[a-z][A-Za-z0-9_]{1,47}$/u;
 
 /** Why somebody on the list got nothing (`skipped`). */
 export type SkipReason =
-  'has_account' | 'has_application' | 'consent_gone' | 'campaign_stopped' | 'not_queued' | 'reached_before';
+  | 'has_account'
+  | 'has_application'
+  | 'ordered_before'
+  | 'consent_gone'
+  | 'campaign_stopped'
+  | 'not_queued'
+  | 'reached_before';
 
 // ── Numbers in a spreadsheet ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -508,6 +514,11 @@ export interface CampaignTemplate {
    * same offer in other words, carries the group of the first. Kept on the campaign and in `wa_campaign_reached`.
    */
   once: string;
+  /**
+   * Whom its promise still holds for: `first_order` = customers whose next order would be their first, by the rule of the checkout
+   * (`hadOrderSql`). Asked when the list is made, for each batch, and right before the send. Absent = everybody of the audience.
+   */
+  onlyBefore?: 'first_order';
   /** Its picture, one per language: `apps/web/public/wa/<image>-<en|hi>.png`. Goes with `header: 'image'`. */
   image?: string;
 }

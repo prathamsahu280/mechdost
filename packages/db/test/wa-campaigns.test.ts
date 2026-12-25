@@ -279,7 +279,15 @@ describe('the imported list', () => {
     const before = await create();
     await importList(before.key, [list[3]!]);
     const c = await create();
-    const counts = { added: 2, hasAccount: 1, hasApplication: 1, optedOut: 1, elsewhere: 1, already: 0 };
+    const counts = {
+      added: 2,
+      hasAccount: 1,
+      hasApplication: 1,
+      orderedBefore: 0,
+      optedOut: 1,
+      elsewhere: 1,
+      already: 0,
+    };
     // A dry run counts the same and writes nothing.
     expect(await importList(c.key, list, true)).toEqual(counts);
     expect(await people(c.id)).toHaveLength(0);
@@ -387,6 +395,30 @@ describe('customers who agreed to offers', () => {
         template,
       ).toBe(false);
     }
+  });
+
+  it('the offer under both pictures at once: each customer gets one message, the first', async () => {
+    const p = await person({ offers: true });
+    const [first, spare] = [await forCustomers('offer.launch'), await forCustomers('offer.launch_parts')];
+    for (const c of [first, spare]) {
+      await buildCustomerList(t(), { id: c.id, version: c.version, staffUserId: owner });
+      await tested(c.id);
+    }
+    // The second list leaves out whoever is on the first. Suppose it had not:
+    expect((await people(spare.id)).some((r) => r.userId === p.userId)).toBe(false);
+    await db
+      .insert(s.waCampaignRecipients)
+      .values({ campaignId: spare.id, phone: p.phone, userId: p.userId, language: 'hi' });
+    await db.update(s.waCampaigns).set({ status: 'ready' }).where(eq(s.waCampaigns.id, spare.id));
+    await act(first.id, 'start');
+    await act(spare.id, 'start');
+    for (const time of ['10:00', '11:00', '12:00']) await sweep(at(time));
+    const got = (await outbox()).filter((r) => r.recipient === p.phone);
+    expect(got.map((r) => r.templateKey)).toEqual(['offer.launch']);
+    expect((await people(spare.id)).find((r) => r.userId === p.userId)).toMatchObject({
+      status: 'skipped',
+      reason: 'reached_before',
+    });
   });
 
   it('a consent withdrawn after the list was made is seen right before the message', async () => {

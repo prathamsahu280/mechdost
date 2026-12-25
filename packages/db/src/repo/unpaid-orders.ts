@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { orderMachine, type PaymentStatus } from '@mechdost/shared/state';
 import { orderGroups, orders, payments } from '../schema';
 import { cancelInTx } from './customer-orders';
@@ -61,7 +61,7 @@ export async function expireGroup(
  * whose prices were agreed with staff.
  */
 const OWN_UNPAID: readonly PaymentStatus[] = ['created', 'failed'];
-export const ownUnpaidGroups = (userId: string) => sql`(
+export const ownUnpaidGroups = (userId: string | SQL) => sql`(
   select ug.id from order_groups ug where ug.user_id = ${userId} and ug.payment_method = 'online' and ug.quote_id is null
     and ug.payment_status in (${list(OWN_UNPAID)}))`;
 

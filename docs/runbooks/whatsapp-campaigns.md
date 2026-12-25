@@ -21,7 +21,7 @@ People who gave us their number themselves. The basis `number_given_to_us` cover
 
 1. **Admin → Notifications → Campaigns → New campaign.** Owners only. Choose the message, who gets it, why we may write to them, and write in one sentence how the numbers were collected. This makes a draft; nothing is sent.
 2. **The list.**
-   - Customers who agreed to offers: press **Make the list**.
+   - Customers who agreed to offers: press **Make the list**. For the launch offer, customers who ordered before are left out by themselves; "Who was left out" says how many.
    - A list of numbers: open the file in Excel, save it as "CSV UTF-8 (Comma delimited)" in a folder of its own, for example `C:\mechdost-lists`, never inside the repository (the command refuses that), and run the command the page shows with your own number behind `--staff-phone`. It has to be an owner's. It is a dry run and prints counts only:
 
      ```
@@ -31,7 +31,7 @@ People who gave us their number themselves. The basis `number_given_to_us` cover
      Read the counts, then run it again with `--apply --yes`. It needs `DATABASE_URL`, `DATA_ENCRYPTION_KEYS`, `DATA_ENCRYPTION_KEY_ID` and `DATA_INDEX_KEY` with the server's values; without them it refuses, because it could not tell who wrote STOP. Delete the CSV file afterwards.
 3. **Read the message on the page**, in both languages, and the estimated cost.
 4. **Send a test to me.** It goes once to your own confirmed number. Tap its button. Without a test that WhatsApp took there is no Start.
-5. **Read "How long it takes".** At Meta's lowest limit, 250 new people a day, 175 are for campaigns: 1,711 people need ten days. Is the last day of the message earlier, then the people who are left get nothing. Meta raises the limit by itself when the number keeps a good rating; the page then shows the new one, and the history when it changed.
+5. **Read "How long it takes".** At Meta's lowest limit, 250 new people a day, 175 are for campaigns, all of them together: 1,711 people need ten days, and longer while a second campaign goes out. Is the last day of the message earlier, then the people who are left get nothing. Meta raises the limit by itself when the number keeps a good rating; the page then shows the new one, and the history when it changed.
 6. **Start.** The first batch (the pilot, 50 people at most) goes out within a minute or two, or when the hours begin (10:00 to 19:00).
 7. **Look again after an hour.** The second batch starts only when the pilot went through.
 
@@ -100,7 +100,7 @@ Source of the codes: Meta, "Error codes" of the Cloud API (`developers.facebook.
 
 One entry in the catalogue and the usual files; `launch_offer` is the example:
 
-1. `packages/shared/src/whatsapp.ts`: the entry, with `category: 'marketing'` and `campaign: { audiences: ['consenting_customers'], once: 'launch_offer', image: 'offers/launch' }` (without `image` for a message without a picture), and `header: 'image'` when it has one. `languages: ['hi']` when it exists in one language, `lastDay: '2027-01-05'` when its words name something that ends. **`once` is the group nobody gets two messages of:** a new version of the invite, or the same offer in other words, carries the group of the first.
+1. `packages/shared/src/whatsapp.ts`: the entry, with `category: 'marketing'` and `campaign: { audiences: ['consenting_customers'], once: 'launch_offer', onlyBefore: 'first_order', image: 'offers/launch' }` (without `image` for a message without a picture), and `header: 'image'` when it has one. `languages: ['hi']` when it exists in one language, `lastDay: '2027-01-05'` when its words name something that ends. `onlyBefore: 'first_order'` when only a first order gets the offer: then customers who ordered before are left out. **`once` is the group nobody gets two messages of:** a new version of the invite, or the same offer in other words, carries the group of the first.
 2. The words in `packages/shared/src/notify-templates/en.json` and `hi.json`; the button in `META_TEMPLATE_COPY` (`whatsapp-meta.ts`) with a fixed address that carries `utm_source=whatsapp&utm_medium=message&utm_campaign=…`; a footer that says STOP.
 3. The picture as `apps/web/public/wa/<image>-en.png` and `-hi.png`, and the same files in `SAMPLE_IMAGE` (`wa-templates-cli.ts`), so that the command can show them to Meta; the site must be deployed before the first send, because Meta fetches it from there.
 4. A line in `KNOWN_LINKS` (`tracked-links.ts`) and in `EVENT_LABEL` (`notify-labels.ts`, with its name in both languages).
