@@ -1,6 +1,6 @@
 {
-  "id": "d720e0d3-7904-469d-8b68-7331807d8d10",
-  "prevId": "0890d99e-78d8-4bab-a148-ae650271d991",
+  "id": "50c4dd6e-b671-4ceb-928c-36bbf1947fd5",
+  "prevId": "d720e0d3-7904-469d-8b68-7331807d8d10",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -50437,6 +50437,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "marketing_off_at": {
+          "name": "marketing_off_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -50454,6 +50460,865 @@
         "whatsapp_optouts_index_valid": {
           "name": "whatsapp_optouts_index_valid",
           "value": "\"whatsapp_optouts\".\"number_index\" ~ '^[A-Za-z0-9_-]{43}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.wa_campaign_events": {
+      "name": "wa_campaign_events",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "campaign_id": {
+          "name": "campaign_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "from_status": {
+          "name": "from_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "to_status": {
+          "name": "to_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "batch_no": {
+          "name": "batch_no",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "count": {
+          "name": "count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "actor_user_id": {
+          "name": "actor_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "wa_campaign_events_campaign_idx": {
+          "name": "wa_campaign_events_campaign_idx",
+          "columns": [
+            {
+              "expression": "campaign_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "wa_campaign_events_campaign_id_wa_campaigns_id_fk": {
+          "name": "wa_campaign_events_campaign_id_wa_campaigns_id_fk",
+          "tableFrom": "wa_campaign_events",
+          "tableTo": "wa_campaigns",
+          "columnsFrom": [
+            "campaign_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "wa_campaign_events_kind_valid": {
+          "name": "wa_campaign_events_kind_valid",
+          "value": "\"wa_campaign_events\".\"kind\" in ('created','edited','list_built','moved','batch_queued','held_daily_limit','test_sent','list_deleted')"
+        },
+        "wa_campaign_events_from_valid": {
+          "name": "wa_campaign_events_from_valid",
+          "value": "\"wa_campaign_events\".\"from_status\" is null or \"wa_campaign_events\".\"from_status\" in ('draft','ready','sending','paused','done','stopped')"
+        },
+        "wa_campaign_events_to_valid": {
+          "name": "wa_campaign_events_to_valid",
+          "value": "\"wa_campaign_events\".\"to_status\" is null or \"wa_campaign_events\".\"to_status\" in ('draft','ready','sending','paused','done','stopped')"
+        },
+        "wa_campaign_events_reason_valid": {
+          "name": "wa_campaign_events_reason_valid",
+          "value": "\"wa_campaign_events\".\"reason\" is null or \"wa_campaign_events\".\"reason\" in ('staff','failed_share','meta_rate_limit','meta_policy','meta_account','template_error','template_paused','template_disabled','template_not_approved','quality_drop','account_restricted','idle')"
+        },
+        "wa_campaign_events_code_format": {
+          "name": "wa_campaign_events_code_format",
+          "value": "\"wa_campaign_events\".\"code\" is null or \"wa_campaign_events\".\"code\" ~ '^[a-z][A-Za-z0-9_]{1,47}$'"
+        },
+        "wa_campaign_events_count": {
+          "name": "wa_campaign_events_count",
+          "value": "\"wa_campaign_events\".\"count\" is null or \"wa_campaign_events\".\"count\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.wa_campaign_recipients": {
+      "name": "wa_campaign_recipients",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "campaign_id": {
+          "name": "campaign_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "language": {
+          "name": "language",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "batch_no": {
+          "name": "batch_no",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "outbox_id": {
+          "name": "outbox_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "queued_at": {
+          "name": "queued_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "delivered_at": {
+          "name": "delivered_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "read_at": {
+          "name": "read_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "failed_at": {
+          "name": "failed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "opted_out_at": {
+          "name": "opted_out_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "wa_campaign_recipients_once_uq": {
+          "name": "wa_campaign_recipients_once_uq",
+          "columns": [
+            {
+              "expression": "campaign_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "phone",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "wa_campaign_recipients_next_idx": {
+          "name": "wa_campaign_recipients_next_idx",
+          "columns": [
+            {
+              "expression": "campaign_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "wa_campaign_recipients_batch_idx": {
+          "name": "wa_campaign_recipients_batch_idx",
+          "columns": [
+            {
+              "expression": "campaign_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "batch_no",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"wa_campaign_recipients\".\"batch_no\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "wa_campaign_recipients_phone_idx": {
+          "name": "wa_campaign_recipients_phone_idx",
+          "columns": [
+            {
+              "expression": "phone",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "wa_campaign_recipients_user_idx": {
+          "name": "wa_campaign_recipients_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"wa_campaign_recipients\".\"user_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "wa_campaign_recipients_outbox_uq": {
+          "name": "wa_campaign_recipients_outbox_uq",
+          "columns": [
+            {
+              "expression": "outbox_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"wa_campaign_recipients\".\"outbox_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "wa_campaign_recipients_campaign_id_wa_campaigns_id_fk": {
+          "name": "wa_campaign_recipients_campaign_id_wa_campaigns_id_fk",
+          "tableFrom": "wa_campaign_recipients",
+          "tableTo": "wa_campaigns",
+          "columnsFrom": [
+            "campaign_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "wa_campaign_recipients_user_id_users_id_fk": {
+          "name": "wa_campaign_recipients_user_id_users_id_fk",
+          "tableFrom": "wa_campaign_recipients",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "wa_campaign_recipients_outbox_id_notification_outbox_id_fk": {
+          "name": "wa_campaign_recipients_outbox_id_notification_outbox_id_fk",
+          "tableFrom": "wa_campaign_recipients",
+          "tableTo": "notification_outbox",
+          "columnsFrom": [
+            "outbox_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "wa_campaign_recipients_phone_format": {
+          "name": "wa_campaign_recipients_phone_format",
+          "value": "\"wa_campaign_recipients\".\"phone\" ~ '^\\+[1-9][0-9]{7,14}$'"
+        },
+        "wa_campaign_recipients_language_valid": {
+          "name": "wa_campaign_recipients_language_valid",
+          "value": "\"wa_campaign_recipients\".\"language\" in ('en','hi')"
+        },
+        "wa_campaign_recipients_status_valid": {
+          "name": "wa_campaign_recipients_status_valid",
+          "value": "\"wa_campaign_recipients\".\"status\" in ('pending','queued','sent','delivered','read','failed','opted_out','skipped')"
+        },
+        "wa_campaign_recipients_reason_format": {
+          "name": "wa_campaign_recipients_reason_format",
+          "value": "\"wa_campaign_recipients\".\"reason\" is null or \"wa_campaign_recipients\".\"reason\" ~ '^[a-z][A-Za-z0-9_]{1,47}$'"
+        },
+        "wa_campaign_recipients_explained": {
+          "name": "wa_campaign_recipients_explained",
+          "value": "\"wa_campaign_recipients\".\"status\" not in ('failed','opted_out','skipped') or \"wa_campaign_recipients\".\"reason\" is not null"
+        },
+        "wa_campaign_recipients_pending_clean": {
+          "name": "wa_campaign_recipients_pending_clean",
+          "value": "\"wa_campaign_recipients\".\"status\" <> 'pending' or (\"wa_campaign_recipients\".\"batch_no\" is null and \"wa_campaign_recipients\".\"outbox_id\" is null and \"wa_campaign_recipients\".\"queued_at\" is null and \"wa_campaign_recipients\".\"sent_at\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.wa_campaigns": {
+      "name": "wa_campaigns",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "template_key": {
+          "name": "template_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "template_values": {
+          "name": "template_values",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "audience": {
+          "name": "audience",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "consent_basis": {
+          "name": "consent_basis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "consent_note": {
+          "name": "consent_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "language": {
+          "name": "language",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "link_source": {
+          "name": "link_source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "link_medium": {
+          "name": "link_medium",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "link_campaign": {
+          "name": "link_campaign",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "link_content": {
+          "name": "link_content",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "batch_size": {
+          "name": "batch_size",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "window_from_hour": {
+          "name": "window_from_hour",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "window_to_hour": {
+          "name": "window_to_hour",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "skip_dates": {
+          "name": "skip_dates",
+          "type": "date[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::date[]"
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'draft'"
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reason_code": {
+          "name": "reason_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "batches": {
+          "name": "batches",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "last_batch_at": {
+          "name": "last_batch_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resumed_after_batch": {
+          "name": "resumed_after_batch",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "held_daily_limit": {
+          "name": "held_daily_limit",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "started_by": {
+          "name": "started_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "started_at": {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ended_at": {
+          "name": "ended_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "list_deleted_at": {
+          "name": "list_deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "final_counts": {
+          "name": "final_counts",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "wa_campaigns_status_idx": {
+          "name": "wa_campaigns_status_idx",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "ended_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "wa_campaigns_created_idx": {
+          "name": "wa_campaigns_created_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "wa_campaigns_created_by_idx": {
+          "name": "wa_campaigns_created_by_idx",
+          "columns": [
+            {
+              "expression": "created_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "wa_campaigns_started_by_idx": {
+          "name": "wa_campaigns_started_by_idx",
+          "columns": [
+            {
+              "expression": "started_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "wa_campaigns_created_by_users_id_fk": {
+          "name": "wa_campaigns_created_by_users_id_fk",
+          "tableFrom": "wa_campaigns",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "wa_campaigns_started_by_users_id_fk": {
+          "name": "wa_campaigns_started_by_users_id_fk",
+          "tableFrom": "wa_campaigns",
+          "tableTo": "users",
+          "columnsFrom": [
+            "started_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "wa_campaigns_key_uq": {
+          "name": "wa_campaigns_key_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "key"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "wa_campaigns_key_format": {
+          "name": "wa_campaigns_key_format",
+          "value": "\"wa_campaigns\".\"key\" ~ '^[a-z0-9][a-z0-9-]{2,39}$'"
+        },
+        "wa_campaigns_title_length": {
+          "name": "wa_campaigns_title_length",
+          "value": "char_length(\"wa_campaigns\".\"title\") between 3 and 80"
+        },
+        "wa_campaigns_note_length": {
+          "name": "wa_campaigns_note_length",
+          "value": "char_length(\"wa_campaigns\".\"consent_note\") between 5 and 300"
+        },
+        "wa_campaigns_status_valid": {
+          "name": "wa_campaigns_status_valid",
+          "value": "\"wa_campaigns\".\"status\" in ('draft','ready','sending','paused','done','stopped')"
+        },
+        "wa_campaigns_audience_valid": {
+          "name": "wa_campaigns_audience_valid",
+          "value": "\"wa_campaigns\".\"audience\" in ('consenting_customers','imported_list')"
+        },
+        "wa_campaigns_consent_valid": {
+          "name": "wa_campaigns_consent_valid",
+          "value": "\"wa_campaigns\".\"consent_basis\" in ('marketing_consent','number_given_to_us','written_opt_in')"
+        },
+        "wa_campaigns_consent_fits": {
+          "name": "wa_campaigns_consent_fits",
+          "value": "(\"wa_campaigns\".\"audience\" = 'consenting_customers') = (\"wa_campaigns\".\"consent_basis\" = 'marketing_consent')"
+        },
+        "wa_campaigns_language_valid": {
+          "name": "wa_campaigns_language_valid",
+          "value": "\"wa_campaigns\".\"language\" in ('en','hi')"
+        },
+        "wa_campaigns_batch_range": {
+          "name": "wa_campaigns_batch_range",
+          "value": "\"wa_campaigns\".\"batch_size\" between 10 and 250"
+        },
+        "wa_campaigns_window_range": {
+          "name": "wa_campaigns_window_range",
+          "value": "\"wa_campaigns\".\"window_from_hour\" >= 9 and \"wa_campaigns\".\"window_to_hour\" <= 21 and \"wa_campaigns\".\"window_from_hour\" < \"wa_campaigns\".\"window_to_hour\""
+        },
+        "wa_campaigns_skip_dates": {
+          "name": "wa_campaigns_skip_dates",
+          "value": "cardinality(\"wa_campaigns\".\"skip_dates\") <= 31"
+        },
+        "wa_campaigns_reason_valid": {
+          "name": "wa_campaigns_reason_valid",
+          "value": "\"wa_campaigns\".\"reason\" is null or \"wa_campaigns\".\"reason\" in ('staff','failed_share','meta_rate_limit','meta_policy','meta_account','template_error','template_paused','template_disabled','template_not_approved','quality_drop','account_restricted','idle')"
+        },
+        "wa_campaigns_reason_given": {
+          "name": "wa_campaigns_reason_given",
+          "value": "\"wa_campaigns\".\"status\" not in ('paused','stopped') or \"wa_campaigns\".\"reason\" is not null"
+        },
+        "wa_campaigns_reason_code_format": {
+          "name": "wa_campaigns_reason_code_format",
+          "value": "\"wa_campaigns\".\"reason_code\" is null or \"wa_campaigns\".\"reason_code\" ~ '^[a-z][A-Za-z0-9_]{1,47}$'"
+        },
+        "wa_campaigns_batches": {
+          "name": "wa_campaigns_batches",
+          "value": "\"wa_campaigns\".\"batches\" >= 0 and \"wa_campaigns\".\"resumed_after_batch\" between 0 and \"wa_campaigns\".\"batches\""
+        },
+        "wa_campaigns_started": {
+          "name": "wa_campaigns_started",
+          "value": "\"wa_campaigns\".\"status\" not in ('sending','paused','done') or \"wa_campaigns\".\"started_at\" is not null"
+        },
+        "wa_campaigns_ended": {
+          "name": "wa_campaigns_ended",
+          "value": "(\"wa_campaigns\".\"status\" in ('done','stopped')) = (\"wa_campaigns\".\"ended_at\" is not null)"
+        },
+        "wa_campaigns_list_deleted": {
+          "name": "wa_campaigns_list_deleted",
+          "value": "\"wa_campaigns\".\"list_deleted_at\" is null or (\"wa_campaigns\".\"ended_at\" is not null and \"wa_campaigns\".\"final_counts\" is not null)"
         }
       },
       "isRLSEnabled": false

@@ -168,6 +168,17 @@ describe('STOP is respected for 90 days (hard rule)', () => {
     expect(await whatsAppPromptFor(t(), p.userId, 'account', NOW)).toBeNull();
   });
 
+  it('a STOP on WhatsApp within 90 days: no card, neither offers nor updates', async () => {
+    const p = await person();
+    await deliveredOrder(p.userId);
+    expect(await whatsAppPromptFor(t(), p.userId, 'account', new Date())).toBe('offers');
+    await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'bare_stop' });
+    expect(await whatsAppPromptFor(t(), p.userId, 'account', new Date(Date.now() + 30 * DAY))).toBeNull();
+    expect(await whatsAppPromptFor(t(), p.userId, 'account', new Date(Date.now() + 100 * DAY))).toBe(
+      'offers',
+    );
+  });
+
   it('a withdrawn offers consent within 90 days: no offers card', async () => {
     const p = await person();
     await deliveredOrder(p.userId);

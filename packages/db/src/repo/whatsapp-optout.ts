@@ -25,6 +25,7 @@ import { recordServerEvent } from './events';
 import { whatsAppUpdatesOn } from './notification-admin';
 import { queueStaffNotice, resolveNotices } from './notices';
 import { loadGrants } from './rbac';
+import { marketingRefused, numberStance, setMarketingOff } from './marketing-optout';
 import { NumberIndexKeyMissing, numberIndex, reportOptOutCode } from './optout-key';
 import type { Tx } from './orders';
 import { globalFlagSetting } from './settings-admin';
@@ -170,12 +171,7 @@ export type OptSource = 'account' | 'whatsapp' | 'signup';
 
 /** Is this number switched off on the list? Throws `NumberIndexKeyMissing` when no key is configured (callers fail closed). */
 export async function numberOptedOut(tx: Tx, phone: string): Promise<boolean> {
-  const [row] = await tx
-    .select({ off: whatsappOptouts.off })
-    .from(whatsappOptouts)
-    .where(eq(whatsappOptouts.numberIndex, numberIndex(phone)))
-    .limit(1);
-  return row?.off === true;
+  return (await numberStance(tx, phone)).off;
 }
 
 /**
@@ -431,8 +427,9 @@ export interface OptResult {
 /**
  * A WhatsApp message from `phone` (E.164) made at `at` (Meta's message time): "stop notifications" / "start notifications" /
  * a bare stop word. Only the sender's own number counts: an account is matched by `users.phone` AND a verified phone (the same
- * rule as the support bridge), so nobody can switch another person's updates by naming them. A bare stop word changes
- * nothing and only reports the current state (off when either record says off). Stop and start are ordered by time (see
+ * rule as the support bridge), so nobody can switch another person's updates by naming them. A bare stop word leaves the updates as they
+ * are and reports them (off when either record says off), and ends offers and invites for the number (2026-12-25,
+ * `marketing-optout.ts`), with or without an account; so does "stop notifications". Stop and start are ordered by time (see
  * `cappedAt`); a stale one is reported as `stale`. Called inside the transaction that records the webhook event (a replay does
  * nothing; a failure rolls the event back, so Meta's redelivery applies it exactly once, in order).
  */
@@ -451,6 +448,15 @@ export async function applyWhatsAppOptMessage(
     .where(and(eq(users.phone, input.phone), eq(users.status, 'active'), isNull(users.deletedAt)))
     .limit(1);
   const at = input.at ?? new Date();
+  // Both kinds of stop, first and for the number itself: the reply to a bare STOP promises exactly this, so a STOP that cannot be stored
+  // fails and Meta delivers it again. Without the key an account's "stop notifications" still works: its switch alone silences everything.
+  if (input.message !== 'start_notifications')
+    try {
+      await setMarketingOff(tx, input.phone, cappedAt(at));
+    } catch (err) {
+      const switchIsEnough = user?.verified && input.message === 'stop_notifications';
+      if (!(err instanceof NumberIndexKeyMissing) || !switchIsEnough) throw err;
+    }
   if (user?.verified) {
     if (input.message === 'bare_stop') {
       const on = (await whatsAppUpdatesOn(tx, user.id)) && !(await numberOptedOut(tx, input.phone));
@@ -491,17 +497,26 @@ export async function applyWhatsAppOptMessage(
  * Should a queued WhatsApp row still be sent right now? Checked by the dispatcher just before the Meta call, so a message
  * queued before the person said "STOP NOTIFICATIONS" is not sent after it. A reply on a support thread the person opened
  * on WhatsApp carries `supportThread` and is never silenced. Otherwise BOTH records must allow it: the account's
- * preference (when the row has an account) and the number's entry. Throws `NumberIndexKeyMissing` with no index key: the
- * dispatcher then holds the row (fail closed) instead of sending.
+ * preference (when the row has an account) and the number's entry, which also says whether the number still takes marketing. Throws
+ * `NumberIndexKeyMissing` with no index key: the dispatcher then holds the row (fail closed) instead of sending.
  */
 export async function whatsAppRowStillWanted(
   tx: Tx,
-  row: { recipientUserId: string | null; recipient: string | null; payload: Record<string, unknown> },
+  row: {
+    templateKey: string;
+    locale: 'en' | 'hi';
+    recipientUserId: string | null;
+    recipient: string | null;
+    payload: Record<string, unknown>;
+  },
 ): Promise<boolean> {
   if (row.payload.supportThread === 1) return true;
   if (row.recipientUserId !== null && !(await whatsAppUpdatesOn(tx, row.recipientUserId))) return false;
   if (row.recipient === null) return true;
-  return !(await numberOptedOut(tx, row.recipient));
+  const stance = await numberStance(tx, row.recipient);
+  if (stance.off) return false;
+  const { templateKey, locale, recipientUserId: userId } = row;
+  return !(await marketingRefused(tx, stance, { templateKey, locale, userId }));
 }
 
 /**

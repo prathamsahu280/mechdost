@@ -116,6 +116,11 @@ export const whatsappOptouts = pgTable(
     off: boolean().notNull(),
     /** When the choice was made (Meta's message time capped at the server clock): a choice applies only if newer; equal: off wins. */
     decidedAt: ts().notNull(),
+    /**
+     * No more offers or invites to this number since then (2026-12-25, migration 0184): a bare "STOP", or WhatsApp's own switch for
+     * marketing messages. Updates go on (`off` decides about those). Only a marketing consent given later lifts it.
+     */
+    marketingOffAt: ts(),
     createdAt: createdAt(),
   },
   (t) => [check('whatsapp_optouts_index_valid', sql`${t.numberIndex} ~ '^[A-Za-z0-9_-]{43}$'`)],

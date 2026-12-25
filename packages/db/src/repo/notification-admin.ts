@@ -13,6 +13,7 @@ import {
   whatsAppSwitchKey,
   type WhatsAppLocale,
 } from '@mechdost/shared/whatsapp';
+import { campaignTemplate } from '@mechdost/shared/whatsapp-campaign';
 import {
   WhatsAppStatusSetting,
   whatsAppTemplateApproved,
@@ -183,6 +184,11 @@ export async function notificationChannelEnabled(db: Tx, key: string, channel: C
  * reader from being queued a Hindi message Meta has not approved yet (it would fail at send).
  */
 export async function whatsAppEnabledFor(db: Tx, key: string, locale: WhatsAppLocale): Promise<boolean> {
+  // A campaign has no switch of its own: a person starts it. Meta's approval has to be on record, "never looked up" is a no.
+  if (campaignTemplate(key)) {
+    const live = await getWhatsAppTemplateStatuses(db);
+    return live !== null && whatsAppTemplateApproved(live.templates, key, locale);
+  }
   const [row] = await db
     .select({ enabled: notificationTemplates.enabled })
     .from(notificationTemplates)

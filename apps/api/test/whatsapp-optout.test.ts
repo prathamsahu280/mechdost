@@ -1,8 +1,8 @@
 /**
  * "STOP NOTIFICATIONS" / "START NOTIFICATIONS" on WhatsApp and the Account switch share one stored value (founder
  * 2026-12-15; spec 10): through the real signed webhook and the real `/v1/me/notification-preferences` route. A fake Graph
- * API (`fetch`) catches the one reply; nothing reaches Meta. Also: a bare STOP only explains, replays change and send
- * nothing, ordinary sentences are not commands, a queued message is dropped at send time, and a number with no account
+ * API (`fetch`) catches the one reply; nothing reaches Meta. Also: a bare STOP ends offers and invites and nothing else, replays
+ * change and send nothing, ordinary sentences are not commands, a queued message is dropped at send time, and a number with no account
  * that opted out signs up switched off with no welcome.
  */
 import { createHmac, randomUUID } from 'node:crypto';
@@ -228,7 +228,7 @@ describe('the Account switch and the WhatsApp phrases are one value', () => {
 });
 
 describe('a lone STOP and ordinary sentences', () => {
-  it('a bare STOP changes nothing and explains once how to stop; it is not stored as a message for the assistant', async () => {
+  it('a bare STOP leaves the updates on and says what it ended; it is not stored as a message for the assistant', async () => {
     const p = await person();
     for (const word of ['STOP', 'unsubscribe', 'band karo', 'बंद करो']) await say(p.from, word);
     expect((await prefs(p)).whatsappUpdates).toBe(true);
@@ -239,6 +239,61 @@ describe('a lone STOP and ordinary sentences', () => {
     expect(graph[3]?.body).toBe(optReplyText('hi', 'bare'));
     expect(await pendingMessages(p.from)).toHaveLength(0);
   });
+
+  /** The reply says "no more offers or invitations": true for whoever wrote, with an account or without, and for what already waited. */
+  it.each([
+    ['STOP', 'en'],
+    ['band karo', 'hinglish'],
+    ['बंद करो', 'hi'],
+  ] as const)(
+    '"%s" really ends them: nothing marketing leaves afterwards, order updates do',
+    async (word, style) => {
+      await saveWhatsAppTemplateStatuses(
+        t(),
+        Object.fromEntries(['outreach.mechanic_invite', 'quote.message'].map((k) => [k, { en: 'approved' }])),
+      );
+      const customer = await person();
+      n += 1;
+      const stranger = `9198455${String(10_000 + n)}`;
+      const people = [
+        { userId: customer.id, phone: customer.phone },
+        { userId: null, phone: `+${stranger}` },
+      ];
+      const ask = (who: (typeof people)[number], event: 'outreach.mechanic_invite' | 'quote.message') =>
+        queueWhatsApp(t(), {
+          event,
+          dedupeKey: `${event}:${randomUUID()}`,
+          to: { ...who, locale: 'en' },
+          payload: event === 'quote.message' ? { quoteCode: 'Q-1' } : {},
+        });
+      // The first campaign has queued its message and an order update waits beside it when the STOP arrives.
+      for (const who of people) {
+        expect(await ask(who, 'outreach.mechanic_invite')).toBe(true);
+        expect(await ask(who, 'quote.message')).toBe(true);
+        await say(who.phone.slice(1), word);
+        expect(graph.at(-1)?.body).toBe(optReplyText(style, 'bare'));
+      }
+      const sent: string[] = [];
+      await dispatchOnce(t(), [
+        {
+          channel: 'whatsapp',
+          send: (row) => {
+            sent.push(`${row.templateKey} ${row.recipient ?? ''}`);
+            return Promise.resolve({ providerId: `wamid.${randomUUID()}` });
+          },
+        },
+      ]);
+      expect(sent.sort()).toEqual(people.map((who) => `quote.message ${who.phone}`).sort());
+      const left = await ctx.db
+        .select({ status: s.notificationOutbox.status, error: s.notificationOutbox.lastError })
+        .from(s.notificationOutbox)
+        .where(eq(s.notificationOutbox.templateKey, 'outreach.mechanic_invite'));
+      expect(left).toEqual(people.map(() => ({ status: 'failed', error: 'recipient_opted_out' })));
+      // The next campaign does not even get to queue one.
+      for (const who of people) expect(await ask(who, 'outreach.mechanic_invite')).toBe(false);
+      await ctx.db.execute(sql`delete from settings where key = 'notifications.whatsapp_template_status'`);
+    },
+  );
 
   it.each([
     'stop, galat part bheja',
