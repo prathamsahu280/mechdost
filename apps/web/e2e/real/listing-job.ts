@@ -39,6 +39,8 @@ export function listingJob(start: Partial<WorkshopListing> = {}) {
   let version = 1;
   const sent: { step: string; body: unknown }[] = [];
   const after = new Map<string, Partial<WorkshopListing>>();
+  const has = (ctx: MockCtx, key: string) =>
+    typeof ctx.body === 'object' && ctx.body !== null && key in ctx.body;
   const did = (step: string, ctx: MockCtx) => {
     sent.push({ step, body: ctx.body });
     facts = { ...facts, ...after.get(step) };
@@ -115,7 +117,7 @@ export function listingJob(start: Partial<WorkshopListing> = {}) {
       path: new RegExp(`^/workshop/profile/${ID}$`),
       schema: WorkshopProfileSavedDto,
       reply: (ctx) => {
-        did('hours' in (ctx.body as object) ? 'hours' : 'address', ctx);
+        did(has(ctx, 'hours') ? 'hours' : 'address', ctx);
         return { body: { version } };
       },
     },
@@ -146,7 +148,12 @@ export function listingJob(start: Partial<WorkshopListing> = {}) {
       schema: WorkshopChangeDecided,
       reply: (ctx) => {
         did('decide', ctx);
-        return { body: { status: (ctx.body as { approve: boolean }).approve ? 'approved' : 'rejected' } };
+        return {
+          body: {
+            status:
+              has(ctx, 'approve') && (ctx.body as { approve: boolean }).approve ? 'approved' : 'rejected',
+          },
+        };
       },
     },
     {
@@ -154,7 +161,7 @@ export function listingJob(start: Partial<WorkshopListing> = {}) {
       path: new RegExp(`^/admin/workshops/${ID}$`),
       schema: WorkshopSavedDto,
       reply: (ctx) => {
-        did('published' in (ctx.body as object) ? 'show' : 'checked', ctx);
+        did(has(ctx, 'published') ? 'show' : 'checked', ctx);
         return { body: { id: ID, version } };
       },
     },

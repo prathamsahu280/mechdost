@@ -261,7 +261,6 @@ function AddressForm({
   onCancel: () => void;
 }) {
   const t = useTranslations('workshopTier1');
-  const addr = useTranslations('addressForm');
   const [wrong, setWrong] = useState<readonly string[]>([]);
   function onSubmit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -297,7 +296,7 @@ function AddressForm({
           />
           {k !== 'landmark' && wrong.includes(k) ? (
             <p id={`${id}-${k}-err`} className="mt-1 text-xs font-bold text-error">
-              {k === 'house' ? t('listing_errHouse') : addr('errStreet')}
+              {t(k === 'house' ? 'listing_errHouse' : 'listing_errStreet')}
             </p>
           ) : null}
         </div>

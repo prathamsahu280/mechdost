@@ -7602,6 +7602,7 @@
     "listing_f_street": "Street and area",
     "listing_f_landmark": "Landmark (optional)",
     "listing_errHouse": "Enter the shop number or the building.",
+    "listing_errStreet": "Enter the street and area (at least 3 letters).",
     "listing_errHours": "Choose at least one open day, and a closing time after the opening time.",
     "listing_errOutside": "This place is outside Chhattisgarh. Set the pin on your workshop.",
     "listing_save": "Save",

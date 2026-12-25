@@ -83,7 +83,7 @@ export function ApplicationFields({
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [submitting, setSubmitting] = useState(false);
   const [pin, setPin] = useState('');
-  const [location, setLocation] = useState<Location | null>(null);
+  const [place, setPlace] = useState<Location | null>(null);
   const [servicePins, setServicePins] = useState<string[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
   const needsVehicles = kind !== 'seller';
@@ -118,7 +118,7 @@ export function ApplicationFields({
     }
     if (!/^[1-9]\d{5}$/.test(value('pincode'))) next.pincode = t('errPincode');
     else if (!isChhattisgarhPin(value('pincode'))) next.pincode = t('mechErrPincodeOutside');
-    if (asksPlace && !location) next.location = t('wsErrLocation');
+    if (asksPlace && !place) next.location = t('wsErrLocation');
     if (asksApplicantRole && !isWorkshopApplicantRole(applicantRole))
       next.applicantRole = t('errApplicantRole');
     if (needsVehicles && vehicles.length === 0) next.vehicles = t('errVehicles');
@@ -146,7 +146,7 @@ export function ApplicationFields({
       labourPromise: data.get('labourPromise') === 'on',
       addressLine: asksPlace ? composeAddressLine(value('house'), value('street')) : '',
       landmark: asksPlace ? value('landmark') : '',
-      location,
+      location: place,
     });
     if (!failure) return;
     setSubmitting(false);
@@ -257,9 +257,9 @@ export function ApplicationFields({
             <div className="mt-2">
               <LocationPicker
                 place="workshop"
-                value={location}
+                value={place}
                 onChange={(next) => {
-                  setLocation(next);
+                  setPlace(next);
                   setErrors(({ location: _cleared, ...rest }) => rest);
                 }}
                 invalid={Boolean(errors.location)}
