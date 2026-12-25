@@ -340,7 +340,7 @@ export function couponRoutes(deps: AppDeps, cache: SessionCache) {
       ]);
       // Short shared cache: an offer ending or a pause shows within a minute; never personal data.
       c.header('Cache-Control', 'public, max-age=30, s-maxage=60');
-      return c.json({ offers, spots: { shop: shop !== false, cart: cart !== false } }, 200);
+      return c.json({ offers, spots: { shop, cart } }, 200);
     })
     .openapi(myFirstOrder, async (c) =>
       c.json({ open: await nextOrderIsFirst(deps.db, c.get('auth').user.id) }, 200),
