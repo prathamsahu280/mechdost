@@ -89,6 +89,7 @@ export function AnalyticsRangeBar({
   const onSubmit = (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (onApply(draft)) close();
+    else first.current?.focus();
   };
   const item = (on: boolean) =>
     `press inline-flex min-h-11 shrink-0 items-center rounded-button px-3 text-sm whitespace-nowrap focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-focus ${
@@ -139,6 +140,8 @@ export function AnalyticsRangeBar({
       <input
         ref={field === 'from' ? first : undefined}
         type="date"
+        name={field}
+        autoComplete="off"
         required
         max={today}
         value={draft[field]}
@@ -175,6 +178,7 @@ export function AnalyticsRangeBar({
           <label className="block text-sm font-bold text-ink">
             {t('analytics_api_city')}
             <select
+              name="city"
               value={draft.city ?? ''}
               onChange={(e) => {
                 setDraft({ ...draft, city: e.target.value === '' ? null : e.target.value });

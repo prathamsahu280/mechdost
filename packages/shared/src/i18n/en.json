@@ -15419,7 +15419,7 @@
     "never": "There has been none yet.",
     "last": "The last one came in on {when}.",
     "accounts": "{count, plural, one {{n} person signed up in the last 30 days.} other {{n} people signed up in the last 30 days.}}",
-    "open": "Open \"{name}\"",
+    "open": "Open “{name}”",
     "seeWho": "See who"
   }
 }

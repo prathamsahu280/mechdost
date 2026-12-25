@@ -522,7 +522,7 @@ function Charts({ reports: { dashboard, audience } }: { reports: Reports }) {
         <details>
           <summary
             data-track="admin_analytics_more_charts"
-            className="press inline-flex min-h-11 cursor-pointer items-center rounded-button text-sm font-bold text-accent-soft-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="press inline-flex min-h-11 cursor-pointer items-center rounded-button text-sm font-bold text-accent-soft-text underline-offset-2 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {g('moreCharts')}
           </summary>
