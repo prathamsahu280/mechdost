@@ -18,7 +18,7 @@ import {
 import { WorkshopSuggestionsDto } from '@mechdost/shared/service-api';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit } from '../middleware/rate-limit';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
 import { errorResponses } from './schemas';
@@ -144,10 +144,7 @@ const cancelByStaff = createRoute({
 export function adminServiceRequestRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   app.use('/admin/service-requests/*', authenticate(deps, cache));
-  app.use(
-    '/admin/service-requests/*',
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use('/admin/service-requests/*', accountRateLimit(deps.rateLimiter));
   app.use('/admin/service-requests/*', requireVerified);
   app.use('/admin/service-requests/*', requirePermission('service:read'));
   // Suggestions are a routing tool: service:route, not just read.

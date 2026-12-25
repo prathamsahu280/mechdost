@@ -34,6 +34,7 @@ const overview = (over: Partial<AdminOverview> = {}): AdminOverview => ({
   recordFlagsOpen: 0,
   signupsUnfinished: 0,
   homeToday: true,
+  analyticsGlance: true,
   ...over,
 });
 

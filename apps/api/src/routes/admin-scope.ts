@@ -5,7 +5,7 @@ import { can, PERMISSIONS, type Permission } from '@mechdost/shared/rbac';
 import type { SessionCache } from '../auth/session-cache';
 import { Forbidden } from '../errors';
 import { authenticate, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit } from '../middleware/rate-limit';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
 import { errorResponses } from './schemas';
@@ -33,10 +33,7 @@ export function adminScopeRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   const path = '/admin/scope/cities';
   app.use(path, authenticate(deps, cache));
-  app.use(
-    path,
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use(path, accountRateLimit(deps.rateLimiter));
   app.use(path, requireVerified);
   return app.openapi(scopeCities, async (c) => {
     const { permission } = c.req.valid('query');

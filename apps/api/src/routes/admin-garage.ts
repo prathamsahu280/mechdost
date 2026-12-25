@@ -28,7 +28,7 @@ import {
 } from '@mechdost/shared/garage';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit } from '../middleware/rate-limit';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
 import { requireAllCities } from './city-scope';
@@ -115,10 +115,7 @@ export function adminGarageRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   const prefix = '/admin/garage/*';
   app.use(prefix, authenticate(deps, cache));
-  app.use(
-    prefix,
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use(prefix, accountRateLimit(deps.rateLimiter));
   app.use(prefix, requireVerified);
   for (const p of ['/admin/garage/parts/*', '/admin/garage/paper-rules/*']) {
     app.use(p, requirePermission('garage:manage'));

@@ -20,7 +20,7 @@ describe('API-ADM-TABS row', () => {
   });
   it('expands to one case per part and width with a ?tab= address', () => {
     const rows = buildCases().filter((c) => c.code === 'API-ADM-TABS');
-    expect(rows.length).toBe(ADMIN_PARTS.length * 2);
+    expect(rows.length).toBe(ADMIN_PARTS.length * 3);
     for (const c of rows) expect(c.path).toMatch(/^\/admin\/[a-z]+\?tab=[a-z_]+$/);
     expect(rows.every((c) => c.realApi)).toBe(true);
   });

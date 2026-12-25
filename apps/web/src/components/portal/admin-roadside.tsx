@@ -5,6 +5,7 @@ import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
 import { RecordMissing, useNamedRecord, useOpenRecord } from './admin-ia/open-record';
 import { SidePanel } from './admin-ia/side-panel';
+import { QuietQueue } from './admin-ia/quiet-queue';
 import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
 import { AdminHeaderActions } from './admin-page-header';
 import { StatusBadge } from './admin-ui';
@@ -129,7 +130,10 @@ function Queue() {
   }, [locale]);
   useEffect(() => {
     void load();
-    const id = window.setInterval(() => void load(), POLL_MS);
+    // A tab nobody looks at asks for nothing (the other queues of the admin do the same).
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void load();
+    }, POLL_MS);
     return () => {
       window.clearInterval(id);
     };
@@ -153,6 +157,7 @@ function Queue() {
     await load();
     acted();
   };
+  const next = visible[0];
   const manage = (code: string, id: string) => {
     track('click', { id, path: window.location.pathname });
     show(code);
@@ -174,34 +179,37 @@ function Queue() {
           },
         ]}
       >
-        <button
-          type="button"
-          disabled={visible.length === 0}
-          onClick={() => {
-            const first = visible[0];
-            if (first) manage(first.code, 'admin_roadside_dispatch_next');
-          }}
-          className={portalPrimary}
-        >
-          {t('admin_dispatchNext')}
-        </button>
+        {next ? (
+          <button
+            type="button"
+            onClick={() => {
+              manage(next.code, 'admin_roadside_dispatch_next');
+            }}
+            className={portalPrimary}
+          >
+            {t('admin_dispatchNext')}
+          </button>
+        ) : null}
       </AdminHeaderActions>
-      <ListFilterBar
-        filters={filterDefs}
-        state={filters.state}
-        onQuery={filters.setQuery}
-        onToggle={filters.toggle}
-        onClear={filters.clear}
-        shown={visible.length}
-        total={rows.length}
-      />
+      {rows.length > 0 ? (
+        <ListFilterBar
+          filters={filterDefs}
+          state={filters.state}
+          onQuery={filters.setQuery}
+          onToggle={filters.toggle}
+          onClear={filters.clear}
+          shown={visible.length}
+          total={rows.length}
+        />
+      ) : null}
       {error ? (
         <p role="alert" className="text-sm font-bold text-error">
           {t(roadsideErrorKey(error) as 'err_generic')}
         </p>
       ) : null}
       <RecordMissing missing={missing} />
-      {rows.length === 0 ? <p className="text-sm text-muted">{t('admin_queueEmpty')}</p> : null}
+      {!loaded && !error ? <div className="skeleton h-40 rounded-card" aria-hidden="true" /> : null}
+      {loaded && rows.length === 0 ? <QuietQueue queue="roadside" /> : null}
       <p role="status" className="sr-only">
         {t('admin_queueCount', { count: rows.length })}
       </p>

@@ -37,7 +37,7 @@ import {
   requirePermission,
   requireVerified,
 } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit, rateLimit } from '../middleware/rate-limit';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
@@ -271,19 +271,13 @@ export function couponRoutes(deps: AppDeps, cache: SessionCache) {
 
   for (const prefix of ['/admin/coupons', '/admin/coupons/*']) {
     app.use(prefix, authenticate(deps, cache));
-    app.use(
-      prefix,
-      rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-    );
+    app.use(prefix, accountRateLimit(deps.rateLimiter));
     app.use(prefix, requireVerified);
     app.use(prefix, requirePermission('coupons:write'));
   }
 
   app.use('/shop/offers/*', authenticate(deps, cache));
-  app.use(
-    '/shop/offers/*',
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use('/shop/offers/*', accountRateLimit(deps.rateLimiter));
   app.use('/shop/offers/*', requireVerified);
   app.use('/shop/offers/*', requirePermission('inventory:write'));
 

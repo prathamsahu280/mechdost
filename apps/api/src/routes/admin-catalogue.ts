@@ -54,7 +54,7 @@ import {
 } from '@mechdost/shared/vehicle-segments-api';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { enforceRate, rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit, enforceRate, RATE_RULES } from '../middleware/rate-limit';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
 import { ApiError, Forbidden } from '../errors';
@@ -580,10 +580,7 @@ export function adminCatalogueRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   const prefix = '/admin/catalogue/*'; // one pattern per prefix (L54)
   app.use(prefix, authenticate(deps, cache));
-  app.use(
-    prefix,
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use(prefix, accountRateLimit(deps.rateLimiter));
   app.use(prefix, requireVerified);
   app.use(prefix, requirePermission('products:write'));
   app.on('POST', '/admin/catalogue/products/:slug/status', requirePermission('products:publish'));

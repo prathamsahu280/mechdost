@@ -28,7 +28,7 @@ import { istParts, istStartOfDay } from '@mechdost/shared/time';
 import { WHATSAPP_TEMPLATES, whatsAppSwitchKey } from '@mechdost/shared/whatsapp';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit, RATE_RULES, rateLimit } from '../middleware/rate-limit';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
 import { errorResponses, ErrorSchema } from './schemas';
@@ -331,10 +331,7 @@ function monthStartIst(now: Date): Date {
 export function adminNotificationRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   app.use('/admin/notifications/*', authenticate(deps, cache));
-  app.use(
-    '/admin/notifications/*',
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use('/admin/notifications/*', accountRateLimit(deps.rateLimiter));
   // Staff actions need phone + email verified (spec 01), then the permission (spec 13).
   app.use('/admin/notifications/*', requireVerified);
   app.use('/admin/notifications/*', requirePermission('notifications:manage'));

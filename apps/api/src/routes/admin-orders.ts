@@ -13,7 +13,7 @@ import { PERSON_CANCEL_REASONS, ORDER_REJECT_REASONS } from '@mechdost/shared/st
 import type { SessionCache } from '../auth/session-cache';
 import { ApiError } from '../errors';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit } from '../middleware/rate-limit';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
 import { errorResponses, ErrorSchema } from './schemas';
@@ -269,10 +269,7 @@ export function adminOrderRoutes(deps: AppDeps, cache: SessionCache) {
   // One pattern only: Hono's '/admin/orders/*' also matches '/admin/orders' (two patterns would run every
   // middleware twice and count the rate limit double).
   app.use('/admin/orders/*', authenticate(deps, cache));
-  app.use(
-    '/admin/orders/*',
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use('/admin/orders/*', accountRateLimit(deps.rateLimiter));
   app.use('/admin/orders/*', requireVerified);
   app.use('/admin/orders/*', requirePermission('orders:read'));
   app.on('POST', '/admin/orders/:code/route', requirePermission('orders:route'));

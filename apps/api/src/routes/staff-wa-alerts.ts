@@ -3,7 +3,7 @@ import { getStaffWaAlertsSetting, NotFoundError, setStaffWaAlertsSetting } from 
 import { isStaffGrant } from '@mechdost/shared/auth';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit } from '../middleware/rate-limit';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
 import { errorResponses } from './schemas';
@@ -46,10 +46,7 @@ const write = createRoute({
 export function staffWaAlertsRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   app.use('/admin/me/whatsapp-alerts', authenticate(deps, cache));
-  app.use(
-    '/admin/me/whatsapp-alerts',
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use('/admin/me/whatsapp-alerts', accountRateLimit(deps.rateLimiter));
   app.use('/admin/me/whatsapp-alerts', requireVerified);
   app.use('/admin/me/whatsapp-alerts', async (c, next) => {
     if (!c.get('auth').grants.some(isStaffGrant)) throw new NotFoundError('Not found');

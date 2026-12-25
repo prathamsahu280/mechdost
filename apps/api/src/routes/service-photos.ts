@@ -30,7 +30,7 @@ import type { SessionCache } from '../auth/session-cache';
 import { ApiError, errorBody } from '../errors';
 import { log } from '../logger';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit, rateLimit } from '../middleware/rate-limit';
 import { processPhoto } from '../photos/image';
 import { signPhotoUrl, verifyPhotoUrl } from '../photos/url-token';
 import type { RateRule } from '../rate-limit/limiter';
@@ -131,10 +131,7 @@ export function servicePhotoRoutes(deps: AppDeps, cache: SessionCache) {
   // Workshop and staff and customer paths: sign-in, a per-user limit, verification and the permission, in that order.
   for (const pattern of ['/workshop/requests/*', '/admin/service-requests/*', '/service-requests/*']) {
     app.use(pattern, authenticate(deps, cache));
-    app.use(
-      pattern,
-      rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-    );
+    app.use(pattern, accountRateLimit(deps.rateLimiter));
   }
   app.use(
     '/workshops/:slug/photos',

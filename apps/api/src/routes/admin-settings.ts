@@ -16,7 +16,7 @@ import { isCoinSettingKey, SETTING_KEYS } from '@mechdost/shared/settings';
 import { Forbidden } from '../errors';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit } from '../middleware/rate-limit';
 import { revalidateWeb } from '../revalidate';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
@@ -134,10 +134,7 @@ export function adminSettingsRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   const prefix = '/admin/settings/*'; // one pattern per prefix (L54)
   app.use(prefix, authenticate(deps, cache));
-  app.use(
-    prefix,
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use(prefix, accountRateLimit(deps.rateLimiter));
   app.use(prefix, requireVerified);
   app.use(prefix, requirePermission('settings:read'));
   app.on(['PUT', 'POST'], prefix, requirePermission('settings:write'));

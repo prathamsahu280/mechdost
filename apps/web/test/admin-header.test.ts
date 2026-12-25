@@ -7,17 +7,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import en from '../../../packages/shared/src/i18n/en.json';
 import hi from '../../../packages/shared/src/i18n/hi.json';
 import { filterBarStands, LIST_FITS } from '../src/components/portal/admin-ia/list-filter';
+import { bindAdminPerson } from '../src/lib/admin-person';
 import { HeaderTabs } from '../src/components/portal/admin-ia/header-tabs';
 
 /**
  * The admin's compact header (founder 2026-12-25: "its just bad bad"; his window is 1280 x 575). The heights are measured in the
  * browser (`e2e/real/admin-laptop.api.ts`); here: the rules, the words and who may draw a "…" menu.
  */
-const session = vi.hoisted(() => ({ id: null as string | null }));
-vi.mock('@/demo/session-state', () => ({
-  sessionSnapshot: () => (session.id ? { id: session.id } : null),
-}));
-
 const portal = join(__dirname, '..', 'src', 'components', 'portal');
 const read = (f: string) => readFileSync(join(portal, f), 'utf8');
 
@@ -63,10 +59,11 @@ describe('one "…" menu in the header', () => {
 describe('the tab row', () => {
   const row = (active: string) =>
     renderToStaticMarkup(
-      createElement(
-        NextIntlClientProvider,
-        { locale: 'en', messages: en, timeZone: 'Asia/Kolkata' },
-        createElement(HeaderTabs, {
+      createElement(NextIntlClientProvider, {
+        locale: 'en',
+        messages: en,
+        timeZone: 'Asia/Kolkata',
+        children: createElement(HeaderTabs, {
           items: [
             { id: 'jobs', label: 'Jobs', count: 3 },
             { id: 'agents', label: 'Agents' },
@@ -74,7 +71,7 @@ describe('the tab row', () => {
           active,
           onSelect: () => undefined,
         }),
-      ),
+      }),
     );
   it('marks the open tab for screen readers and by weight of the line, never by a tick', () => {
     const html = row('agents');
@@ -87,7 +84,7 @@ describe('the tab row', () => {
 describe('how a person likes to read the admin is that person’s', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
-    session.id = null;
+    bindAdminPerson(null);
   });
   it('two staff on one computer keep their own choice; the choice of before still counts', async () => {
     const store = new Map<string, string>([['md-admin-calm', 'off']]);
@@ -100,12 +97,12 @@ describe('how a person likes to read the admin is that person’s', () => {
       dispatchEvent: (e: Event) => events.push(e.type),
     });
     const { readCalm, setCalm, setCompact } = await import('../src/components/portal/admin-ia/calm');
-    session.id = 'staff-a';
+    bindAdminPerson('staff-a');
     expect(readCalm()).toBe(false);
     setCalm(true);
     setCompact(true);
     expect(readCalm()).toBe(true);
-    session.id = 'staff-b';
+    bindAdminPerson('staff-b');
     expect(readCalm()).toBe(false);
     expect(store.get('md-admin-compact')).toBeUndefined();
     expect(store.get('md-admin-compact:staff-a')).toBe('on');

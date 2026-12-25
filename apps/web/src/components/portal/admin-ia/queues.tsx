@@ -1,7 +1,18 @@
 'use client';
 
 import { useLocale } from 'next-intl';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import type { AdminOverview } from '@mechdost/shared/admin-analytics-api';
+import { useSession } from '@/demo/session-state';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { startPolling } from '@/lib/storefront-poll';
 import type { AdminSection } from '@/lib/sections';
@@ -42,25 +53,66 @@ const RetryContext = createContext<() => void>(() => undefined);
 /** Reloads the queue numbers now (the Retry button of Home after a first-load failure). */
 export const useQueuesRetry = () => useContext(RetryContext);
 
-/** Real sign-in: one poll of the overview endpoint, shared by the badges, the header chips and Home. */
-function ApiQueues({ children }: { children: ReactNode }) {
+/** Counts another open tab read this short a time ago are fresh enough: that tab's answer is used, nobody asks again. */
+const SHARED_MS = 20_000;
+/** Name of the channel between the admin tabs of one browser; the message names the account it belongs to. */
+const CHANNEL = 'mechdost-admin-overview';
+
+/**
+ * Real sign-in: one poll of the overview, shared by the badges, the header chips and Home, and by every open admin tab of this
+ * browser (a tab that is not looked at does not ask, `startPolling`; one that comes back takes what another just read). The list of
+ * waiting items is for Home alone and is asked for only there (founder 2026-12-25, spec 13 "Staff reading the admin").
+ */
+function ApiQueues({ children, feed: withFeed }: { children: ReactNode; feed: boolean }) {
   const locale = useLocale();
+  const account = useSession()?.id ?? null;
   const [value, setValue] = useState<QueuesValue>(INITIAL_QUEUES);
-  const load = useCallback(async (): Promise<boolean> => {
-    const api = await import('@/lib/admin-analytics-api');
-    const [res, feed] = await Promise.all([api.fetchAdminOverview(locale), api.fetchAdminFeed(locale)]);
-    setValue((prev) =>
-      nextQueuesState(prev, {
-        overview: res.ok ? res.data : null,
-        feed: feed.ok ? feedFromApi(feed.data) : null,
-      }),
-    );
-    return res.ok;
-  }, [locale]);
+  /** When the counts here were read, by this tab or by another. */
+  const readAt = useRef(0);
+  const channel = useRef<BroadcastChannel | null>(null);
   useEffect(() => {
-    void load();
-    return startPolling(load);
-  }, [load]);
+    if (typeof BroadcastChannel === 'undefined') return;
+    const c = new BroadcastChannel(CHANNEL);
+    channel.current = c;
+    c.onmessage = (e: MessageEvent<{ account: string | null; overview: AdminOverview }>) => {
+      if (e.data.account === null || e.data.account !== account) return;
+      readAt.current = Date.now();
+      setValue((prev) => nextQueuesState(prev, { overview: e.data.overview, feed: prev.feed }));
+    };
+    return () => {
+      c.close();
+      channel.current = null;
+    };
+  }, [account]);
+  const ask = useCallback(
+    async (fresh: boolean): Promise<boolean> => {
+      // Home shows the counts and the list of one moment, so it always reads both.
+      if (!fresh && !withFeed && Date.now() - readAt.current < SHARED_MS) return true;
+      const api = await import('@/lib/admin-analytics-api');
+      const [res, feed] = await Promise.all([
+        api.fetchAdminOverview(locale),
+        withFeed ? api.fetchAdminFeed(locale) : null,
+      ]);
+      if (res.ok) {
+        readAt.current = Date.now();
+        channel.current?.postMessage({ account, overview: res.data });
+      }
+      setValue((prev) =>
+        nextQueuesState(prev, {
+          overview: res.ok ? res.data : null,
+          feed: feed === null ? prev.feed : feed.ok ? feedFromApi(feed.data) : null,
+        }),
+      );
+      return res.ok;
+    },
+    [locale, withFeed, account],
+  );
+  const load = useCallback(() => ask(true), [ask]);
+  useEffect(() => {
+    // Moving from screen to screen keeps the counts that are there; only Home needs its list at once.
+    void ask(false);
+    return startPolling(() => ask(false));
+  }, [ask]);
   const retry = useCallback(() => {
     setValue((prev) => (prev.status === 'failed' ? INITIAL_QUEUES : prev));
     void load();
@@ -152,8 +204,13 @@ function DemoQueues({ children }: { children: ReactNode }) {
   return <QueuesContext.Provider value={value}>{children}</QueuesContext.Provider>;
 }
 
-export function QueuesProvider({ children }: { children: ReactNode }) {
-  return AUTH_MODE === 'firebase' ? <ApiQueues>{children}</ApiQueues> : <DemoQueues>{children}</DemoQueues>;
+/** `feed`: the open screen is Home, which lists the waiting items themselves. */
+export function QueuesProvider({ children, feed }: { children: ReactNode; feed: boolean }) {
+  return AUTH_MODE === 'firebase' ? (
+    <ApiQueues feed={feed}>{children}</ApiQueues>
+  ) : (
+    <DemoQueues>{children}</DemoQueues>
+  );
 }
 
 /** "12 min ago", "3 h ago": coarse, locale-aware, for the oldest waiting item. */

@@ -24,7 +24,7 @@ import {
 import type { SessionCache } from '../auth/session-cache';
 import { ApiError } from '../errors';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit } from '../middleware/rate-limit';
 import { dispatchRefund } from '../payments/refunds';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
@@ -150,10 +150,7 @@ export function adminRefundRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   // One pattern only: '/admin/refunds/*' also matches '/admin/refunds' (see admin-orders.ts).
   app.use('/admin/refunds/*', authenticate(deps, cache));
-  app.use(
-    '/admin/refunds/*',
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use('/admin/refunds/*', accountRateLimit(deps.rateLimiter));
   app.use('/admin/refunds/*', requireVerified);
   app.use('/admin/refunds/*', requirePermission('refunds:read'));
   app.on('POST', '/admin/refunds', requirePermission('refunds:initiate'));

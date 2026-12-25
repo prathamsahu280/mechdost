@@ -11,10 +11,11 @@ import { bellCopyOf } from '@/components/notices/bell-copy';
 import { BrandMark } from '@/components/site/header';
 import { track } from '@/lib/analytics';
 import { toggleTheme, useTheme } from '@/lib/theme-client';
+import { bindAdminPerson } from '@/lib/admin-person';
 import { rememberScreen } from '@/lib/admin-recent';
 import type { AdminSection } from '@/lib/sections';
 import { SECTION_ICON } from '../admin-console';
-import { PortalSignOut } from '../portal-guard';
+import { PortalSignOut, usePortalAccount } from '../portal-guard';
 import { PortalNavLink } from '../portal-nav-link';
 import { useCalmMarks, useDensityMark } from './calm';
 import { DialogSheet } from './dialog-sheet';
@@ -39,7 +40,7 @@ export function AdminShell({
   children: ReactNode;
 }) {
   return (
-    <QueuesProvider>
+    <QueuesProvider feed={section === 'overview'}>
       <Suspense fallback={<div className="skeleton h-64 rounded-card" aria-hidden="true" />}>
         <ShellBody section={section} allowed={allowed}>
           {children}
@@ -60,6 +61,8 @@ function ShellBody({
 }) {
   const s = useTranslations('adminShell');
   const scope = useRef<HTMLDivElement>(null);
+  // Said while drawing: what stands inside reads it in its own first effect.
+  bindAdminPerson(usePortalAccount()?.id ?? null);
   useCalmMarks(scope);
   useDensityMark();
   const [drawer, setDrawer] = useState(false);
@@ -200,7 +203,7 @@ function PartList() {
             onClick={() => {
               select(i.id);
             }}
-            className={`press flex min-h-11 w-full items-center gap-2 rounded-button px-2 text-left text-[13px] font-bold focus-visible:outline-3 focus-visible:outline-focus ${
+            className={`press flex min-h-11 w-full items-center gap-2 rounded-button px-2 text-left text-[13px] font-bold nav:pointer-fine:min-h-8 focus-visible:outline-3 focus-visible:outline-focus ${
               i.id === active ? 'bg-pill text-ink' : 'text-muted hover:bg-pill hover:text-ink'
             }`}
           >
@@ -239,7 +242,7 @@ function SectionLink({
         href={partHref(prefix, section)}
         aria-current={on ? 'page' : undefined}
         onClick={onNavigate}
-        className={`press flex min-h-11 items-center gap-3 rounded-button px-3 py-2 text-sm leading-snug font-bold focus-visible:outline-3 focus-visible:outline-focus ${
+        className={`press flex min-h-11 items-center gap-3 rounded-button px-3 py-2 text-sm leading-snug font-bold nav:pointer-fine:min-h-8 nav:pointer-fine:py-1 focus-visible:outline-3 focus-visible:outline-focus ${
           on ? 'bg-accent-soft text-accent-soft-text' : 'text-ink hover:bg-pill'
         }`}
       >
@@ -253,6 +256,10 @@ function SectionLink({
 }
 
 /**
+ * Rows are 44 px for a finger and 32 px for a mouse: Home, six workspaces and one open group of seven stand in a window 575 px high
+ * without a scrollbar of their own (founder 2026-12-25). A section that lists its parts here is longer; then the open one is brought
+ * into view.
+ *
  * The side tree: Home, then ALL workspaces as collapsible groups with their waiting counts, each listing its sections
  * with badges; the current section lists its own parts. The current workspace starts open; any other section is two
  * clicks away (open the group, pick the section) from any page, with no trip to the top of the page.
@@ -276,8 +283,19 @@ function TreeNav({
     if (currentGroup) setOpen((prev) => (prev.has(currentGroup) ? prev : new Set([...prev, currentGroup])));
   }, [currentGroup]);
   const HomeIcon = SECTION_ICON.overview;
+  const tree = useRef<HTMLElement>(null);
+  const parts = useSubSections().items.length;
+  useEffect(() => {
+    // The column scrolls by itself, never the page: the open section (and its parts) stays in sight in a low window.
+    const box = tree.current?.closest<HTMLElement>('[data-scroll="sidebar"]');
+    const on = tree.current?.querySelector<HTMLElement>('[aria-current="page"]')?.closest('li');
+    if (!box || !on || box.scrollHeight <= box.clientHeight) return;
+    const top = on.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+    if (top < box.scrollTop || top + on.offsetHeight > box.scrollTop + box.clientHeight)
+      box.scrollTop = Math.max(0, Math.min(top - 8, top + on.offsetHeight - box.clientHeight));
+  }, [current, parts]);
   return (
-    <nav aria-label={t('navLabel')}>
+    <nav ref={tree} aria-label={t('navLabel')}>
       <ul className="space-y-1">
         {allowed.includes('overview') ? (
           <li>
@@ -286,7 +304,7 @@ function TreeNav({
               href={partHref(prefix, 'overview')}
               aria-current={current === 'overview' ? 'page' : undefined}
               onClick={onNavigate}
-              className={`press flex min-h-11 items-center gap-3 rounded-button px-3 text-sm font-bold focus-visible:outline-3 focus-visible:outline-focus ${
+              className={`press flex min-h-11 items-center gap-3 rounded-button px-3 text-sm font-bold nav:pointer-fine:min-h-8 focus-visible:outline-3 focus-visible:outline-focus ${
                 current === 'overview' ? 'bg-accent-soft text-accent-soft-text' : 'text-ink hover:bg-pill'
               }`}
             >
@@ -319,7 +337,7 @@ function TreeNav({
                   });
                 }}
                 data-consistency-exempt="side-tree group row: a list row with a chevron, not a call-to-action button"
-                className={`press flex min-h-11 w-full items-center gap-2 rounded-button px-3 text-left text-sm font-bold focus-visible:outline-3 focus-visible:outline-focus ${
+                className={`press flex min-h-11 w-full items-center gap-2 rounded-button px-3 text-left text-sm font-bold nav:pointer-fine:min-h-8 focus-visible:outline-3 focus-visible:outline-focus ${
                   g.id === currentGroup ? 'bg-pill text-ink' : 'text-ink hover:bg-pill'
                 }`}
               >

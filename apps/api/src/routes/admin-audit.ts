@@ -3,7 +3,7 @@ import { listAudit } from '@mechdost/db/repo';
 import { AuditPageDto } from '@mechdost/shared/admin-people-api';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit, RATE_RULES, rateLimit } from '../middleware/rate-limit';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
 import { requireAllCities } from './city-scope';
@@ -45,10 +45,7 @@ export function adminAuditRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   const path = '/admin/audit';
   app.use(path, authenticate(deps, cache));
-  app.use(
-    path,
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use(path, accountRateLimit(deps.rateLimiter));
   app.use(path, requireVerified);
   app.use(path, requirePermission('audit:read'));
   app.use(path, requireAllCities('audit:read'));

@@ -34,7 +34,7 @@ import { VEHICLE_TYPES } from '@mechdost/shared/vehicles';
 import type { SessionCache } from '../auth/session-cache';
 import { Forbidden } from '../errors';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit, rateLimit } from '../middleware/rate-limit';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
@@ -383,10 +383,7 @@ export function workshopAdminRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   // One pattern: '/admin/workshops/*' also matches '/admin/workshops' (no double rate counting).
   app.use('/admin/workshops/*', authenticate(deps, cache));
-  app.use(
-    '/admin/workshops/*',
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use('/admin/workshops/*', accountRateLimit(deps.rateLimiter));
   app.use('/admin/workshops/*', requireVerified);
   app.use('/admin/workshops/*', requirePermission('partners:read'));
   app.on(['POST', 'PATCH'], '/admin/workshops/*', requirePermission('partners:write'));
@@ -394,10 +391,7 @@ export function workshopAdminRoutes(deps: AppDeps, cache: SessionCache) {
   app.on('POST', '/admin/workshops/:id/members', requirePermission('partners:approve'));
 
   app.use('/admin/workshop-changes/*', authenticate(deps, cache));
-  app.use(
-    '/admin/workshop-changes/*',
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use('/admin/workshop-changes/*', accountRateLimit(deps.rateLimiter));
   app.use('/admin/workshop-changes/*', requireVerified);
   app.use('/admin/workshop-changes/*', requirePermission('partners:read'));
   app.on('POST', '/admin/workshop-changes/*', requirePermission('partners:approve'));

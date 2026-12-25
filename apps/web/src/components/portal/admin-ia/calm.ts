@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useSyncExternalStore, type RefObject } from 'react';
-import { sessionSnapshot } from '@/demo/session-state';
+import { adminPerson } from '@/lib/admin-person';
 
 /**
  * Calm mode (founder 2026-12-10: "doesn't look like a mess ... doesn't show me too much content"): long explanatory
@@ -27,11 +27,11 @@ export function foldsInCalmMode(text: string, className: string, pointedAtByInva
  * chosen before 2026-12-25 stands without an id and counts until that person chooses again.
  */
 function stored(key: string): string | null {
-  const id = sessionSnapshot()?.id;
+  const id = adminPerson();
   return (id ? window.localStorage.getItem(`${key}:${id}`) : null) ?? window.localStorage.getItem(key);
 }
 function store(key: string, value: string) {
-  const id = sessionSnapshot()?.id;
+  const id = adminPerson();
   try {
     window.localStorage.setItem(id ? `${key}:${id}` : key, value);
   } catch {

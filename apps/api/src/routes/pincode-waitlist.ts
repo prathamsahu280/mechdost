@@ -15,7 +15,7 @@ import {
 } from '@mechdost/shared/waitlist';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit, rateLimit } from '../middleware/rate-limit';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
@@ -87,10 +87,7 @@ export function pincodeWaitlistRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   for (const path of ['/me/pincode-waitlist', '/me/pincode-waitlist/*']) {
     app.use(path, authenticate(deps, cache));
-    app.use(
-      path,
-      rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-    );
+    app.use(path, accountRateLimit(deps.rateLimiter));
     app.on(['GET'], path, requirePermission('account:read'));
     app.on(['POST', 'DELETE'], path, requirePermission('account:write'));
     app.on(
@@ -100,10 +97,7 @@ export function pincodeWaitlistRoutes(deps: AppDeps, cache: SessionCache) {
     );
   }
   app.use('/admin/pincode-waitlist', authenticate(deps, cache));
-  app.use(
-    '/admin/pincode-waitlist',
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use('/admin/pincode-waitlist', accountRateLimit(deps.rateLimiter));
   app.use('/admin/pincode-waitlist', requireVerified);
   app.use('/admin/pincode-waitlist', requirePermission('cities:manage'));
 

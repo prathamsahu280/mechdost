@@ -1,5 +1,5 @@
-import { sessionSnapshot } from '@/demo/session-state';
 import type { AdminResult } from './admin-api';
+import { adminPerson } from './admin-person';
 
 /**
  * The reports of the admin are kept by the API for two minutes; this keeps them as long in the open page. Going from one tab of
@@ -15,7 +15,7 @@ export function keptReport<T>(
   load: () => Promise<AdminResult<T>>,
   now: number = Date.now(),
 ): Promise<AdminResult<T>> {
-  const id = `${sessionSnapshot()?.id ?? ''}|${key}`;
+  const id = `${adminPerson()}|${key}`;
   const have = kept.get(id);
   if (have && now - have.at < REPORT_KEEP_MS) return have.answer as Promise<AdminResult<T>>;
   const answer = load();

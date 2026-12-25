@@ -30,7 +30,7 @@ import { createMiddleware } from 'hono/factory';
 import type { Grant, Permission } from '@mechdost/shared/rbac';
 import { ApiError, Forbidden } from '../errors';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit } from '../middleware/rate-limit';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
 import { errorResponses, ErrorSchema } from './schemas';
@@ -394,10 +394,7 @@ export function supportRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   for (const path of ['/support/*', '/admin/support/*']) {
     app.use(path, authenticate(deps, cache));
-    app.use(
-      path,
-      rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-    );
+    app.use(path, accountRateLimit(deps.rateLimiter));
   }
   app.use('/support/*', requirePermission('tickets:create'));
   // Staff: phone + email verified (spec 01), then the permission; scope comes from their grants.

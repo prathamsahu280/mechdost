@@ -9,7 +9,7 @@ import {
 } from '@mechdost/shared/usage';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { enforceRate, rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit, enforceRate, RATE_RULES } from '../middleware/rate-limit';
 import type { AppDeps, AppEnv } from '../types';
 import { runUsageCheck, usageSourcesFromConfig } from '../usage/check';
 import { validationHook } from '../validation';
@@ -96,10 +96,7 @@ export function adminUsageRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   const prefix = '/admin/usage/*'; // covers /admin/usage too (L54)
   app.use(prefix, authenticate(deps, cache));
-  app.use(
-    prefix,
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use(prefix, accountRateLimit(deps.rateLimiter));
   app.use(prefix, requireVerified);
   app.use(prefix, requirePermission('settings:read'));
   app.on('PUT', prefix, requirePermission('settings:write'));

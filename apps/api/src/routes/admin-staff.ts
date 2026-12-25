@@ -10,7 +10,7 @@ import {
 import type { SessionCache } from '../auth/session-cache';
 import { log, safeError } from '../logger';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit } from '../middleware/rate-limit';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
 import { requireAllCities } from './city-scope';
@@ -76,10 +76,7 @@ export function adminStaffRoutes(deps: AppDeps, cache: SessionCache) {
   // `/admin/staff/*` also matches `/admin/staff` itself.
   const path = '/admin/staff/*';
   app.use(path, authenticate(deps, cache));
-  app.use(
-    path,
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use(path, accountRateLimit(deps.rateLimiter));
   app.use(path, requireVerified);
   app.use(path, requirePermission('staff:manage'));
   app.use(path, requireAllCities('staff:manage'));

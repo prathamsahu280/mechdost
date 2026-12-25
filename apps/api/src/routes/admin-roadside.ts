@@ -24,7 +24,7 @@ import {
 } from '@mechdost/shared/rsa-api';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit } from '../middleware/rate-limit';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
 import { scopedCity } from './city-scope';
@@ -121,10 +121,7 @@ const putSettings = createRoute({
 export function adminRoadsideRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   app.use('/admin/roadside/*', authenticate(deps, cache));
-  app.use(
-    '/admin/roadside/*',
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use('/admin/roadside/*', accountRateLimit(deps.rateLimiter));
   app.use('/admin/roadside/*', requireVerified);
   app.use('/admin/roadside/*', requirePermission('roadside:read'));
   app.on('POST', '/admin/roadside/requests/*', (c, next) =>
