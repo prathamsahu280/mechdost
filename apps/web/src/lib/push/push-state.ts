@@ -98,7 +98,14 @@ export const savePushDeviceId = (id: string | null) => {
   write(OWNER_KEY, null);
   if (id !== null) write(STOP_KEY, null);
 };
-export const pushStopWanted = (): boolean => read(STOP_KEY) !== null;
+export const pushStopWanted = (): boolean => read(STOP_KEY) === '1';
+/**
+ * While push is being turned on a noted stop waits, so that it cannot hit the new subscription. The note stays: only a finished
+ * turn-on takes it away ({@link savePushDeviceId}); a failed one, or the next page after this one closed, takes the stop up.
+ */
+export const pausePushStop = () => {
+  if (read(STOP_KEY) !== null) write(STOP_KEY, 'paused');
+};
 export const pushStopped = () => {
   write(STOP_KEY, null);
 };

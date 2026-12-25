@@ -1,12 +1,11 @@
 import { getApps, initializeApp } from '@firebase/app';
 import { deleteToken, getMessaging, getToken, isSupported } from '@firebase/messaging';
 import { registerPushDevice, removePushDevice } from '../notices-api';
-import { stopPush } from './leftover';
+import { resumeStop } from './leftover';
 import {
   PUSH_SENDER_ID,
   PUSH_VAPID_KEY,
-  pushStopped,
-  pushStopWanted,
+  pausePushStop,
   savedPushDeviceId,
   savePushDeviceId,
 } from './push-state';
@@ -35,12 +34,10 @@ function firebaseApp() {
 }
 
 export async function enablePush(locale: string): Promise<EnableResult> {
-  // A stop of an earlier push may still wait for the browser's push service: it must not hit the subscription made now. If
-  // turning on fails, the earlier one still has to go.
-  const stopping = pushStopWanted();
-  pushStopped();
+  // A stop of an earlier push may still wait for the browser's push service: it must not hit the subscription made now.
+  pausePushStop();
   const result = await turnOn(locale);
-  if (!result.ok && stopping) stopPush();
+  if (!result.ok) resumeStop();
   return result;
 }
 

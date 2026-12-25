@@ -116,6 +116,23 @@ describe('"Turn on" while a stop is still waiting', () => {
     expect(data.has('md.push.stop')).toBe(false);
   });
 
+  it('the page is closed before turning on is done: the next page finishes the earlier stop', async () => {
+    void turnOnDuringStop();
+    await settle();
+    await settle();
+    await settle();
+    // Closed here: Google has not answered, nothing is saved, and no code of that page runs any more.
+    vi.resetModules();
+    const { dropLeftoverPush } = await import('../src/lib/push/leftover');
+    await import('../src/lib/push/drop-subscription');
+    dropLeftoverPush(() => 'b'); // whoever is signed in there
+    await settle();
+    oldAnswer();
+    await settle();
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+    expect(data.has('md.push.stop')).toBe(false);
+  });
+
   it('turning on fails and nothing was being stopped: nothing is stopped', async () => {
     register.mockResolvedValue({ ok: false });
     const { enablePush } = await import('../src/lib/push/enable-push');

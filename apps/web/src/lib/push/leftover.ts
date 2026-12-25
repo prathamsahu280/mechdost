@@ -4,7 +4,10 @@
  * The keys are those of `push-state.ts`, inline so that module stays out of the first load (pinned by push-lazy.test.ts).
  */
 const DEVICE = 'md.push.deviceId';
-/** "The subscription here must go": kept until it is gone, so a page that closes too early only leaves it to the next one. */
+/**
+ * "The subscription here must go": kept until it is gone, so a page that closes too early only leaves it to the next one. `1`,
+ * or `paused` while somebody is turning push on (`push-state.ts`).
+ */
 const STOP = 'md.push.stop';
 /** Whose push it is, noted when their session ended in doubt (`in-doubt.ts`). */
 const OWNER = 'md.push.of';
@@ -31,6 +34,17 @@ export function stopPush(): void {
   finishStop();
 }
 
+/** Takes up a stop that is noted, also a paused one; nothing when none is. */
+export function resumeStop(): void {
+  try {
+    if (localStorage.getItem(STOP) === null) return;
+    localStorage.setItem(STOP, '1');
+  } catch {
+    return;
+  }
+  finishStop();
+}
+
 let looked = false;
 /**
  * Once per page load, with the first answer to "who is signed in" (`sessionSnapshot`). It finishes a stop that could not
@@ -43,7 +57,7 @@ export function dropLeftoverPush(account: () => string | null): void {
   looked = true;
   const me = account();
   try {
-    if (localStorage.getItem(STOP) !== null) finishStop();
+    if (localStorage.getItem(STOP) !== null) resumeStop();
     else if (me !== null) {
       const owner = localStorage.getItem(OWNER);
       if (owner !== null && owner !== me) stopPush();
