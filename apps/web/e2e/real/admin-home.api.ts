@@ -12,6 +12,30 @@ import type { Opening } from './open.ts';
 import { expect, test } from './open.ts';
 
 const SHOTS = process.env.HOME_SHOTS;
+/** Every count of the overview, one each: for tests that answer it themselves. */
+const EVERY_COUNT = {
+  ordersNeedRouting: 1,
+  ordersAwaitingShop: 1,
+  ordersInProgress: 1,
+  servicesNeedRouting: 1,
+  ticketsOpen: 1,
+  reviewsPending: 1,
+  applicationsPending: 1,
+  priceRequestsPending: 1,
+  refundsWaiting: 1,
+  refundsNeedChecking: 1,
+  roadsideNeedDispatch: 1,
+  codRequestsPending: 1,
+  quotesWaiting: 1,
+  workshopChangesPending: 1,
+  verificationsPending: 1,
+  networkReportsOpen: 1,
+  recordFlagsOpen: 1,
+  signupsUnfinished: 1,
+  ordersToday: 12,
+  gmvTodayPaise: 4_589_900,
+  homeToday: true,
+};
 const home = (state: Opening['state'], more: Partial<Opening> = {}): Opening => ({
   role: 'admin',
   path: '/admin',
@@ -174,6 +198,104 @@ test.describe('Home', () => {
     await expect(page.locator('[data-track="admin_home_today_table"]')).toHaveCount(0);
   });
 
+  test('what waits stands in the order of its urgency, not of its size', async ({ page, open }) => {
+    await open(home({ home: 'busy' }));
+    const rowsOf = page.locator('[data-home-attention] [data-queue]');
+    await expect(rowsOf).toHaveCount(15);
+    const order = await rowsOf.evaluateAll((els) => els.map((el) => el.getAttribute('data-queue')));
+    expect(order.slice(0, 5)).toEqual([
+      'kpi_needsRouting',
+      'queue_roadside',
+      'kpi_support',
+      'kpi_refundsWaiting',
+      'kpi_refundsChecking',
+    ]);
+    // Five reviews wait and two reports: the reports have a due time.
+    expect(order.indexOf('queue_reports')).toBeLessThan(order.indexOf('kpi_reviews'));
+    await expect(page.locator('[data-queue="kpi_refundsChecking"] a')).toHaveAttribute(
+      'href',
+      '/admin/refunds?tab=attention',
+    );
+  });
+
+  /** The overview answers late, as on a slow line. */
+  const late = (state: 'busy' | 'before', ms: number): Mock => ({
+    method: 'GET',
+    path: /^\/admin\/overview$/,
+    reply: () => ({ body: { ...EVERY_COUNT, homeToday: state === 'busy' }, delayMs: ms }),
+  });
+  const reports = (page: Page) => {
+    const asked: string[] = [];
+    page.on('request', (r) => {
+      if (/\/admin\/analytics\/(dashboard|audience)/.test(r.url())) asked.push(r.url());
+    });
+    return asked;
+  };
+
+  test('until the switch is known neither Home is drawn and no report is asked for', async ({
+    page,
+    open,
+  }) => {
+    const asked = reports(page);
+    await page.addInitScript(() => {
+      Object.assign(window, { strips: 0 });
+      new MutationObserver(() => {
+        if (document.querySelector('[data-home-today]')) Object.assign(window, { strips: 1 });
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await open({ ...home({ home: 'before' }), own: [late('before', 1_500)] });
+    await expect(page.getByText(en.portal.analytics_api_today_orders)).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { strips: number }).strips)).toBe(0);
+    // The Home before reads the visitors of today itself; the seven days of the new one are never asked for.
+    expect(asked.filter((u) => u.includes('dashboard'))).toEqual([]);
+  });
+
+  test('the first answer fails: one message and one way on, and neither Home behind it', async ({
+    page,
+    open,
+  }) => {
+    const asked = reports(page);
+    let down = true;
+    await open({
+      ...home({ home: 'busy' }),
+      own: [
+        {
+          method: 'GET',
+          path: /^\/admin\/overview$/,
+          reply: () => (down ? { status: 503, code: 'UNAVAILABLE' } : { body: EVERY_COUNT }),
+        },
+      ],
+    });
+    await expect(page.getByText(en.adminShell.homeLoadFailed)).toBeVisible();
+    await expect(page.locator('[data-home-today]')).toHaveCount(0);
+    expect(asked).toEqual([]);
+    down = false;
+    await page.getByRole('button', { name: en.adminShell.homeRetry }).click();
+    await expect(page.locator('[data-home-today]')).toBeVisible();
+    await expect(page.locator('#admin-page-title')).toBeFocused();
+  });
+
+  test('on a phone the figures keep their height when the words of the change arrive', async ({
+    page,
+    open,
+  }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the words wrap on a phone');
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((done) => {
+      release = done;
+    });
+    await page.route(/\/admin\/analytics\/(dashboard|audience)/, async (route) => {
+      await held;
+      await route.fallback();
+    });
+    await open(home({ home: 'busy' }));
+    await expect(figure(page, 'orders')).toContainText('12');
+    const before = await topOf(page, '[data-home-attention]');
+    release();
+    await expect(figure(page, 'visitors')).toContainText('135');
+    expect(Math.abs((await topOf(page, '[data-home-attention]')) - before)).toBeLessThanOrEqual(2);
+  });
+
   test('the admin setting off brings the Home before back', async ({ page, open }) => {
     await open(home({ home: 'before' }));
     await expect(page.getByText(en.portal.analytics_api_today_orders)).toBeVisible();
@@ -182,6 +304,12 @@ test.describe('Home', () => {
   });
 });
 
+/** The API does not know this record. */
+const refused = (path: RegExp): Mock => ({
+  method: 'GET',
+  path,
+  reply: () => ({ status: 404, code: 'NOT_FOUND' }),
+});
 /** The panel of a roadside request asks at once who could go there. */
 const nobodyNear: Mock = {
   method: 'GET',
@@ -269,15 +397,185 @@ test.describe('a waiting record opens itself', () => {
     await expect(page.locator('#application-PA-RPR-2026-E5XT7S')).toBeFocused();
   });
 
-  test('a record that is gone is said to be gone', async ({ page, open }) => {
+  test('a record nobody knows: the screen says it did not find it, and opens nothing', async ({
+    page,
+    open,
+  }) => {
     await open({
       role: 'admin',
       path: '/admin/support?open=REQ-RPR-2026-ZZZZZZ',
       row: 'API-ADM-SUPPORT',
       state: { tickets: 'open-photos' },
+      own: [refused(/^\/admin\/support\/tickets\/REQ-RPR-2026-ZZZZZZ$/)],
     });
     await expect(page.getByText(en.adminShell.recordGone)).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('with "Mine" remembered, a request that is not mine opens from Home and stays open', async ({
+    page,
+    open,
+  }) => {
+    const asked: string[] = [];
+    // The API answers "Mine" with nothing; the request itself is there for whoever asks for it.
+    const nothingIsMine: Mock = {
+      method: 'GET',
+      path: /^\/admin\/support\/tickets$/,
+      reply: ({ query }) => {
+        asked.push(query.get('assignee') ?? 'all');
+        // The first answer (everybody) comes last: it may not overwrite the newer one.
+        return { body: { tickets: [] }, delayMs: query.get('assignee') === null ? 1_200 : 0 };
+      },
+    };
+    await page.addInitScript(() => {
+      window.localStorage.setItem('md-admin-filters:support', JSON.stringify({ flags: ['mine'] }));
+    });
+    await open({
+      role: 'admin',
+      path: '/admin/support?open=REQ-RPR-2026-AB12CD',
+      row: 'API-ADM-SUPPORT',
+      state: { tickets: 'open-photos' },
+      own: [nothingIsMine],
+    });
+    const dialog = page.getByRole('dialog', { name: /REQ-RPR-2026-AB12CD/ });
+    await expect(dialog).toBeVisible();
+    await expect.poll(() => asked).toContain('me');
+    // Both answers are in, and one more round of whatever follows them.
+    await page.waitForTimeout(2_000);
+    await expect(dialog).toBeVisible();
+    await expect(page).toHaveURL(/open=REQ-RPR-2026-AB12CD$/);
+    await expect(page.getByText(en.adminShell.recordGone)).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/\/admin\/support$/);
+    await expect(page.getByRole('button', { name: en.support.assignFilter_me, exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  test('an order further down than the fifty that are loaded is asked for by its code', async ({
+    page,
+    open,
+  }) => {
+    const row = {
+      code: 'MD-RPR-2026-7K3Q9X-1',
+      status: 'needs_rerouting',
+      pincode: '492001',
+      placedAt: '2026-12-01T06:30:00.000Z',
+      totalPaise: 148_000,
+      items: 2,
+      version: 3,
+      attempts: 1,
+      gaveUpReason: null,
+      offer: null,
+    };
+    await open({
+      role: 'admin',
+      path: '/admin/orders?tab=needs&open=MD-RPR-2026-7K3Q9X',
+      row: 'API-ADM-QUEUE',
+      state: { queue: 'both' },
+      own: [
+        {
+          method: 'GET',
+          path: /^\/admin\/orders$/,
+          reply: ({ query }) => ({
+            body: { items: query.get('code') === 'MD-RPR-2026-7K3Q9X' ? [row] : [], nextCursor: null },
+          }),
+        },
+      ],
+    });
+    await expect(page.getByRole('dialog', { name: 'MD-RPR-2026-7K3Q9X-1' })).toBeVisible();
+  });
+
+  test('an application, by a click on Home: its card is brought into view, also from a later page of the list', async ({
+    page,
+    open,
+  }) => {
+    const code = 'PA-RPR-2026-E5XT7S';
+    let listed = true;
+    const application = {
+      code,
+      kind: 'mechanic',
+      status: 'new',
+      source: 'public',
+      name: 'Satyajit Sarangi',
+      shopName: null,
+      pincode: '492099',
+      gstStatus: null,
+      createdAt: '2026-11-20T06:30:00.000Z',
+    };
+    const own: Mock[] = [
+      {
+        method: 'GET',
+        path: /^\/admin\/overview\/feed$/,
+        reply: () => ({
+          body: {
+            orders: null,
+            tickets: null,
+            roadside: null,
+            refunds: null,
+            applications: [
+              { code, at: application.createdAt, kind: 'mechanic', amountPaise: null },
+              { code: 'PA-RPR-2026-ZZZZZZ', at: '2026-11-21T06:30:00.000Z', kind: 'shop', amountPaise: null },
+            ],
+          },
+        }),
+      },
+      {
+        method: 'GET',
+        path: /^\/admin\/partner-applications$/,
+        reply: () => ({ body: { items: listed ? [application] : [], nextCursor: null } }),
+      },
+      {
+        method: 'GET',
+        path: new RegExp(`^/admin/partner-applications/${code}$`),
+        reply: () => ({
+          body: {
+            ...application,
+            version: 1,
+            phone: '+919999900001',
+            email: null,
+            businessName: null,
+            gstNumber: null,
+            duplicateGstin: false,
+            addressLine: null,
+            landmark: null,
+            location: null,
+            products: 0,
+            productSlugs: [],
+            reasonCode: null,
+          },
+        }),
+      },
+      refused(/^\/admin\/partner-applications\/PA-RPR-2026-ZZZZZZ$/),
+    ];
+    await open({ ...home({ home: 'busy' }), own });
+    const rowOf = (c: string) => page.locator('[data-home-feed]').getByRole('link', { name: new RegExp(c) });
+
+    await rowOf(code).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/applications#application-${code}$`));
+    await expect(page.locator(`#application-${code}`)).toBeFocused();
+    await expect(page.locator(`#application-${code}`)).toBeInViewport();
+
+    // The same row once more, now from a page of the list that is not loaded.
+    await page.goBack();
+    listed = false;
+    await rowOf(code).click();
+    await expect(page.locator(`#application-${code}`)).toBeFocused();
+
+    // One that nobody finds is said to be missing.
+    await page.goBack();
+    await rowOf('PA-RPR-2026-ZZZZZZ').click();
+    await expect(page.getByText(en.adminShell.recordGone)).toBeVisible();
+  });
+
+  test('a bookmark of a tab from before 25 December opens that tab', async ({ page, open }) => {
+    await open({
+      role: 'admin',
+      path: '/admin/delivery#admin-delivery-tab-requests',
+      row: 'API-NAV-ADMIN',
+    });
+    await expect(page).toHaveURL(/\/admin\/delivery\?tab=requests$/);
   });
 });
 
@@ -301,11 +599,109 @@ test.describe('the search of the admin', () => {
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/admin\/notifications\?tab=whatsapp$/);
     expect(await seen()).toContain('admin_palette_go:{"dest":"notifications.tab.whatsapp","from":"results"}');
-    // What was typed is in no event.
-    expect((await seen()).filter((e) => e.startsWith('admin_palette')).join()).not.toContain('query');
     await page.goto('/admin');
     await openSearch(page);
     await expect(rows(page).first()).toHaveAttribute('data-place', 'notifications.tab.whatsapp');
+  });
+
+  test('what was typed is in no event and is kept nowhere; only the code of the place is', async ({
+    page,
+    open,
+  }) => {
+    await open(home({ home: 'busy' }));
+    const seen = await events(page);
+    await openSearch(page);
+    await box(page).pressSequentially('paisa wapas');
+    await expect(rows(page).first()).toHaveAttribute('data-place', 'refunds');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/admin\/refunds/);
+    const said = await seen();
+    expect(said).toContain('admin_palette_go:{"dest":"refunds","from":"results"}');
+    const kept = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }));
+    // Neither the whole of it nor one of its words, in any event of the page and in anything the browser keeps.
+    for (const typed of ['paisa wapas', 'paisa', 'wapas', 'paisa%20wapas']) {
+      expect(said.join('\n').toLowerCase(), typed).not.toContain(typed);
+      expect(kept.toLowerCase(), typed).not.toContain(typed);
+    }
+  });
+
+  test('the list is drawn once it is final: Enter pressed early opens nothing, and no row moves later', async ({
+    page,
+    open,
+  }) => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((done) => {
+      release = done;
+    });
+    await page.route('**/api/admin-search/en', async (route) => {
+      const answer = await route.fetch();
+      await held;
+      await route.fulfill({ response: answer });
+    });
+    await page.addInitScript(() => {
+      window.localStorage.setItem(
+        'md-admin-recent',
+        JSON.stringify({ v: 1, ids: ['customers.tab.cod', 'refunds'] }),
+      );
+    });
+    await open(home({ home: 'busy' }));
+    await openSearch(page);
+    await expect(page.locator('dialog[open] [role="listbox"]')).toHaveAttribute('aria-busy', 'true');
+    await expect(rows(page)).toHaveCount(0);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/admin$/);
+    release();
+    await expect(rows(page).first()).toHaveAttribute('data-place', 'customers.tab.cod');
+    await expect(rows(page).nth(1)).toHaveAttribute('data-place', 'refunds');
+    await expect(rows(page).nth(2)).toHaveAttribute('data-place', 'overview');
+  });
+
+  test('without the index every screen is still found by its name', async ({ page, open }) => {
+    await page.route('**/api/admin-search/en', (route) => route.fulfill({ status: 503, body: '' }));
+    await open(home({ home: 'busy' }));
+    await openSearch(page);
+    await expect(rows(page).first()).toHaveAttribute('data-place', 'overview');
+    await box(page).fill('refun');
+    await expect(rows(page).first()).toHaveAttribute('data-place', 'refunds');
+  });
+
+  test('the reserved names of the Mechanic Network can be filtered again; its queue has no filter bar', async ({
+    page,
+    open,
+  }) => {
+    await open({
+      role: 'admin',
+      path: '/admin/ustaad?section=names',
+      row: 'API-ADM-USTAAD-CONSOLE',
+      state: { ustaad: 'defaults', lists: 'few' },
+      own: [
+        {
+          method: 'GET',
+          path: /^\/admin\/ustaad\/reserved-names$/,
+          reply: () => ({
+            body: {
+              names: ['MechDost', 'Official', 'Support', 'Admin', 'Castrol'].map((name, i) => ({
+                id: `0190a000-0000-7000-8000-00000000000${String(i)}`,
+                name,
+                active: true,
+                version: 1,
+              })),
+            },
+          }),
+        },
+      ],
+    });
+    await page.getByPlaceholder(en.adminShell.filterPlaceholder).fill('castrol');
+    await expect(
+      page.locator('[data-portal-section] li:visible').filter({ hasText: 'MechDost' }),
+    ).toHaveCount(0);
+    await expect(page.getByText('Castrol', { exact: true })).toBeVisible();
+    await openSearch(page);
+    await box(page).fill('network queue');
+    await expect(rows(page).first()).toHaveAttribute('data-place', 'ustaad.tab.queue');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/section=queue$/);
+    await expect(page.getByPlaceholder(en.adminShell.filterPlaceholder)).toHaveCount(0);
   });
 
   test('"whatsapp" opens the new tab of Analytics, also from Analytics itself; no filter bar cuts it', async ({
