@@ -3,16 +3,18 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import {
   isWorkshopPlaceMessage,
+  lastCampaignMessage,
   recordDeliveryReceipt,
   recordWebhookEvent,
   wakeWhatsAppBridge,
 } from '@mechdost/db/repo';
 import { cleanErrorCode, cleanUnsupportedType, parseWaPickId } from '@mechdost/shared/whatsapp-autoreply';
 import { log, safeError } from '../logger';
-import { classifyOptMessage } from '@mechdost/shared/whatsapp-optout';
+import { beginsWithStop, classifyOptMessage } from '@mechdost/shared/whatsapp-optout';
 import { handleOptMessage } from '../notify/wa-optout';
 import { handlePlaceMessage } from '../notify/wa-place';
 import { STAFF_BUTTON_PREFIX, handleStaffButton } from '../notify/staff-wa-button';
+import { handleMetaNews, isCampaignField } from '../notify/wa-campaigns';
 import { createWhatsAppTextSender } from '../notify/whatsapp';
 import type { AppDeps, AppEnv } from '../types';
 
@@ -122,13 +124,17 @@ const Payload = z.object({
   entry: z
     .array(
       z.object({
+        /** When Meta sent it (seconds); tells the news of an account apart from the same news delivered again. */
+        time: z.number().int().optional().catch(undefined),
         changes: z
           .array(
             z.object({
               field: z.string(),
-              value: z.object({
-                statuses: z.array(Status).max(1000).optional(),
-                messages: z.array(Inbound).max(1000).optional(),
+              // The other fields are read by their own rules (`notify/wa-campaigns.ts`).
+              value: z.looseObject({
+                // Each is read alone (`readEach`): one of an unknown shape must not cost somebody else their STOP.
+                statuses: z.array(z.unknown()).optional(),
+                messages: z.array(z.unknown()).optional(),
               }),
             }),
           )
@@ -137,6 +143,15 @@ const Payload = z.object({
     )
     .max(100),
 });
+
+/** The items that fit, and how many did not; the caller logs that count, never an item (it can hold a number or a text). */
+function readEach<T>(schema: z.ZodType<T>, items: readonly unknown[] = []): { read: T[]; unread: number } {
+  const read = items.flatMap((item) => {
+    const one = schema.safeParse(item);
+    return one.success ? [one.data] : [];
+  });
+  return { read, unread: items.length - read.length };
+}
 
 const PRICING = new Set([
   'utility',
@@ -147,6 +162,11 @@ const PRICING = new Set([
   'service',
   'referral_conversion',
 ]);
+
+const SIGNATURE = /^sha256=[0-9a-f]{64}$/iu;
+/** Postgres text cannot hold a NUL. The check of the other routes reads the body before the signature, so this one takes it out itself. */
+const withoutNul = (_: string, value: unknown): unknown =>
+  typeof value === 'string' ? value.replaceAll(String.fromCharCode(0), '') : value;
 
 export function validSignature(raw: Uint8Array, header: string | undefined, secret: string): boolean {
   if (!header?.startsWith('sha256=')) return false;
@@ -179,6 +199,11 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
 
   app.post('/webhooks/whatsapp', async (c) => {
     if (!cfg) return c.notFound();
+    // Nothing of an unsigned request is read: a delivery may be 3 MB.
+    if (!SIGNATURE.test(c.req.header('x-hub-signature-256') ?? '')) {
+      log('warn', 'whatsapp_webhook_bad_signature', { requestId: c.get('requestId') });
+      return c.text('unauthorized', 401);
+    }
     const raw = new Uint8Array(await c.req.arrayBuffer());
     if (!validSignature(raw, c.req.header('x-hub-signature-256'), cfg.appSecret)) {
       log('warn', 'whatsapp_webhook_bad_signature', { requestId: c.get('requestId') });
@@ -186,14 +211,15 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
     }
     let parsed: z.infer<typeof Payload>;
     try {
-      parsed = Payload.parse(JSON.parse(new TextDecoder().decode(raw)));
+      parsed = Payload.parse(JSON.parse(new TextDecoder().decode(raw), withoutNul));
     } catch {
       // Signed by Meta but a shape we do not handle (e.g. a new field): acknowledge so Meta does not retry.
       log('warn', 'whatsapp_webhook_unparsed', { requestId: c.get('requestId') });
       return c.text('ok', 200);
     }
     let woken = false;
-    // A "STOP NOTIFICATIONS" or a workshop's place that could not be stored: Meta must redeliver it (see below), never a silent 200.
+    // One flag for "Meta has to send it again" (see below), never a silent 200: a stop, a workshop's place or news about our number that
+    // could not be stored.
     let retry = false;
     /** For the support bridge and the assistant. Of a location only that there was one: its coordinates are not kept. */
     const storeInbound = async (m: z.infer<typeof Inbound>) => {
@@ -214,7 +240,24 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
     };
     for (const entry of parsed.entry) {
       for (const change of entry.changes) {
-        for (const s of change.value.statuses ?? []) {
+        // News about our account, our number, a template, or a person who switched our offers off in WhatsApp.
+        if (isCampaignField(change.field)) {
+          const { field, value } = change;
+          try {
+            await handleMetaNews(deps.db, { field, value, time: entry.time, now: new Date() });
+          } catch (error: unknown) {
+            // Nothing was kept, so Meta has to send it again: a restriction that is missed keeps a campaign running.
+            retry = true;
+            log('error', 'wa_news_failed', { requestId: c.get('requestId'), field, ...safeError(error) });
+          }
+          continue;
+        }
+        const statuses = readEach(Status, change.value.statuses);
+        const messages = readEach(Inbound, change.value.messages);
+        const unread = statuses.unread + messages.unread;
+        if (unread > 0)
+          log('warn', 'whatsapp_webhook_unread', { requestId: c.get('requestId'), count: unread });
+        for (const s of statuses.read) {
           if (s.status === 'deleted' || s.status === 'warning') continue;
           const category = s.pricing?.category;
           await recordDeliveryReceipt(deps.db, {
@@ -238,7 +281,7 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
             },
           });
         }
-        for (const m of change.value.messages ?? []) {
+        for (const m of messages.read) {
           // A staff alert button: never stored as a customer message and never woken into the support bridge. The
           // webhook event row (id only, never the token) makes Meta's retries of the same tap a no-op.
           const payload = m.type === 'button' ? m.button?.payload : undefined;
@@ -296,22 +339,32 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
             }
             continue;
           }
-          // "STOP NOTIFICATIONS" / "START NOTIFICATIONS" (and a lone STOP, which only explains): handled here, before the support
+          // "STOP NOTIFICATIONS" / "START NOTIFICATIONS" (and a lone STOP, which ends offers and invites): handled here, before the support
           // bridge and the assistant, so it costs no model call and never becomes a ticket (spec 10).
-          const opt = m.type === 'text' && m.text ? classifyOptMessage(m.text.body) : null;
-          if (opt && m.text) {
+          // For somebody a campaign wrote to, any short message that begins with a stop word is one (spec 10 "A bare STOP").
+          const text = m.type === 'text' ? m.text?.body : undefined;
+          if (text !== undefined) {
             try {
-              await handleOptMessage(
-                { db: deps.db, send: createWhatsAppTextSender(cfg), limiter: deps.rateLimiter },
-                { id: m.id, from: m.from, text: m.text.body, timestamp: m.timestamp, message: opt },
-              );
+              const answersCampaign = async () =>
+                (await lastCampaignMessage(deps.db, { phone: `+${m.from}`, now: new Date() })) !== null;
+              const said = classifyOptMessage(text);
+              const message =
+                said ?? (beginsWithStop(text) && (await answersCampaign()) ? ('bare_stop' as const) : null);
+              if (message !== null) {
+                await handleOptMessage(
+                  { db: deps.db, send: createWhatsAppTextSender(cfg), limiter: deps.rateLimiter },
+                  { id: m.id, from: m.from, text, timestamp: m.timestamp, message, aside: said === null },
+                );
+                // Only the wider rule saw a stop: it may be a complaint as well ("stop, galat part bheja"), so somebody answers it.
+                if (said !== null) continue;
+              }
             } catch (error: unknown) {
               // The change and the event row are one transaction, so a failure leaves no trace: the redelivery applies it
               // once. The rest of the batch is still handled now (each message is recorded once, so a redelivery repeats none).
               retry = true;
               log('error', 'wa_optout_failed', { requestId: c.get('requestId'), ...safeError(error) });
+              continue;
             }
-            continue;
           }
           await storeInbound(m);
           woken = true;

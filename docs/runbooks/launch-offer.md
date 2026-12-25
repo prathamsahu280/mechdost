@@ -27,7 +27,9 @@ Staff who have ordered with their own account, and shop accounts, do not see it.
 ## Change or end it
 
 - **Another amount, minimum, name or last day:** Edit, Save. Orders already placed keep what they were given.
+- **A WhatsApp campaign does not follow the coupon.** Its words and picture are fixed (₹100, ₹2,000, 5 January). Before you pause the offer or change one of these, end its campaigns: Admin → Notifications → Campaigns → **End for good** (`whatsapp-campaigns.md`).
 - **It ends by itself** after the last day: the row says "Ended 5 Jan 2027, 11:59 pm (IST)", the tag, the line in the cart and the card on `/raipur` are gone, the checkout takes nothing off. An order placed before and paid after keeps its discount.
+- **The strip at the very top does not end by itself.** Its text ("Launch offer: ₹100 off …, till 5 Jan") stands in Admin → Site content → Announcement, in English and in Hindi. On 6 January, or when you pause the offer, empty both fields and publish; the built-in text comes back.
 - **End it earlier:** Pause, with a reason.
 - **Hide only the block on the home page**, or move it: Admin → Home layout, section "First order offer (only while its coupon runs)". The offer itself goes on at the checkout.
 - **A limit:** "Total uses" under Edit. Empty means every new account until the last day.

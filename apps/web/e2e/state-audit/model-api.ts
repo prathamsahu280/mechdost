@@ -96,7 +96,7 @@ export const ADMIN_PARTS = [
   ...['queue', 'settings'].map((p) => `roadside/${p}`),
   ...['active', 'done'].map((p) => `support/${p}`),
   ...['list', 'invites', 'prices', 'agreement', 'changes', 'payouts'].map((p) => `partners/${p}`),
-  ...['whatsapp', 'emails', 'notices'].map((p) => `notifications/${p}`),
+  ...['whatsapp', 'emails', 'notices', 'campaigns'].map((p) => `notifications/${p}`),
   ...['products', 'segments', 'synonyms', 'vehicles', 'reco', 'boosts'].map((p) => `catalogue/${p}`),
   ...['texts', 'policies'].map((p) => `content/${p}`),
   ...['home', 'search'].map((p) => `layout/${p}`),
@@ -1336,6 +1336,29 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     align: TABLE_ALIGN,
     sweep: 14,
     note: API_NOTE + ' Eight-digit counts and long Hindi and English names (stress) at 320 to 1440.',
+    realApi: true,
+  },
+  {
+    code: 'API-ADM-CAMPAIGNS',
+    page: 'Admin → Notifications → Campaigns, real sign-in',
+    component:
+      'WhatsApp campaigns (founder 2026-12-25), owners only: the list with counts and what the button brought; a new campaign as a form in the page; one campaign as a draft without its list, ready, sending, paused by itself, finished and ended, with its one main step, the message in both languages, the cost, the pace, why messages failed and what happened; empty with one way on, a failed load',
+    path: '/admin/notifications?tab=campaigns',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['admin'] },
+      {
+        name: 'view',
+        values: ['list', 'empty', 'error', 'new', 'draft', 'ready', 'sending', 'paused', 'done', 'stopped'],
+      },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'aligned'],
+    align: TABLE_ALIGN,
+    sweep: 14,
+    note: API_NOTE + ' Counts in the millions and an 80-sign name (stress) at 320 to 1440.',
     realApi: true,
   },
   {

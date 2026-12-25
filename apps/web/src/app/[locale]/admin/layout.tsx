@@ -102,6 +102,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
               'growth',
               // Analytics → Links tab (2026-12-24).
               'adminLinks',
+              'adminCampaigns',
               // Analytics → WhatsApp tab (2026-12-25).
               'adminWhatsapp',
               'shopGiveUp',

@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useId, useState, type SyntheticEvent } from 'react';
 import {
   NotificationTemplateList,
@@ -21,6 +22,7 @@ import {
   preview,
 } from '@/demo/notification-settings';
 import { adminApi } from '@/lib/admin-api';
+import { panelsFor } from '@/lib/admin-nav-permissions';
 import {
   budgetPaiseFrom,
   eventView,
@@ -33,6 +35,7 @@ import {
 import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
 import { track } from '@/lib/analytics';
 import { formatPrice } from '@/lib/format';
+import { useAdminAccess } from '@/lib/use-admin-permissions';
 import type { NotifyDefaults } from './admin-notifications';
 import {
   EVENT_GROUPS,
@@ -51,6 +54,10 @@ import { useTabParam } from './admin-ia/sub-sections';
 /** The Emails tab (spec 10, design 2026-11-15) is loaded on demand: its template catalogue and preview code stay out of the WhatsApp tab. */
 const NoticesPanel = dynamic(() => import('./admin-notices-api').then((m) => m.NoticesPanel), { ssr: false });
 const EmailsPanel = dynamic(() => import('./admin-emails-api').then((m) => m.EmailsPanel), { ssr: false });
+/** WhatsApp campaigns (founder 2026-12-25): owners only, a chunk of their own. */
+const CampaignsPanel = dynamic(() => import('./admin-campaigns/panel').then((m) => m.CampaignsPanel), {
+  ssr: false,
+});
 
 interface Loaded {
   templates: NotificationTemplateDto[];
@@ -69,9 +76,15 @@ export function NotificationsApi({ defaults }: { defaults: NotifyDefaults }) {
   const locale = useLocale();
   const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState<CommonErrorKey | null>(null);
-  const [tab, setTab] = useTabParam(NOTIFICATION_TABS);
+  const access = useAdminAccess();
+  const mayCampaign = panelsFor('notifications', access).includes('campaigns');
+  const [chosen, setTab] = useTabParam(NOTIFICATION_TABS.filter((id) => id !== 'campaigns' || mayCampaign));
+  // The address names Campaigns, and it is not known yet whether this person has them: nothing instead of another tab.
+  const unsure = useSearchParams().get('tab') === 'campaigns' && access.status === 'loading';
+  const tab = unsure ? null : chosen;
   const tabs = useTranslations('adminEmails');
   const notices = useTranslations('adminNotices');
+  const campaigns = useTranslations('adminCampaigns');
 
   const load = useCallback(async () => {
     const [templates, usage] = await Promise.all([
@@ -109,12 +122,14 @@ export function NotificationsApi({ defaults }: { defaults: NotifyDefaults }) {
     <section aria-labelledby="admin-page-title" className="space-y-5">
       <SectionTabs
         label={tabs('tabs_label')}
-        items={NOTIFICATION_TABS.map((id) => ({
+        items={NOTIFICATION_TABS.filter((id) => id !== 'campaigns' || mayCampaign).map((id) => ({
           id,
           label:
-            id === 'notices'
-              ? notices('tab_notices')
-              : tabs(id === 'whatsapp' ? 'tab_whatsapp' : 'tab_emails'),
+            id === 'campaigns'
+              ? campaigns('tab')
+              : id === 'notices'
+                ? notices('tab_notices')
+                : tabs(id === 'whatsapp' ? 'tab_whatsapp' : 'tab_emails'),
           track: `admin_notifications_tab_${id}`,
         }))}
         active={tab}
@@ -122,6 +137,7 @@ export function NotificationsApi({ defaults }: { defaults: NotifyDefaults }) {
       />
       {tab === 'emails' ? <EmailsPanel /> : null}
       {tab === 'notices' ? <NoticesPanel /> : null}
+      {tab === 'campaigns' && mayCampaign ? <CampaignsPanel /> : null}
       {tab !== 'whatsapp' ? null : error ? (
         <div role="alert" className={`${adminCard} space-y-3`}>
           <p className="text-sm font-bold text-error">{t(error)}</p>

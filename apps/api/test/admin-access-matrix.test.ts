@@ -60,7 +60,7 @@ const SECTION_PROBES: Record<keyof typeof ADMIN_SECTION_ACCESS, Probe[] | null> 
   content: [{ path: '/admin/content', city: true }],
   layout: [{ path: '/admin/site/layout', city: true }],
   settings: [{ path: '/admin/settings', city: true }],
-  notifications: [{ path: '/admin/notifications/templates' }],
+  notifications: null,
   staff: [{ path: '/admin/staff' }],
   audit: [{ path: '/admin/audit' }],
   exports: [{ path: '/admin/exports/options' }],
@@ -109,6 +109,10 @@ const PANEL_PROBES: {
     accounts: [{ path: '/admin/customers/search?q=abcd' }],
     cod: [{ path: '/admin/cod-requests' }],
     signups: [{ path: '/admin/code-attempts' }],
+  },
+  notifications: {
+    messages: [{ path: '/admin/notifications/templates' }],
+    campaigns: [{ path: '/admin/campaigns' }, { path: '/admin/campaigns/results' }],
   },
   delivery: {
     jobs: [{ path: '/admin/delivery/jobs' }],

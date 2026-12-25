@@ -12,6 +12,7 @@ import type { SearchData } from './search-data';
 import { SearchTrigger } from './search-trigger';
 import { SiteText } from './site-overrides';
 import { StaffPhoneHidden } from './footer-gate';
+import type { ContentKey } from '@mechdost/shared/content';
 import {
   EMPTY_SEARCH_NAV,
   searchNavPart,
@@ -20,6 +21,7 @@ import {
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { DATA_MODE, QUOTES_AVAILABLE } from '@/lib/data-mode';
 import { localePath } from '@/lib/locale-path';
+import type { PublishedAnnouncement } from '@/lib/published-content';
 import { ACCOUNT_SECTIONS } from '@/lib/sections';
 import { adminSectionOf, isSiteDestinationId } from '@mechdost/shared/site-nav';
 import { availableNavDestinations } from '@/lib/site-nav-available';
@@ -99,9 +101,31 @@ export function BrandMark({ variant = 'header' }: { variant?: 'header' | 'footer
   );
 }
 
-export function AnnouncementBar({ region }: { region: string }) {
+/** A longer text than this is a sentence, not a label: sentence case instead of small spaced capitals. */
+const STRIP_LABEL_MAX = 36;
+
+/**
+ * The strip at the very top of every page: our name and two texts staff publish in Admin -> Site content (up to 80 letters each;
+ * the locale files speak until they do). Always the same height, so the header under it never moves: two lines on phones, one from
+ * 760 px (our name joins there: on a phone the logo is right under it). A long first text takes both lines of a phone and stands
+ * alone below 1024 px. What still does not fit ends in "…", the second text first, on the screen only: screen readers get it all.
+ */
+export function AnnouncementBar({
+  region,
+  published = {},
+}: {
+  region: string;
+  published?: PublishedAnnouncement;
+}) {
   const t = useTranslations('announcement');
   const locale = useLocale();
+  const orders = published['announcement.orders'] ?? t('orders');
+  const workshops = published['announcement.workshops'] ?? t('workshops', { region });
+  const alone = orders.length > STRIP_LABEL_MAX;
+  const sentences = alone || workshops.length > STRIP_LABEL_MAX;
+  /** The demo has no API: there the texts staff wrote are in this browser. */
+  const text = (k: ContentKey, own: string) =>
+    DATA_MODE === 'api' ? own : <SiteText k={k} locale={locale} fallback={own} />;
   return (
     // A labelled landmark, so every piece of page content sits in one (axe `region`). Hidden on phones on staff and
     // partner pages (founder 2026-11-30: less chrome before the console).
@@ -111,15 +135,35 @@ export function AnnouncementBar({ region }: { region: string }) {
         data-site-chrome
         className="bg-navy px-[5%] py-2.5 text-center text-white"
       >
-        <p className="eyebrow flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10px] tracking-[1px] tab:text-[10px] tab:tracking-[1.8px]">
-          <span className="font-extrabold">{t('brand')}</span>
-          <span className="inline-flex items-center gap-2">
-            <Package aria-hidden="true" className="size-4 tracking-normal" />
-            <SiteText k="announcement.orders" locale={locale} fallback={t('orders')} />
+        <p
+          className={`eyebrow flex min-h-9 flex-wrap items-center justify-center gap-x-3 gap-y-1 leading-4 tab:min-h-4 tab:flex-nowrap ${
+            sentences
+              ? 'text-[11px] tracking-normal normal-case'
+              : 'text-[10px] tracking-[1px] tab:text-[10px] tab:tracking-[1.8px]'
+          }`}
+        >
+          <span className={`hidden shrink-0 font-extrabold ${alone ? 'nav:inline' : 'tab:inline'}`}>
+            {t('brand')}
           </span>
-          <span className="inline-flex items-center gap-2">
-            <Wrench aria-hidden="true" className="size-4 tracking-normal" />
-            <SiteText k="announcement.workshops" locale={locale} fallback={t('workshops', { region })} />
+          <span
+            className={`inline-flex max-w-full min-w-0 items-center gap-2 ${alone ? 'nav:shrink-0' : 'tab:shrink-0'}`}
+          >
+            <Package aria-hidden="true" className="size-4 shrink-0 tracking-normal" />
+            <span
+              className={
+                alone
+                  ? 'line-clamp-2 text-left leading-[18px] text-balance tab:line-clamp-1 tab:leading-4'
+                  : 'truncate'
+              }
+            >
+              {text('announcement.orders', orders)}
+            </span>
+          </span>
+          <span
+            className={`max-w-full min-w-0 items-center gap-2 ${alone ? 'hidden nav:inline-flex' : 'inline-flex'}`}
+          >
+            <Wrench aria-hidden="true" className="size-4 shrink-0 tracking-normal" />
+            <span className="truncate">{text('announcement.workshops', workshops)}</span>
           </span>
         </p>
       </aside>

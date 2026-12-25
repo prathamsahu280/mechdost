@@ -430,8 +430,9 @@ export async function opsOutboxFailedLastHour(db: Tx, now: Date): Promise<number
       select count(*) as n from notification_outbox
       where status = 'failed' and created_at >= ${new Date(now.getTime() - 3_600_000).toISOString()}::timestamptz
         -- A person who opted out is not a delivery failure (WhatsApp updates switch, 2026-12-16), nor is a held-post alert
-        -- dropped because the post was edited or decided first (2026-12-22).
-        and coalesce(last_error, '') not in ${OUTBOX_SKIPPED}`),
+        -- dropped because the post was edited or decided first (2026-12-22). A campaign watches its own failures and pauses by itself
+        -- (2026-12-25): numbers that are not on WhatsApp are no outage.
+        and coalesce(last_error, '') not in ${OUTBOX_SKIPPED} and payload->>'campaign' is null`),
   );
   return Number(r?.n ?? 0);
 }

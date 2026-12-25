@@ -100,6 +100,7 @@ describe('locale messages', () => {
       'waNotices.stopped_hinglish',
       'waNotices.started_hinglish',
       'waNotices.bare_hinglish',
+      'waNotices.offersOn_hinglish',
       'waNotices.alreadyOff_hinglish',
       'assistant.srv_handoff_hinglish',
       'assistant.srv_capped_hinglish',

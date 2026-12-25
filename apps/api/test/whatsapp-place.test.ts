@@ -6,18 +6,21 @@
  */
 import { createHmac } from 'node:crypto';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { eq, sql } from '@mechdost/db/testing';
+import { eq, sql, TEST_KEYRING } from '@mechdost/db/testing';
 import {
   bridgeInboundWhatsApp,
+  configureNumberIndex,
   ensureUser,
   grantRole,
   listWorkshopChanges,
+  marketingOptedOut,
   syncRbacCatalogue,
   type Tx,
 } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
 import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
+import { setLogSink } from '../src/logger';
 import { placeReplyText, WA_PLACE_RATE } from '../src/notify/wa-place';
 import { buildApp } from './helpers';
 
@@ -125,10 +128,13 @@ beforeEach(() => {
       new Response(JSON.stringify({ messages: [{ id: `out-${String(answers.length)}` }] })),
     );
   });
+  // Our own lines do not go through the console (they went unseen here before).
+  setLogSink((line) => logged.push(line));
   for (const m of ['log', 'info', 'warn', 'error'] as const)
     vi.spyOn(console, m).mockImplementation((...a: unknown[]) => void logged.push(a.join(' ')));
 });
 afterEach(() => {
+  setLogSink(() => undefined);
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -192,6 +198,47 @@ describe('a location in the chat', () => {
       en.waNotices.place_outside.replace('{link}', PORTAL),
       en.waNotices.place_unreadable.replace('{link}', PORTAL),
     ]);
+    // It was read as a location without a place, not dropped as a message that nobody can read.
+    expect(logged.join('\n')).not.toContain('whatsapp_webhook_unread');
+  });
+
+  it('beside a message nobody can read, a location of any shape is still answered', async () => {
+    const o = await owner();
+    await deliver([{ id: 7 }, message(o.phone, { location: 'here' }), message(o.phone)]);
+    expect(answers.map((x) => x.body)).toEqual([
+      en.waNotices.place_unreadable.replace('{link}', PORTAL),
+      expect.stringContaining(en.waNotices.place_saved),
+    ]);
+    expect(logged.filter((l) => l.includes('whatsapp_webhook_unread'))).toEqual([
+      expect.stringContaining('"count":1'),
+    ]);
+  });
+
+  it('is never a STOP, whatever words come with it', async () => {
+    const o = await owner();
+    configureNumberIndex(TEST_KEYRING);
+    for (const words of [{ text: { body: 'STOP' } }, { image: { id: 'm1', caption: 'STOP' } }])
+      await deliver([message(o.phone, words)]);
+    expect(await marketingOptedOut(t(), o.phone)).toBe(false);
+    expect(answers.map((x) => x.body).join('\n')).not.toContain(en.waNotices.bare);
+  });
+
+  it('that could not be stored is asked for again, like a stop: Meta gets a 500 and the redelivery files it once', async () => {
+    const o = await owner();
+    const m = message(o.phone);
+    await ctx.db.execute(sql`
+      create or replace function test_refuse_place() returns trigger language plpgsql as
+      $$ begin if new.type = 'place' then raise exception 'not now'; end if; return new; end $$`);
+    await ctx.db.execute(sql`
+      create trigger test_refuse_place before insert on webhook_events for each row execute function test_refuse_place()`);
+    try {
+      expect((await deliver([m])).status).toBe(500);
+    } finally {
+      await ctx.db.execute(sql`drop trigger test_refuse_place on webhook_events`);
+    }
+    expect((await changes()).filter((c) => c.workshopId === o.workshopId)).toEqual([]);
+    expect((await deliver([m])).status).toBe(200);
+    expect((await changes()).filter((c) => c.workshopId === o.workshopId)).toHaveLength(1);
   });
 
   it('while staff answer the sender, their location goes to the ticket like every message, without its coordinates', async () => {

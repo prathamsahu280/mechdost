@@ -49,14 +49,15 @@ const ASLEEP: ReadonlySet<WhatsAppTemplateKey> = new Set(['staff.ustaad_held_pos
  * The example picture Meta reviews with an image-header template: always a MechDost brand picture from the repo, never
  * anything a member posted. An image template that is not listed is submitted by hand (runbook, picture welcomes).
  */
-const SAMPLE_IMAGE: Partial<Record<WhatsAppTemplateKey, string | Record<'en' | 'hi', string>>> = {
+const SAMPLE_IMAGE: Partial<Record<WhatsAppTemplateKey, string | Partial<Record<'en' | 'hi', string>>>> = {
   'staff.ustaad_held_post_photo': 'apps/web/public/brand/icons/og-image.png',
-  // Its picture has words in it, so each language has its own (founder's pick, 2026-12-25).
+  // A campaign's picture has words in it, so each language has its own (founder's picks, 2026-12-25). Two of them exist in Hindi only.
+  'outreach.mechanic_invite': { hi: 'apps/web/public/wa/outreach/mechanic-invite-hi.png' },
   'offer.launch': {
     en: 'apps/web/public/wa/offers/launch-en.png',
     hi: 'apps/web/public/wa/offers/launch-hi.png',
   },
-  'offer.launch_parts': 'apps/web/public/wa/offers/launch-parts-hi.png',
+  'offer.launch_parts': { hi: 'apps/web/public/wa/offers/launch-parts-hi.png' },
 };
 const samplePathOf = (t: BuiltMetaTemplate): string | undefined => {
   const sample = SAMPLE_IMAGE[t.key];
@@ -202,9 +203,9 @@ export async function runWaTemplates(
       for (const p of own) say(`        problem: ${p}`);
     }
     const names = new Set(wanted.map((t) => t.payload.name)).size;
-    const languages = [...new Set(wanted.map((t) => t.payload.language))].join(', ');
+    const languages = [...new Set(wanted.map((t) => t.payload.language))];
     say(
-      `${String(wanted.length)} template(s) (${String(names)} names x ${languages}); ${String(problems.length)} problem(s).`,
+      `${String(wanted.length)} template(s) (${String(names)} names${wanted.length === names * languages.length ? ` x ${languages.join(', ')}` : ', not all in both languages'}); ${String(problems.length)} problem(s).`,
     );
     return problems.length === 0 ? 0 : 1;
   }

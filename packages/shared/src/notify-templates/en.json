@@ -212,6 +212,23 @@
     "not_a_business": "we could not confirm it is a registered business",
     "other": "we cannot take it forward right now"
   },
+  "outreach": {},
+  "campaignReason": {
+    "failed_share": "too many messages of a batch failed",
+    "stopped_share": "too many people said stop",
+    "meta_rate_limit": "Meta says we send too much",
+    "meta_policy": "Meta reported a policy problem",
+    "meta_account": "our Meta account, access or payment has a problem",
+    "template_error": "the message itself was refused",
+    "template_paused": "Meta paused the message",
+    "template_disabled": "Meta switched the message off",
+    "template_not_approved": "the message is no longer approved",
+    "template_over": "the last day of the message is over",
+    "quality_drop": "Meta lowered the rating of our number",
+    "account_restricted": "Meta restricted our account",
+    "staff": "the team stopped it",
+    "idle": "nobody touched it for 30 days"
+  },
   "offer": {
     "launch": "Battery slow on these cold mornings? Oil change still waiting for “next Sunday”?\n\n🏷️ *₹100 off your first order*\n🛒 On an order of ₹2,000 or more\n⏳ Only till 5 January\n🚚 We deliver in Raipur\n\nNo code to type. It comes off by itself at checkout.\n👇 This time, do not leave it for next Sunday"
   }

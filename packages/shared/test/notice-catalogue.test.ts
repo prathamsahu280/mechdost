@@ -59,6 +59,8 @@ const SAMPLE = {
   workshop: 'Sahu Auto Works',
   // Application not approved (founder 2026-12-22): the reason words from the rejection code
   reason: 'we already have an application for this business',
+  // A WhatsApp campaign stopped by itself (2026-12-25)
+  campaign: 'Invite to the mechanics of Raipur, first list of December',
   // System health (2026-12-02)
   what: 'Server disk',
   level: 'Critical',

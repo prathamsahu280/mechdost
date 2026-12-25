@@ -11,24 +11,36 @@ import type { CouponInput } from '@mechdost/shared/coupon-api';
 import { seedRaipurDemo, type DemoFixture } from '../src/demo-seed';
 import {
   applyRazorpayPayment,
+  buildCustomerList,
+  campaignDetail,
+  campaignRowVerdict,
   cityIdByCode,
+  configureNumberIndex,
+  createCampaign,
   earnCoins,
   getMyOrder,
+  grantRole,
   listCoupons,
   listPublicOffers,
+  moveCampaign,
   nextOrderIsFirst,
   placeOrder,
   previewCoupon,
   publicOfferEdges,
   quoteCheckout,
   recordRazorpayOrder,
+  runCampaignSweep,
+  saveWhatsAppTemplateStatuses,
+  setNoticePreferences,
+  syncRbacCatalogue,
   transitionOrder,
   updateCoupon,
   type ShippingAddress,
   type Tx,
 } from '../src/repo';
 import * as s from '../src/schema';
-import { createTestDb, type TestDb } from '../src/testing';
+import { NO_DAILY_LIMIT } from '@mechdost/shared/whatsapp-campaign';
+import { createTestDb, TEST_KEYRING, type TestDb } from '../src/testing';
 
 const fixture = JSON.parse(
   readFileSync(fileURLToPath(new URL('../seed/raipur-demo.json', import.meta.url)), 'utf8'),
@@ -170,6 +182,7 @@ async function reject(orderId: string) {
 beforeAll(async () => {
   ({ db, client } = await createTestDb());
   await seedRaipurDemo(t(), fixture);
+  await syncRbacCatalogue(t());
   await db.update(s.shopInventory).set({ onHand: 100_000 });
   staff = await newUser();
   rpr = await cityIdByCode(t(), 'RPR');
@@ -422,5 +435,157 @@ describe('what the screens ask', () => {
       sql`update coupons set active = false, paused_reason = 'test' where code = 'FIRSTORDER'`,
     );
     expect(await look()).toEqual([]);
+  });
+});
+
+/**
+ * The WhatsApp message with this offer (lead's ruling 2026-12-25): nobody who ordered before gets it, by the very rule of the checkout.
+ * It is a property of the message (`onlyBefore`, `whatsapp.ts`), so another first-order message has it too.
+ */
+describe('a campaign with the offer', () => {
+  const at = (time: string) => new Date(`2027-01-04T${time}:00+05:30`);
+  const customer = async () => {
+    const id = await newUser();
+    const phone = `+9197600${String(10_000 + (n += 1))}`;
+    await db.update(s.users).set({ phone, phoneVerifiedAt: new Date() }).where(eq(s.users.id, id));
+    await setNoticePreferences(t(), id, { promotions: true }, 'v1', 'prompt');
+    return id;
+  };
+  const buy = async (id: string, method: 'cod' | 'online' = 'cod') => {
+    const p = await shown(id);
+    return order(id, method === 'online' ? p.onlineTotalPaise : p.totalPaise, { method });
+  };
+  const list = async () => {
+    const c = await createCampaign(t(), {
+      input: {
+        title: 'Launch offer',
+        template: 'offer.launch',
+        templateValues: {},
+        audience: 'consenting_customers',
+        consentBasis: 'marketing_consent',
+        consentNote: 'They agreed to offers.',
+        language: 'en',
+        batchSize: 150,
+        windowFromHour: 10,
+        windowToHour: 19,
+        skipDates: [],
+      },
+      staffUserId: staff,
+    });
+    const built = await buildCustomerList(t(), { id: c.id, version: c.version, staffUserId: staff });
+    return { ...c, ...built };
+  };
+  const rows = (id: string) =>
+    db.select().from(s.waCampaignRecipients).where(eq(s.waCampaignRecipients.campaignId, id));
+  const one = async (id: string, userId: string) => (await rows(id)).find((r) => r.userId === userId);
+  const start = async (c: { id: string }) => {
+    // The owner's own test, which Start asks for.
+    await db.update(s.waCampaigns).set({ tests: 1 }).where(eq(s.waCampaigns.id, c.id));
+    await db.insert(s.notificationOutbox).values({
+      channel: 'whatsapp',
+      templateKey: 'offer.launch',
+      dedupeKey: `campaign_test:${c.id}:1`,
+      status: 'sent',
+      sentAt: at('08:00'),
+    });
+    const [seen] = await db
+      .select({ version: s.waCampaigns.version })
+      .from(s.waCampaigns)
+      .where(eq(s.waCampaigns.id, c.id));
+    await moveCampaign(t(), {
+      id: c.id,
+      action: 'start',
+      version: seen?.version ?? 0,
+      staffUserId: staff,
+      now: at('09:30'),
+    });
+  };
+  const sweep = (time: string) =>
+    runCampaignSweep(t(), {
+      now: at(time),
+      health: () => Promise.resolve({ quality: 0, tierLimit: NO_DAILY_LIMIT }),
+    });
+
+  beforeEach(async () => {
+    configureNumberIndex(TEST_KEYRING);
+    await db.execute(
+      sql`truncate wa_campaign_events, wa_campaign_recipients, wa_campaign_reached, wa_campaigns`,
+    );
+    await db.execute(sql`delete from notification_outbox`);
+    // Only the customers of the one test can get a message.
+    await db.update(s.users).set({ phoneVerifiedAt: null });
+    await saveWhatsAppTemplateStatuses(t(), { 'offer.launch': { en: 'approved', hi: 'approved' } });
+  });
+
+  it('goes to exactly those to whom the checkout would give it; the page says how many ordered before', async () => {
+    const [fresh, bought, refused, unpaid, shop] = [
+      await customer(),
+      await customer(),
+      await customer(),
+      await customer(),
+      await customer(),
+    ];
+    await buy(bought);
+    for (const p of (await groupOf((await buy(refused)).code)).parts) await reject(p.id);
+    await buy(unpaid, 'online');
+    const [any] = await db.select({ id: s.shops.id }).from(s.shops).limit(1);
+    await grantRole(t(), {
+      userId: shop,
+      role: 'seller_owner',
+      shopId: any?.id ?? '',
+      cityId: rpr,
+      grantedBy: null,
+    });
+
+    const c = await list();
+    expect(c.added).toBe(3);
+    for (const id of [fresh, bought, refused, unpaid]) {
+      const gives = (await preview(id)).ok;
+      expect(await one(c.id, id)).toMatchObject(
+        gives
+          ? { status: 'pending', reason: null }
+          : { status: 'skipped', reason: 'ordered_before', outboxId: null },
+      );
+      expect(gives).toBe(id !== bought);
+    }
+    // A shop account cannot order at all.
+    expect(await one(c.id, shop)).toBeUndefined();
+    const page = await campaignDetail(t(), c.id, at('09:00'));
+    expect(page.skips).toEqual([{ reason: 'ordered_before', count: 1 }]);
+    expect(page.counts).toMatchObject({ total: 4, pending: 3, skipped: 1 });
+  });
+
+  it('who orders after the list was made gets nothing: seen in the batch, and again right before the send', async () => {
+    const [early, late] = [await customer(), await customer()];
+    const c = await list();
+    await start(c);
+    await buy(early);
+    await sweep('10:00');
+    expect(await one(c.id, early)).toMatchObject({ status: 'skipped', reason: 'ordered_before' });
+    const queued = await one(c.id, late);
+    expect(queued?.status).toBe('queued');
+    await buy(late);
+    const claimToken = '00000000-0000-4000-8000-000000000009';
+    const row = { id: queued?.outboxId ?? '', claimToken };
+    await db
+      .update(s.notificationOutbox)
+      .set({ claimedAt: new Date(), claimToken, attempts: 1 })
+      .where(eq(s.notificationOutbox.id, row.id));
+    expect(await campaignRowVerdict(t(), row, at('10:05'))).toEqual({ kind: 'released' });
+    expect(await one(c.id, late)).toMatchObject({ status: 'skipped', reason: 'ordered_before' });
+  });
+
+  it('a list on which everybody ordered before stays a draft that says so, and can be made again', async () => {
+    const buyer = await customer();
+    const placed = await buy(buyer);
+    const c = await list();
+    expect(c.added).toBe(0);
+    const page = await campaignDetail(t(), c.id, at('09:00'));
+    expect(page).toMatchObject({ status: 'draft', skips: [{ reason: 'ordered_before', count: 1 }] });
+    // The order is refused: the next one is their first again.
+    for (const p of (await groupOf(placed.code)).parts) await reject(p.id);
+    const again = await buildCustomerList(t(), { id: c.id, version: c.version, staffUserId: staff });
+    expect(again.added).toBe(1);
+    expect(await one(c.id, buyer)).toMatchObject({ status: 'pending', reason: null });
   });
 });
