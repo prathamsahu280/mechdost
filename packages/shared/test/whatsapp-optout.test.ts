@@ -216,6 +216,7 @@ describe('the second review (2026-12-25)', () => {
     'मेरा नंबर हटा दो',
     'remove my number',
     'delete my number from your list',
+    'remove me from your list',
   ])('"%s" stops offers for everybody', (text) => {
     expect(classifyOptMessage(text)).toBe('bare_stop');
   });
@@ -244,6 +245,9 @@ describe('the second review (2026-12-25)', () => {
     'message aaya nahi',
     'mera number badalna hai',
     'number plate hatao',
+    'delete me',
+    'offer band hai kya',
+    'light band karo',
   ])('"%s" is no stop at all', (text) => {
     expect(classifyOptMessage(text)).toBeNull();
     expect(beginsWithStop(text)).toBe(false);

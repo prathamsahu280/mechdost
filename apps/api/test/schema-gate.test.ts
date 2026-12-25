@@ -18,7 +18,7 @@ beforeAll(async () => {
   setLogSink((line) => lines.push(line));
 });
 afterAll(async () => {
-  setLogSink(null);
+  setLogSink(() => undefined);
   await client.close();
 });
 beforeEach(() => {

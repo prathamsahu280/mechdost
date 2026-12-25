@@ -455,7 +455,9 @@ export async function applyWhatsAppOptMessage(
       await recordServerEvent(tx, 'wa_marketing_restarted', { props: { known: user !== undefined } });
     const accountOn = user?.verified ? await whatsAppUpdatesOn(tx, user.id) : true;
     const on = accountOn && !(await numberOptedOut(tx, input.phone));
-    return { scope: user?.verified ? 'account' : 'number', on, changed, stale: false, lossKinds: [] };
+    // A STOP that came later still stands: saying "offers are on" would be false.
+    const stale = (await numberStance(tx, input.phone)).marketingOffAt !== null;
+    return { scope: user?.verified ? 'account' : 'number', on, changed, stale, lossKinds: [] };
   }
   // Both kinds of stop, first and for the number itself: the reply to a bare STOP promises exactly this, so a STOP that cannot be stored
   // fails and Meta delivers it again. Without the key an account's "stop notifications" still works: its switch alone silences everything.

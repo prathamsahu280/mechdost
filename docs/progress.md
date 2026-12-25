@@ -16,7 +16,9 @@ Founder, about 1,711 mechanics whose numbers "they gave to us": "We can make it 
 
 **Changed on the way after three security reviews:** a landline is never read as a mobile, and an ordinary 77… or 78… mobile is never left out for its first digits; a message that may have arrived is not sent again after a pause; an entry of a webhook that cannot be read no longer costs the others their stop (statuses and messages too); the command on the page holds nothing anybody typed.
 
-**Checked with `main` 48143455e merged in, light runs only (25 December, evening):** the message, campaign, STOP and import tests of shared, db and api, the web tests around the screen, types of shared, db and api, lint of the changed files there. **Still to run:** web types, lint and build, the browser specs, the Hindi crawl, the audit rows, first load, the four whole suites.
+**The second review the same night (N1 to N7) is in, each with a test:** after any HTTP 5xx nobody is written to twice; the API and the worker do not start without migration 0183; shares are judged over the last hundred answers and a number that is not on WhatsApp is no failure; the page says how many people will not be reached in time (started on 27 December at 10:00: about a hundred of 1,711, more with every order update); more ways to say stop, START OFFERS as the way back, and a complaint that begins like a stop is answered; the launch offer goes to nobody who ordered before and needs its coupon to run.
+
+**The Campaigns page was looked at in a browser** (1280 and 390 px, both languages): the history called "Made" a lifted limit, a campaign opened from far down the list began under the bar at the top; both fixed. **Still to run on the last commit:** types, lint, the build, the browser specs three times, the Hindi crawl, the audit rows, first load, the four whole suites (one script, started by the lead).
 
 **Not proven here:** two workers at the same moment on two real connections (the test database has one); Meta's real answers; how many of the numbers are on WhatsApp.
 

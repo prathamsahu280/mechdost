@@ -642,6 +642,8 @@ describe('what Meta tells us', () => {
     message!.timestamp = String(Number(message!.timestamp) - 600);
     await hook(early);
     expect(await marketingOptedOut(t(), stranger)).toBe(true);
+    // And nobody is told that offers are on.
+    expect(replies()).toHaveLength(1);
     await hook(typed(stranger, 'START NOTIFICATIONS'));
     expect(await marketingOptedOut(t(), stranger)).toBe(true);
     await hook(typed(stranger, 'START OFFERS'));

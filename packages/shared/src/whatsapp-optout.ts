@@ -134,7 +134,8 @@ const BARE = [
   `${DONT} send(?: me)?(?: any)?(?: more)? ${OFFER}${NO_MORE}`,
   `${DONT} (?:message|msg|text|sms|disturb|contact)(?: me)?${NO_MORE}`,
   `(?:mera |apna |मेरा |अपना )?${NUMBER}(?: (?:list|लिस्ट|सूची))?(?: (?:se|से))? ${REMOVE}`,
-  `(?:remove|delete) (?:me|${NUMBER})(?: from(?: your)?(?: list)?)?`,
+  // Not "delete me": that may be about the account.
+  `(?:(?:remove|delete) ${NUMBER}|remove me)(?: from(?: your)?(?: list)?)?`,
 ].map((p) => new RegExp(`^${p}$`, 'u'));
 
 /** The way back: offers and invites again for this number. Not "offers chalu hai kya": that is a question. */
