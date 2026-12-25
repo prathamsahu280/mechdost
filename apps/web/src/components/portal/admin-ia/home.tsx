@@ -86,7 +86,11 @@ function Attention({ allowed, queues }: { allowed: readonly AdminSection[]; queu
   );
   return (
     <div>
-      <h3 ref={title} tabIndex={-1} className={`${h3} outline-none`}>
+      <h3
+        ref={title}
+        tabIndex={-1}
+        className={`${h3} rounded-button focus-visible:outline-3 focus-visible:outline-focus`}
+      >
         {s('needsAttention')}
       </h3>
       <p role="status" className={state.stale ? 'mb-2 text-sm font-bold text-warning' : 'sr-only'}>
