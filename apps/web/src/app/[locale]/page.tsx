@@ -23,6 +23,7 @@ import { homeSegmentTiles } from '@/lib/catalogue/home-segments';
 import { DATA_MODE } from '@/lib/data-mode';
 import { firstOrderOffer } from '@/lib/first-order-offer';
 import { readOffers } from '@/lib/offers-source';
+import { HERO_KEYS, publishedContent } from '@/lib/published-content';
 import { alternatesFor } from '@/lib/seo';
 import { organizationLd, websiteLd } from '@/lib/structured-data';
 import { contactFacts } from '@/lib/contact';
@@ -62,7 +63,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
   const region = (await getTranslations('regions'))(site.defaultRegion);
   // The admin's saved layout (real mode), applied here on the server: no client code, refreshed by tag on publish.
   // The demo build shows the default order and the browser-stored choices are applied by the pre-paint script.
-  const layout = await publishedLayout();
+  // With it, the hero's texts staff published (spec 08): the same request as the strip's, so no extra wait.
+  const [layout, hero] = await Promise.all([publishedLayout(), publishedContent(locale, HERO_KEYS)]);
   const { instagramUrl } = await publishedCompany();
   const range = DATA_MODE === 'api' ? await homeRangeCards(locale) : undefined;
   const roadside = await publishedRoadside();
@@ -125,7 +127,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
           websiteLd(locale),
         ]}
       />
-      <Hero region={region} />
+      <Hero region={region} published={hero} />
       {/* Mechanic mode: the Mechanic counter right under the hero (shown only to a mechanic). */}
       <MechanicCounter />
       {/* A just-created account (founder 2026-12-02): welcome + verify-email reminder, a fixed card loaded on demand. */}

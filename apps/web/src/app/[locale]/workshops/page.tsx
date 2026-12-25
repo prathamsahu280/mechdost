@@ -3,7 +3,11 @@ import { NotebookText, Search, ThumbsUp } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { RoadsideCard } from '@/components/roadside/roadside-promo';
-import { publishedRoadside, publishedWorkshopExamplePreview } from '@/lib/site-config-content';
+import {
+  publishedLayout,
+  publishedRoadside,
+  publishedWorkshopExamplePreview,
+} from '@/lib/site-config-content';
 import { ClientMessages } from '@/components/ui/client-messages';
 import { Container, PageIntro } from '@/components/ui/page-intro';
 import { ServiceGrid } from '@/components/workshops/services/service-grid';
@@ -47,10 +51,11 @@ const PROMISES = [
 export default async function WorkshopsPage({ params }: Props) {
   const { locale } = await params;
   const t = await getTranslations('pages.workshops');
-  const [roadside, examplePreview, serviceTypes] = await Promise.all([
+  const [roadside, examplePreview, serviceTypes, layout] = await Promise.all([
     publishedRoadside(),
     publishedWorkshopExamplePreview(),
     publishedServiceTypes(locale),
+    publishedLayout(),
   ]);
   const serviceNames = Object.fromEntries((serviceTypes?.services ?? []).map((s) => [s.key, s.name]));
   return (
@@ -75,6 +80,7 @@ export default async function WorkshopsPage({ params }: Props) {
       <div
         id="finder"
         data-shine={serviceTypes?.buttonShine === false ? 'off' : 'on'}
+        data-map-default={layout.mapDefault}
         className="mt-8 scroll-mt-24"
       >
         {/* Real data mode also books from here ("Let MechDost choose") and explains API errors. */}

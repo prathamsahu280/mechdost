@@ -6,10 +6,12 @@ import type { IControl, Map as MapLibreMap, Marker, Popup, StyleSpecification } 
 import { useEffect, useRef } from 'react';
 import { siteConfig } from '@/demo/site-config';
 import { track } from '@/lib/analytics';
+import { DATA_MODE } from '@/lib/data-mode';
 import { directionsHref, mapLibreTexts, type MapUi } from '@/lib/map-ui';
 import {
   STYLE_URLS,
   localizeLabels,
+  publishedMapMode,
   saveMapMode,
   savedMapMode,
   satelliteSource,
@@ -309,7 +311,10 @@ export function WorkshopMap({
       map.current = m;
 
       // Map / Satellite (hybrid). Markers are DOM elements, so they survive every style swap.
-      let mode: MapMode = savedMapMode(siteConfig().layout.mapDefault);
+      // The demo has no API: there the admin's default is in this browser.
+      let mode: MapMode = savedMapMode(
+        DATA_MODE === 'api' ? publishedMapMode(container.current) : siteConfig().layout.mapDefault,
+      );
       const applyStyle = () => {
         if (mode === 'satellite') {
           m.setStyle(STYLE_URLS.hybridBase, hybridStyle);

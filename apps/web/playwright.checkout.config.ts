@@ -3,7 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 /**
  * The checkout of the build customers get (`e2e/checkout-sign-in.api.ts`: sign-in step, kept form, first order offer, cash
  * after a closed online payment) on a phone and a computer, and the offer on the home page, `/raipur` and the cart
- * (`e2e/first-order-offer.api.ts`), the footer's Instagram link (`e2e/footer-instagram.api.ts`) and the strip at the top (`e2e/announcement-strip.api.ts`).
+ * (`e2e/first-order-offer.api.ts`), the footer's Instagram link (`e2e/footer-instagram.api.ts`) the strip at the top (`e2e/announcement-strip.api.ts`), and the
+ * published hero texts and workshop map view (`e2e/published-home.api.ts`).
  * SMS, Firebase, the bot check, Razorpay and the API are mocked. Blocking in CI (job `web-real-mode`, 2026-12-24).
  * Needs a real-mode build with the made-up Turnstile key: locally
  * `STATE_AUDIT_TURNSTILE_KEY=audit-fake-site-key node scripts/state-audit-api-build.mjs`, then
@@ -49,6 +50,19 @@ export default defineConfig({
       name: 'offer-desktop',
       testMatch: OFFER,
       dependencies: ['offer-phone'],
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+    },
+    // After the offer files: long texts in the hero would move what they measure on the home page.
+    {
+      name: 'home-phone',
+      testMatch: 'published-home.api.ts',
+      dependencies: ['offer-desktop'],
+      use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } },
+    },
+    {
+      name: 'home-desktop',
+      testMatch: 'published-home.api.ts',
+      dependencies: ['home-phone'],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
     },
   ],

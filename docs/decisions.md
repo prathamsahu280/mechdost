@@ -1415,3 +1415,8 @@ Founder: "is their real location not there?"; "we need to somehow notify those w
 - **An address sent as chat text is not taken (B):** it would have to be guessed from ordinary text and could end up on a public page. The answer sends the link.
 - **Opening hours are not in the application (B):** there is no column for them. The owner confirms them in the portal; they never hold a workshop back.
 - **Follow-ups with the next migration:** a CHECK that a new garage application has an address and a place, as `not valid` or from a date on, because older rows have none; a column for the hours if the application should ask for them. The Garage Malik fast track asks for neither yet.
+
+## 2026-12-26 – The hero texts and the map's first view reach the real site (founder's rule "make them work")
+
+- **From the server, no new client code (B):** the hero is the largest paint. The four texts are plain HTML; the map view is an attribute the server page writes, so no prop passes through the client components.
+- **`{region}` is filled in a published hero text (B):** the editor shows the built-in lead with it as the example, so a copy of the example never shows the braces to a customer.
