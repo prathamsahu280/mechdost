@@ -36,6 +36,7 @@ const EVERY_COUNT = {
   ordersToday: 12,
   gmvTodayPaise: 4_589_900,
   homeToday: true,
+  analyticsGlance: true,
 };
 const home = (state: Opening['state'], more: Partial<Opening> = {}): Opening => ({
   role: 'admin',
@@ -993,7 +994,8 @@ test.describe('the search of the admin', () => {
           path: /^\/admin\/ustaad\/reserved-names$/,
           reply: () => ({
             body: {
-              names: ['MechDost', 'Official', 'Support', 'Admin', 'Castrol'].map((name, i) => ({
+              // Ten: the filter stands over a list longer than the window (eight rows; spec 08 "stage 2").
+              names: ['MechDost', 'Official', 'Support', 'Admin', 'Castrol', ...'ABCDE'].map((name, i) => ({
                 id: `0190a000-0000-7000-8000-00000000000${String(i)}`,
                 name,
                 active: true,
@@ -1015,7 +1017,7 @@ test.describe('the search of the admin', () => {
     }
     await expect(page.getByRole('button', { name: /^Show all \(/ })).toHaveCount(0);
     await page.getByPlaceholder(en.adminShell.filterPlaceholder).fill('castrol');
-    await expect(page.getByText(`${en.adminShell.showing} 1 ${en.adminShell.of} 5`)).toBeVisible();
+    await expect(page.getByText(`${en.adminShell.showing} 1 ${en.adminShell.of} 10`)).toBeVisible();
     await expect(
       page.locator('[data-portal-section] li:visible').filter({ hasText: 'MechDost' }),
     ).toHaveCount(0);
