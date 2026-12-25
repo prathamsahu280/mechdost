@@ -9,6 +9,10 @@ Founder, on a laptop: "im still not able to easily access it ... its just not so
 - **Review of the same day (FIX, one must-fix):** a request opened from Home closed itself for staff with "Mine" on; now every record named by an address is asked for by itself. Rows by urgency, right tabs, counts only for who can act, nothing drawn before the switch is known, 17 more search words, old tab bookmarks, the every-city rule in the shop header's search.
 - **Found on the way and fixed:** a jump from the search to a meter of Usage & limits or another settings category went nowhere; Home showed a refund's internal id; a community manager's Home always said "could not load".
 
+**Second review (`1188036f1`), N1 to N4 done:** after "Approve" on one refund the panel could turn into the next refund of the same checkout, under the same button. The panel is bound to one record by its own id now, and a refund's notice carries the refund's id.
+
+**Gates on the code of `e0221c0b5`, this PC, 25 December, all exit 0:** typecheck and full lint of shared, db, api and web (zero warnings); real build; JS gate (`/checkout` 178.8 KB, the same as main); web 5202, shared 2169; Home, search and record spec 96. Still running when this was written: the Hindi admin crawl, the audit rows, 68 db files, the whole api suite.
+
 **Release:** API first, then the website, as `release.sh` does: the new website needs the new fields of the overview and the visitors report. No migration, no new permission. After the deploy open Home once as super admin: the "turn on notifications" card, while it shows, pushes the list below the fold.
 
 **Left for the next stages:** records in the search; a code in the notice "new application"; the interim filter bar on the last list screens; "Show as a table" reads the days as plain cells, like every chart table of the admin.
