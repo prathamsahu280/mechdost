@@ -7,7 +7,20 @@ Founder, 2026-12-25, about the Workshops page and the two approved workshops nob
 - **E:** a workshop gives its address and its place on the map when it applies; the approval copies both.
 - **F:** owners of approved workshops without a place are told (bell and email, WhatsApp once Meta has approved `workshop_add_location` and it is switched on) at once, after 3 and after 10 days; they finish the listing in the portal or by sending a location in the WhatsApp chat; staff get a notice, a count on Home and three separate steps.
 
-**Checked on this branch (this PC):** @@CHECKS@@
+**Main (`c865bd28b`, admin stage 1) is merged in.** Workshop changes are one thing with its Home: main's count, and the request as a row of "Waiting for you" that opens it (`?tab=changes&open=<id>`), like the staff notice.
+
+**Checked so far (this PC, 25 December, 18:45). Heavy runs wait for the lead (launch offer first).**
+
+| Check                                                                                                           | On                         | Result                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| web typecheck; lint of the web files this branch changed                                                        | `4efbc802b`, merged        | exit 0                                                                                                                     |
+| db: listing, analytics, overview counts, applications (79); web: Home and search (247)                          | merged, before `4efbc802b` | green                                                                                                                      |
+| whole db suite                                                                                                  | before the merge           | 3430 passed, 11 skipped (import folders that are not in this worktree)                                                     |
+| Hindi crawl of `/hi/workshops…`, `/hi/partner…` and the like                                                    | before the merge           | 98 of 98                                                                                                                   |
+| JS gate                                                                                                         | before the merge           | green, `/workshops` 176.3, `/checkout` 178.9                                                                               |
+| the four browser specs of this branch; applying as a workshop                                                   | before the merge           | 65 of 69 and 41 of 42; the five are wrong locators, corrected, **not run again**                                           |
+| audit rows of the owner's block, the staff's box and the portal                                                 | before the merge           | 69 of 69; the rows of `/workshops` were red on 14.5 px text and a 10 px gap (both from main), corrected, **not run again** |
+| full lint of four packages, whole web, api and shared suites, the row on Home in a browser, the demo-build spec | merged                     | **not run**                                                                                                                |
 
 **Behaviour that changed on purpose:** approving a pin no longer marks the location as checked by itself. **Release order:** API first, then the website (new event names). **After the release:** the worker tells the owners of the two workshops within ten minutes, between 9 and 21 h.
 
