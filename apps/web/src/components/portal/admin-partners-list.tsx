@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AdminMechanicList, type AdminMechanicDto } from '@mechdost/shared/admin-partners-api';
 import { AdminShopList, type AdminShopRowDto } from '@mechdost/shared/shop-api';
 import type { AdminWorkshop } from '@mechdost/shared/service-api';
+import { listingStage } from '@mechdost/shared/workshop-listing';
 import { adminApi } from '@/lib/admin-api';
 import { istDayTime } from '@/lib/admin-shop-form';
 import { track } from '@/lib/analytics';
@@ -18,6 +19,7 @@ import { AdminHeaderActions } from './admin-page-header';
 import { useAdminWorkshops, WorkshopEditor, WorkshopRow } from './admin-workshops-api';
 import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
+import { RecordMissing, useOpenRecord } from './admin-ia/open-record';
 import { SidePanel } from './admin-ia/side-panel';
 import { ApiListState, LoadMore } from './api-list-state';
 import { portalPrimary } from './portal-styles';
@@ -40,6 +42,8 @@ export interface PartnerListRow {
   place: string;
   pincode: string | null;
   status: PartnerStatus;
+  /** An approved workshop customers cannot see yet, and whose turn it is (founder 2026-12-25). */
+  listing?: 'owner' | 'decide' | 'check' | 'publish';
 }
 
 /** Kind chips combine as "either", status chips as "either"; the two groups narrow each other. */
@@ -54,7 +58,8 @@ export function partnerMatches(row: PartnerListRow, flags: readonly string[]): b
   const wantsPaused = flags.includes('paused');
   if (wantsPending || wantsPaused) {
     const hit =
-      (wantsPending && row.status === 'pending') ||
+      (wantsPending &&
+        (row.status === 'pending' || (row.listing !== undefined && row.listing !== 'owner'))) ||
       (wantsPaused && (row.status === 'paused' || row.status === 'suspended'));
     if (!hit) return false;
   }
@@ -71,6 +76,12 @@ export const shopRow = (s: AdminShopRowDto, locale: string): PartnerListRow => (
   status: s.status,
 });
 
+/** The stage of a workshop that is on its way to the customers; none for a live or a stopped one. */
+function onItsWay(w: AdminWorkshop): Pick<PartnerListRow, 'listing'> {
+  const stage = w.listing ? listingStage({ ...w, ...w.listing }) : 'live';
+  return stage === 'live' || stage === 'stopped' ? {} : { listing: stage };
+}
+
 export const workshopRow = (w: AdminWorkshop, locale: string): PartnerListRow => ({
   key: `workshop:${w.id}`,
   kind: 'workshop',
@@ -79,6 +90,7 @@ export const workshopRow = (w: AdminWorkshop, locale: string): PartnerListRow =>
   place: locale === 'hi' && w.areaHi ? w.areaHi : w.area,
   pincode: w.pincode,
   status: w.status,
+  ...onItsWay(w),
 });
 
 export const mechanicRow = (m: AdminMechanicDto): PartnerListRow => ({
@@ -112,9 +124,14 @@ export function PartnerRows({
     {
       id: 'status',
       header: s('colStatus'),
-      render: (r) => (
-        <StatusBadge code={STATUS_TONE[r.status]}>{t(`partnersStatus_${r.status}`)}</StatusBadge>
-      ),
+      render: (r) =>
+        r.listing ? (
+          <StatusBadge tone={r.listing === 'owner' ? 'muted' : 'warning'}>
+            {t(`wsl_row_${r.listing}`)}
+          </StatusBadge>
+        ) : (
+          <StatusBadge code={STATUS_TONE[r.status]}>{t(`partnersStatus_${r.status}`)}</StatusBadge>
+        ),
     },
     {
       id: 'name',
@@ -225,7 +242,14 @@ export function AdminPartnersList() {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState(false);
   const last = useRef<PartnerListRow | null>(null);
-  const current = all.find((r) => r.key === open) ?? null;
+  // A row on Home, a hint after an approval: `?open=<id>` names a partner of this list.
+  const { open: named, close: closeNamed } = useOpenRecord();
+  const forget = () => {
+    if (named !== null) closeNamed();
+  };
+  const inList = named === null ? null : (all.find((r) => r.id === named) ?? null);
+  const settled = !shops.loading && workshopLoad.kind !== 'loading';
+  const current = all.find((r) => r.key === open) ?? (creating ? null : inList);
   if (current) last.current = current;
   const refresh = useCallback(async () => {
     await Promise.all([shops.reload(), reloadWorkshops(), reloadMechanics()]);
@@ -234,9 +258,11 @@ export function AdminPartnersList() {
     track('click', { id, path: window.location.pathname });
     setEditing(false);
     setCreating(false);
+    forget();
     setOpen(key);
   };
   const close = () => {
+    forget();
     setOpen(null);
     setCreating(false);
     setEditing(false);
@@ -282,6 +308,7 @@ export function AdminPartnersList() {
             data-disclosure-trigger="workshop-new"
             onClick={() => {
               track('click', { id: 'admin_partners_add_workshop', path: window.location.pathname });
+              forget();
               setOpen(null);
               setCreating(true);
             }}
@@ -301,6 +328,7 @@ export function AdminPartnersList() {
         total={all.length}
         searchPlaceholder={t('partners_searchPlaceholder')}
       />
+      <RecordMissing missing={named !== null && settled && inList === null} />
       <ApiListState
         loading={loading}
         error={error}

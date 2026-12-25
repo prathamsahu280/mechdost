@@ -150,6 +150,8 @@ export const AdminOverviewDto = z.object({
   quotesWaiting: Count.nullable(),
   /** Workshops' pin and GSTIN changes (`partners:approve`). */
   workshopChangesPending: Count.nullable(),
+  /** Approved workshops customers cannot see although their owner is done: staff check the pin, then show them (`partners:approve`). */
+  workshopsToFinish: Count.nullable().default(null),
   /** Mechanic Network verification requests whose proofs are complete, for a reviewer to decide (`ustaad:verify`). */
   verificationsPending: Count.nullable(),
   /** Reports of the Mechanic Network to decide, held posts among them; each has a due time (`ustaad:moderate`). */
@@ -177,11 +179,11 @@ export type AdminOverview = z.infer<typeof AdminOverviewDto>;
  */
 export const FEED_LIMIT = 5;
 const FeedItem = z.object({
-  /** Public code where the entity has one (order, ticket, application, roadside); the refund id otherwise. */
+  /** Public code where the entity has one (order, ticket, application, roadside); otherwise the id of the refund or the request. */
   code: z.string(),
   /** When it started waiting (ISO). */
   at: z.string(),
-  /** Short facts for the row: kind code, PIN, the order's code for a refund, or amount; never contact details. */
+  /** Short facts for the row: kind code, PIN, the order's code for a refund, the workshop's name for its change; never contact details. */
   kind: z.string().nullable(),
   amountPaise: Paise.nullable(),
 });
@@ -191,6 +193,10 @@ export const AdminFeedDto = z.object({
   applications: z.array(FeedItem).nullable(),
   roadside: z.array(FeedItem).nullable(),
   refunds: z.array(FeedItem).nullable(),
+  /** Pins and GSTINs workshops asked to change: the records behind `workshopChangesPending`. */
+  workshopChanges: z.array(FeedItem).nullable().default(null),
+  /** Workshops to check or show: the records behind `workshopsToFinish`, by the workshop's id. */
+  workshopsToFinish: z.array(FeedItem).nullable().default(null),
 });
 export type AdminFeed = z.infer<typeof AdminFeedDto>;
 

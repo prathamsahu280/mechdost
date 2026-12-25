@@ -12,4 +12,5 @@ export const WA_EVENT_LABEL = {
   'service.workshop_cancelled': 'waEvent_service_workshop_cancelled',
   'partner.order_cancelled': 'waEvent_partner_order_cancelled',
   'partner.new_service_request': 'waEvent_partner_new_service_request',
+  'workshop.listing_incomplete': 'waEvent_workshop_listing_incomplete',
 } as const satisfies Partial<Record<WhatsAppTemplateKey, string>>;

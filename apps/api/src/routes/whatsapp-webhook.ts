@@ -1,11 +1,17 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { recordDeliveryReceipt, recordWebhookEvent, wakeWhatsAppBridge } from '@mechdost/db/repo';
+import {
+  isWorkshopPlaceMessage,
+  recordDeliveryReceipt,
+  recordWebhookEvent,
+  wakeWhatsAppBridge,
+} from '@mechdost/db/repo';
 import { cleanErrorCode, cleanUnsupportedType, parseWaPickId } from '@mechdost/shared/whatsapp-autoreply';
 import { log, safeError } from '../logger';
 import { classifyOptMessage } from '@mechdost/shared/whatsapp-optout';
 import { handleOptMessage } from '../notify/wa-optout';
+import { handlePlaceMessage } from '../notify/wa-place';
 import { STAFF_BUTTON_PREFIX, handleStaffButton } from '../notify/staff-wa-button';
 import { createWhatsAppTextSender } from '../notify/whatsapp';
 import type { AppDeps, AppEnv } from '../types';
@@ -55,6 +61,12 @@ const Inbound = z.object({
   unsupported: z.object({ type: z.unknown().optional() }).optional().catch(undefined),
   errors: z
     .array(z.object({ code: z.unknown().optional() }))
+    .optional()
+    .catch(undefined),
+  // A place shared from the chat (founder 2026-12-25). Meta also sends a name, an address and a link with it: not read, so not
+  // kept. A wrong shape never fails the batch: the sender is told that we could not read it.
+  location: z
+    .object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) })
     .optional()
     .catch(undefined),
   // A tapped quick-reply button of a template (a staff alert's Approve / Route; founder 2026-12-10).
@@ -181,8 +193,25 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
       return c.text('ok', 200);
     }
     let woken = false;
-    // A "STOP NOTIFICATIONS" whose state change failed: Meta must redeliver it (see below), never a silent 200.
-    let optFailed = false;
+    // A "STOP NOTIFICATIONS" or a workshop's place that could not be stored: Meta must redeliver it (see below), never a silent 200.
+    let retry = false;
+    /** For the support bridge and the assistant. Of a location only that there was one: its coordinates are not kept. */
+    const storeInbound = async (m: z.infer<typeof Inbound>) => {
+      await recordWebhookEvent(deps.db, {
+        id: `wa:${m.id}`,
+        provider: 'whatsapp',
+        type: 'message',
+        status: 'received',
+        payload: {
+          from: m.from,
+          type: m.type,
+          timestamp: m.timestamp,
+          text: inboundText(m),
+          ...inboundMedia(m),
+          ...inboundUnsupported(m),
+        },
+      });
+    };
     for (const entry of parsed.entry) {
       for (const change of entry.changes) {
         for (const s of change.value.statuses ?? []) {
@@ -242,6 +271,31 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
             }
             continue;
           }
+          // A location: the place of the sender's own workshop, or a plain answer; never a question for the assistant. When a person
+          // is answering this number and no workshop of theirs waits for its place, it goes to the ticket like every message.
+          if (m.type === 'location') {
+            try {
+              if (!(await isWorkshopPlaceMessage(deps.db, `+${m.from}`))) {
+                await storeInbound(m);
+                woken = true;
+                continue;
+              }
+              await handlePlaceMessage(
+                { db: deps.db, send: createWhatsAppTextSender(cfg), limiter: deps.rateLimiter },
+                {
+                  id: m.id,
+                  from: m.from,
+                  timestamp: m.timestamp,
+                  place: m.location ? { lat: m.location.latitude, lng: m.location.longitude } : null,
+                },
+              );
+            } catch (error: unknown) {
+              // Rolled back as a whole, so Meta's redelivery files it once.
+              retry = true;
+              log('error', 'wa_place_failed', { requestId: c.get('requestId'), ...safeError(error) });
+            }
+            continue;
+          }
           // "STOP NOTIFICATIONS" / "START NOTIFICATIONS" (and a lone STOP, which only explains): handled here, before the support
           // bridge and the assistant, so it costs no model call and never becomes a ticket (spec 10).
           const opt = m.type === 'text' && m.text ? classifyOptMessage(m.text.body) : null;
@@ -254,25 +308,12 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
             } catch (error: unknown) {
               // The change and the event row are one transaction, so a failure leaves no trace: the redelivery applies it
               // once. The rest of the batch is still handled now (each message is recorded once, so a redelivery repeats none).
-              optFailed = true;
+              retry = true;
               log('error', 'wa_optout_failed', { requestId: c.get('requestId'), ...safeError(error) });
             }
             continue;
           }
-          await recordWebhookEvent(deps.db, {
-            id: `wa:${m.id}`,
-            provider: 'whatsapp',
-            type: 'message',
-            status: 'received',
-            payload: {
-              from: m.from,
-              type: m.type,
-              timestamp: m.timestamp,
-              text: inboundText(m),
-              ...inboundMedia(m),
-              ...inboundUnsupported(m),
-            },
-          });
+          await storeInbound(m);
           woken = true;
         }
       }
@@ -280,7 +321,7 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
     // Messages stored: wake the worker's bridge now instead of its next 2 s tick. Best effort, never fails the webhook.
     if (woken) await wakeWhatsAppBridge(deps.db).catch(() => undefined);
     // Meta retries a non-2xx delivery: a person who asked to stop must not be left switched on by a lost 200.
-    if (optFailed) return c.text('retry', 500);
+    if (retry) return c.text('retry', 500);
     return c.text('ok', 200);
   });
 

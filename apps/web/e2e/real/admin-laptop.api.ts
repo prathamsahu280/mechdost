@@ -467,6 +467,7 @@ test('counts another tab of the same person has just read are used here; somebod
           'codRequestsPending',
           'quotesWaiting',
           'workshopChangesPending',
+          'workshopsToFinish',
           'verificationsPending',
           'networkReportsOpen',
           'recordFlagsOpen',

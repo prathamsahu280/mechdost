@@ -1,7 +1,8 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import Link from 'next/link';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import {
   AdminWorkshopChangeList,
   MechanicStandingSaved,
@@ -20,10 +21,12 @@ import {
 } from '@mechdost/shared/partner-codes';
 import { adminApi, type ResponseSchema } from '@/lib/admin-api';
 import { downloadExportFile, saveBlob } from '@/lib/admin-exports-api';
+import { land } from '@/lib/admin-hash-target';
 import { track } from '@/lib/analytics';
 import { formatDate, formatPrice } from '@/lib/format';
 import { useAdminCan } from '@/lib/use-admin-permissions';
 import { useDisclosureFocus } from '@/lib/use-disclosure-focus';
+import { RecordMissing, useNamedRecord, useOpenRecord } from './admin-ia/open-record';
 import { MechanicRoadsideLine, type AdminMechanicRsaProfile } from './admin-mechanic-roadside';
 import { EmptyState, StatusBadge, adminCard } from './admin-ui';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
@@ -310,10 +313,25 @@ export function AdminWorkshopChangesApi() {
   const t = useTranslations('portal');
   const { data: page, failed, load } = useList('/admin/workshop-changes', AdminWorkshopChangeList);
   const data = page?.changes ?? null;
-  const [said, setSaid] = useState('');
+  const [said, setSaid] = useState<{ text: string; workshopId?: string | undefined } | null>(null);
+  const locale = useLocale();
+  // A row on Home and the staff notice name one request (`?open=<id>`): its card comes into view, or the page says it is gone.
+  const { open, close } = useOpenRecord();
+  const named = data?.find((c) => c.id === open) ?? null;
+  const { missing, acted } = useNamedRecord({
+    open,
+    close,
+    inList: named,
+    settled: data !== null && !failed,
+  });
+  const namedId = named?.id ?? null;
+  useEffect(() => {
+    const card = namedId === null ? null : document.getElementById(`wchange-${namedId}`);
+    return card ? land(card) : undefined;
+  }, [namedId]);
   // A decided row leaves the list: say what happened and put focus on the heading (WCAG 2.4.3, 4.1.3).
-  const decided = (message: string) => {
-    setSaid(message);
+  const decided = (text: string, workshopId?: string) => {
+    setSaid({ text, workshopId });
     document.getElementById('admin-wchanges-title')?.focus();
   };
   return (
@@ -323,8 +341,21 @@ export function AdminWorkshopChangesApi() {
       </h3>
       <p className="mt-1 text-sm text-muted">{t('wchanges_lead')}</p>
       <p role="status" className="mt-2 min-h-5 text-sm font-bold text-ink">
-        {said}
+        {said?.text}
+        {/* Approved is not yet visible: the next two presses are on the workshop itself. */}
+        {said?.workshopId ? (
+          <>
+            {' '}
+            <Link
+              href={`${locale === 'hi' ? '/hi' : ''}/admin/partners?open=${encodeURIComponent(said.workshopId)}`}
+              className="text-accent-soft-text underline underline-offset-2"
+            >
+              {t('wchanges_openWorkshop')}
+            </Link>
+          </>
+        ) : null}
       </p>
+      <RecordMissing missing={missing} />
       <div className="mt-1" aria-busy={data === null && !failed ? true : undefined}>
         {failed ? (
           <LoadFailed onRetry={() => void load()} />
@@ -335,7 +366,16 @@ export function AdminWorkshopChangesApi() {
         ) : (
           <ul className="space-y-3">
             {data.map((c) => (
-              <WorkshopChangeRow key={c.id} change={c} onDecided={load} onDone={decided} />
+              <WorkshopChangeRow
+                key={c.id}
+                change={c}
+                mapOpen={data.length === 1 || c.id === open}
+                onDecided={async () => {
+                  await load();
+                  if (c.id === open) acted();
+                }}
+                onDone={decided}
+              />
             ))}
           </ul>
         )}
@@ -344,17 +384,31 @@ export function AdminWorkshopChangesApi() {
   );
 }
 
+const AdminPlaceMap = lazy(() => import('./admin-place-map'));
+
+/** How the owner gave the place: a code in the request, a phrase for staff. */
+const HOW_PLACED: Record<string, 'wsl_how_gps' | 'wsl_how_search' | 'wsl_how_pin' | 'wsl_how_whatsapp'> = {
+  gps: 'wsl_how_gps',
+  search: 'wsl_how_search',
+  pin: 'wsl_how_pin',
+  whatsapp: 'wsl_how_whatsapp',
+};
+
 const str = (v: unknown) => (typeof v === 'string' ? v : null);
 const num = (v: unknown) => (typeof v === 'number' ? v : null);
 
-function WorkshopChangeRow({
+export function WorkshopChangeRow({
   change: c,
+  mapOpen,
   onDecided,
   onDone,
 }: {
   change: AdminWorkshopChangeDto;
+  /** Its map is there at once; in a list of several each opens with a press, not all of them together. */
+  mapOpen: boolean;
   onDecided: () => Promise<void>;
-  onDone: (message: string) => void;
+  /** What happened, and the workshop that staff still have to finish. */
+  onDone: (message: string, workshopId?: string) => void;
 }) {
   const t = useTranslations('portal');
   const locale = useLocale();
@@ -365,6 +419,8 @@ function WorkshopChangeRow({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const id = `wchange-${c.id}`;
+  const [map, setMap] = useState(mapOpen);
+  if (mapOpen && !map) setMap(true);
   useDisclosureFocus(rejecting ? id : null);
   const lat = num(c.payload.lat);
   const lng = num(c.payload.lng);
@@ -384,20 +440,26 @@ function WorkshopChangeRow({
     });
     setBusy(false);
     if (!res.ok) {
-      setError(res.code === 'ALREADY_DECIDED' ? 'wchanges_errDecided' : 'wchanges_errSave');
-      if (res.code === 'ALREADY_DECIDED') await onDecided();
+      if (res.code !== 'ALREADY_DECIDED') {
+        setError('wchanges_errSave');
+        return;
+      }
+      // A colleague was first: this row goes away with the reload, so its parent says it.
+      await onDecided();
+      onDone(t('wchanges_errDecided'));
       return;
     }
     track('click', {
       id: approve ? 'admin_workshop_change_approve' : 'admin_workshop_change_reject',
       path: window.location.pathname,
     });
-    onDone(approve ? t('wchanges_approved') : t('wchanges_rejected'));
     await onDecided();
+    if (approve && c.kind === 'location' && !c.live) onDone(t('wchanges_moved'), c.workshopId);
+    else onDone(approve ? t('wchanges_approved') : t('wchanges_rejected'));
   }
 
   return (
-    <li className="rounded-tile border border-line-card p-4">
+    <li id={id} className="rounded-tile border border-line-card p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p id={`${id}-name`} data-user-content className="font-heading text-base font-extrabold text-ink">
@@ -409,13 +471,37 @@ function WorkshopChangeRow({
         </div>
         <StatusBadge tone="warning">{t(`wchanges_kind_${c.kind}`)}</StatusBadge>
       </div>
-      <p className="mt-2 text-sm text-ink">
-        {c.kind === 'location'
-          ? `${t('wchanges_newPin', { lat: lat?.toFixed(5) ?? '—', lng: lng?.toFixed(5) ?? '—' })}${pin ? ` · ${pin}` : ''}`
-          : gstin
-            ? t('wchanges_newGstin', { gstin })
-            : t('wchanges_noGstin')}
-      </p>
+      {c.kind === 'location' && lat !== null && lng !== null ? (
+        <div className="mt-3 space-y-2">
+          <p className="text-sm text-ink">
+            {t('wsl_sentBy', { how: t(HOW_PLACED[str(c.payload.source) ?? ''] ?? 'wsl_how_portal') })}
+            {num(c.payload.accuracyM) === null
+              ? ''
+              : ` ${t('wsl_accuracy', { meters: num(c.payload.accuracyM) ?? 0 })}`}
+            {pin ? ` ${t('wsl_newPincode', { pin })}` : ''}
+          </p>
+          {map ? (
+            <Suspense fallback={<div className="skeleton h-64 rounded-card tab:h-80" aria-hidden="true" />}>
+              <AdminPlaceMap place={{ lat, lng }} before={c.current ?? null} />
+            </Suspense>
+          ) : (
+            <button
+              type="button"
+              className={portalQuiet}
+              aria-describedby={`${id}-name`}
+              onClick={() => {
+                setMap(true);
+              }}
+            >
+              {t('wsl_showMap')}
+            </button>
+          )}
+        </div>
+      ) : (
+        <p className="mt-2 text-sm text-ink">
+          {gstin ? t('wchanges_newGstin', { gstin }) : t('wchanges_noGstin')}
+        </p>
+      )}
       {mayDecide ? (
         <div className="mt-3 space-y-2">
           {rejecting ? (

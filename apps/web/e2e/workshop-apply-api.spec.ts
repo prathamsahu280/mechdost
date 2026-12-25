@@ -126,10 +126,31 @@ async function boot(
   );
 }
 
+/** Standing at the workshop: the phone gives the place, and nothing of it leaves the page before the form is sent. */
+async function standAtWorkshop(page: Page) {
+  await page.context().grantPermissions(['geolocation']);
+  await page.context().setGeolocation({ latitude: 21.2335, longitude: 81.6612, accuracy: 12 });
+  await page.getByRole('button', { name: /Set the workshop's location|वर्कशॉप की लोकेशन चुनें/ }).click();
+  const d = page.getByRole('dialog');
+  await expect(
+    d.getByRole('heading', { name: /Where is your workshop\?|आपकी वर्कशॉप कहाँ है\?/ }),
+  ).toBeVisible();
+  await d.getByRole('button', { name: /^Use my location$|^मेरी लोकेशन/ }).click();
+  await d.getByRole('button', { name: /^Confirm this location$|^यह जगह पक्की करें$/ }).click();
+  await expect(d).toBeHidden();
+}
+
 async function fill(page: Page, over: { business?: string; pincode?: string; promise?: boolean } = {}) {
   await page.locator('#apply-name').fill('Raju Sahu');
   await page.locator('#apply-business').fill(over.business ?? 'Sahu Auto Works');
+  await page.locator('#apply-house').fill('Shop 7');
+  await page.locator('#apply-street').fill('Pachpedi Naka Road');
+  await page.locator('#apply-landmark').fill('Opposite the pump');
   await page.locator('#apply-pincode').fill(over.pincode ?? '492001');
+  if (
+    (await page.getByRole('button', { name: /Set the workshop's location|वर्कशॉप की लोकेशन चुनें/ }).count()) > 0
+  )
+    await standAtWorkshop(page);
   await page.locator('input[name="applicantRole"][value="manager"]').check();
   await page.locator('input[name="vehicles"][value="2W"]').check();
   await page.locator('input[name="vehicles"][value="EV"]').check();
@@ -180,6 +201,8 @@ test.describe('apply as a workshop (real mode)', () => {
     await submit(page).click();
     await expect(page.locator('#apply-name')).toBeFocused();
     await expect(page.locator('#apply-applicantRole-error')).toHaveText('Choose owner or manager.');
+    await expect(page.locator('#apply-house-error')).toBeVisible();
+    await expect(page.locator('#apply-location-error')).toHaveText("Set your workshop's place on the map.");
     expect(s.posts).toHaveLength(0);
 
     await fill(page);
@@ -191,6 +214,9 @@ test.describe('apply as a workshop (real mode)', () => {
         name: 'Raju Sahu',
         business: 'Sahu Auto Works',
         pincode: '492001',
+        addressLine: 'Shop 7, Pachpedi Naka Road',
+        landmark: 'Opposite the pump',
+        location: { lat: 21.2335, lng: 81.6612, accuracyM: 12, source: 'gps' },
         applicantRole: 'manager',
         vehicles: ['2W', 'EV'],
         details: 'Two-wheeler workshop on GE Road with four bays and two mechanics.',
@@ -215,6 +241,20 @@ test.describe('apply as a workshop (real mode)', () => {
     s.post = null;
     await submit(page).click();
     await expect(page).toHaveURL(new RegExp(`/partners/applications/${CODE}`));
+  });
+
+  test('a place the server says is outside Chhattisgarh lands on the location, with the words for it', async ({
+    page,
+  }) => {
+    const s = server({ post: { status: 422, code: 'LOCATION_OUTSIDE_REGION' } });
+    await boot(page, s);
+    await page.goto('/partners/apply/garage');
+    await fill(page);
+    await submit(page).click();
+    await expect(page.locator('#apply-location-error')).toHaveText(
+      'This place is outside Chhattisgarh. Set the pin on your workshop.',
+    );
+    await expect(page.locator('#apply-location')).toBeFocused();
   });
 
   test('from the workshop QR code: a sent application counts once for that link, a refused one does not', async ({
@@ -242,7 +282,7 @@ test.describe('apply as a workshop (real mode)', () => {
     await page.goto('/partners/apply/garage');
     await fill(page);
     await submit(page).click();
-    await expect(page.locator('main p[role="status"]:not(.sr-only)')).toContainText(CODE);
+    await expect(page.locator('main p[role="status"]').filter({ hasText: CODE })).toBeVisible();
     await expect(page.locator('form')).toHaveCount(0);
   });
 
@@ -266,7 +306,7 @@ test.describe('apply as a workshop (real mode)', () => {
     const application = { code: CODE, status: 'in_review' as const, createdAt: new Date(NOW).toISOString() };
     await boot(page, server({ mine: { application, labourPromiseDays: null } }));
     await page.goto('/partners/apply/garage');
-    await expect(page.locator('main p[role="status"]:not(.sr-only)')).toContainText(CODE);
+    await expect(page.locator('main p[role="status"]').filter({ hasText: CODE })).toBeVisible();
     await expect(page.getByRole('link', { name: 'See your application' })).toHaveAttribute(
       'href',
       `/partners/applications/${CODE}`,

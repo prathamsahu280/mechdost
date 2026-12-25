@@ -3,7 +3,7 @@
 import { LocateFixed, MapPin, Search } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useLocale, useTranslations } from 'next-intl';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { Location } from '@mechdost/shared/partners';
 import { track } from '@/lib/analytics';
 import type { PickPoint } from './location-map';
@@ -21,23 +21,32 @@ interface Result {
 }
 
 /**
- * "Where is your shop?" (design 2026-11-13): use my location, search for the area (on Search, never as you type:
+ * "Where is your shop?", or your workshop (design 2026-11-13; workshops since 2026-12-25): use my location, search for the area (on Search, never as you type:
  * Nominatim policy), or tap / drag the pin; then confirm. Search and "use my location" work without the map, so a
  * seller can finish even if the map does not load.
  */
 export function LocationPicker({
+  place = 'shop',
   value,
   onChange,
+  primary = false,
   invalid,
   describedBy,
 }: {
+  /** What stands there: only the words change. */
+  place?: 'shop' | 'workshop';
   value: Location | null;
   onChange: (location: Location) => void;
+  /** The one main button of its screen, not a field of a form. */
+  primary?: boolean;
   invalid?: boolean;
   describedBy?: string;
 }) {
   const t = useTranslations('apply');
   const locale = useLocale();
+  const w = place === 'workshop';
+  // Two pickers can stand on one page (an owner of two workshops).
+  const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState<Location | null>(value);
   const [center, setCenter] = useState<PickPoint | null>(value ? { lat: value.lat, lng: value.lng } : null);
@@ -124,10 +133,14 @@ export function LocationPicker({
         onClick={open}
         aria-invalid={invalid === true ? true : undefined}
         aria-describedby={describedBy}
-        className="press inline-flex min-h-11 items-center gap-2 rounded-button border border-input-border bg-surface px-5 text-sm font-bold text-ink hover:bg-pill"
+        className={`press inline-flex min-h-11 items-center gap-2 rounded-button px-5 text-sm font-bold ${
+          primary
+            ? 'bg-accent-button text-white hover:bg-accent-button-hover'
+            : 'border border-input-border bg-surface text-ink hover:bg-pill'
+        }`}
       >
         <MapPin aria-hidden="true" className="size-4" />
-        {value ? t('locationChange') : t('locationButton')}
+        {value ? t('locationChange') : t(w ? 'wsLocationButton' : 'locationButton')}
       </button>
       {value ? (
         <p className="mt-2 text-sm text-ink" role="status">
@@ -137,12 +150,12 @@ export function LocationPicker({
 
       <dialog
         ref={dialog}
-        aria-labelledby="location-dialog-title"
+        aria-labelledby={`${id}-title`}
         className="m-auto w-[min(100%-2rem,42rem)] rounded-dialog border border-line-card bg-surface p-0 text-ink shadow-dialog"
       >
         <div className="space-y-4 p-5">
-          <h2 id="location-dialog-title" className="font-heading text-lg font-extrabold">
-            {t('locationDialogTitle')}
+          <h2 id={`${id}-title`} className="font-heading text-lg font-extrabold">
+            {t(w ? 'wsLocationDialogTitle' : 'locationDialogTitle')}
           </h2>
           <button
             type="button"
@@ -154,16 +167,16 @@ export function LocationPicker({
             {busy === 'gps' ? t('locationLocating') : t('locationUseMine')}
           </button>
           <div role="search" className="flex gap-2">
-            <label htmlFor="location-search" className="sr-only">
-              {t('locationSearchLabel')}
+            <label htmlFor={`${id}-search`} className="sr-only">
+              {t(w ? 'wsLocationSearchLabel' : 'locationSearchLabel')}
             </label>
             <input
-              id="location-search"
+              id={`${id}-search`}
               type="search"
               value={query}
               minLength={3}
               maxLength={120}
-              placeholder={t('locationSearchLabel')}
+              placeholder={t(w ? 'wsLocationSearchLabel' : 'locationSearchLabel')}
               onChange={(e) => {
                 setQuery(e.target.value);
               }}
@@ -216,7 +229,7 @@ export function LocationPicker({
               <LocationMap
                 center={center}
                 locale={locale}
-                label={t('locationPin')}
+                label={t(w ? 'wsLocationPin' : 'locationPin')}
                 onPick={(p) => {
                   setDraft({ ...p, accuracyM: 10, source: 'pin' });
                 }}
@@ -226,7 +239,8 @@ export function LocationPicker({
               />
             </>
           )}
-          {draft ? (
+          {/* Only a phone measures; a pin set by hand or a search result is a guess. */}
+          {draft?.source === 'gps' ? (
             <p className="text-sm text-muted">{t('locationAccuracy', { meters: draft.accuracyM })}</p>
           ) : null}
           <div className="flex flex-wrap justify-end gap-2">

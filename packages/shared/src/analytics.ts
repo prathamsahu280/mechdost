@@ -364,7 +364,7 @@ export interface ServerEventProps
   /** Workshops tier 1 (spec 06, 07): hourly slots, self-edit, reschedule and the acceptance timeout. */
   workshop_slot_capacity_set: { workshopId: string; hour: number; capacity: number };
   workshop_profile_saved: { workshopId: string; fields: string[]; busy: boolean; by: 'workshop' };
-  workshop_change_requested: { workshopId: string; kind: 'location' | 'gstin' };
+  workshop_change_requested: { workshopId: string; kind: 'location' | 'gstin'; via?: 'portal' | 'whatsapp' };
   workshop_change_decided: { workshopId: string; kind: 'location' | 'gstin'; approved: boolean };
   service_slot_booked: { requestCode: string; workshopId: string; hour: number };
   service_rescheduled: {
@@ -1039,6 +1039,11 @@ const AUTH_FAIL_CODE = z.string().regex(new RegExp(CODE_ATTEMPT_FAIL_PATTERN));
 const CHECKOUT_SIGN_IN_REASONS = ['guest', 'session_ended'] as const;
 const EMAIL_ACTION_MODES = ['verifyEmail', 'resetPassword', 'recoverEmail', 'verifyAndChangeEmail'] as const;
 
+/** The ways into "Let MechDost choose" on /workshops (`apps/web/src/lib/workshop-choose.ts`). */
+const CHOOSE_ENTRY = z.enum(['empty', 'card', 'not_sure', 'link']);
+/** The chips of the service picker (`apps/web/src/lib/service-picker.ts`). */
+const SERVICE_CHIP = z.enum(['popular', 'care', 'fix', 'tyrebat', 'comfort']);
+
 export const CLIENT_EVENT_SCHEMAS = {
   // Ustaad Network (spec 23 § 16), kept in their own file.
   ...USTAAD_CLIENT_EVENT_SCHEMAS,
@@ -1489,9 +1494,12 @@ export const CLIENT_EVENT_SCHEMAS = {
   service_tile_clicked: z
     .object({
       serviceKey: id,
+      // `workshops_all` was the second grid of the page, gone since 2026-12-25; older events keep it.
       surface: z.enum(['workshops', 'workshops_all', 'service_page']),
       position: z.number().int().min(0).max(40),
       popular: z.boolean(),
+      /** The chip that was chosen when the tile was pressed (since 2026-12-25). */
+      group: SERVICE_CHIP.optional(),
     })
     .strict(),
   service_sheet_opened: z.object({ serviceKey: id, vehicleType: z.enum(['2W', '4W']) }).strict(),
@@ -1499,7 +1507,25 @@ export const CLIENT_EVENT_SCHEMAS = {
     .object({ serviceKey: id, vehicleType: z.enum(['2W', '4W']), via: z.enum(['sheet', 'page']) })
     .strict(),
   service_full_details_opened: z.object({ serviceKey: id }).strict(),
-  service_group_selected: z.object({ group: z.enum(['care', 'fix', 'tyrebat', 'comfort']) }).strict(),
+  service_group_selected: z.object({ group: SERVICE_CHIP }).strict(),
+  // "Let MechDost choose" as a pop-up (founder 2026-12-25): which button opened it (`link` = its address), how it was left,
+  // and what pressing "Send request" led to. The request itself stays `booking_confirmed`.
+  // "Finish your listing" in the workshop portal (founder 2026-12-25): the owner sent this part.
+  workshop_listing_step: z.object({ step: z.enum(['address', 'pin', 'hours']) }).strict(),
+  workshop_choose_opened: z.object({ entry: CHOOSE_ENTRY }).strict(),
+  workshop_choose_closed: z
+    .object({
+      entry: CHOOSE_ENTRY,
+      how: z.enum(['button', 'esc', 'backdrop', 'back']),
+      sent: z.boolean(),
+    })
+    .strict(),
+  workshop_choose_submitted: z
+    .object({
+      entry: CHOOSE_ENTRY,
+      result: z.enum(['sent', 'invalid', 'sign_in', 'verify', 'refused']),
+    })
+    .strict(),
   service_vehicle_selected: z.object({ vehicleType: z.enum(['2W', '4W']) }).strict(),
   service_filter_cleared: z.object({ serviceKey: id }).strict(),
   booking_confirmed: z.object({ code: id, workshop: id, demo: z.boolean(), ...FIRST_TOUCH_SHAPE }).strict(),

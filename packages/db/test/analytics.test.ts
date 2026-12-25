@@ -665,6 +665,7 @@ describe('admin overview queues', () => {
       codRequestsPending: null,
       quotesWaiting: null,
       workshopChangesPending: null,
+      workshopsToFinish: null,
       verificationsPending: null,
       networkReportsOpen: null,
       recordFlagsOpen: null,
@@ -709,6 +710,7 @@ describe('admin Home feed', () => {
     expect(feed.applications).toBeNull();
     expect(feed.roadside).toBeNull();
     expect(feed.refunds).toBeNull();
+    expect(feed.workshopChanges).toBeNull();
   });
 
   it('never returns more than the limit and runs every queue query for an all-cities scope', async () => {
@@ -722,10 +724,19 @@ describe('admin Home feed', () => {
         applications: all,
         refunds: all,
         roadside: all,
+        workshopChanges: all,
       },
       limit: 1,
     });
-    for (const q of [feed.orders, feed.tickets, feed.applications, feed.roadside, feed.refunds])
+    for (const q of [
+      feed.orders,
+      feed.tickets,
+      feed.applications,
+      feed.roadside,
+      feed.refunds,
+      feed.workshopChanges,
+      feed.workshopsToFinish,
+    ])
       expect((q ?? []).length).toBeLessThanOrEqual(1);
   });
 });

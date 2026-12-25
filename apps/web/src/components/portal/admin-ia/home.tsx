@@ -15,7 +15,7 @@ import { useNow } from '../use-now';
 import { compactRupees } from './compact-number';
 import { TodayStrip } from './home-today';
 import { ageText, useBadges, useQueues, useQueuesRetry, type QueueCount } from './queues';
-import { homeMode, queueLabel, recordHref, type FeedEntry } from './queues-state';
+import { homeMode, queueLabel, recordHref, recordName, type FeedEntry } from './queues-state';
 import { partHref } from './sub-sections';
 import { ADMIN_TREE } from './trees';
 
@@ -195,6 +195,7 @@ function Feed({ rows }: { rows: readonly FeedEntry[] }) {
     if (f.section === 'orders') return `${t('orders_colPin')} ${f.kind}`;
     if (f.section === 'support' && (SUPPORT_TICKET_KINDS as readonly string[]).includes(f.kind))
       return ticketLabels.kind(f.kind as SupportTicketKind);
+    if (f.section === 'partners') return s(f.tab === 'changes' ? 'part_changes' : 'queue_finish');
     return null;
   };
   return (
@@ -216,9 +217,11 @@ function Feed({ rows }: { rows: readonly FeedEntry[] }) {
               >
                 <Icon aria-hidden="true" className="size-5 shrink-0 text-muted" />
                 <span className="min-w-0 flex-1 tab:flex tab:items-baseline tab:gap-3">
-                  {/* A refund has no code of its own: its short fact is the code of its order. */}
-                  <span className="block font-bold text-ink [overflow-wrap:anywhere] tab:w-56 tab:shrink-0">
-                    {f.section === 'refunds' ? (f.kind ?? t('nav_refunds')) : f.code}
+                  <span
+                    data-user-content={f.section === 'partners' ? true : undefined}
+                    className="block font-bold text-ink [overflow-wrap:anywhere] tab:w-56 tab:shrink-0"
+                  >
+                    {recordName(f) ?? t(`nav_${f.section}`)}
                   </span>
                   <span className="block text-sm text-muted tab:truncate">{facts.join(' · ')}</span>
                   <span className="block text-xs text-muted tab:hidden">{ageText(f.at, now, locale)}</span>

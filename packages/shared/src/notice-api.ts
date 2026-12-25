@@ -90,6 +90,9 @@ export const NOTICE_PRIORITY_OF_KIND = {
   'shop.order_routed': 'urgent',
   'shop.order_cancelled': 'urgent',
   'workshop.booking_cancelled': 'urgent',
+  'workshop.listing_incomplete': 'action',
+  'workshop.place_declined': 'action',
+  'workshop.listed': 'success',
   'shop.offer_expiring': 'urgent',
   'partner.warning': 'action',
   'partner.application_approved': 'success',
@@ -170,6 +173,7 @@ export const NOTICE_PRIORITY_OF_KIND = {
   'staff.refund_overdue': 'urgent',
   'staff.refund_alert': 'urgent',
   'staff.new_application': 'action',
+  'staff.workshop_change': 'action',
   'staff.new_ticket': 'action',
 } as const satisfies Record<string, NoticePriority>;
 

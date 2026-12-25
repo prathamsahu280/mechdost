@@ -682,10 +682,24 @@ Six 1200 x 628 PNG pictures (`apps/web/public/wa/welcome/`): `key` (customers), 
 
 ## Service tiles, sheet and shine (2026-12-20, founder picked option E)
 
-- **Tile**: a button, soft icon tile (lucide icon on a calm tone from the existing eight, `IconTile`) over a bold name; popular tiles are `lg` icons in a 2-column grid (3 from 760 px), the compact set under "All services" is `md` icons in 3 columns (4 from 760 px, 5 from 1024 px). Radius `tile`, border `line-card`, `shadow-card`. No price, no tick: a selected group chip or vehicle option is the navy fill (`aria-pressed`), nothing else.
+- **Tile**: a button, soft icon tile (lucide icon on a calm tone from the existing eight, `IconTile`) over a bold name; one size in every group (since 2026-12-25): `lg` icon, min height 124 px, 2 columns on phones, 3 from 760 px, 6 from 1024 px, so a group is one row on a computer. Radius `tile`, border `line-card`, `shadow-card`. No price, no tick: a selected chip (a tab, `aria-selected`) or vehicle option is the navy fill (`aria-pressed`), nothing else.
 - **Sheet**: native `<dialog class="service-sheet">`; bottom sheet (radius `hero` on top) on phones, right-hand panel 460 px from 1024 px; grab bar only on phones; close button 44 px. Opens with a 0.28 s translate and fade (off under reduced motion). Contents: icon + name, one line, two fact boxes (Estimated cost, Usual time), "What is included" with dots, the estimate note, one primary button, one text link.
 - **Shine** (`.btn-shine`, `ButtonLink variant="shine"`, `PRIMARY_SHINE`): a 45 %-wide white-to-transparent strip (peak 20 % white) crossing the button once per 6 s (about 1 s of motion, first after 1.2 s), `transform` only, `pointer-events: none`, removed under `prefers-reduced-motion` and when `data-shine="off"` is on an ancestor (admin switch `ui.button_shine`). One shine per screen, on the main booking action only; resting contrast is the normal primary button's.
 
 ## Campaign look: the launch offer (2026-12-25)
 
 The home block of the launch offer follows the WhatsApp designs the founder picked ("I like the A and D"): flat, thick, like a sticker. Navy ground with a thick yellow lower edge, the Ustaad with the price tag on his moustache, the coupon's name in yellow with a solid orange shade, the last day on a yellow sticker, a button on a darker edge. Its yellow, the yellow's shade and the burnt orange are the tokens `--color-campaign` `#ffc233`, `--color-campaign-shade` `#e09a10` and `--color-campaign-burnt` `#b8390f`: for a campaign only, no other screen uses them without a decision. Contrast: navy on yellow 10:1, burnt orange on yellow 3.6:1 (large bold letters only, 19 px and more).
+
+## Form in a pop-up (2026-12-25: "Let MechDost choose")
+
+`components/workshops/choose-dialog.tsx` is the pattern for a customer form that opens over a page. Existing tokens only.
+
+- One native `<dialog>`: a bottom sheet (radius `hero` on top, at most 94 % of the height) on phones, centred from 760 px (640 px wide, radius `dialog`, `shadow-dialog`). Motion is the soft-ask sheet's (`.softask-sheet`), none under reduced motion.
+- Three parts: a title row that stays (44 px icon tile, title 20 px Manrope, round 44 px close button), the fields that scroll, a footer that stays with **one** primary button. First one line that says what happens next. From 760 px the PIN code and the vehicle type share a row, and the small print stands left of the button.
+- The title takes the focus on opening (no keyboard jumps up, no ring on a plain text: `data-dialog-title`). The page behind does not scroll and keeps its scrollbar's width, so nothing shifts.
+- The outcome shows in the same pop-up: a title, the code, what happens next as a short numbered list (it is a sequence), one next step.
+- Closing by mistake loses nothing. Back closes it.
+
+**Chips that scroll sideways** (`.chip-row`): on phones the right edge fades over 40 px so the row reads as going on; the last chip clears the fade. From 760 px they wrap and nothing fades.
+
+**A checklist without ticks** ("Finish your listing"): numbered circles and a word. Done = `accent-soft` fill and "Done", next = `ink` fill with `surface` figures (so it shows in the dark theme) and bold text, with us = `warning-bg` and "With MechDost", later = outline and muted text, its word for screen readers only.

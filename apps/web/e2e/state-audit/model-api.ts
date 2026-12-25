@@ -160,6 +160,82 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     note: API_NOTE,
     realApi: true,
   },
+  // ─────────────── The Workshops tab since 2026-12-25 (spec 06): one picker, one offer in a pop-up ───────────────
+  {
+    code: 'API-WS-PICKER',
+    page: 'Workshops tab (/workshops), real data',
+    component:
+      'One service picker: bike / car switch, chips as tabs (Popular and the four groups), one set of tiles, the "Not sure what is wrong?" bar',
+    path: (r) => `/workshops${r.group === 'popular' ? '' : `?group=${String(r.group)}`}`,
+    scope: '#services',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['out'] },
+      { name: 'group', values: ['popular', 'care', 'fix', 'tyrebat', 'comfort'] },
+      { name: 'vehicle', values: ['2W', '4W'] },
+    ],
+    checks: [...BASE_CHECKS, 'aligned'],
+    align: [{ items: '#services-panel li' }],
+    sweep: 14,
+    note: `${API_NOTE} Run it at the founder's window too: STATE_AUDIT_FIT=1280x575 (the first tiles need no scrolling: e2e/real/service-picker.api.ts measures it).`,
+    realApi: true,
+  },
+  {
+    code: 'API-WS-CHOOSE',
+    page: 'Workshops tab (/workshops), "Let MechDost choose", real data',
+    component:
+      'The pop-up: from the empty result, from the card beside results and from "Describe the problem"; clean, with errors, filled in, sent',
+    path: '/workshops',
+    scope: '[data-choose-dialog]',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['customer'] },
+      { name: 'choose', values: ['empty', 'card', 'describe'] },
+      { name: 'form', values: ['clean', 'errors', 'filled', 'sent'] },
+    ],
+    sweep: 14,
+    note: `${API_NOTE} Run it at 1280x575 and 390x664 as well (STATE_AUDIT_FIT).`,
+    realApi: true,
+  },
+  {
+    code: 'API-WS-LISTING',
+    page: 'Workshop portal (/partner/workshop), real sign-in',
+    component:
+      '"Finish your listing": the five steps, the one button for the next one, the address and the hours form, the reason a place was turned down, waiting for MechDost, paused',
+    path: '/partner/workshop?listing=finish',
+    scope: 'section[data-listing-stage]',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['workshop'] },
+      { name: 'listing', values: ['placeholder', 'address', 'declined', 'pin-sent', 'checked', 'paused'] },
+      { name: 'form', values: ['closed', 'open'] },
+    ],
+    // Only the address step has a form of its own to open here; a live workshop shows nothing (e2e/real/workshop-listing.api.ts).
+    valid: (r: Row) => r.form === 'closed' || r.listing === 'placeholder',
+    sweep: 8,
+    note: API_NOTE,
+    realApi: true,
+  },
+  {
+    code: 'API-ADM-WSLISTING',
+    page: 'Admin → Partners → a workshop, real sign-in',
+    component:
+      'Why customers do not see it and whose turn it is: waiting for the owner, look at the place that was sent, mark it as checked, show it',
+    path: '/admin/partners',
+    scope: 'section[data-listing-stage]',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['admin'] },
+      { name: 'turn', values: ['owner', 'decide', 'look', 'check', 'publish'] },
+    ],
+    sweep: 8,
+    note: API_NOTE,
+    realApi: true,
+  },
   // "Verified since {year}" chip (decision 2026-12-03, research idea 7): the card chip shows the year MechDost
   // verified the location, or "Location checked" when the API sends none (unknown, or the admin switch is off).
   {

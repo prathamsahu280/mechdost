@@ -52,7 +52,8 @@ export function useHashId(): { id: string } | null {
   return wanted;
 }
 
-function land(el: HTMLElement): () => void {
+/** Brings a card into view, moves the focus there and marks it for a moment. */
+export function land(el: HTMLElement): () => void {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
   if (!el.matches('a[href], button, input, select, textarea, [tabindex]')) el.setAttribute('tabindex', '-1');

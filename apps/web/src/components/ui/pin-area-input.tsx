@@ -69,6 +69,7 @@ export function PinAreaInput({ value, onPinChange, onAreaPick, className, ...res
           if (!answer.ok) {
             setResults([]);
             setPhase('failed');
+            setAnnounce(t('failed'));
             return;
           }
           setResults(answer.results);
@@ -116,7 +117,10 @@ export function PinAreaInput({ value, onPinChange, onAreaPick, className, ...res
       return;
     }
     if (!open || results.length === 0) {
-      if (e.key === 'Escape' && text !== null) setOpen(false);
+      if (e.key === 'Escape' && open && text !== null) {
+        e.preventDefault(); // closes the list only, not a dialog around the field
+        setOpen(false);
+      }
       return;
     }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -147,6 +151,10 @@ export function PinAreaInput({ value, onPinChange, onAreaPick, className, ...res
   useEffect(() => {
     if (showList) inputRef.current?.scrollIntoView({ block: 'center' });
   }, [showList]);
+  useEffect(() => {
+    if (showList && active >= 0)
+      document.getElementById(`${listId}-o${String(active)}`)?.scrollIntoView({ block: 'nearest' });
+  }, [showList, active, listId]);
   const optionId = (i: number) => `${listId}-o${String(i)}`;
   const label = (r: LocalityResultDto) => {
     const o = optionParts(r);
@@ -196,6 +204,7 @@ export function PinAreaInput({ value, onPinChange, onAreaPick, className, ...res
         {API_MODE ? (
           <button
             type="button"
+            data-inset-control=""
             aria-pressed={textKeys}
             aria-label={textKeys ? t('toNumber') : t('toText')}
             title={textKeys ? t('toNumber') : t('toText')}

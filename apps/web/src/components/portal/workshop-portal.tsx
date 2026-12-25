@@ -42,6 +42,10 @@ const WorkshopProfileApi = dynamic(() => import('./workshop-portal-api').then((m
   ssr: false,
   loading,
 });
+const WorkshopListingBlocks = dynamic(
+  () => import('./workshop-listing-block').then((m) => m.WorkshopListingBlocks),
+  { ssr: false },
+);
 const WorkshopNumbersApi = dynamic(
   () => import('./workshop-performance-api').then((m) => m.WorkshopPerformanceApi),
   { ssr: false, loading },
@@ -62,6 +66,7 @@ export function WorkshopPortal({ tab }: { tab: WorkshopTab }) {
     if (tab === 'profile') return <WorkshopProfileApi />;
     return (
       <>
+        <WorkshopListingBlocks />
         <WorkshopTodayApi />
         <WorkshopRoadside />
       </>

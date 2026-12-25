@@ -46,6 +46,7 @@ describe('admin queues from the overview endpoint', () => {
     codRequestsPending: 2,
     quotesWaiting: 1,
     workshopChangesPending: 1,
+    workshopsToFinish: 2,
     verificationsPending: 3,
     networkReportsOpen: 2,
     recordFlagsOpen: 1,
@@ -93,6 +94,7 @@ describe('admin queues from the overview endpoint', () => {
     expect(at('queue_cod')).toEqual(['/admin/customers?tab=cod', 'attention', 2]);
     expect(at('queue_quotes')).toEqual(['/admin/quotes?tab=waiting', 'attention', 1]);
     expect(at('queue_changes')).toEqual(['/admin/partners?tab=changes', 'attention', 1]);
+    expect(at('queue_finish')).toEqual(['/admin/partners', 'attention', 2]);
     expect(at('queue_verify')).toEqual(['/admin/ustaad?section=verify', 'attention', 3]);
     expect(at('queue_reports')).toEqual(['/admin/ustaad?section=queue', 'attention', 2]);
     expect(at('queue_flags')).toEqual(['/admin/garage?tab=flags', 'attention', 1]);
@@ -119,6 +121,7 @@ describe('admin queues from the overview endpoint', () => {
       'queue_verify',
       'kpi_priceRequests',
       'queue_changes',
+      'queue_finish',
       'queue_flags',
       'kpi_reviews',
     ];
@@ -145,6 +148,8 @@ describe('admin queues from the overview endpoint', () => {
       queue_verify: '/admin/ustaad?section=verify',
       kpi_priceRequests: '/admin/partners?tab=prices',
       queue_changes: '/admin/partners?tab=changes',
+      // The list itself; the row under "Waiting for you" opens the workshop.
+      queue_finish: '/admin/partners',
       queue_flags: '/admin/garage?tab=flags',
       kpi_reviews: '/admin/reviews?tab=pending',
       kpi_awaitingShop: '/admin/orders?tab=awaiting',

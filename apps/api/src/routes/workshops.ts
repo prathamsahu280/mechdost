@@ -274,6 +274,8 @@ const changesList = createRoute({
             kind: z.enum(['location', 'gstin']),
             version: z.number().int(),
             payload: z.record(z.string(), z.unknown()),
+            current: z.object({ lat: z.number(), lng: z.number() }),
+            live: z.boolean(),
             createdAt: z.string(),
           }),
         ),
@@ -460,6 +462,8 @@ export function workshopAdminRoutes(deps: AppDeps, cache: SessionCache) {
             kind: r.kind,
             version: r.version,
             payload: r.payload as Record<string, unknown>,
+            current: r.current,
+            live: r.live,
             createdAt: r.createdAt.toISOString(),
           })),
         },
@@ -475,6 +479,8 @@ export function workshopAdminRoutes(deps: AppDeps, cache: SessionCache) {
         note: b.note ?? null,
         version: b.version,
         staffUserId: c.get('auth').user.id,
+        // Only a refusal writes to the owner, and that text offers the chat.
+        chatLink: b.approve ? null : ((await deps.chatLink?.()) ?? null),
       });
       return c.json(r, 200);
     })

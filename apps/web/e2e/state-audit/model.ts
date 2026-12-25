@@ -2220,10 +2220,19 @@ export const REAL_MODE_VIEWS = [
     code: 'SVC-GRID',
     page: 'Workshops tab (/workshops), demo and real data',
     component:
-      'Services block: bike/scooter or car switch, six popular tiles, "Not sure what is wrong?" strip, "All services" group chips over a compact tile set',
+      'Service picker: bike/scooter or car switch, chips (Popular and the four groups) over one set of tiles, "Not sure what is wrong?" bar; every service once (2026-12-25)',
     file: 'src/components/workshops/services/service-grid.tsx',
     reach: 'open /workshops (the block is the first thing under the heading)',
-    states: ['bike', 'car', 'group-chip-selected', 'hindi', 'list-unavailable-hidden', 'reduced-motion'],
+    states: [
+      'bike',
+      'car',
+      'each-chip-selected',
+      'chip-from-the-address',
+      'chip-gone-for-this-vehicle',
+      'hindi',
+      'list-unavailable-hidden',
+      'reduced-motion',
+    ],
     notShownFor: ['a city whose service list cannot be read (the block is left out)'],
   },
   {
@@ -2249,7 +2258,7 @@ export const REAL_MODE_VIEWS = [
       'Finder narrowed to a service: "Showing workshops for X" with "Show all workshops", Let MechDost choose above the results, cards labelled "Estimate"',
     file: 'src/components/workshops/workshop-finder-api.tsx',
     reach: 'open /workshops → tap a tile → "Find workshops near me" → enter a PIN',
-    states: ['filter-chip', 'estimate-on-card', 'cost-after-inspection', 'cleared', 'describe-open'],
+    states: ['filter-chip', 'estimate-on-card', 'cost-after-inspection', 'cleared'],
     notShownFor: ['home visits (the filter chip is not shown in home mode)'],
   },
   {

@@ -158,6 +158,12 @@ export const WorkshopApplicationSchema = z
     name: z.string().trim().min(2).max(100),
     business: z.string().trim().min(2).max(160),
     pincode: z.string().regex(/^[1-9][0-9]{5}$/),
+    // Where the workshop is (founder 2026-12-25: "is their real location not there?"): the seller form's rules. The form asks for
+    // both (`lib/workshop-apply.ts` in the web). The API takes an application without them: a page loaded before this release still
+    // sends the old one, and the approval then starts at the PIN code's centre, as for every application before.
+    addressLine: Text(5, 200).optional(),
+    landmark: Text(2, 120).optional(),
+    location: LocationSchema.optional(),
     servicePincodes: ServicePincodesSchema.optional(),
     applicantRole: WorkshopApplicantRoleSchema,
     vehicles: z.array(z.enum(WORKSHOP_APPLICATION_VEHICLES)).min(1).max(WORKSHOP_APPLICATION_VEHICLES.length),

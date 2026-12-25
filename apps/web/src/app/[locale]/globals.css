@@ -5,6 +5,9 @@
 @import './small-touches.css';
 @import './hindi-font.css';
 
+/* A laptop window with little height (1366 x 768 and 1440 x 900 with the browser's bars, and the founder's 1280 x 575). */
+@custom-variant short (@media (min-width: 1024px) and (max-height: 800px));
+
 /* Base styles from docs/design-system.md. Components use utilities; this file holds only cross-cutting rules. */
 @layer base {
   html {
@@ -2079,6 +2082,31 @@ html[data-admin-ui][data-ia-density='compact'] [data-portal-section] .mt-4 {
   display: none;
 }
 
+/* One tile per service (founder 2026-12-25): the chosen chip (data-group) hides the others. */
+#services[data-group='popular'] [data-chips]:not([data-chips~='popular']),
+#services[data-group='care'] [data-chips]:not([data-chips~='care']),
+#services[data-group='fix'] [data-chips]:not([data-chips~='fix']),
+#services[data-group='tyrebat'] [data-chips]:not([data-chips~='tyrebat']),
+#services[data-group='comfort'] [data-chips]:not([data-chips~='comfort']) {
+  display: none;
+}
+/* The chips scroll sideways on a phone: the right edge fades so the row reads as going on, and the last chip clears it. */
+.chip-row {
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-inline-end: 40px;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+}
+@media (min-width: 760px) {
+  .chip-row {
+    overflow: visible; /* they wrap: nothing scrolls, and the focus ring is not cut */
+    padding-inline-end: 0;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
 /* The sheet: a bottom sheet on phones, a side panel from 1024 px (a native dialog: focus trap, Escape, backdrop). */
 .service-sheet {
   margin: auto 0 0;
@@ -2143,6 +2171,16 @@ html[data-admin-ui][data-ia-density='compact'] [data-portal-section] .mt-4 {
 
 /* The soft-ask sheet's title takes focus when the sheet opens (so no button shows a ring); plain text never draws the focus ring
    (founder 2026-12-21). More specific than `html :focus-visible`; both buttons keep the ring when tabbed to. */
-html [data-softask-title]:focus-visible {
+html [data-softask-title]:focus-visible,
+html [data-dialog-title]:focus-visible {
   outline: none !important;
+}
+
+/* "Let MechDost choose" pop-up (spec 06, founder 2026-12-25; components/workshops/choose-dialog.tsx): the page behind it does
+   not scroll, and keeps the width of its scrollbar so nothing moves when the pop-up opens. Its motion is the soft-ask sheet's. */
+html:has(.choose-sheet[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+  /* The empty place of the scrollbar takes the colour of the dimmed page beside it, not a light strip. */
+  background: color-mix(in srgb, #0a1424 60%, var(--color-bg));
 }

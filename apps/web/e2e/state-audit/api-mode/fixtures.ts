@@ -4,6 +4,8 @@
  * build (`pnpm typecheck`), and every mock carries the schema so a fixture that no longer parses fails the case
  * (and `test/state-audit-api-fixtures.test.ts`). Pure data: no Playwright import, so Vitest runs it.
  */
+import { listingJob } from '../../real/listing-job.ts';
+import { ServiceRequestCreatedDto } from '@mechdost/shared/service-api';
 import { ustaadOrdersMocks, ustaadServicesMocks } from './ustaad-records-fixtures.ts';
 import { AdminContentList, CustomerBlockList } from '@mechdost/shared/admin-config-api';
 import {
@@ -14,6 +16,8 @@ import {
   StaffListDto,
 } from '@mechdost/shared/admin-people-api';
 import { AdminErrors } from '@mechdost/shared/admin-errors-api';
+import { ServiceTypesDto } from '@mechdost/shared/service-types';
+import { seedPublicServiceTypes } from '@mechdost/shared/service-types-seed';
 import { EXPORT_DATASETS, ExportOptionsDto, ExportTicketDto } from '@mechdost/shared/exports';
 import {
   AdminFeedDto,
@@ -842,6 +846,15 @@ function shopRows(c: AuditCase): AdminShopRowDto[] {
   }
 }
 
+/** Where a workshop stands on its way to the customers, by whose turn it is (`API-ADM-WSLISTING`). */
+const LISTING_TURN: Readonly<Record<string, Parameters<typeof listingJob>[0]>> = {
+  owner: {},
+  decide: { addressMissing: false, pinWaiting: true, hoursConfirmed: true },
+  look: { addressMissing: false, pinWaiting: true, hoursConfirmed: true },
+  check: { addressMissing: false, pinAtPinCentre: false, hoursConfirmed: true },
+  publish: { addressMissing: false, pinAtPinCentre: false, hoursConfirmed: true, locationVerified: true },
+};
+
 function adminShopsMocks(): Mock[] {
   return [
     meMock(),
@@ -1087,6 +1100,7 @@ const NO_QUEUES: Overview = {
   codRequestsPending: null,
   quotesWaiting: null,
   workshopChangesPending: null,
+  workshopsToFinish: null,
   verificationsPending: null,
   networkReportsOpen: null,
   recordFlagsOpen: null,
@@ -1111,6 +1125,7 @@ const BUSY: Overview = {
   codRequestsPending: 2,
   quotesWaiting: 1,
   workshopChangesPending: 1,
+  workshopsToFinish: 1,
   verificationsPending: 3,
   networkReportsOpen: 2,
   recordFlagsOpen: 1,
@@ -1127,6 +1142,7 @@ const SEVEN: Partial<Overview> = {
   codRequestsPending: 0,
   quotesWaiting: 0,
   workshopChangesPending: 0,
+  workshopsToFinish: 0,
   verificationsPending: 0,
   networkReportsOpen: 0,
   recordFlagsOpen: 0,
@@ -1150,6 +1166,7 @@ const NEEDS: Record<QueueField, readonly [permission: Permission, everyCity?: tr
   codRequestsPending: ['customers:cod_approve'],
   quotesWaiting: ['quotes:negotiate'],
   workshopChangesPending: ['partners:approve'],
+  workshopsToFinish: ['partners:approve'],
   verificationsPending: ['ustaad:verify'],
   networkReportsOpen: ['ustaad:moderate'],
   recordFlagsOpen: ['garage:review', true],
@@ -1195,6 +1212,7 @@ function zeroed(): Partial<Overview> {
     codRequestsPending: 0,
     quotesWaiting: 0,
     workshopChangesPending: 0,
+    workshopsToFinish: 0,
     verificationsPending: 0,
     networkReportsOpen: 0,
     recordFlagsOpen: 0,
@@ -1354,7 +1372,15 @@ function homeMocks(): Mock[] {
       reply: ({ c }): Reply => {
         if (c.state.home === 'loading')
           return {
-            body: { orders: null, tickets: null, applications: null, roadside: null, refunds: null },
+            body: {
+              orders: null,
+              tickets: null,
+              applications: null,
+              roadside: null,
+              refunds: null,
+              workshopChanges: null,
+              workshopsToFinish: null,
+            },
             delayMs: 60_000,
           };
         if (c.state.home === 'failed' || c.state.home === 'feedfailed')
@@ -1378,6 +1404,18 @@ function homeMocks(): Mock[] {
               '0193a000-0000-7000-8000-000000000',
               'MD-RPR-2026-HND',
               489_900,
+            ),
+            workshopChanges: some(
+              mine.workshopChangesPending,
+              '0193a000-0000-7000-8000-000000001',
+              'Sahu Auto Works',
+              null,
+            ),
+            workshopsToFinish: some(
+              mine.workshopsToFinish,
+              '0193a000-0000-7000-8000-000000002',
+              'Ram Garage',
+              null,
             ),
           } satisfies Dto<typeof AdminFeedDto>,
         };
@@ -1542,6 +1580,7 @@ function analyticsMocks(): Mock[] {
           codRequestsPending: 2,
           quotesWaiting: 1,
           workshopChangesPending: 1,
+          workshopsToFinish: 1,
           verificationsPending: 3,
           networkReportsOpen: 2,
           recordFlagsOpen: 1,
@@ -1934,6 +1973,14 @@ function couponsMocks(c0: AuditCase): Mock[] {
     },
   ];
 }
+
+/** "Add workshop" picks its services from this list. */
+const serviceTypesMock = (c: AuditCase): Mock => ({
+  method: 'GET',
+  path: /^\/service-types$/,
+  schema: ServiceTypesDto,
+  reply: () => ({ body: { services: seedPublicServiceTypes(c.locale), buttonShine: true } }),
+});
 
 function reviewsMocks(): Mock[] {
   return [
@@ -2529,7 +2576,7 @@ export function mocksFor(c: AuditCase): Mock[] {
     case 'API-SHOP-SLIP':
       return [meMock(), ...slipMocks()];
     case 'API-ADM-SHOPS':
-      return adminShopsMocks();
+      return [...adminShopsMocks(), serviceTypesMock(c)];
     case 'API-ADM-QUEUE':
       return queueMocks();
     case 'API-ADM-ERRORS':
@@ -2680,6 +2727,26 @@ export function mocksFor(c: AuditCase): Mock[] {
     case 'API-SVC-HOMEFIND':
     case 'API-WS-VERIFIED-SINCE':
       return homeFinderMocks(c);
+    // The Workshops tab since 2026-12-25: nothing near the PIN opens the pop-up from the empty state, a list from the card.
+    case 'API-WS-PICKER':
+    case 'API-WS-CHOOSE':
+      return [
+        {
+          method: 'POST',
+          path: /^\/service-requests$/,
+          schema: ServiceRequestCreatedDto,
+          reply: (): Reply => ({
+            status: 201,
+            body: { code: 'SR-RPR-2026-7M2P9X', status: 'needs_routing', version: 1 },
+          }),
+        },
+        ...homeFinderMocks({
+          ...c,
+          state: { ...c.state, addresses: 'pinned', listing: c.state.choose === 'card' ? 'some' : 'none' },
+        }),
+      ];
+    case 'API-ADM-WSLISTING':
+      return [...listingJob(LISTING_TURN[c.state.turn ?? 'owner']).mocks, ...adminShopsMocks()];
     case 'API-SVC-HOMEREQ':
       return homeRequestMocks(c);
     case 'API-WS-HOMEJOB':
@@ -2696,6 +2763,7 @@ export function mocksFor(c: AuditCase): Mock[] {
       return exportsMocks();
     case 'API-WS-PHOTOS':
       return [...workshopPhotoMocks(c), ...profileMocks(c)];
+    case 'API-WS-LISTING':
     case 'API-WS-MYWORKSHOP':
       return myWorkshopMocks(c);
     case 'API-SVC-RESCHEDULE':

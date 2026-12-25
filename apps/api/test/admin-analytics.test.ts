@@ -242,6 +242,7 @@ describe('GET /admin/overview', () => {
       codRequestsPending: 0,
       quotesWaiting: 0,
       workshopChangesPending: 0,
+      workshopsToFinish: 1, // the workshop of this suite: approved, not shown
       verificationsPending: 0,
       networkReportsOpen: 0,
       recordFlagsOpen: 0,
@@ -267,9 +268,14 @@ describe('GET /admin/overview', () => {
     });
     // A number under "Needs attention" is work this person can do: reading partners or quotes is not enough.
     for (const role of ['finance', 'catalogue_manager', 'support_agent'] as const)
-      expect(await get(role), role).toMatchObject({ workshopChangesPending: null, quotesWaiting: null });
+      expect(await get(role), role).toMatchObject({
+        workshopChangesPending: null,
+        workshopsToFinish: null,
+        quotesWaiting: null,
+      });
     expect(await get('city_manager', F.raipur)).toMatchObject({
       workshopChangesPending: 0,
+      workshopsToFinish: 1, // the workshop of this suite: approved, not shown
       quotesWaiting: 0,
     });
   });

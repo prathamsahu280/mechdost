@@ -30,6 +30,7 @@ const EVERY_COUNT = {
   codRequestsPending: 1,
   quotesWaiting: 1,
   workshopChangesPending: 1,
+  workshopsToFinish: 1,
   verificationsPending: 1,
   networkReportsOpen: 1,
   recordFlagsOpen: 1,
@@ -217,7 +218,8 @@ test.describe('Home', () => {
   test('what waits stands in the order of its urgency, not of its size', async ({ page, open }) => {
     await open(home({ home: 'busy' }));
     const rowsOf = page.locator('[data-home-attention] [data-queue]');
-    await expect(rowsOf).toHaveCount(15);
+    await expect(rowsOf).toHaveCount(16);
+    await expect(page.locator('[data-home-attention] [data-queue="queue_finish"]')).toHaveCount(1);
     const order = await rowsOf.evaluateAll((els) => els.map((el) => el.getAttribute('data-queue')));
     expect(order.slice(0, 5)).toEqual([
       'kpi_needsRouting',
@@ -530,6 +532,8 @@ test.describe('a waiting record opens itself', () => {
             tickets: null,
             roadside: null,
             refunds: null,
+            workshopChanges: null,
+            workshopsToFinish: null,
             applications: [
               { code, at: application.createdAt, kind: 'mechanic', amountPaise: null },
               { code: 'PA-RPR-2026-ZZZZZZ', at: '2026-11-21T06:30:00.000Z', kind: 'shop', amountPaise: null },
