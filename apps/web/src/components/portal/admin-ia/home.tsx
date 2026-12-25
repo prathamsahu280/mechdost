@@ -245,7 +245,7 @@ function Progress({ queues }: { queues: readonly QueueCount[] }) {
           <li key={q.labelKey} className="min-w-0">
             <Link
               href={partHref(prefix, q.section, q.tab)}
-              className="press flex h-full min-h-13 items-center gap-3 rounded-tile border border-line-card bg-surface px-3 py-1.5 hover:shadow-card-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="press flex h-full min-h-13 items-center gap-3 rounded-card border border-line-card bg-surface px-3 py-1.5 hover:shadow-card-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <span className="min-w-8 font-heading text-xl font-extrabold text-ink tabular-nums">
                 {q.count}
