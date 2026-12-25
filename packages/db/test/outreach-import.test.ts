@@ -11,7 +11,14 @@ let client: Awaited<ReturnType<typeof createTestDb>>['client'];
 let owner = '';
 const t = () => db as unknown as Tx;
 
-const ARGV = ['--campaign', 'mechanic-invite-1', '--file', 'list.csv', '--phone-column', 'Mobile Number'];
+const ARGV = [
+  '--campaign',
+  'mechanic-network-invite-1',
+  '--file',
+  'list.csv',
+  '--phone-column',
+  'Mobile Number',
+];
 const args = (over: Partial<OutreachArgs> = {}): OutreachArgs => {
   const parsed = outreachArgs(ARGV);
   if (typeof parsed === 'string') throw new Error(parsed);
@@ -94,7 +101,7 @@ describe('the arguments', () => {
       'ab',
       'a'.repeat(41),
     ])
-      expect(swap('mechanic-invite-1', key), key).toMatch(/--campaign/u);
+      expect(swap('mechanic-network-invite-1', key), key).toMatch(/--campaign/u);
   });
 });
 
@@ -121,7 +128,10 @@ describe('the import', () => {
     expect(JSON.stringify([await people(), await db.select().from(s.waCampaigns)])).not.toMatch(
       /Ramesh|Suresh/u,
     );
-    const [c] = await db.select().from(s.waCampaigns).where(eq(s.waCampaigns.key, 'mechanic-invite-1'));
+    const [c] = await db
+      .select()
+      .from(s.waCampaigns)
+      .where(eq(s.waCampaigns.key, 'mechanic-network-invite-1'));
     // Why we may write to them is what the owner wrote in the admin, unchanged.
     expect(c).toMatchObject({
       status: 'ready',

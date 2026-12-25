@@ -4,7 +4,7 @@
  * routes answer owners only. Nothing leaves this machine.
  */
 import { createHmac, randomUUID } from 'node:crypto';
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq, sql } from '@mechdost/db/testing';
 import {
   createCampaign,
@@ -144,6 +144,8 @@ const news = (field: string, value: unknown, time = 1_798_000_000) => ({
 });
 
 beforeAll(async () => {
+  // The invite is refused from 6 January 2027 on, and the sender and the routes read the clock themselves: these tests live before it.
+  vi.useFakeTimers({ toFake: ['Date'], now: at('10:05') });
   ctx = await buildApp({
     env: {
       WHATSAPP_ENABLED: 'on',
@@ -155,7 +157,11 @@ beforeAll(async () => {
   });
   owner = await staff('super_admin');
 });
+afterAll(() => {
+  vi.useRealTimers();
+});
 beforeEach(async () => {
+  vi.setSystemTime(at('10:05'));
   await ctx.db.execute(sql`truncate wa_campaign_events, wa_campaign_recipients, wa_campaigns`);
   for (const table of ['notification_outbox', 'whatsapp_optouts', 'notifications', 'webhook_events'])
     await ctx.db.execute(sql`delete from ${sql.raw(table)}`);
@@ -291,9 +297,28 @@ describe('the message Meta gets', () => {
     const sent = await post({});
     expect(JSON.parse(sent)).toMatchObject({
       to: '919876543210',
-      template: { name: 'mechanic_invite', language: { code: 'hi' } },
+      template: {
+        name: 'mechanic_network_invite',
+        language: { code: 'hi' },
+        components: [
+          {
+            type: 'header',
+            parameters: [
+              { type: 'image', image: { link: 'https://mechdost.com/wa/outreach/mechanic-invite-hi.png' } },
+            ],
+          },
+          { type: 'body', parameters: [] },
+        ],
+      },
     });
     expect(sent).not.toContain('campaign');
+  });
+
+  it('is refused by the sender once its last day is over, whoever asks', async () => {
+    vi.setSystemTime(new Date('2027-01-05T23:59:00+05:30'));
+    expect(await post({})).toContain('mechanic_network_invite');
+    vi.setSystemTime(new Date('2027-01-06T00:00:00+05:30'));
+    await expect(post({})).rejects.toMatchObject({ code: 'template_over' });
   });
 });
 
@@ -482,7 +507,7 @@ describe('what Meta tells us', () => {
     await hook(
       news('message_template_status_update', {
         event: 'APPROVED',
-        message_template_name: 'mechanic_invite',
+        message_template_name: 'mechanic_network_invite',
         message_template_language: 'hi',
       }),
     );
@@ -497,7 +522,7 @@ describe('what Meta tells us', () => {
       news('message_template_status_update', {
         event: 'PAUSED',
         message_template_id: 1_689_556_908_129_832,
-        message_template_name: 'mechanic_invite',
+        message_template_name: 'mechanic_network_invite',
         message_template_language: 'hi',
         reason: 'NONE',
       }),
@@ -669,7 +694,7 @@ describe('the admin routes', () => {
   it('visits, sign-ups and mechanic applications come from the Links report by the tags of the button', async () => {
     const c = await sending(1);
     await ctx.db.update(s.waCampaigns).set({ startedAt: new Date(Date.now() - 3_600_000) });
-    const tags = { Source: 'whatsapp', Medium: 'campaign', Campaign: 'mechanic_invite' };
+    const tags = { Source: 'whatsapp', Medium: 'message', Campaign: 'mechanic-invite' };
     const props = (prefix: string, more: object = {}) =>
       JSON.stringify({
         ...Object.fromEntries(Object.entries(tags).map(([k, v]) => [prefix + k, v])),

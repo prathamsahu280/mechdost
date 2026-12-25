@@ -1,3 +1,17 @@
+## 2026-12-25, afternoon - feat/wa-outreach (builder; not pushed; **migration 0184 by hand, before the code**)
+
+Founder, about 1,711 mechanics whose numbers "they gave to us": "We can make it in batches every hour so we send like 100-200 every hour". **Admin → Notifications → Campaigns** (owners only) sends one approved WhatsApp message to many people: one batch an hour for our number, the first of 50 at most, 10:00 to 19:00, never twice to one number, and it pauses itself when more than 8 % fail, when Meta minds, or when our rating falls. A list comes in with `pnpm db:outreach:import` (counts only; the file stays on the PC). **A bare STOP now ends offers and invites for that number, with or without an account**; order updates stay on. Decision, spec 08, 10, 12, 13, 14, runbook `whatsapp-campaigns.md`.
+
+**Nothing was sent.** No real number, no call to Meta, no live database. The founder's sheet was not opened.
+
+**The invite** is the founder's (picture A, Hindi only, with the offer): `outreach.mechanic_invite`, Meta name `mechanic_network_invite`, submitted by the lead (id 1917425666057484, waiting). Refused from 6 January 2027 on. **The policy line** he asked for stands in the terms and the privacy notice.
+
+**Order of the release:** migration 0184 by hand (after 0183; make the snapshot again on the merge), deploy, look at the live policy pages (a text published in the admin would hide the new line), tick four webhook fields at Meta, `wa:templates --status --save` once Meta approved, then the runbook. `launch_offer` from its own branch needs the campaign mark (runbook, "A new message for campaigns").
+
+**Changed on the way after three security reviews:** a landline is never read as a mobile; a message that may have arrived is not sent again after a pause; an entry of a webhook that cannot be read no longer costs the others their stop (statuses and messages too); the command on the page holds nothing anybody typed.
+
+**Not proven here:** two workers at the same moment on two real connections (the test database has one); Meta's real answers; how many of the numbers are on WhatsApp. **Found, not changed:** the API refuses a webhook delivery above 1 MB, and Meta says a delivery can hold up to 3 MB; ours have been far smaller.
+
 ## 2026-12-25, early morning - feat/whatsapp-analytics (builder; not pushed; no migration)
 
 Founder: "can u make a whatsapp analytics section too? which like tells me which all users the whatsapp sent a message to, and how many users communicated or texted it". **Admin → Analytics → WhatsApp**: figures of what we sent and what people wrote, our own team apart, two day charts, every message type by its name, what became of the messages we received, and the people behind them. Numbers in full and names for super admins only, `••••••4321` for other analytics staff, masked by the API (decision 2026-12-25 "WhatsApp in Analytics", specs 08, 12, 13).

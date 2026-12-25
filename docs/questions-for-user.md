@@ -2737,9 +2737,9 @@ Admin → Analytics → WhatsApp shows whom we sent a message and who wrote to u
 
 ### WhatsApp campaigns (builder, 2026-12-25)
 
-One message to many people in hourly batches: Admin → Notifications → Campaigns. Nothing goes out before you two approved the words and the picture, Meta approved them, and an owner pressed Start.
+One message to many people in hourly batches: Admin → Notifications → Campaigns. Nothing goes out before Meta approved the message and an owner pressed Start.
 
-- **Q-CAMP-1 (P1; default: nothing changed on the privacy page; the invite itself says "You gave us your number").** May this sentence go under "What we use it for"? English: "If you gave us your mobile number so that we can contact you, we may invite you once on WhatsApp. Reply STOP and we write no more offers or invites; we delete the list 30 days after the campaign." Hindi: "अगर आपने हमें संपर्क के लिए अपना मोबाइल नंबर दिया है, तो हम आपको WhatsApp पर एक बार न्योता भेज सकते हैं। STOP लिखें और हम आगे कोई ऑफ़र या न्योता नहीं भेजेंगे; अभियान के 30 दिन बाद हम यह सूची हटा देते हैं।" **Please answer before the first invite:** our policy page says today "Offers and promotions are sent only if you agreed to them", which an invite to people who only gave their number does not fit word for word.
+- **Q-CAMP-1: ANSWERED 2026-12-25** ("add the line to the policy"): the line stands in the terms and in the privacy notice, in both languages (decision 2026-12-25 "Inviting people who gave us their number").
 - **Q-CAMP-2 (P2; default: 30 days).** How long should the numbers of an imported list stay after the campaign ended? Shorter is safer; you need them only to see who answered. It is a setting.
 - **Q-CAMP-3 (P1; default: 8 %).** A campaign pauses when more than 8 % of a batch fail. In a sheet collected by hand more numbers than that may not be on WhatsApp at all, so the pilot of 50 may already pause it (5 failures are enough). You then see the reason and press Resume, or raise the share in Settings. Raise it now to 15 %?
 - **Q-CAMP-4 (P2; default: not counted).** Customers get at most two offers a week from us. A campaign such as the launch offer comes on top. Should it count as one of the two?

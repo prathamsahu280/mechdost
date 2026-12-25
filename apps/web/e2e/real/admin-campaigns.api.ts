@@ -102,7 +102,7 @@ for (const [locale, t] of [
   });
 
   for (const state of ['draft', 'ready', 'paused', 'done'] as const)
-    test(`/${locale}: a campaign, ${state}: the message in both languages, the people, the cost, what happened`, async ({
+    test(`/${locale}: a campaign, ${state}: the message, the people, the cost, what happened`, async ({
       page,
       open,
     }, info) => {
@@ -112,15 +112,15 @@ for (const [locale, t] of [
       const body = campaignBody(state);
       await expect(one.getByText(w[`status_${state}`], { exact: true }).first()).toBeVisible();
       await expect(page.locator('#campaign-title')).toBeFocused();
-      // The very words that go out, first in the language of the list, with the way to stop them and the button.
-      const boxes = one.locator('[data-campaign-message]');
-      await expect(boxes).toHaveCount(2);
-      await expect(boxes.first()).toHaveAttribute('lang', 'hi');
-      for (const lang of ['hi', 'en'] as const) {
-        const box = one.locator(`[data-campaign-message="${lang}"]`);
-        await expect(box).toContainText(body.message[lang].footer);
-        await expect(box).toContainText(body.message[lang].button?.label ?? 'no button');
-      }
+      // The very words that go out, with the picture, the way to stop them and the button; no box for a language it does not have.
+      const box = one.locator('[data-campaign-message]');
+      await expect(box).toHaveCount(1);
+      await expect(box).toHaveAttribute('lang', 'hi');
+      await expect(box).toContainText(body.message.hi?.footer ?? 'no message');
+      await expect(box).toContainText(body.message.hi?.button?.label ?? 'no button');
+      await expect(box).toContainText('नमस्ते उस्ताद');
+      expect(await box.locator('img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1200);
+      await expect(one.getByText(locale === 'en' ? /5 Jan(uary)? 2027/ : /5 जन/).first()).toBeVisible();
       await expect(one.getByRole('heading', { name: w.cost_title })).toBeVisible();
       expect(await one.innerText()).not.toMatch(/\+91|\b\d{10}\b/u);
       if (state === 'draft') await expect(one.locator('code')).toContainText(`--campaign ${body.key} `);

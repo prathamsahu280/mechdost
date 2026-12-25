@@ -36,7 +36,7 @@ export function CreateForm({
   const [audience, setAudience] = useState(first?.audiences[0] ?? 'imported_list');
   const [basis, setBasis] = useState<CampaignCreate['consentBasis']>(IMPORT_CONSENT_BASES[0]);
   const [note, setNote] = useState('');
-  const [language, setLanguage] = useState<'en' | 'hi'>('hi');
+  const [wished, setLanguage] = useState<'en' | 'hi'>('hi');
   const [pace, setPace] = useState(() => paceText({ ...data.defaults, skipDates: [] }));
   const [problem, setProblem] = useState<Problem | null>(null);
   const [failed, setFailed] = useState<CommonErrorKey | null>(null);
@@ -48,6 +48,9 @@ export function CreateForm({
 
   const chosen = data.templates.find((x) => x.key === template);
   const params = chosen?.params ?? [];
+  // Hindi first, for the mechanics; a message may exist in one language only.
+  const languages = (['hi', 'en'] as const).filter((l) => chosen?.languages.includes(l));
+  const language = languages.find((l) => l === wished) ?? languages[0] ?? 'hi';
   const label = (key: string) => (isWhatsAppTemplateKey(key) ? p(EVENT_LABEL[key]) : key);
 
   function refuse(what: Problem, field: string) {
@@ -214,7 +217,7 @@ export function CreateForm({
               id={`${id}-language`}
               label={t('field_language')}
               value={language}
-              options={(['hi', 'en'] as const).map((l) => [l, t(`language_${l}`)])}
+              options={languages.map((l) => [l, t(`language_${l}`)])}
               onChange={setLanguage}
             />
           </>

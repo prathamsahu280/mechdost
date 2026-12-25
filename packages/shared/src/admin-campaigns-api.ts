@@ -57,6 +57,8 @@ const TemplateOption = z.object({
   key: z.string(),
   audiences: z.array(z.enum(CAMPAIGN_AUDIENCES)),
   params: z.array(z.string()),
+  /** The languages it exists in: one or both. */
+  languages: z.array(Locale).min(1),
   /** Meta's answer per language as last saved: approved, pending, rejected, paused …; `missing` when Meta has none; `unknown` before the first sync. */
   status: z.object({ en: z.string(), hi: z.string() }),
 });
@@ -102,7 +104,12 @@ const HistoryEvent = z.object({
   system: z.boolean(),
 });
 
-export const CAMPAIGN_START_PROBLEMS = ['no_list', 'nobody_left', 'template_not_approved'] as const;
+export const CAMPAIGN_START_PROBLEMS = [
+  'no_list',
+  'nobody_left',
+  'template_not_approved',
+  'template_over',
+] as const;
 
 export const CampaignDetailDto = Summary.extend({
   consentBasis: z.enum(CAMPAIGN_CONSENT_BASES),
@@ -110,7 +117,10 @@ export const CampaignDetailDto = Summary.extend({
   ...Pace,
   templateValues: z.record(z.string(), z.string()),
   templateStatus: z.object({ en: z.string(), hi: z.string() }),
-  message: z.object({ en: Message, hi: Message }),
+  /** null = the message does not exist in this language. */
+  message: z.object({ en: Message.nullable(), hi: Message.nullable() }),
+  /** The last day its words are true; nothing goes out after it. */
+  lastDay: Day.nullable(),
   /** What still stands in the way of Start; empty = it can start. */
   startProblems: z.array(z.enum(CAMPAIGN_START_PROBLEMS)),
   lastBatchAt: When,

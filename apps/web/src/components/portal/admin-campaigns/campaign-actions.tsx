@@ -13,14 +13,15 @@ import { portalPrimary, portalQuiet } from '../portal-styles';
 
 type Said =
   | { ok: true; what: CampaignButton | 'create' }
-  | { ok: false; what: 'stale' | 'no_phone' | 'not_approved' }
+  | { ok: false; what: 'stale' | 'no_phone' | 'not_approved' | 'blocked_template_over' }
   | { ok: false; common: CommonErrorKey };
 
-const REFUSED: Readonly<Record<string, 'stale' | 'no_phone' | 'not_approved'>> = {
+const REFUSED: Readonly<Record<string, 'stale' | 'no_phone' | 'not_approved' | 'blocked_template_over'>> = {
   STALE_CAMPAIGN: 'stale',
   ILLEGAL_TRANSITION: 'stale',
   CAMPAIGN_TEST_NO_PHONE: 'no_phone',
   CAMPAIGN_NOT_APPROVED: 'not_approved',
+  CAMPAIGN_OVER: 'blocked_template_over',
 };
 
 /**

@@ -50599,7 +50599,7 @@
         },
         "wa_campaign_events_reason_valid": {
           "name": "wa_campaign_events_reason_valid",
-          "value": "\"wa_campaign_events\".\"reason\" is null or \"wa_campaign_events\".\"reason\" in ('staff','failed_share','meta_rate_limit','meta_policy','meta_account','template_error','template_paused','template_disabled','template_not_approved','quality_drop','account_restricted','idle')"
+          "value": "\"wa_campaign_events\".\"reason\" is null or \"wa_campaign_events\".\"reason\" in ('staff','failed_share','meta_rate_limit','meta_policy','meta_account','template_error','template_paused','template_disabled','template_not_approved','template_over','quality_drop','account_restricted','idle')"
         },
         "wa_campaign_events_code_format": {
           "name": "wa_campaign_events_code_format",
@@ -51355,7 +51355,7 @@
         },
         "wa_campaigns_reason_valid": {
           "name": "wa_campaigns_reason_valid",
-          "value": "\"wa_campaigns\".\"reason\" is null or \"wa_campaigns\".\"reason\" in ('staff','failed_share','meta_rate_limit','meta_policy','meta_account','template_error','template_paused','template_disabled','template_not_approved','quality_drop','account_restricted','idle')"
+          "value": "\"wa_campaigns\".\"reason\" is null or \"wa_campaigns\".\"reason\" in ('staff','failed_share','meta_rate_limit','meta_policy','meta_account','template_error','template_paused','template_disabled','template_not_approved','template_over','quality_drop','account_restricted','idle')"
         },
         "wa_campaigns_reason_given": {
           "name": "wa_campaigns_reason_given",

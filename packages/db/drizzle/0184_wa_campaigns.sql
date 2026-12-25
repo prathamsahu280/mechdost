@@ -58,7 +58,7 @@ BEGIN
   	CONSTRAINT "wa_campaigns_batch_range" CHECK ("wa_campaigns"."batch_size" between 10 and 250),
   	CONSTRAINT "wa_campaigns_window_range" CHECK ("wa_campaigns"."window_from_hour" >= 9 and "wa_campaigns"."window_to_hour" <= 21 and "wa_campaigns"."window_from_hour" < "wa_campaigns"."window_to_hour"),
   	CONSTRAINT "wa_campaigns_skip_dates" CHECK (cardinality("wa_campaigns"."skip_dates") <= 31),
-  	CONSTRAINT "wa_campaigns_reason_valid" CHECK ("wa_campaigns"."reason" is null or "wa_campaigns"."reason" in ('staff','failed_share','meta_rate_limit','meta_policy','meta_account','template_error','template_paused','template_disabled','template_not_approved','quality_drop','account_restricted','idle')),
+  	CONSTRAINT "wa_campaigns_reason_valid" CHECK ("wa_campaigns"."reason" is null or "wa_campaigns"."reason" in ('staff','failed_share','meta_rate_limit','meta_policy','meta_account','template_error','template_paused','template_disabled','template_not_approved','template_over','quality_drop','account_restricted','idle')),
   	CONSTRAINT "wa_campaigns_reason_given" CHECK ("wa_campaigns"."status" not in ('paused','stopped') or "wa_campaigns"."reason" is not null),
   	CONSTRAINT "wa_campaigns_reason_code_format" CHECK ("wa_campaigns"."reason_code" is null or "wa_campaigns"."reason_code" ~ '^[a-z][A-Za-z0-9_]{1,47}$'),
   	CONSTRAINT "wa_campaigns_batches" CHECK ("wa_campaigns"."batches" >= 0 and "wa_campaigns"."resumed_after_batch" between 0 and "wa_campaigns"."batches"),
@@ -119,7 +119,7 @@ BEGIN
   	CONSTRAINT "wa_campaign_events_kind_valid" CHECK ("wa_campaign_events"."kind" in ('created','edited','list_built','moved','batch_queued','held_daily_limit','test_sent','list_deleted')),
   	CONSTRAINT "wa_campaign_events_from_valid" CHECK ("wa_campaign_events"."from_status" is null or "wa_campaign_events"."from_status" in ('draft','ready','sending','paused','done','stopped')),
   	CONSTRAINT "wa_campaign_events_to_valid" CHECK ("wa_campaign_events"."to_status" is null or "wa_campaign_events"."to_status" in ('draft','ready','sending','paused','done','stopped')),
-  	CONSTRAINT "wa_campaign_events_reason_valid" CHECK ("wa_campaign_events"."reason" is null or "wa_campaign_events"."reason" in ('staff','failed_share','meta_rate_limit','meta_policy','meta_account','template_error','template_paused','template_disabled','template_not_approved','quality_drop','account_restricted','idle')),
+  	CONSTRAINT "wa_campaign_events_reason_valid" CHECK ("wa_campaign_events"."reason" is null or "wa_campaign_events"."reason" in ('staff','failed_share','meta_rate_limit','meta_policy','meta_account','template_error','template_paused','template_disabled','template_not_approved','template_over','quality_drop','account_restricted','idle')),
   	CONSTRAINT "wa_campaign_events_code_format" CHECK ("wa_campaign_events"."code" is null or "wa_campaign_events"."code" ~ '^[a-z][A-Za-z0-9_]{1,47}$'),
   	CONSTRAINT "wa_campaign_events_count" CHECK ("wa_campaign_events"."count" is null or "wa_campaign_events"."count" >= 0),
   	CONSTRAINT "wa_campaign_events_campaign_id_wa_campaigns_id_fk" FOREIGN KEY ("campaign_id") REFERENCES "public"."wa_campaigns"("id") ON DELETE restrict ON UPDATE no action

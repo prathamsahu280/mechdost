@@ -181,14 +181,14 @@ beforeEach(async () => {
 describe('making a campaign', () => {
   it('gives it a key for the command line, the tags of its button and a first line of history', async () => {
     const c = await create();
-    expect(c.key).toBe('mechanic-invite-1');
-    expect((await create()).key).toBe('mechanic-invite-2');
+    expect(c.key).toBe('mechanic-network-invite-1');
+    expect((await create()).key).toBe('mechanic-network-invite-2');
     expect(await campaign(c.id)).toMatchObject({
       status: 'draft',
       createdBy: owner,
       linkSource: 'whatsapp',
-      linkMedium: 'campaign',
-      linkCampaign: 'mechanic_invite',
+      linkMedium: 'message',
+      linkCampaign: 'mechanic-invite',
       linkContent: '',
     });
     expect(await history(c.id)).toEqual(['created draft']);
@@ -207,6 +207,8 @@ describe('making a campaign', () => {
     await expect(create({ windowFromHour: 19, windowToHour: 11 })).rejects.toMatchObject({
       code: 'CAMPAIGN_WINDOW',
     });
+    // The invite exists in Hindi only.
+    await expect(create({ language: 'en' })).rejects.toMatchObject({ code: 'CAMPAIGN_LANGUAGE' });
     await expect(create({ templateValues: { nobody: 'x' } })).rejects.toMatchObject({
       code: 'CAMPAIGN_VALUES',
     });
@@ -301,12 +303,12 @@ describe('the imported list', () => {
 });
 
 describe('customers who agreed to offers', () => {
-  /** The template on this branch is for an imported list only; this is what a launch offer will make. */
-  async function forCustomers() {
+  /** The template on this branch is for an imported list only; this is what a launch offer, in both languages, will make. */
+  async function forCustomers(templateKey = 'cart.reminder') {
     const c = await create();
     await db
       .update(s.waCampaigns)
-      .set({ audience: 'consenting_customers', consentBasis: 'marketing_consent' })
+      .set({ audience: 'consenting_customers', consentBasis: 'marketing_consent', templateKey })
       .where(eq(s.waCampaigns.id, c.id));
     return { ...c, version: (await campaign(c.id)).version };
   }
@@ -336,12 +338,21 @@ describe('customers who agreed to offers', () => {
     expect((await campaign(c.id)).status).toBe('ready');
   });
 
+  it('everybody gets the only language a message has', async () => {
+    const english = await person({ offers: true });
+    const c = await forCustomers(INVITE);
+    await buildCustomerList(t(), { id: c.id, version: c.version, staffUserId: owner });
+    const rows = await people(c.id);
+    expect(rows.find((r) => r.userId === english.userId)?.language).toBe('hi');
+    expect(new Set(rows.map((r) => r.language))).toEqual(new Set(['hi']));
+  });
+
   it('nobody who got this message from an earlier campaign is on the list of the next', async () => {
     const p = await person({ offers: true });
-    const first = await forCustomers();
+    const first = await forCustomers(INVITE);
     await buildCustomerList(t(), { id: first.id, version: first.version, staffUserId: owner });
     await act(first.id, 'start');
-    const second = await forCustomers();
+    const second = await forCustomers(INVITE);
     await buildCustomerList(t(), { id: second.id, version: second.version, staffUserId: owner });
     expect((await people(first.id)).some((r) => r.userId === p.userId)).toBe(true);
     expect((await people(second.id)).some((r) => r.userId === p.userId)).toBe(false);
@@ -349,7 +360,7 @@ describe('customers who agreed to offers', () => {
 
   it('a consent withdrawn after the list was made is seen right before the message', async () => {
     const p = await person({ offers: true });
-    const c = await forCustomers();
+    const c = await forCustomers(INVITE);
     await buildCustomerList(t(), { id: c.id, version: c.version, staffUserId: owner });
     await setNoticePreferences(t(), p.userId, { promotions: false }, 'v1');
     await act(c.id, 'start');
@@ -597,7 +608,7 @@ describe('it stops by itself', () => {
     const other = await started(5);
     const ready = await create();
     await importList(ready.key, phones(2, 4_400));
-    const told = (language: 'en' | 'hi', event: 'paused' | 'disabled', name = 'mechanic_invite') =>
+    const told = (language: 'en' | 'hi', event: 'paused' | 'disabled', name = 'mechanic_network_invite') =>
       onMetaTemplateStatus(t(), { name, language, event, now: at('10:06') });
     // Another message, or a language nobody of this list reads, is none of its business.
     expect(await told('hi', 'paused', 'order_confirmed')).toBe(0);
@@ -607,6 +618,31 @@ describe('it stops by itself', () => {
     expect(await campaign(other.id)).toMatchObject({ status: 'stopped', reason: 'template_disabled' });
     // And no other campaign can start with it until it is approved again.
     await expect(act(ready.id, 'start')).rejects.toMatchObject({ code: 'CAMPAIGN_NOT_APPROVED' });
+  });
+
+  it('for good when the last day of its words is over; nothing of it goes out, starts or can be tried after that', async () => {
+    const c = await started(100);
+    const waiting = await create();
+    await importList(waiting.key, phones(2, 4_600));
+    await sweep(at('18:30', '2027-01-05'));
+    expect((await outbox()).length).toBeGreaterThan(0);
+    const [row] = await outbox();
+    // A message of the last evening that is still held by a sender at midnight goes back on the list.
+    const night = at('10:00', '2027-01-06');
+    const claimToken = '00000000-0000-4000-8000-000000000006';
+    await db
+      .update(s.notificationOutbox)
+      .set({ claimedAt: new Date(), claimToken, attempts: 1 })
+      .where(eq(s.notificationOutbox.id, row!.id));
+    expect(await campaignRowVerdict(t(), { id: row!.id, claimToken }, night)).toEqual({ kind: 'released' });
+    expect((await sweep(night)).stopped).toBe(1);
+    expect(await campaign(c.id)).toMatchObject({ status: 'stopped', reason: 'template_over' });
+    expect(await outbox()).toHaveLength(0);
+    expect((await campaignDetail(t(), waiting.id, night)).startProblems).toEqual(['template_over']);
+    await expect(act(waiting.id, 'start', night)).rejects.toMatchObject({ code: 'CAMPAIGN_OVER' });
+    await expect(
+      queueCampaignTest(t(), { id: waiting.id, language: 'hi', staffUserId: owner, now: night }),
+    ).rejects.toMatchObject({ code: 'CAMPAIGN_OVER' });
   });
 
   it('when the saved approval is gone', async () => {
@@ -965,7 +1001,7 @@ describe('STOP', () => {
 describe('a test to myself', () => {
   it('goes to the person’s own number only, in the language asked, and is in no count', async () => {
     const c = await create();
-    await queueCampaignTest(t(), { id: c.id, language: 'hi', staffUserId: owner });
+    await queueCampaignTest(t(), { id: c.id, language: 'hi', staffUserId: owner, now: at('10:00') });
     const [row] = await outbox();
     const [me] = await db.select().from(s.users).where(eq(s.users.id, owner));
     expect(row).toMatchObject({
@@ -978,12 +1014,13 @@ describe('a test to myself', () => {
     expect((await campaignDetail(t(), c.id, at('10:00'))).counts.total).toBe(0);
     await approve({ hi: 'pending' });
     await expect(
-      queueCampaignTest(t(), { id: c.id, language: 'hi', staffUserId: owner }),
+      queueCampaignTest(t(), { id: c.id, language: 'hi', staffUserId: owner, now: at('10:00') }),
     ).rejects.toMatchObject({ code: 'CAMPAIGN_NOT_APPROVED' });
+    await approve();
     const noPhone = await person();
     await db.update(s.users).set({ phoneVerifiedAt: null }).where(eq(s.users.id, noPhone.userId));
     await expect(
-      queueCampaignTest(t(), { id: c.id, language: 'en', staffUserId: noPhone.userId }),
+      queueCampaignTest(t(), { id: c.id, language: 'hi', staffUserId: noPhone.userId, now: at('10:00') }),
     ).rejects.toMatchObject({ code: 'CAMPAIGN_TEST_NO_PHONE' });
   });
 });
@@ -1011,7 +1048,10 @@ describe('what the owner sees', () => {
     expect(d.failures).toEqual([{ reason: 'meta_131026', count: 2 }]);
     expect(d.nextBatchAt).toBe(at('11:00').toISOString());
     expect(d.startProblems).toEqual([]);
-    expect(d.message.hi.body).toContain('MechDost');
+    expect(d.message.hi?.body).toContain('MechDost');
+    // It exists in Hindi only, and its words are true until 5 January.
+    expect(d.message.en).toBeNull();
+    expect(d.lastDay).toBe('2027-01-05');
     expect(d.templateStatus).toEqual({ en: 'approved', hi: 'approved' });
     expect((await listCampaigns(t())).items[0]).toMatchObject({
       id: c.id,

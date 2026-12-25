@@ -63,8 +63,19 @@ describe('words', () => {
   });
 
   it('shows the language of the list first, and Meta’s price with its four decimals', () => {
-    expect(messageLanguages({ audience: 'imported_list', language: 'hi' })).toEqual(['hi', 'en']);
-    expect(messageLanguages({ audience: 'consenting_customers', language: 'hi' })).toEqual(['en', 'hi']);
+    const text = { image: null, body: 'x', footer: 'STOP', button: null };
+    const both = { en: text, hi: text };
+    expect(messageLanguages({ audience: 'imported_list', language: 'hi', message: both })).toEqual([
+      'hi',
+      'en',
+    ]);
+    expect(messageLanguages({ audience: 'consenting_customers', language: 'hi', message: both })).toEqual([
+      'en',
+      'hi',
+    ]);
+    // The invite to mechanics exists in Hindi only.
+    const hindi = { en: null, hi: text };
+    expect(messageLanguages({ audience: 'imported_list', language: 'hi', message: hindi })).toEqual(['hi']);
     expect(messagePrice(86_310)).toBe('₹0.8631');
     expect(messagePrice(100_000)).toBe('₹1.00');
   });

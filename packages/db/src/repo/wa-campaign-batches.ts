@@ -13,7 +13,13 @@ import {
   type CampaignReason,
   type CampaignWindow,
 } from '@mechdost/shared/whatsapp-campaign';
-import { WHATSAPP_TEMPLATES, type WhatsAppLocale, type WhatsAppTemplateKey } from '@mechdost/shared/whatsapp';
+import {
+  WHATSAPP_TEMPLATES,
+  isWhatsAppTemplateKey,
+  whatsAppTemplateOver,
+  type WhatsAppLocale,
+  type WhatsAppTemplateKey,
+} from '@mechdost/shared/whatsapp';
 import { notificationOutbox, settings, users, waCampaignRecipients, waCampaigns } from '../schema';
 import { recordServerEvent } from './events';
 import { marketingRefused, numberStances } from './marketing-optout';
@@ -187,8 +193,12 @@ interface Halt {
   code: string | null;
 }
 
-/** Meta's answer about the message in the languages that are still needed. */
-async function templateHalt(tx: Tx, c: Campaign): Promise<Halt | null> {
+const templateOver = (key: string, now: Date): boolean =>
+  isWhatsAppTemplateKey(key) && whatsAppTemplateOver(key, now);
+
+/** Is the last day of the message over, and Meta's answer about it in the languages that are still needed. */
+async function templateHalt(tx: Tx, c: Campaign, now: Date): Promise<Halt | null> {
+  if (templateOver(c.templateKey, now)) return { to: 'stopped', reason: 'template_over', code: null };
   const needed = await neededLanguages(tx, c.id, ['pending', 'queued']);
   const live = await getWhatsAppTemplateStatuses(tx);
   for (const language of needed) {
@@ -241,7 +251,7 @@ async function checkGuards(
   const c = await lockCampaign(tx, id);
   if (c?.status !== 'sending') return null;
   const halt: Halt | null =
-    (await templateHalt(tx, c)) ??
+    (await templateHalt(tx, c, now)) ??
     (await failureHalt(tx, c)) ??
     (health && health.quality !== null && health.quality > 0
       ? { to: 'paused', reason: 'quality_drop', code: null }
@@ -501,7 +511,8 @@ export async function campaignRowVerdict(
   if (found.lastError !== null && isUnknownOutcome(found.lastError))
     return { kind: 'skip', code: 'send_unknown' };
   const [c] = await tx.select().from(waCampaigns).where(eq(waCampaigns.id, found.campaignId)).limit(1);
-  if (c?.status === 'sending' && campaignWindowOpen(now, windowOf(c))) return { kind: 'send' };
+  if (c?.status === 'sending' && !templateOver(c.templateKey, now) && campaignWindowOpen(now, windowOf(c)))
+    return { kind: 'send' };
   await releaseClaimed(tx, row);
   if (c?.status === 'stopped') await skipPending(tx, c.id);
   return { kind: 'released' };

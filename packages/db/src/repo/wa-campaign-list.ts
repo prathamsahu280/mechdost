@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
+import { isWhatsAppTemplateKey, whatsAppTemplateLanguages } from '@mechdost/shared/whatsapp';
 import { CAMPAIGN_IDLE_DAYS, CAMPAIGN_MEMORY_DAYS } from '@mechdost/shared/whatsapp-campaign';
 import { ROLES } from '@mechdost/shared/rbac';
 import {
@@ -205,10 +206,13 @@ export async function buildCustomerList(
     if (c.audience !== 'consenting_customers')
       throw new ValidationError('The list of this campaign is imported', 'CAMPAIGN_AUDIENCE');
     if (c.status !== 'draft') throw new ConflictError('This campaign has its list', 'CAMPAIGN_STARTED');
+    // Everybody in their own language, or in the only one the message has.
+    const languages = isWhatsAppTemplateKey(c.templateKey) ? whatsAppTemplateLanguages(c.templateKey) : [];
+    const only = languages.length === 1 ? (languages[0] ?? null) : null;
     const added = rowsOf<{ phone: string; user_id: string; language: 'en' | 'hi' }>(
       await tx.execute(sql`
         insert into wa_campaign_recipients (campaign_id, phone, user_id, language)
-        select ${c.id}::uuid, u.phone, u.id, case when u.language = 'hi' then 'hi' else 'en' end
+        select ${c.id}::uuid, u.phone, u.id, coalesce(${only}::text, case when u.language = 'hi' then 'hi' else 'en' end)
         from users u
         where u.status = 'active' and u.deleted_at is null and u.phone is not null and u.phone_verified_at is not null
           and coalesce((select m.granted from consents m where m.user_id = u.id and m.purpose = 'marketing'

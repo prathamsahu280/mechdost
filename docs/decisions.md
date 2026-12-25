@@ -1307,4 +1307,13 @@ Founder, about 1,711 mechanics of Raipur whose name and mobile number he has in 
 - **A number that could be a landline is left out and counted (B),** because Chhattisgarh's area codes (77…) also begin many mobile numbers. Whoever knows that the column holds only mobiles adds `--keep-lookalikes`.
 - **Numbers are deleted 30 days after the end (B);** a keyed code without the number is kept for a year. Q-CAMP-2.
 - **Failures of a campaign are left out of the outage alert (B):** a list of old numbers would ring the founders' phones at night.
-- **`outreach.mechanic_invite` holds draft words (B).** The founder's text and picture replace them before anything goes to Meta.
+- **The invite: picture A, Hindi only, with the launch offer in it (founder, same day: "submit it with the first one, hindi only").** `outreach.mechanic_invite`, Meta name `mechanic_network_invite`, sent to Meta by the lead at about 17:30 IST. It exists in no other language (`WhatsAppTemplate.languages`); nobody made up an English text. Because it names the offer it is refused from 6 January 2027 on (`lastDay`), by the sender itself and by the campaign, which ends.
+
+## 2026-12-25 – Inviting people who gave us their number: the policy says so, once per person (founder)
+
+Asked (Q-CAMP-1) because the terms say "Offers and promotions are sent only if you agreed to them", which people on a list have not done. Founder, about 17:30 IST: "add the line to the policy".
+
+- **The line:** "We may also invite mechanics and workshops who shared their phone number with us to join MechDost. Such an invitation says how to stop further messages, and we stop at once when asked." In Hindi too. It stands beside that sentence in the terms ("Messages we send") and in the privacy notice under "Why we use it", in front of "Nothing else without asking you first", which it would otherwise contradict (B: the second place). Both pages say "Last updated: 25 December 2026". No version is compared anywhere, so nobody is asked again.
+- **It is true only with the bare STOP of the same release,** so the two ship together.
+- **The basis is the code `number_given_to_us`** on the campaign, with a sentence how the numbers were collected. **It covers an invitation to join, once per number and message, never repeated promotions.** The code keeps that: a message may go to an imported list only when its catalogue entry says so, such an entry may not also go to customers, and the same message never reaches a number twice, for a year, also after the list was deleted.
+- **Left as it is:** the approved invite also names the ₹100 launch offer. That is one line inside an invitation, seen and approved by the founder; a message that only sells still needs the person's yes.

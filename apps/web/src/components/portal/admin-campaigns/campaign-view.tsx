@@ -15,7 +15,7 @@ import {
   whyOf,
 } from '@/lib/admin-campaigns-view';
 import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
-import { formatDateTimeIst, formatPrice } from '@/lib/format';
+import { formatDate, formatDateTimeIst, formatPrice } from '@/lib/format';
 import { adminCard, AdminSkeleton, StatusBadge } from '../admin-ui';
 import { portalQuiet } from '../portal-styles';
 import { CampaignActions } from './campaign-actions';
@@ -230,15 +230,22 @@ function Reasons({ title, rows }: { title: string; rows: CampaignDetail['failure
   );
 }
 
-/** The message in both languages, the one that goes out first; exactly the texts Meta has. */
+/** The message in every language it has, the one that goes out first; exactly the texts Meta has. */
 function Message({ c }: { c: CampaignDetail }) {
   const t = useTranslations('adminCampaigns');
+  const locale = useLocale();
   return (
     <div className={adminCard}>
       <h3 className={heading}>{t('message_title')}</h3>
+      {c.lastDay ? (
+        <div className="mt-1 text-sm text-ink">
+          {t('message_last_day', { day: formatDate(`${c.lastDay}T06:00:00Z`, locale) })}
+        </div>
+      ) : null}
       <div className="mt-3 space-y-4">
         {messageLanguages(c).map((lang) => {
           const m = c.message[lang];
+          if (!m) return null;
           return (
             <div key={lang}>
               <h4 className="text-sm font-bold text-ink">{t(`message_${lang}`)}</h4>

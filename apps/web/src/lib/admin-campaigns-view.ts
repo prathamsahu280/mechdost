@@ -12,9 +12,14 @@ export const CAMPAIGN_TONE: Record<CampaignSummary['status'], BadgeTone> = {
   stopped: 'muted',
 };
 
-/** The two languages a text is shown in, the one that is sent first. */
-export const messageLanguages = (c: Pick<CampaignDetail, 'audience' | 'language'>): ('en' | 'hi')[] =>
-  c.audience === 'imported_list' && c.language === 'hi' ? ['hi', 'en'] : ['en', 'hi'];
+/** The languages the message exists in, the one that is sent first. */
+export const messageLanguages = (
+  c: Pick<CampaignDetail, 'audience' | 'language' | 'message'>,
+): ('en' | 'hi')[] =>
+  (c.audience === 'imported_list' && c.language === 'hi'
+    ? (['hi', 'en'] as const)
+    : (['en', 'hi'] as const)
+  ).filter((language) => c.message[language] !== null);
 
 export type CampaignButton = CampaignAction | 'test';
 

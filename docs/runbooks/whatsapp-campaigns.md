@@ -11,6 +11,12 @@ Built 2026-12-25 (founder: "We can make it in batches every hour so we send like
 3. **Tick four webhook fields** in the Meta app (App dashboard → WhatsApp → Configuration → Webhook fields), beside `messages`: `account_update`, `phone_number_quality_update`, `message_template_status_update`, `user_preferences`. Without them a campaign still stops by Meta's error codes and by the rating, which is asked before every batch, but an hour later; and a person who switches our offers off inside WhatsApp is noticed only at the next message (error 131050).
 4. The message must be approved by Meta in the language it goes out in, and that approval saved here: `pnpm wa:templates --status --save` (`whatsapp-templates.md`).
 
+## Who may be on an imported list
+
+People who gave us their number themselves. The basis `number_given_to_us` covers **an invitation to join MechDost, once per number and message**. It never covers promotions, repeated ones least of all: an offer goes to customers who said yes, which is the other audience. The program holds you to that; the sentence "How the numbers were collected" has to be true. What we promise is on the policy pages: such an invitation says how to stop, and we stop at once.
+
+**Check the live policy pages once after the release** (`/policies/privacy`, `/policies/terms`, English and Hindi): "We may also invite mechanics and workshops …". When it is missing, a text published in the admin stands in front of the built-in one. Then open Admin → Content → Policy pages, that page and language, add the sentence, set "Last updated" to the day, and publish. No campaign to an imported list before the line is there.
+
 ## Run a campaign
 
 1. **Admin → Notifications → Campaigns → New campaign.** Owners only. Choose the message, who gets it, why we may write to them, and write in one sentence how the numbers were collected. This makes a draft; nothing is sent.
@@ -60,6 +66,7 @@ The owners get an urgent notice in the bell, and a push notice where they turned
 | The message itself was refused                 | 100, 131008, 131009, 132000, 132001, 132005, 132012, 132018, or our own check | The text at Meta and in the code differ, or the picture is missing. Fix it, test it, resume.                                                                              |
 | Meta lowered the quality rating of our number  | The rating is yellow or red, or Meta flagged the number                       | Wait until it is green again (Meta looks at the last seven days). Do not start another campaign meanwhile.                                                                |
 | Meta restricted our WhatsApp account           | `account_update`                                                              | WhatsApp Manager → Account quality.                                                                                                                                       |
+| The last day of this message is over           | Its words name an offer that has ended (`lastDay`)                            | The campaign has ended. The message needs new words and a new name at Meta.                                                                                               |
 | The message is no longer approved by Meta      | The saved approval changed                                                    | `pnpm wa:templates --status --save`, then look at the message in WhatsApp Manager.                                                                                        |
 
 **It ends for good** when Meta pauses or switches off the message itself (132015, 132016, or `message_template_status_update`): the text brought too many blocks. Write another one under a new name.
@@ -85,8 +92,8 @@ Source of the codes: Meta, "Error codes" of the Cloud API (`developers.facebook.
 
 One entry in the catalogue and the usual files; `launch_offer` is the example:
 
-1. `packages/shared/src/whatsapp.ts`: the entry, with `category: 'marketing'` and `campaign: { audiences: ['consenting_customers'], image: 'launch-offer' }` (without `image` for a message without a picture), and `header: 'image'` when it has one.
-2. The words in `packages/shared/src/notify-templates/en.json` and `hi.json`; the button in `META_TEMPLATE_COPY` (`whatsapp-meta.ts`) with a fixed address that carries `utm_source=whatsapp&utm_medium=campaign&utm_campaign=…`; the footer is `CAMPAIGN_FOOTER`.
-3. The picture as `apps/web/public/wa/campaign/<image>-en.png` and `-hi.png`; the site must be deployed before the first send, because Meta fetches it from there.
+1. `packages/shared/src/whatsapp.ts`: the entry, with `category: 'marketing'` and `campaign: { audiences: ['consenting_customers'], image: 'offers/launch' }` (without `image` for a message without a picture), and `header: 'image'` when it has one. `languages: ['hi']` when it exists in one language, `lastDay: '2027-01-05'` when its words name something that ends.
+2. The words in `packages/shared/src/notify-templates/en.json` and `hi.json`; the button in `META_TEMPLATE_COPY` (`whatsapp-meta.ts`) with a fixed address that carries `utm_source=whatsapp&utm_medium=message&utm_campaign=…`; a footer that says STOP.
+3. The picture as `apps/web/public/wa/<image>-en.png` and `-hi.png`, and the same files in `SAMPLE_IMAGE` (`wa-templates-cli.ts`), so that the command can show them to Meta; the site must be deployed before the first send, because Meta fetches it from there.
 4. A line in `KNOWN_LINKS` (`tracked-links.ts`) and in `EVENT_LABEL` (`notify-labels.ts`, with its name in both languages).
-5. Send it to Meta: a message without a picture with `pnpm wa:templates --submit --yes` (one that stands in `ASLEEP` in `wa-templates-cli.ts` also needs `--include <Meta name>`); a message with a picture by hand in WhatsApp Manager, as the picture welcomes (`whatsapp-templates.md`), letter by letter as the dry run prints it. The founder sees the words first.
+5. `pnpm wa:templates --dry-run --only <Meta name>`, show the founder the words, then `pnpm wa:templates --submit --yes --only <Meta name>`.

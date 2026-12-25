@@ -22,6 +22,9 @@ import {
   isWhatsAppTemplateKey,
   WHATSAPP_TEMPLATES,
   whatsAppParamProblem,
+  whatsAppTemplateLanguages,
+  whatsAppTemplateLastDay,
+  whatsAppTemplateOver,
   type WhatsAppLocale,
   type WhatsAppTemplateKey,
 } from '@mechdost/shared/whatsapp';
@@ -58,6 +61,9 @@ const approved = (live: TemplateStatuses, key: string, language: WhatsAppLocale)
 
 const notApproved = () =>
   new ValidationError('Meta has not approved this message in the language needed', 'CAMPAIGN_NOT_APPROVED');
+const over = (templateKey: string, now: Date): boolean =>
+  isWhatsAppTemplateKey(templateKey) && whatsAppTemplateOver(templateKey, now);
+const isOver = () => new ValidationError('The last day of this message is over', 'CAMPAIGN_OVER');
 const iso = (d: Date | null) => d?.toISOString() ?? null;
 
 // ── Making and changing ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -90,6 +96,8 @@ export async function createCampaign(
     throw new ValidationError('This message is not meant for these people', 'CAMPAIGN_AUDIENCE');
   if ((input.audience === 'consenting_customers') !== (input.consentBasis === 'marketing_consent'))
     throw new ValidationError('The reason does not fit these people', 'CAMPAIGN_CONSENT');
+  if (!whatsAppTemplateLanguages(template).includes(input.language))
+    throw new ValidationError('This message does not exist in this language', 'CAMPAIGN_LANGUAGE');
   checkPace(input);
   checkValues(template, input.templateValues);
   const tags = campaignLinkTags(template);
@@ -205,6 +213,7 @@ export async function moveCampaign(
     const c = await seenCampaign(tx, input.id, input.version);
     const to = TARGET[input.action];
     if (to === 'sending' && (c.status === 'ready' || c.status === 'paused')) {
+      if (over(c.templateKey, input.now)) throw isOver();
       const live = await getWhatsAppTemplateStatuses(tx);
       const needed = await neededLanguages(tx, c.id, ['pending']);
       if (c.status === 'ready' && needed.length === 0)
@@ -224,11 +233,12 @@ export async function moveCampaign(
 /** The message once to the staff member's own confirmed number, whatever the state of the campaign; it is in none of its counts. */
 export async function queueCampaignTest(
   db: Tx,
-  input: { id: string; language: WhatsAppLocale; staffUserId: string },
+  input: { id: string; language: WhatsAppLocale; staffUserId: string; now: Date },
 ): Promise<void> {
   await db.transaction(async (tx) => {
     const [c] = await tx.select().from(waCampaigns).where(eq(waCampaigns.id, input.id)).limit(1);
     if (!c) throw new NotFoundError('Campaign not found');
+    if (over(c.templateKey, input.now)) throw isOver();
     if (!approved(await getWhatsAppTemplateStatuses(tx), c.templateKey, input.language)) throw notApproved();
     const [me] = await tx
       .select({ phone: users.phone, verified: users.phoneVerifiedAt })
@@ -307,6 +317,7 @@ export async function listCampaigns(db: Tx): Promise<CampaignList> {
       key,
       audiences: [...(campaignTemplate(key)?.audiences ?? [])],
       params: [...WHATSAPP_TEMPLATES[key].params],
+      languages: [...whatsAppTemplateLanguages(key)],
       status: bothStatuses(live, key),
     })),
     defaults: {
@@ -403,7 +414,8 @@ export async function campaignDetail(db: Tx, id: string, now: Date): Promise<Cam
       en: campaignMessage(template, 'en', c.templateValues),
       hi: campaignMessage(template, 'hi', c.templateValues),
     },
-    startProblems: await startProblems(db, c, counts, live),
+    lastDay: whatsAppTemplateLastDay(template),
+    startProblems: await startProblems(db, c, counts, live, now),
     lastBatchAt: iso(c.lastBatchAt),
     nextBatchAt: iso(next),
     heldDailyLimit: c.heldDailyLimit,
@@ -435,9 +447,11 @@ async function startProblems(
   c: Campaign,
   counts: CampaignCounts,
   live: TemplateStatuses,
+  now: Date,
 ): Promise<CampaignDetail['startProblems']> {
   if (c.status === 'draft') return ['no_list'];
   if (c.status !== 'ready' && c.status !== 'paused') return [];
+  if (over(c.templateKey, now)) return ['template_over'];
   const out: CampaignDetail['startProblems'] = [];
   if (counts.pending === 0) out.push('nobody_left');
   const needed = await neededLanguages(db, c.id, ['pending']);

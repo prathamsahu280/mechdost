@@ -158,7 +158,12 @@ export function adminCampaignRoutes(deps: AppDeps, cache: SessionCache) {
     })
     .openapi(testRoute, async (c) => {
       const { language } = c.req.valid('json');
-      await queueCampaignTest(deps.db, { id: c.req.valid('param').id, language, staffUserId: user(c) });
+      await queueCampaignTest(deps.db, {
+        id: c.req.valid('param').id,
+        language,
+        staffUserId: user(c),
+        now: new Date(),
+      });
       return c.json({ ok: true as const }, 200);
     })
     .openapi(actionRoute, async (c) => {
