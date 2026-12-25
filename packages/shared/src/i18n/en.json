@@ -302,7 +302,7 @@
       "roadsideJobs": "Roadside jobs"
     },
     "firstOrder": {
-      "headline": "<big>{amount} off</big> <small>your first order</small>",
+      "headline": "{amount} off your first order",
       "minimum": "On products worth {minimum} or more.",
       "how": "It comes off by itself at checkout.",
       "until": "Till {day}",
@@ -310,7 +310,10 @@
       "endsToday": "Ends today",
       "endsTodayAt": "Ends today at {time}",
       "terms": "Offer conditions",
-      "cta": "Shop products"
+      "cta": "Shop products",
+      "tagOff": "OFF",
+      "tagFirst": "your first",
+      "tagOrder": "order"
     }
   },
   "footer": {

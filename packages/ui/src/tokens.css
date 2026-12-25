@@ -42,6 +42,11 @@
   /* Order-placed receipt (decision 2026-12-04, receipt A): warm paper, its ink and muted ink, the tear-line rule
      and the printer slot. Paper stays light in dark mode (it is paper); the slot is the navy of the printer. */
   --color-paper: #fffdf8;
+  /* Campaign yellow and its shade (founder's pick for the launch offer, 2026-12-25; docs/design-system.md "Campaign look"):
+     on navy, with navy words on it, and only in a campaign. The same in light and dark: a sticker keeps its colour. */
+  --color-campaign: #ffc233;
+  --color-campaign-shade: #e09a10;
+  --color-campaign-burnt: #b8390f;
   --color-paper-ink: #1d2633;
   --color-paper-muted: #5a6a7d;
   --color-paper-rule: #c9cfd8;

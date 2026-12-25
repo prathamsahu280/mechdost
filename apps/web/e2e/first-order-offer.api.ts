@@ -118,7 +118,7 @@ test('the home page advertises it right under the hero, in the coupon’s own wo
   await turn(request, { on: true, endsAt: end.toISOString() });
   await open(page, '/');
   await expect(band(page)).toContainText('Launch offer');
-  await expect(band(page).getByRole('heading', { level: 2 })).toHaveText(/₹150 off\s*your first order/);
+  await expect(band(page).getByRole('heading', { level: 2 })).toHaveText('₹150 off your first order');
   await expect(band(page)).toContainText(
     'On products worth ₹2,500 or more. It comes off by itself at checkout.',
   );
@@ -457,7 +457,7 @@ test.describe('the block at every size', () => {
             await page.waitForLoadState('networkidle');
             const measured = await band(page).evaluate((el) => {
               const box = el.getBoundingClientRect();
-              const cut = [...el.querySelectorAll<HTMLElement>('p, h2, h2 span, a, summary')]
+              const cut = [...el.querySelectorAll<HTMLElement>('p, a, summary')]
                 .filter((n) => n.offsetParent !== null)
                 .filter((n) => {
                   const r = n.getBoundingClientRect();
@@ -467,25 +467,29 @@ test.describe('the block at every size', () => {
                 })
                 .filter((n) => getComputedStyle(n).display !== 'inline')
                 .map((n) => n.textContent);
-              // What the letters really cover: Devanagari hangs below a tight line and ran into the next one (2026-12-25).
-              const pen = document.createElement('canvas').getContext('2d');
-              const spills = [...el.querySelectorAll<HTMLElement>('h2 span')].filter((n) => {
-                const style = getComputedStyle(n);
-                if (!pen) return true;
-                pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-                const ink = pen.measureText(n.textContent);
-                return (
-                  ink.actualBoundingBoxAscent + ink.actualBoundingBoxDescent >
-                  parseFloat(style.lineHeight) + 1
-                );
-              });
-              // The saving is one line, so it is read in one look.
-              const broken = [...el.querySelectorAll<HTMLElement>('h2 span')].filter(
-                (n) => n.getBoundingClientRect().height > parseFloat(getComputedStyle(n).lineHeight) * 1.5,
-              );
+              // The words on the tag are drawn: they must lie on the tag, apart from each other, at any amount and language.
+              const tag = el.querySelector<SVGPathElement>('svg [data-tag] path[paint-order="stroke"]');
+              const words = [...el.querySelectorAll<SVGTextElement>('svg [data-tag] text')];
+              const boxes = words.map((n) => n.getBBox());
+              const off = words
+                .filter((_, k) => {
+                  const b = boxes[k];
+                  if (!b || !tag) return true;
+                  // A line's box is taller than its letters: a fifth at the top and at the bottom is empty.
+                  const [top, bottom] = [b.y + b.height * 0.2, b.y + b.height * 0.8];
+                  return ![b.x, b.x + b.width].every((x) =>
+                    [top, bottom].every((y) => tag.isPointInFill(new DOMPoint(x, y))),
+                  );
+                })
+                .map((n) => n.textContent);
+              const [, saving, ...lines] = boxes;
+              if (saving && lines.some((l) => saving.x + saving.width > l.x - 2))
+                off.push('OFF meets the words beside it');
+              // A short name lies in the corner over the tag, clear of the gear (its teeth begin at 665).
+              const corner = el.querySelector<SVGTextElement>('svg [data-corner-name]')?.getBBox();
+              if (corner && corner.x + corner.width > 655) off.push('the name runs into the gear');
               return {
-                broken: broken.map((n) => n.textContent),
-                spills: spills.map((n) => n.textContent),
+                off,
                 cut,
                 small: [...el.querySelectorAll<HTMLElement>('a, summary')]
                   .map((n) => n.getBoundingClientRect().height)
@@ -494,7 +498,7 @@ test.describe('the block at every size', () => {
                 shift: (window as unknown as { shifts: number[] }).shifts.reduce((a, b) => a + b, 0),
               };
             });
-            expect(measured, at).toMatchObject({ cut: [], broken: [], spills: [], small: [], wide: 0 });
+            expect(measured, at).toMatchObject({ cut: [], off: [], small: [], wide: 0 });
             expect(measured.shift, at).toBeLessThan(0.05);
             if (width === 390 || width === 1280) {
               const axe = await new AxeBuilder({ page }).include('#first-order-offer').analyze();

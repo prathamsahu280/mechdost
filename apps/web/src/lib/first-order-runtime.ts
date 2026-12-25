@@ -1,8 +1,6 @@
 import type { ClientEvents } from '@mechdost/shared/analytics';
-import { FirstOrderDto } from '@mechdost/shared/checkout-api';
 import { track } from './analytics';
 import { OFFER_OVER_ATTR } from './offer-over';
-import { authed } from './orders-api';
 import { markOrdered, ORDERED_ASKED, ORDERED_HINT, writeOrderedHint } from './ordered-hint';
 import { SIGNED_IN_HINT } from './signed-in-hint';
 
@@ -55,6 +53,11 @@ export function seenOnce(el: Element, props: Seen): () => void {
 export async function askFirstOrder(locale: string, el: Element): Promise<void> {
   const has = (hint: string) => document.cookie.includes(`${hint}=1`);
   if (!has(SIGNED_IN_HINT) || sessionStorage.getItem(ORDERED_ASKED)) return;
+  // The API client loads for somebody signed in only: a visitor's page never fetches it for this.
+  const [{ authed }, { FirstOrderDto }] = await Promise.all([
+    import('./orders-api'),
+    import('@mechdost/shared/checkout-api'),
+  ]);
   const res = await authed(locale, '/me/first-order', FirstOrderDto);
   if (!res.ok) return;
   sessionStorage.setItem(ORDERED_ASKED, '1');

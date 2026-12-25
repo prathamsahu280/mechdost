@@ -1,154 +1,58 @@
 /*
- * The offer as a garage tag: the card tied to a part, with a cut corner on each side of its hole, and a stub to tear off.
- * Shapes only; every colour is a token. Where a browser cannot combine masks, the cuts are simply not there.
+ * The launch offer in the look the founder picked for it (2026-12-25, WhatsApp designs A and D): flat and thick, like a sticker.
+ * The picture with its words is `ustaad-tag.tsx`; the campaign colours are tokens of their own (docs/design-system.md "Campaign look").
  */
-.tag {
-  --hole: 9px;
-  --hole-x: 34px;
-  --hole-y: 39px;
-  --cut: 22px;
-  --notch: 9px;
+.panel {
   display: grid;
-}
-
-.body {
-  position: relative;
-  padding: 24px 22px 22px;
-  border-top-right-radius: var(--radius-hero);
-  background: var(--color-accent-button);
-  color: #fff;
-  clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cut));
-  --mask:
-    radial-gradient(circle at var(--hole-x) var(--hole-y), #0000 var(--hole), #000 calc(var(--hole) + 0.7px)),
-    radial-gradient(circle at 0 100%, #0000 var(--notch), #000 calc(var(--notch) + 0.7px)),
-    radial-gradient(circle at 100% 100%, #0000 var(--notch), #000 calc(var(--notch) + 0.7px));
-}
-
-/* The eyelet: the metal ring round the hole. */
-.body::before {
-  position: absolute;
-  top: calc(var(--hole-y) - 15px);
-  left: calc(var(--hole-x) - 15px);
-  width: 30px;
-  height: 30px;
-  border: 5px solid var(--color-accent-pale);
-  border-radius: 50%;
-  content: '';
-}
-
-.stub {
-  padding: 18px 22px 22px;
-  border-top: 2px dashed var(--color-accent-pale);
-  border-radius: 0 0 var(--radius-hero) var(--radius-hero);
+  gap: 16px;
+  /* The thick lower edge is part of the block's height, so nothing under it moves. */
+  margin-bottom: 8px;
+  padding: 20px 18px 22px;
+  border-radius: var(--radius-hero);
   background: var(--color-navy);
+  box-shadow: 0 8px 0 var(--color-campaign);
   color: #fff;
-  --mask:
-    radial-gradient(circle at 0 0, #0000 var(--notch), #000 calc(var(--notch) + 0.7px)),
-    radial-gradient(circle at 100% 0, #0000 var(--notch), #000 calc(var(--notch) + 0.7px));
 }
 
-.body,
-.stub {
-  -webkit-mask: var(--mask);
-  -webkit-mask-composite: source-in;
-  mask: var(--mask);
-  mask-composite: intersect;
+.art {
+  min-width: 0;
+  margin-inline: -8px;
 }
 
-/* The saving first; the rest of its sentence stands beside it from 1024 px on, under or over it below that. */
-.big {
-  font-size: clamp(52px, 16vw, 68px);
-  line-height: 1;
-  letter-spacing: -0.03em;
+/* The last day on a yellow sticker; its words stay navy in the dark theme too. */
+.until {
+  display: inline-block;
+  padding: 7px 14px 8px;
+  border: 3px solid #fff;
+  border-radius: 12px;
+  background: var(--color-campaign);
+  color: #101f34;
+  transform: rotate(-2deg);
+  transform-origin: 0 50%;
 }
 
-.small {
-  font-size: 26px;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-}
-
-/* Devanagari hangs lower than Latin letters: with their line height the vowel of "छूट" ran into the next line. The Hindi words
-   are longer too: a little smaller on a phone, so the saving stays on one line. */
-:lang(hi) .big {
-  font-size: clamp(40px, 13.4vw, 60px);
-  line-height: 1.32;
-  letter-spacing: 0;
-}
-
-:lang(hi) .small {
-  line-height: 1.35;
-  letter-spacing: 0;
-}
-
-/* The name sits beside the eyelet. */
-.name {
-  margin-inline-start: 40px;
+/* The button is as thick as the rest: it stands on a darker edge. */
+.cta {
+  box-shadow: 0 5px 0 var(--color-campaign-burnt);
 }
 
 @media (min-width: 760px) {
-  .tag {
-    --hole: 11px;
-    --hole-x: 44px;
-    --hole-y: 50%;
-    --cut: 34px;
-    grid-template-columns: minmax(0, 1fr) minmax(230px, 300px);
+  .panel {
+    grid-template-columns: minmax(0, 1.55fr) minmax(250px, 1fr);
+    align-items: center;
+    gap: 28px;
+    padding: 22px 32px 24px 26px;
   }
 
-  .body {
-    padding: 24px 32px 22px 88px;
-    border-radius: 0;
-    clip-path: polygon(
-      var(--cut) 0,
-      100% 0,
-      100% 100%,
-      var(--cut) 100%,
-      0 calc(100% - var(--cut)),
-      0 var(--cut)
-    );
-    --mask:
-      radial-gradient(
-        circle at var(--hole-x) var(--hole-y),
-        #0000 var(--hole),
-        #000 calc(var(--hole) + 0.7px)
-      ),
-      radial-gradient(circle at 100% 0, #0000 var(--notch), #000 calc(var(--notch) + 0.7px)),
-      radial-gradient(circle at 100% 100%, #0000 var(--notch), #000 calc(var(--notch) + 0.7px));
-  }
-
-  .body::before {
-    top: calc(50% - 17px);
-    left: calc(var(--hole-x) - 17px);
-    width: 34px;
-    height: 34px;
-  }
-
-  .stub {
-    padding: 26px 28px;
-    border-top: 0;
-    border-radius: 0 var(--radius-hero) var(--radius-hero) 0;
-    border-inline-start: 2px dashed var(--color-accent-pale);
-    --mask:
-      radial-gradient(circle at 0 0, #0000 var(--notch), #000 calc(var(--notch) + 0.7px)),
-      radial-gradient(circle at 0 100%, #0000 var(--notch), #000 calc(var(--notch) + 0.7px));
-  }
-
-  .big,
-  :lang(hi) .big {
-    font-size: clamp(60px, 6.4vw, 84px);
-  }
-
-  .small {
-    font-size: 32px;
-  }
-
-  .name {
-    margin-inline-start: 0;
+  .art {
+    max-width: 660px;
+    margin-inline: 0;
   }
 }
 
 @media (min-width: 1024px) {
-  .small {
-    font-size: 42px;
+  .panel {
+    gap: 44px;
+    padding-inline: 34px 48px;
   }
 }

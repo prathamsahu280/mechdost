@@ -302,7 +302,7 @@
       "roadsideJobs": "रोडसाइड काम"
     },
     "firstOrder": {
-      "headline": "<small>पहले ऑर्डर पर</small> <big>{amount} की छूट</big>",
+      "headline": "पहले ऑर्डर पर {amount} की छूट",
       "minimum": "{minimum} या उससे ज़्यादा के सामान पर।",
       "how": "चेकआउट पर अपने आप कट जाती है।",
       "until": "{day} तक",
@@ -310,7 +310,10 @@
       "endsToday": "आज आख़िरी दिन",
       "endsTodayAt": "आज {time} तक",
       "terms": "ऑफ़र की शर्तें",
-      "cta": "प्रोडक्ट ख़रीदें"
+      "cta": "प्रोडक्ट ख़रीदें",
+      "tagOff": "की छूट",
+      "tagFirst": "पहले",
+      "tagOrder": "ऑर्डर पर"
     }
   },
   "footer": {

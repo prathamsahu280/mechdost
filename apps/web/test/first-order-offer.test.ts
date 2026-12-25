@@ -194,8 +194,19 @@ describe('the block on the home page', () => {
     expect(page.match(/<a /g)).toHaveLength(1);
     expect(page).toContain('href="/shop"');
     const hindi = home('hi', { title: 'लॉन्च ऑफ़र', endsAt: END });
-    expect(words(hindi)).toMatch(/पहले ऑर्डर पर ₹100 की छूट.*₹2,000 या उससे ज़्यादा के सामान पर।.*5 जनवरी तक/);
+    expect(words(hindi)).toMatch(/पहले ऑर्डर पर ₹100 की छूट.*5 जनवरी तक.*₹2,000 या उससे ज़्यादा के सामान पर।/);
     expect(hindi).toContain('href="/hi/shop"');
+  });
+
+  it('draws any amount small enough for the tag, and a screen reader hears the sentence once', () => {
+    const size = (amountPaise: number) =>
+      Number(/font-size="(\d+)" letter-spacing="-8"/.exec(home('en', { amountPaise }))?.[1]);
+    expect(size(10_000)).toBeGreaterThan(200);
+    expect(size(150_050)).toBeLessThan(size(150_000));
+    expect(size(150_000)).toBeLessThan(size(10_000));
+    const page = home('en');
+    expect(page).toMatch(/<svg[^>]*aria-hidden="true"/);
+    expect(page.match(/₹100 off your first order/g)).toHaveLength(1);
   });
 
   it('on the last day says "Ends today"; without an end or a minimum says neither', () => {

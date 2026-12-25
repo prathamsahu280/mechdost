@@ -1092,7 +1092,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-HOME-OFFER',
     page: 'Home (/), real data, the first order offer runs',
     component:
-      'Offer tag right below the hero: the coupon’s name, the saving, the minimum, its last day, "Offer conditions" (closed), one button to the shop',
+      'Offer block right below the hero: the Ustaad with the price tag (name, saving), the last day on a sticker, the minimum, one button to the shop, "Offer conditions" (closed)',
     path: '/',
     scope: '#first-order-offer',
     strategy: 'pairwise',
