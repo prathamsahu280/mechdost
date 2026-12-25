@@ -33,7 +33,7 @@ export function offerProgressPercent(minimumPaise: number, subtotalPaise: number
 }
 
 /**
- * The offer above the order summary (founder 2026-12-25, "properly branded"; research/offer-merchandising.md): what is still missing
+ * The offer at the top of the cart (founder 2026-12-25, "properly branded"; research/offer-merchandising.md): what is still missing
  * to the minimum, with a bar, or that it comes off. Counted on the API's own product subtotal, without delivery, like the coupon's
  * minimum. The same height in both states, so nothing under it moves. Hidden with the offer (globals.css `.first-offer`).
  */
@@ -71,34 +71,37 @@ export function CartOfferCard({
       id={id}
       aria-labelledby={`${id}-name`}
       data-cart-offer={state}
-      className="first-offer first-offer-cart offer-panel px-4 pt-3 pb-4 text-white"
+      className="first-offer first-offer-cart offer-panel grid grid-cols-[104px_minmax(0,1fr)] items-center gap-x-3 px-4 pt-3 pb-4 text-white tab:grid-cols-[132px_minmax(0,1fr)] tab:gap-x-5"
     >
-      <div className="flex items-center gap-3">
-        {offer.art}
-        {/* Room for a headline of two lines in both states: the summary below must not move when the minimum is reached. */}
-        <div className="flex min-h-16 min-w-0 flex-1 flex-col justify-center">
-          <h2
-            id={`${id}-name`}
-            className="truncate font-heading text-[13px] leading-5 font-extrabold text-campaign"
-          >
-            {offer.title}
-          </h2>
-          <p aria-live="polite" className="font-heading text-base leading-[22px] font-extrabold text-balance">
-            {missing > 0 ? offer.below.replace('{more}', formatPrice(missing)) : offer.reached}
-          </p>
-        </div>
+      <div className="tab:row-span-2">{offer.art}</div>
+      {/* Room for a headline of two lines on a phone in both states: what is below must not move when the minimum is reached. */}
+      <div className="flex min-h-16 min-w-0 flex-col justify-center tab:min-h-11">
+        <h2
+          id={`${id}-name`}
+          className="truncate font-heading text-[13px] leading-5 font-extrabold text-campaign"
+        >
+          {offer.title}
+        </h2>
+        <p
+          aria-live="polite"
+          className="font-heading text-base leading-[22px] font-extrabold text-balance tab:text-lg tab:leading-6"
+        >
+          {missing > 0 ? offer.below.replace('{more}', formatPrice(missing)) : offer.reached}
+        </p>
       </div>
-      {offer.minimumPaise > 0 ? (
-        <span aria-hidden="true" className="offer-bar mt-3">
-          <span style={{ width: `${String(offerProgressPercent(offer.minimumPaise, subtotalPaise))}%` }} />
-        </span>
-      ) : null}
-      <p className="mt-2 flex flex-wrap justify-between gap-x-3 text-[13px] leading-5 text-hero-copy">
-        <span>
-          {missing > 0 ? offer.progress.replace('{have}', formatPrice(subtotalPaise)) : offer.taken}
-        </span>
-        {missing > 0 && offer.until ? <span>{offer.until}</span> : null}
-      </p>
+      <div className="col-span-2 min-w-0 tab:col-span-1">
+        {offer.minimumPaise > 0 ? (
+          <span aria-hidden="true" className="offer-bar mt-3 tab:mt-2">
+            <span style={{ width: `${String(offerProgressPercent(offer.minimumPaise, subtotalPaise))}%` }} />
+          </span>
+        ) : null}
+        <p className="mt-2 flex flex-wrap justify-between gap-x-3 text-[13px] leading-5 text-hero-copy">
+          <span>
+            {missing > 0 ? offer.progress.replace('{have}', formatPrice(subtotalPaise)) : offer.taken}
+          </span>
+          {missing > 0 && offer.until ? <span>{offer.until}</span> : null}
+        </p>
+      </div>
     </section>
   );
 }

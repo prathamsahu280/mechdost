@@ -82,7 +82,7 @@ export default async function CartPage({ params }: { params: Promise<{ locale: L
           amountPaise={o.amountPaise}
           off={to('tagOff')}
           hindi={locale === 'hi'}
-          className="h-auto w-[104px] shrink-0"
+          className="h-auto w-full"
         />
       ),
     };

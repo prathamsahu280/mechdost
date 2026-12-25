@@ -101,7 +101,8 @@ export async function askFirstOrder(locale: string, el: Element): Promise<void> 
   const ordered = !res.data.open;
   if (known === ordered) return;
   writeOrderedHint(ordered);
-  if (el.matches('.first-offer-cart')) {
-    if (ordered) takeBack(el);
-  } else if (el.getBoundingClientRect().top < window.innerHeight) markOrdered(known);
+  const inCart = el.matches('.first-offer-cart');
+  if (inCart || el.getBoundingClientRect().top < window.innerHeight) markOrdered(known);
+  // In the cart money is on the screen: the card and its line go at once, each leaving its place, and the total is the plain one.
+  if (inCart && ordered) takeBack(el);
 }

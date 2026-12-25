@@ -243,7 +243,7 @@ test.describe('the cart', () => {
         await expect(total(page)).toHaveText('₹900.50');
         const shot = async (state: string) => {
           expect(
-            (await new AxeBuilder({ page }).include('.sticky-aside').analyze()).violations.map((v) => v.id),
+            (await new AxeBuilder({ page }).include('main').analyze()).violations.map((v) => v.id),
           ).toEqual([]);
           if (locale === 'hi') expect(latinOffenders(await card(page).innerText())).toEqual([]);
           if (SHOTS)
