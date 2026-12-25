@@ -10,6 +10,12 @@ import { ApiError, errorBody } from '../errors';
 import type { AppEnv } from '../types';
 
 export const MAX_BODY_BYTES = 1024 * 1024; // 1 MB; photo uploads have their own limit (see below)
+/**
+ * WhatsApp deliveries: "Webhook payloads can be up to 3 MB" (Meta, Cloud API, "Set up webhooks", read 2026-12-25). Refusing a larger one
+ * than ours would lose every receipt and every STOP in it. The signature is checked on the raw bytes before anything is parsed.
+ */
+export const WHATSAPP_WEBHOOK_BODY_BYTES = 3 * 1024 * 1024;
+const WHATSAPP_WEBHOOK_PATH = '/webhooks/whatsapp';
 
 /** Client IP: the socket address, or the entry appended by the outermost trusted proxy. */
 export function clientIp(config: Config) {
@@ -58,16 +64,19 @@ const PHOTO_UPLOAD_PATH =
 /** Shop stock CSV uploads carry up to 1 MB of file plus the form envelope; that route has its own limit (routes/shop-tools.ts). */
 const SHOP_CSV_PATH = /^\/v1\/shop\/csv\/[^/]+\/(preview|apply)\/?$/;
 
-const defaultBodyLimit = bodyLimit({
-  maxSize: MAX_BODY_BYTES,
-  onError: (c) => c.json(errorBody(c, 'PAYLOAD_TOO_LARGE', 'Request body is too large'), 413),
-});
+const limitOf = (maxSize: number) =>
+  bodyLimit({
+    maxSize,
+    onError: (c) => c.json(errorBody(c, 'PAYLOAD_TOO_LARGE', 'Request body is too large'), 413),
+  });
+const defaultBodyLimit = limitOf(MAX_BODY_BYTES);
+const whatsAppWebhookLimit = limitOf(WHATSAPP_WEBHOOK_BODY_BYTES);
 /** Routes with their own, larger body limit: the global limit and the NUL check both skip them. */
 const hasOwnBodyLimit = (c: Context<AppEnv>) =>
   c.req.method === 'POST' && (PHOTO_UPLOAD_PATH.test(c.req.path) || SHOP_CSV_PATH.test(c.req.path));
 const bodyLimitExceptPhotos = createMiddleware<AppEnv>(async (c, next) => {
   if (hasOwnBodyLimit(c)) return next();
-  return defaultBodyLimit(c, next);
+  return c.req.path === WHATSAPP_WEBHOOK_PATH ? whatsAppWebhookLimit(c, next) : defaultBodyLimit(c, next);
 });
 
 /**
@@ -103,7 +112,7 @@ export const rejectNulBytes = createMiddleware<AppEnv>(async (c, next) => {
     /^application\/json/i.test(type) &&
     ['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.req.method)
   ) {
-    // Runs after the 1 MB body limit, and never on the routes that skip it, so the read is always bounded.
+    // Runs after the body limit (1 MB; 3 MB for WhatsApp's deliveries), and never on the routes that skip it, so the read is always bounded.
     // `text()` is cached by Hono, so the validator reads the same body afterwards.
     const raw = await c.req.text();
     if (raw.toLowerCase().includes(String.raw`\u0000`) || raw.includes(String.fromCharCode(0)))
