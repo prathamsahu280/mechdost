@@ -85,7 +85,7 @@ describe('image header at send time', () => {
 
   it('refuses the launch offer from the day after its last day on, India time (2026-12-25)', async () => {
     const m = fake();
-    const offer = row({ templateKey: 'offer.launch', payload: { image: 'key' } });
+    const offer = row({ templateKey: 'offer.launch', payload: {} });
     vi.useFakeTimers({ now: new Date('2027-01-05T23:59:59+05:30'), toFake: ['Date'] });
     try {
       await m.adapter.send(offer);
@@ -96,6 +96,31 @@ describe('image header at send time', () => {
         code: 'template_over',
       });
       expect(m.bodies).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a campaign goes out with its own picture and no other, and only in a language it exists in (2026-12-25)', async () => {
+    const m = fake();
+    vi.useFakeTimers({ now: new Date('2026-12-26T12:00:00+05:30'), toFake: ['Date'] });
+    try {
+      const refused = (over: Parameters<typeof row>[0], code: string) =>
+        expect(m.adapter.send(row(over))).rejects.toMatchObject({ failure: 'permanent', code });
+      await refused({ templateKey: 'offer.launch', payload: { image: 'key' } }, 'bad_image');
+      await refused({ templateKey: 'offer.launch', payload: { image: 'offers/launch-parts' } }, 'bad_image');
+      await refused({ templateKey: 'offer.launch_parts', payload: {}, locale: 'en' }, 'template_language');
+      expect(m.bodies).toHaveLength(0);
+      await m.adapter.send(row({ templateKey: 'offer.launch', payload: {}, locale: 'en' }));
+      await m.adapter.send(
+        row({ templateKey: 'offer.launch', payload: { image: 'offers/launch' }, locale: 'hi' }),
+      );
+      await m.adapter.send(row({ templateKey: 'offer.launch_parts', payload: {}, locale: 'hi' }));
+      expect(m.bodies.map((b) => JSON.stringify(b.template.components[0]))).toEqual([
+        expect.stringContaining('"https://mechdost.com/wa/offers/launch-en.png"'),
+        expect.stringContaining('"https://mechdost.com/wa/offers/launch-hi.png"'),
+        expect.stringContaining('"https://mechdost.com/wa/offers/launch-parts-hi.png"'),
+      ]);
     } finally {
       vi.useRealTimers();
     }

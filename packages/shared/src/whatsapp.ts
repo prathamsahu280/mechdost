@@ -50,9 +50,9 @@ export interface WhatsAppTemplate {
   switchedBy?: string;
   /**
    * Sent only when staff start a campaign, to people with the marketing consent; no event of the site sends it, so it has no
-   * switch in Admin -> Notifications (founder 2026-12-25, the launch offer).
+   * switch in Admin -> Notifications (founder 2026-12-25, the launch offer). `image` is its own picture, the only one it goes out with.
    */
-  campaign?: true;
+  campaign?: { image: string };
   /** The last day its fixed words are true (`YYYY-MM-DD`, India): the sender refuses it from the next day on. */
   lastDay?: string;
   /** The languages it exists in; both when absent. One language only is for a campaign staff send in that language. */
@@ -561,7 +561,7 @@ export const WHATSAPP_TEMPLATES = {
     params: [],
     audience: 'customer',
     header: 'image',
-    campaign: true,
+    campaign: { image: 'offers/launch' },
     lastDay: '2027-01-05',
   },
   /** The same message with the other picture he likes, the number made of parts, in Hindi only (founder 2026-12-25). */
@@ -572,7 +572,7 @@ export const WHATSAPP_TEMPLATES = {
     audience: 'customer',
     header: 'image',
     switchedBy: 'offer.launch',
-    campaign: true,
+    campaign: { image: 'offers/launch-parts' },
     lastDay: '2027-01-05',
     languages: ['hi'],
   },
@@ -618,6 +618,17 @@ export function hasWhatsAppSwitch(key: WhatsAppTemplateKey): boolean {
 export function whatsAppTemplateLanguages(key: WhatsAppTemplateKey): readonly WhatsAppLocale[] {
   const def: WhatsAppTemplate = WHATSAPP_TEMPLATES[key];
   return def.languages ?? ['en', 'hi'];
+}
+
+/** A campaign's own picture, from the website's address (Meta fetches it at the send); null = not a campaign. */
+export function campaignPicture(
+  key: WhatsAppTemplateKey,
+  locale: WhatsAppLocale,
+): { name: string; url: string } | null {
+  const def: WhatsAppTemplate = WHATSAPP_TEMPLATES[key];
+  if (!def.campaign) return null;
+  const name = def.campaign.image;
+  return { name, url: `https://mechdost.com/wa/${name}-${locale}.png` };
 }
 
 /** Are the words of this template out of date (the day after its `lastDay` began in India)? */

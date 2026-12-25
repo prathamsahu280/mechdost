@@ -1,10 +1,13 @@
 import {
   WHATSAPP_TEMPLATES,
+  campaignPicture,
   classifyWhatsAppError,
   isWhatsAppTemplateKey,
   toWhatsAppNumber,
   whatsAppParamProblem,
+  whatsAppTemplateLanguages,
   whatsAppTemplateOver,
+  type WhatsAppTemplateKey,
 } from '@mechdost/shared/whatsapp';
 import {
   WA_BUTTON_LABEL_MAX,
@@ -75,6 +78,9 @@ export function createWhatsAppAdapter(
     // An offer that ended while the message waited is never announced.
     if (whatsAppTemplateOver(row.templateKey, new Date()))
       throw new ChannelError('permanent', 'template_over');
+    // A template that Meta knows in one language only is never tried in the other.
+    if (!whatsAppTemplateLanguages(row.templateKey).includes(row.locale === 'hi' ? 'hi' : 'en'))
+      throw new ChannelError('permanent', 'template_language');
     const to = row.recipient ? toWhatsAppNumber(row.recipient) : null;
     if (!to) throw new ChannelError('permanent', 'bad_recipient');
     const values: string[] = [];
@@ -95,14 +101,9 @@ export function createWhatsAppAdapter(
         parameters: [{ type: 'image', image: { id: providerImageId } }],
       });
     } else if ('header' in template) {
-      const variant = row.payload.image;
-      if (!isWelcomeImageVariant(variant)) throw new ChannelError('permanent', 'bad_image');
-      components.unshift({
-        type: 'header',
-        parameters: [
-          { type: 'image', image: { link: welcomeImageUrl(variant, row.locale === 'hi' ? 'hi' : 'en') } },
-        ],
-      });
+      const link = headerImageLink(row.templateKey, row);
+      if (link === null) throw new ChannelError('permanent', 'bad_image');
+      components.unshift({ type: 'header', parameters: [{ type: 'image', image: { link } }] });
     }
     // Staff alerts (2026-12-10): button 0 is the quick reply carrying the signed one-time action token, button 1 the View link.
     // A held Mechanic Network post (2026-12-22) has a second quick reply (Remove, its own token): the link is then button 2.
@@ -145,6 +146,18 @@ export function createWhatsAppAdapter(
 
     return sendWhatsAppTemplate(cfg, { to, name: template.name, locale: row.locale, components }, opts);
   }
+}
+
+/**
+ * The picture of a template with an image header: a campaign goes out with its own and no other (a row that names another picture is
+ * a mistake of whoever queued it), a welcome with the one the queue named. null = refuse.
+ */
+function headerImageLink(key: WhatsAppTemplateKey, row: OutboxRow): string | null {
+  const locale = row.locale === 'hi' ? 'hi' : 'en';
+  const named = row.payload.image;
+  const own = campaignPicture(key, locale);
+  if (own) return named === undefined || named === own.name ? own.url : null;
+  return isWelcomeImageVariant(named) ? welcomeImageUrl(named, locale) : null;
 }
 
 /**
