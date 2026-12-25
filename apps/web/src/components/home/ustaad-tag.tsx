@@ -173,6 +173,7 @@ export function UstaadTag({
   className?: string | undefined;
 }) {
   const amount = formatPrice(amountPaise);
+  const size = amountSize(amount);
   return (
     <svg viewBox="40 20 1140 540" aria-hidden="true" className={className}>
       {name === null ? null : <CornerName name={name} hindi={hindi} />}
@@ -197,7 +198,7 @@ export function UstaadTag({
         <circle cx="602" cy="188" r="24" fill="#fff" />
         <circle cx="602" cy="188" r="14.4" fill={C.navy} />
         <g style={FONT} fill={C.navy}>
-          <text x="28" y="194" fontSize={amountSize(amount)} letterSpacing="-8">
+          <text x="28" y="194" fontSize={size} letterSpacing={-Math.round(size / 28)}>
             {amount}
           </text>
           <text
@@ -209,7 +210,8 @@ export function UstaadTag({
           >
             {off}
           </text>
-          <g fontSize="70" letterSpacing={hindi ? 0 : -2}>
+          {/* The Hindi line is long and ends near the slanted edge: 64 leaves it 15 % of room (Linux draws letters wider). */}
+          <g fontSize={hindi ? 64 : 70} letterSpacing={hindi ? 0 : -2}>
             <text x={hindi ? 284 : 240} y={hindi ? 270 : 274}>
               {first[0]}
             </text>

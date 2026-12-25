@@ -207,7 +207,7 @@ describe('the block on the home page', () => {
 
   it('draws any amount small enough for the tag, and a screen reader hears the sentence once', () => {
     const size = (amountPaise: number) =>
-      Number(/font-size="(\d+)" letter-spacing="-8"/.exec(home('en', { amountPaise }))?.[1]);
+      Number(/font-size="(\d+)" letter-spacing="-\d+">₹/.exec(home('en', { amountPaise }))?.[1]);
     expect(size(10_000)).toBeGreaterThan(200);
     expect(size(150_050)).toBeLessThan(size(150_000));
     expect(size(150_000)).toBeLessThan(size(10_000));
