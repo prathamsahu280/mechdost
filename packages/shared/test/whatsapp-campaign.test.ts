@@ -10,6 +10,7 @@ import {
   CAMPAIGN_PILOT_MAX,
   CAMPAIGN_STATUSES,
   batchSizeFor,
+  campaignAlarm,
   campaignCostPaise,
   campaignTemplate,
   campaignTemplateKeys,
@@ -198,6 +199,36 @@ describe("what Meta's codes mean for the campaign", () => {
     // Nothing free-form is ever stored as a reason.
     expect(recipientReason('call +919876543210')).toBe('other');
     expect(recipientReason(null)).toBe('other');
+  });
+});
+
+describe('news about our account', () => {
+  it('a restriction, a violation or a ban stops every campaign; a lifted ban and other news do not', () => {
+    for (const event of ['ACCOUNT_RESTRICTION', 'ACCOUNT_VIOLATION', 'ACCOUNT_DELETED'])
+      expect(campaignAlarm('account_update', { event })).toEqual({
+        reason: 'account_restricted',
+        code: event.toLowerCase(),
+      });
+    for (const banState of ['DISABLE', 'SCHEDULE_FOR_DISABLE'])
+      expect(campaignAlarm('account_update', { event: 'DISABLED_UPDATE', banState })?.reason).toBe(
+        'account_restricted',
+      );
+    expect(campaignAlarm('account_update', { event: 'DISABLED_UPDATE', banState: 'REINSTATE' })).toBeNull();
+    expect(campaignAlarm('account_update', { event: 'VOLUME_BASED_PRICING_TIER_UPDATE' })).toBeNull();
+    expect(campaignAlarm('messages', { event: 'ACCOUNT_VIOLATION' })).toBeNull();
+  });
+
+  it('a flagged number or a lower limit is a drop, a better one is not', () => {
+    const quality = (news: Parameters<typeof campaignAlarm>[1]) =>
+      campaignAlarm('phone_number_quality_update', news);
+    expect(quality({ event: 'FLAGGED', currentLimit: 'TIER_10K' })?.code).toBe('flagged');
+    expect(quality({ event: 'DOWNGRADE' })?.reason).toBe('quality_drop');
+    expect(quality({ event: 'X', oldLimit: 'TIER_10K', currentLimit: 'TIER_2K' })?.code).toBe(
+      'limit_lowered',
+    );
+    expect(quality({ event: 'X', oldLimit: 'TIER_2K', currentLimit: 'TIER_10K' })).toBeNull();
+    expect(quality({ event: 'THROUGHPUT_UPGRADE', currentLimit: 'TIER_UNLIMITED' })).toBeNull();
+    expect(quality({ event: 'ONBOARDING', currentLimit: 'TIER_NOT_SET', oldLimit: 'TIER_250' })).toBeNull();
   });
 });
 

@@ -25,6 +25,7 @@ import { recordServerEvent } from './events';
 import { whatsAppUpdatesOn } from './notification-admin';
 import { queueStaffNotice, resolveNotices } from './notices';
 import { loadGrants } from './rbac';
+import { markCampaignStop, recordMarketingStop } from './wa-campaign-stop';
 import { marketingRefused, numberStance, setMarketingOff } from './marketing-optout';
 import { NumberIndexKeyMissing, numberIndex, reportOptOutCode } from './optout-key';
 import type { Tx } from './orders';
@@ -457,6 +458,17 @@ export async function applyWhatsAppOptMessage(
       const switchIsEnough = user?.verified && input.message === 'stop_notifications';
       if (!(err instanceof NumberIndexKeyMissing) || !switchIsEnough) throw err;
     }
+  if (input.message !== 'start_notifications')
+    // The lists and the count follow; if that fails the choice stands, and the check before every message keeps it.
+    await secondary(
+      tx,
+      'optout_campaign_failed',
+      async (sp) => {
+        await markCampaignStop(sp, { phone: input.phone, at: cappedAt(at), reason: 'replied_stop' });
+        await recordMarketingStop(sp, input.phone, 'reply');
+      },
+      undefined,
+    );
   if (user?.verified) {
     if (input.message === 'bare_stop') {
       const on = (await whatsAppUpdatesOn(tx, user.id)) && !(await numberOptedOut(tx, input.phone));

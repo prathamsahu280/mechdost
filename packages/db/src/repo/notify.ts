@@ -73,9 +73,12 @@ export const OUTBOX_LEASE_SECONDS = 120;
 
 /**
  * `last_error` codes of a WhatsApp row that is `failed` because we decided not to send it: the person opted out, a welcome that would
- * count as marketing, a staff alert whose post was edited or decided first. No delivery failed, so no report or alert counts them.
+ * count as marketing, a staff alert whose post was edited or decided first, a campaign message whose person left the list. No delivery
+ * failed, so no report or alert counts them.
  */
-export const OUTBOX_SKIPPED = sql.raw(`('recipient_opted_out', 'welcome_not_allowed', 'alert_out_of_date')`);
+export const OUTBOX_SKIPPED = sql.raw(
+  `('recipient_opted_out', 'welcome_not_allowed', 'alert_out_of_date', 'campaign_held')`,
+);
 
 /**
  * Runs `fn` in a transaction with a LOCAL `statement_timeout` (works through the transaction pooler, where a

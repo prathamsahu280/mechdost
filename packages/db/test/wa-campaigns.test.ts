@@ -1,0 +1,991 @@
+/**
+ * WhatsApp campaigns in batches (founder 2026-12-25; spec 10 "Campaigns"; migration 0184): the list, the batches by the clock, every
+ * automatic pause, STOP, and the deletion of the numbers. Every instant is explicit. What Meta answers is written into the outbox by
+ * hand here; the dispatcher with its fake adapter is `apps/api/test/wa-campaigns.test.ts`.
+ */
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { eq, sql } from 'drizzle-orm';
+import type { CampaignCreate } from '@mechdost/shared/admin-campaigns-api';
+import {
+  applyWhatsAppOptMessage,
+  buildCustomerList,
+  campaignDetail,
+  campaignRowVerdict,
+  configureNumberIndex,
+  createCampaign,
+  editCampaign,
+  grantRole,
+  haltCampaignForCode,
+  importCampaignList,
+  listCampaigns,
+  marketingOptedOut,
+  moveCampaign,
+  onMetaTemplateStatus,
+  pauseAllCampaigns,
+  purgeCampaignLists,
+  queueCampaignTest,
+  queueWhatsApp,
+  runCampaignSweep,
+  saveOperationalSetting,
+  saveWhatsAppTemplateStatuses,
+  setNoticePreferences,
+  stopIdleCampaigns,
+  stopMarketingFromMeta,
+  syncRbacCatalogue,
+  type CampaignHealth,
+  type Tx,
+} from '../src/repo';
+import * as s from '../src/schema';
+import { createTestDb, TEST_KEYRING, type TestDb } from '../src/testing';
+
+let db: TestDb;
+let client: Awaited<ReturnType<typeof createTestDb>>['client'];
+let owner = '';
+const t = () => db as unknown as Tx;
+
+const INVITE = 'outreach.mechanic_invite';
+const at = (time: string, day = '2026-12-28') => new Date(`${day}T${time}:00+05:30`);
+const GREEN: CampaignHealth = { quality: 0, tierLimit: null };
+const sweep = (now: Date, health: CampaignHealth | null = GREEN) =>
+  runCampaignSweep(t(), { now, health: () => Promise.resolve(health) });
+
+let n = 0;
+const phones = (count: number, from: number) =>
+  Array.from({ length: count }, (_, i) => `+9198${String(10_000_000 + from + i)}`);
+
+const approve = (status: { en?: string; hi?: string } = {}) =>
+  saveWhatsAppTemplateStatuses(t(), {
+    [INVITE]: { en: 'approved', hi: 'approved', ...status },
+    'quote.message': { en: 'approved' },
+  });
+
+async function person(opts: { phone?: string; language?: 'en' | 'hi'; offers?: boolean } = {}) {
+  n += 1;
+  const phone = opts.phone ?? `+9196${String(10_000_000 + n)}`;
+  const [u] = await db
+    .insert(s.users)
+    .values({
+      firebaseUid: `camp-${String(n)}`,
+      phone,
+      phoneVerifiedAt: new Date(),
+      language: opts.language ?? 'en',
+    })
+    .returning();
+  if (opts.offers) await setNoticePreferences(t(), u!.id, { promotions: true }, 'v1', 'prompt');
+  return { userId: u!.id, phone };
+}
+
+const input = (over: Partial<CampaignCreate> = {}): CampaignCreate => ({
+  title: 'Invite to mechanics',
+  template: INVITE,
+  templateValues: {},
+  audience: 'imported_list',
+  consentBasis: 'number_given_to_us',
+  consentNote: 'They gave them to us.',
+  language: 'hi',
+  batchSize: 150,
+  windowFromHour: 10,
+  windowToHour: 19,
+  skipDates: [],
+  ...over,
+});
+const create = (over: Partial<CampaignCreate> = {}) =>
+  createCampaign(t(), { input: input(over), staffUserId: owner });
+const importList = (key: string, list: string[], dryRun = false) =>
+  importCampaignList(t(), {
+    key,
+    phones: list,
+    consentBasis: 'number_given_to_us',
+    note: 'They gave them to us.',
+    dryRun,
+  });
+const campaign = async (id: string) =>
+  (await db.select().from(s.waCampaigns).where(eq(s.waCampaigns.id, id)))[0]!;
+const act = async (id: string, action: 'start' | 'pause' | 'resume' | 'stop', now = at('09:30')) =>
+  moveCampaign(t(), { id, action, version: (await campaign(id)).version, staffUserId: owner, now });
+/** A started campaign with `count` new numbers. */
+async function started(count: number, over: Partial<CampaignCreate> = {}) {
+  const c = await create(over);
+  await importList(c.key, phones(count, 1_000 * (n += 1)));
+  await act(c.id, 'start');
+  return c;
+}
+const people = (campaignId: string) =>
+  db
+    .select()
+    .from(s.waCampaignRecipients)
+    .where(eq(s.waCampaignRecipients.campaignId, campaignId))
+    .orderBy(s.waCampaignRecipients.id);
+const byStatus = async (campaignId: string) => {
+  const out: Record<string, number> = {};
+  for (const r of await people(campaignId)) out[r.status] = (out[r.status] ?? 0) + 1;
+  return out;
+};
+const outbox = () => db.select().from(s.notificationOutbox).orderBy(s.notificationOutbox.nextAttemptAt);
+const waiting = async () => (await outbox()).filter((r) => r.status === 'pending');
+/** Meta took and delivered these messages (all that wait, or the first `count`). */
+async function deliver(count?: number, when = at('10:30')) {
+  for (const r of (await waiting()).slice(0, count))
+    await db
+      .update(s.notificationOutbox)
+      .set({ status: 'sent', sentAt: when, deliveredAt: when, providerId: `wamid.${r.id}`, attempts: 1 })
+      .where(eq(s.notificationOutbox.id, r.id));
+}
+async function fail(count: number, code: string) {
+  for (const r of (await waiting()).slice(0, count))
+    await db
+      .update(s.notificationOutbox)
+      .set({ status: 'failed', lastError: code, attempts: 1 })
+      .where(eq(s.notificationOutbox.id, r.id));
+}
+const events = async (name: string) =>
+  (
+    (await db.execute(
+      sql`select props from events where event = ${name} order by occurred_at, id`,
+    )) as unknown as { rows: { props: Record<string, unknown> }[] }
+  ).rows.map((r) => r.props);
+const history = async (id: string) =>
+  (
+    await db
+      .select()
+      .from(s.waCampaignEvents)
+      .where(eq(s.waCampaignEvents.campaignId, id))
+      .orderBy(s.waCampaignEvents.createdAt, s.waCampaignEvents.id)
+  ).map((e) => [e.kind, e.toStatus, e.reason, e.code].filter((x) => x !== null).join(' '));
+const setting = (
+  key: 'notifications.campaign_failed_pause_percent' | 'notifications.campaign_list_keep_days',
+  value: number,
+) => saveOperationalSetting(t(), { key, cityId: null, value, expectedVersion: null, staffUserId: owner });
+
+beforeAll(async () => {
+  ({ db, client } = await createTestDb());
+  await syncRbacCatalogue(t());
+  owner = (await person()).userId;
+  await grantRole(t(), { userId: owner, role: 'super_admin', grantedBy: null });
+  await db
+    .insert(s.notificationTemplates)
+    .values({ key: 'quote.message', channel: 'whatsapp', locale: 'en', body: 'x {{1}}', enabled: true });
+});
+afterAll(async () => {
+  await client.close();
+});
+beforeEach(async () => {
+  configureNumberIndex(TEST_KEYRING);
+  await db.execute(sql`truncate wa_campaign_events, wa_campaign_recipients, wa_campaigns`);
+  for (const table of ['notification_outbox', 'whatsapp_optouts', 'notifications', 'webhook_events'])
+    await db.execute(sql`delete from ${sql.raw(table)}`);
+  await db.execute(sql`delete from settings where key like 'notifications.%'`);
+  await approve();
+});
+
+describe('making a campaign', () => {
+  it('gives it a key for the command line, the tags of its button and a first line of history', async () => {
+    const c = await create();
+    expect(c.key).toBe('mechanic-invite-1');
+    expect((await create()).key).toBe('mechanic-invite-2');
+    expect(await campaign(c.id)).toMatchObject({
+      status: 'draft',
+      createdBy: owner,
+      linkSource: 'whatsapp',
+      linkMedium: 'campaign',
+      linkCampaign: 'mechanic_invite',
+      linkContent: '',
+    });
+    expect(await history(c.id)).toEqual(['created draft']);
+  });
+
+  it('refuses a template that is no campaign, an audience it is not for, and a basis that does not fit', async () => {
+    await expect(create({ template: 'order.confirmed' })).rejects.toMatchObject({
+      code: 'CAMPAIGN_TEMPLATE',
+    });
+    await expect(
+      create({ audience: 'consenting_customers', consentBasis: 'marketing_consent' }),
+    ).rejects.toMatchObject({ code: 'CAMPAIGN_AUDIENCE' });
+    await expect(create({ consentBasis: 'marketing_consent' })).rejects.toMatchObject({
+      code: 'CAMPAIGN_CONSENT',
+    });
+    await expect(create({ windowFromHour: 19, windowToHour: 11 })).rejects.toMatchObject({
+      code: 'CAMPAIGN_WINDOW',
+    });
+    await expect(create({ templateValues: { nobody: 'x' } })).rejects.toMatchObject({
+      code: 'CAMPAIGN_VALUES',
+    });
+  });
+
+  it('hours and size can change until it has ended, on the version the person saw', async () => {
+    const c = await create();
+    const pace = { batchSize: 100, windowFromHour: 11, windowToHour: 18, skipDates: ['2027-01-26'] };
+    const saved = await editCampaign(t(), { id: c.id, version: 1, ...pace, staffUserId: owner });
+    expect(await campaign(c.id)).toMatchObject(pace);
+    await expect(
+      editCampaign(t(), { id: c.id, version: 1, ...pace, staffUserId: owner }),
+    ).rejects.toMatchObject({ code: 'STALE_CAMPAIGN' });
+    await act(c.id, 'stop');
+    await expect(
+      editCampaign(t(), { id: c.id, version: saved.version + 1, ...pace, staffUserId: owner }),
+    ).rejects.toMatchObject({ code: 'CAMPAIGN_ENDED' });
+  });
+});
+
+describe('the imported list', () => {
+  it('leaves out who has an account, who applied, who said stop and who is in a campaign with this message', async () => {
+    const list = phones(6, 100);
+    await person({ phone: list[0]! });
+    await db.insert(s.partnerApplications).values({
+      code: 'PA-RPR-2026-7K3QWX',
+      kind: 'mechanic',
+      name: 'A',
+      phone: list[1]!,
+      pincode: '492001',
+      consentAt: new Date(),
+    });
+    await applyWhatsAppOptMessage(t(), { phone: list[2]!, message: 'bare_stop' });
+    const before = await create();
+    await importList(before.key, [list[3]!]);
+    const c = await create();
+    const counts = { added: 2, hasAccount: 1, hasApplication: 1, optedOut: 1, elsewhere: 1, already: 0 };
+    // A dry run counts the same and writes nothing.
+    expect(await importList(c.key, list, true)).toEqual(counts);
+    expect(await people(c.id)).toHaveLength(0);
+    expect((await campaign(c.id)).status).toBe('draft');
+
+    expect(await importList(c.key, list)).toEqual(counts);
+    const added = await people(c.id);
+    expect(added.map((r) => r.phone).sort()).toEqual([list[4], list[5]].sort());
+    expect(added.every((r) => r.language === 'hi' && r.userId === null && r.status === 'pending')).toBe(true);
+    expect((await campaign(c.id)).status).toBe('ready');
+    // The same file again adds nobody.
+    expect(await importList(c.key, list)).toMatchObject({ added: 0, already: 2 });
+    expect(await people(c.id)).toHaveLength(2);
+  });
+
+  it('only counts leave: no number in the answer, the history, the audit log, the events or the screen', async () => {
+    const list = phones(3, 200);
+    const c = await create();
+    const answer = await importList(c.key, list);
+    const said = JSON.stringify([
+      answer,
+      await db.select().from(s.auditLog).where(eq(s.auditLog.entity, 'wa_campaign')),
+      await db.select().from(s.waCampaignEvents),
+      await events('wa_campaign_list_built'),
+      await campaignDetail(t(), c.id, at('10:00')),
+      await listCampaigns(t()),
+    ]);
+    for (const p of list) expect(said).not.toContain(p.slice(3));
+    expect((await events('wa_campaign_list_built')).at(-1)).toMatchObject({ added: 3, campaignId: c.id });
+  });
+
+  it('who did not get it from an ended campaign may be asked again; who got it may not', async () => {
+    const [got, left] = phones(2, 300);
+    const c = await create();
+    await importList(c.key, [got!, left!]);
+    await db
+      .update(s.waCampaignRecipients)
+      .set({ status: 'sent', sentAt: at('10:00') })
+      .where(eq(s.waCampaignRecipients.phone, got!));
+    await act(c.id, 'stop');
+    const next = await create();
+    expect(await importList(next.key, [got!, left!])).toMatchObject({ added: 1, elsewhere: 1 });
+    expect((await people(next.id))[0]!.phone).toBe(left);
+  });
+
+  it('refuses an unknown key and a started campaign, and cannot look at the opt-outs without the key', async () => {
+    await expect(importList('not-there', phones(1, 1))).rejects.toMatchObject({ code: 'CAMPAIGN_NOT_FOUND' });
+    const c = await started(1);
+    await expect(importList(c.key, phones(1, 900))).rejects.toMatchObject({ code: 'CAMPAIGN_STARTED' });
+    const other = await create();
+    configureNumberIndex(null);
+    await expect(importList(other.key, phones(1, 901))).rejects.toMatchObject({ code: 'optout_key_missing' });
+    expect(await people(other.id)).toHaveLength(0);
+  });
+});
+
+describe('customers who agreed to offers', () => {
+  /** The template on this branch is for an imported list only; this is what a launch offer will make. */
+  async function forCustomers() {
+    const c = await create();
+    await db
+      .update(s.waCampaigns)
+      .set({ audience: 'consenting_customers', consentBasis: 'marketing_consent' })
+      .where(eq(s.waCampaigns.id, c.id));
+    return { ...c, version: (await campaign(c.id)).version };
+  }
+
+  it('takes only them, each in their own language; a withdrawn yes, the switch and a STOP count', async () => {
+    const hindi = await person({ offers: true, language: 'hi' });
+    const english = await person({ offers: true });
+    const neverAsked = await person();
+    const withdrew = await person({ offers: true });
+    await setNoticePreferences(t(), withdrew.userId, { promotions: false }, 'v1');
+    const silent = await person({ offers: true });
+    await applyWhatsAppOptMessage(t(), { phone: silent.phone, message: 'stop_notifications' });
+    const stopped = await person({ offers: true });
+    await applyWhatsAppOptMessage(t(), { phone: stopped.phone, message: 'bare_stop' });
+    const shopkeeper = await person({ offers: true });
+    await grantRole(t(), { userId: shopkeeper.userId, role: 'ops_manager', grantedBy: null });
+
+    const c = await forCustomers();
+    const built = await buildCustomerList(t(), { id: c.id, version: c.version, staffUserId: owner });
+    const rows = await people(c.id);
+    const languageOf = (id: string) => rows.find((r) => r.userId === id)?.language;
+    expect(languageOf(hindi.userId)).toBe('hi');
+    expect(languageOf(english.userId)).toBe('en');
+    for (const no of [neverAsked, withdrew, silent, stopped, shopkeeper])
+      expect(languageOf(no.userId)).toBeUndefined();
+    expect(built.added).toBe(rows.length);
+    expect((await campaign(c.id)).status).toBe('ready');
+  });
+
+  it('a consent withdrawn after the list was made is seen right before the message', async () => {
+    const p = await person({ offers: true });
+    const c = await forCustomers();
+    await buildCustomerList(t(), { id: c.id, version: c.version, staffUserId: owner });
+    await setNoticePreferences(t(), p.userId, { promotions: false }, 'v1');
+    await act(c.id, 'start');
+    await sweep(at('10:00'));
+    expect((await people(c.id)).find((r) => r.userId === p.userId)).toMatchObject({
+      status: 'skipped',
+      reason: 'consent_gone',
+      outboxId: null,
+    });
+  });
+});
+
+describe('starting', () => {
+  it('needs a list, and Meta’s approval on record in the language of the list', async () => {
+    const c = await create();
+    await expect(act(c.id, 'start')).rejects.toMatchObject({ code: 'ILLEGAL_TRANSITION' });
+    await importList(c.key, phones(2, 400));
+    for (const hi of ['pending', 'rejected', 'paused']) {
+      await approve({ hi });
+      await expect(act(c.id, 'start'), hi).rejects.toMatchObject({ code: 'CAMPAIGN_NOT_APPROVED' });
+    }
+    // Never looked up counts as no.
+    await db.execute(sql`delete from settings where key = 'notifications.whatsapp_template_status'`);
+    await expect(act(c.id, 'start')).rejects.toMatchObject({ code: 'CAMPAIGN_NOT_APPROVED' });
+    // English is not needed for a list in Hindi.
+    await approve({ en: 'pending' });
+    await act(c.id, 'start');
+    expect(await campaign(c.id)).toMatchObject({ status: 'sending', startedBy: owner, reason: null });
+    expect((await events('wa_campaign_moved')).at(-1)).toMatchObject({ from: 'ready', to: 'sending' });
+  });
+
+  it('a button pressed on an old screen does nothing', async () => {
+    const c = await create();
+    await importList(c.key, phones(1, 450));
+    await expect(
+      moveCampaign(t(), { id: c.id, action: 'start', version: 1, staffUserId: owner, now: at('10:00') }),
+    ).rejects.toMatchObject({ code: 'STALE_CAMPAIGN' });
+  });
+});
+
+describe('batches by the clock', () => {
+  it('nothing before the window; then a pilot of 50, spread over the hour, through the outbox', async () => {
+    const c = await started(120);
+    await sweep(at('09:59'));
+    expect(await outbox()).toHaveLength(0);
+    const now = at('10:00');
+    expect((await sweep(now)).queued).toBe(50);
+    const rows = await outbox();
+    expect(rows).toHaveLength(50);
+    expect(rows[0]).toMatchObject({
+      channel: 'whatsapp',
+      templateKey: INVITE,
+      locale: 'hi',
+      recipientUserId: null,
+      payload: { campaign: c.id },
+    });
+    expect(rows[0]!.nextAttemptAt.getTime()).toBe(now.getTime());
+    const last = rows.at(-1)!.nextAttemptAt.getTime() - now.getTime();
+    expect(last).toBeGreaterThan(45 * 60_000);
+    expect(last).toBeLessThan(50 * 60_000);
+    expect(await byStatus(c.id)).toEqual({ queued: 50, pending: 70 });
+  });
+
+  it('one batch an hour, and never a larger one before the pilot went through', async () => {
+    const c = await started(400);
+    for (const time of ['10:00', '10:01', '10:59']) await sweep(at(time));
+    expect(await outbox()).toHaveLength(50);
+    // An hour later one of the pilot still waits: no second batch.
+    await deliver(49);
+    await sweep(at('11:00'));
+    expect(await outbox()).toHaveLength(50);
+    await deliver();
+    expect((await sweep(at('11:05'))).queued).toBe(150);
+    expect((await campaign(c.id)).batches).toBe(2);
+    expect((await events('wa_campaign_batch_queued')).slice(-2)).toEqual([
+      { campaignId: c.id, batch: 1, queued: 50, skipped: 0 },
+      { campaignId: c.id, batch: 2, queued: 150, skipped: 0 },
+    ]);
+  });
+
+  it('nothing after the window, at night or on a day that was left out; the next day it goes on', async () => {
+    const c = await started(400, { skipDates: ['2026-12-29'] });
+    await sweep(at('10:00'));
+    await deliver();
+    for (const when of [at('19:00'), at('23:00'), at('12:00', '2026-12-29')]) {
+      await sweep(when);
+      expect((await campaign(c.id)).batches, when.toISOString()).toBe(1);
+    }
+    expect((await sweep(at('10:00', '2026-12-30'))).queued).toBe(150);
+  });
+
+  it('two campaigns share the one number: together one batch an hour, in turns', async () => {
+    const a = await started(200);
+    const b = await started(200);
+    await sweep(at('10:00'));
+    expect((await campaign(a.id)).batches + (await campaign(b.id)).batches).toBe(1);
+    await deliver();
+    await sweep(at('11:00'));
+    expect([(await campaign(a.id)).batches, (await campaign(b.id)).batches]).toEqual([1, 1]);
+  });
+
+  it('several workers at once never queue anybody twice', async () => {
+    const c = await started(300);
+    await Promise.all([sweep(at('10:00')), sweep(at('10:00')), sweep(at('10:00'))]);
+    const rows = await outbox();
+    expect(rows).toHaveLength(50);
+    expect(new Set(rows.map((r) => r.recipient)).size).toBe(50);
+    expect((await campaign(c.id)).batches).toBe(1);
+    // The database itself refuses the same person twice on a campaign, and a second message under the same key.
+    const [first] = await people(c.id);
+    await expect(
+      db.insert(s.waCampaignRecipients).values({ campaignId: c.id, phone: first!.phone, language: 'hi' }),
+    ).rejects.toThrow();
+    expect(
+      await queueWhatsApp(t(), {
+        event: INVITE,
+        dedupeKey: rows[0]!.dedupeKey,
+        to: { userId: null, phone: rows[0]!.recipient!, locale: 'hi' },
+        payload: { campaign: c.id },
+      }),
+    ).toBe(false);
+  });
+
+  it('leaves room under Meta’s daily limit for orders, and says when it waits for it', async () => {
+    const c = await started(400);
+    await sweep(at('10:00'));
+    await deliver();
+    // 70 % of 250 is 175; 50 people were written to in the last 24 hours.
+    const tight: CampaignHealth = { quality: 0, tierLimit: 250 };
+    expect((await sweep(at('11:00'), tight)).queued).toBe(125);
+    await deliver(undefined, at('11:30'));
+    expect((await sweep(at('12:00'), tight)).queued).toBe(0);
+    await sweep(at('12:01'), tight);
+    expect(await campaign(c.id)).toMatchObject({ status: 'sending', heldDailyLimit: true, batches: 2 });
+    expect((await history(c.id)).filter((h) => h === 'held_daily_limit')).toHaveLength(1);
+    // The next day there is room again.
+    expect((await sweep(at('12:00', '2026-12-29'), tight)).queued).toBe(150);
+    expect((await campaign(c.id)).heldDailyLimit).toBe(false);
+  });
+
+  it('who signed up or applied meanwhile gets no invite, and the batch is filled with the next ones', async () => {
+    const c = await started(70);
+    const all = await people(c.id);
+    const u = await person({ phone: all[0]!.phone });
+    await db.insert(s.partnerApplications).values({
+      code: 'PA-RPR-2026-7K3QWY',
+      kind: 'mechanic',
+      name: 'A',
+      phone: all[1]!.phone,
+      pincode: '492001',
+      consentAt: new Date(),
+    });
+    expect((await sweep(at('10:00'))).queued).toBe(50);
+    const now = await people(c.id);
+    expect(now[0]).toMatchObject({ status: 'skipped', reason: 'has_account', userId: u.userId });
+    expect(now[1]).toMatchObject({ status: 'skipped', reason: 'has_application' });
+    expect(await byStatus(c.id)).toEqual({ skipped: 2, queued: 50, pending: 18 });
+  });
+
+  it('ends by itself when everybody was written to', async () => {
+    const c = await started(3);
+    await sweep(at('10:00'));
+    await sweep(at('10:10'));
+    expect((await campaign(c.id)).status).toBe('sending');
+    await deliver();
+    expect((await sweep(at('10:40'))).done).toBe(1);
+    expect(await campaign(c.id)).toMatchObject({ status: 'done', reason: null });
+    expect(await byStatus(c.id)).toEqual({ delivered: 3 });
+  });
+
+  it('receipts that come after the end are still written down', async () => {
+    const c = await started(1);
+    await sweep(at('10:00'));
+    await deliver();
+    await sweep(at('10:40'));
+    await db.update(s.notificationOutbox).set({ readAt: at('20:00') });
+    await sweep(at('20:01'));
+    expect(await byStatus(c.id)).toEqual({ read: 1 });
+  });
+});
+
+describe('it stops by itself', () => {
+  const bells = async () =>
+    (await db.select().from(s.notifications).where(eq(s.notifications.kind, 'staff.campaign_paused'))).map(
+      (b) => b.body,
+    );
+
+  it('when more than 8 in 100 of a batch fail; the owners hear why; what did not go out yet stays home', async () => {
+    const c = await started(200);
+    await sweep(at('10:00'));
+    await fail(4, 'provider_131026');
+    await sweep(at('10:20'));
+    expect((await campaign(c.id)).status).toBe('sending');
+    await fail(1, 'meta_131026');
+    expect((await sweep(at('10:21'))).paused).toBe(1);
+    expect(await campaign(c.id)).toMatchObject({
+      status: 'paused',
+      reason: 'failed_share',
+      reasonCode: 'meta_131026',
+    });
+    expect(await waiting()).toHaveLength(0);
+    expect(await byStatus(c.id)).toEqual({ failed: 5, pending: 195 });
+    expect(await bells()).toEqual([expect.stringMatching(/^Invite to mechanics: too many messages/u)]);
+    expect(await history(c.id)).toContain('moved paused failed_share meta_131026');
+  });
+
+  it('the share is a setting', async () => {
+    await setting('notifications.campaign_failed_pause_percent', 20);
+    const c = await started(100);
+    await sweep(at('10:00'));
+    await fail(10, 'provider_131026');
+    await sweep(at('10:20'));
+    expect((await campaign(c.id)).status).toBe('sending');
+  });
+
+  it.each([
+    ['provider_131048', 'meta_rate_limit'],
+    ['provider_130429', 'meta_rate_limit'],
+    ['provider_368', 'meta_policy'],
+    ['meta_131031', 'meta_policy'],
+    ['meta_131042', 'meta_account'],
+    ['meta_132001', 'template_error'],
+  ])('at the first %s (%s)', async (code, reason) => {
+    const c = await started(100);
+    await sweep(at('10:00'));
+    await deliver(10);
+    await fail(1, code);
+    await sweep(at('10:05'));
+    expect(await campaign(c.id)).toMatchObject({
+      status: 'paused',
+      reason,
+      reasonCode: code.replace('provider_', 'meta_'),
+    });
+    expect(await waiting()).toHaveLength(0);
+  });
+
+  it('for good when Meta pauses or disables the message: in a receipt, or told by Meta', async () => {
+    const c = await started(100);
+    await sweep(at('10:00'));
+    await fail(1, 'provider_132015');
+    expect((await sweep(at('10:05'))).stopped).toBe(1);
+    expect(await campaign(c.id)).toMatchObject({ status: 'stopped', reason: 'template_paused' });
+    expect(await byStatus(c.id)).toEqual({ failed: 1, skipped: 99 });
+
+    const other = await started(5);
+    const ready = await create();
+    await importList(ready.key, phones(2, 4_400));
+    const told = (language: 'en' | 'hi', event: 'paused' | 'disabled', name = 'mechanic_invite') =>
+      onMetaTemplateStatus(t(), { name, language, event, now: at('10:06') });
+    // Another message, or a language nobody of this list reads, is none of its business.
+    expect(await told('hi', 'paused', 'order_confirmed')).toBe(0);
+    expect(await told('en', 'paused')).toBe(0);
+    expect((await campaign(other.id)).status).toBe('sending');
+    expect(await told('hi', 'disabled')).toBe(1);
+    expect(await campaign(other.id)).toMatchObject({ status: 'stopped', reason: 'template_disabled' });
+    // And no other campaign can start with it until it is approved again.
+    await expect(act(ready.id, 'start')).rejects.toMatchObject({ code: 'CAMPAIGN_NOT_APPROVED' });
+  });
+
+  it('when the saved approval is gone', async () => {
+    const c = await started(10);
+    await approve({ hi: 'rejected' });
+    await sweep(at('10:00'));
+    expect(await campaign(c.id)).toMatchObject({ status: 'paused', reason: 'template_not_approved' });
+    expect(await outbox()).toHaveLength(0);
+  });
+
+  it('when Meta rates the number yellow or red, before the next message; an unknown rating is no drop', async () => {
+    const c = await started(100);
+    await sweep(at('10:00'), { quality: null, tierLimit: null });
+    await sweep(at('10:01'), null);
+    expect((await campaign(c.id)).status).toBe('sending');
+    await sweep(at('10:02'), { quality: 1, tierLimit: null });
+    expect(await campaign(c.id)).toMatchObject({ status: 'paused', reason: 'quality_drop' });
+    // Resumed while it is still yellow: not one more goes out.
+    await act(c.id, 'resume', at('11:10'));
+    await sweep(at('11:11'), { quality: 1, tierLimit: null });
+    expect((await campaign(c.id)).status).toBe('paused');
+    expect(await waiting()).toHaveLength(0);
+  });
+
+  it('when Meta restricts the account: every campaign that sends', async () => {
+    const a = await started(100);
+    const b = await started(100);
+    await sweep(at('10:00'));
+    expect(
+      await pauseAllCampaigns(t(), {
+        reason: 'account_restricted',
+        code: 'account_restriction',
+        now: at('10:02'),
+      }),
+    ).toBe(2);
+    for (const c of [a, b])
+      expect(await campaign(c.id)).toMatchObject({ status: 'paused', reason: 'account_restricted' });
+    expect(await waiting()).toHaveLength(0);
+  });
+
+  it('a person who resumes has seen the failures: they do not pause it again, new ones do', async () => {
+    const c = await started(400);
+    await sweep(at('10:00'));
+    await fail(10, 'provider_131026');
+    await sweep(at('10:20'));
+    await act(c.id, 'resume', at('11:30'));
+    expect((await sweep(at('11:31'))).queued).toBe(150);
+    expect((await campaign(c.id)).status).toBe('sending');
+    await fail(13, 'provider_131026');
+    await sweep(at('11:40'));
+    expect((await campaign(c.id)).status).toBe('paused');
+  });
+
+  it('without the opt-out key nothing is queued: the check cannot be made', async () => {
+    const c = await started(10);
+    configureNumberIndex(null);
+    const errors: unknown[] = [];
+    const r = await runCampaignSweep(t(), {
+      now: at('10:00'),
+      health: () => Promise.resolve(GREEN),
+      onError: (_, err) => errors.push(err),
+    });
+    expect(r.queued).toBe(0);
+    expect(errors).toHaveLength(1);
+    expect(await outbox()).toHaveLength(0);
+    expect(await byStatus(c.id)).toEqual({ pending: 10 });
+  });
+});
+
+describe('pause, resume, end', () => {
+  it('a pause takes back what waits; resuming sends it, once', async () => {
+    const c = await started(80);
+    await sweep(at('10:00'));
+    await deliver(20);
+    await act(c.id, 'pause', at('10:20'));
+    expect(await waiting()).toHaveLength(0);
+    expect(await campaign(c.id)).toMatchObject({ status: 'paused', reason: 'staff' });
+    await sweep(at('12:00'));
+    expect(await byStatus(c.id)).toEqual({ delivered: 20, pending: 60 });
+    await act(c.id, 'resume', at('12:01'));
+    expect((await sweep(at('12:02'))).queued).toBe(60);
+    await deliver();
+    const rows = await outbox();
+    expect(rows).toHaveLength(80);
+    expect(new Set(rows.map((r) => r.recipient)).size).toBe(80);
+  });
+
+  it('a message a sender already holds is not pulled from under it', async () => {
+    const c = await started(3);
+    await sweep(at('10:00'));
+    await claimFirst();
+    await act(c.id, 'pause', at('10:01'));
+    expect(await byStatus(c.id)).toEqual({ queued: 1, pending: 2 });
+  });
+
+  it('ending leaves out everybody who did not get it, and nothing brings it back', async () => {
+    const c = await started(80);
+    await sweep(at('10:00'));
+    await deliver(20);
+    await act(c.id, 'stop', at('10:20'));
+    await sweep(at('10:21'));
+    expect(await byStatus(c.id)).toEqual({ delivered: 20, skipped: 60 });
+    await expect(act(c.id, 'resume')).rejects.toMatchObject({ code: 'ILLEGAL_TRANSITION' });
+  });
+});
+
+/** The dispatcher took the first waiting message. */
+async function claimFirst() {
+  const [r] = await waiting();
+  const claimToken = '00000000-0000-4000-8000-000000000009';
+  await db
+    .update(s.notificationOutbox)
+    .set({ claimedAt: new Date(), claimToken, attempts: 1 })
+    .where(eq(s.notificationOutbox.id, r!.id));
+  return { id: r!.id, claimToken };
+}
+
+describe('right before a message goes out', () => {
+  it('goes while the campaign sends inside its hours', async () => {
+    await started(1);
+    await sweep(at('10:00'));
+    expect(await campaignRowVerdict(t(), await claimFirst(), at('10:01'))).toEqual({ kind: 'send' });
+  });
+
+  it('goes back on the list when the hours are over', async () => {
+    const c = await started(2);
+    await sweep(at('18:00'));
+    const row = await claimFirst();
+    expect(await campaignRowVerdict(t(), row, at('19:01'))).toEqual({ kind: 'released' });
+    expect(await byStatus(c.id)).toEqual({ queued: 1, pending: 1 });
+    expect((await outbox()).some((r) => r.id === row.id)).toBe(false);
+  });
+
+  it('goes back on the list when it was paused meanwhile', async () => {
+    const c = await started(2);
+    await sweep(at('10:00'));
+    const row = await claimFirst();
+    await act(c.id, 'pause', at('10:01'));
+    expect(await campaignRowVerdict(t(), row, at('10:02'))).toEqual({ kind: 'released' });
+    expect(await byStatus(c.id)).toEqual({ pending: 2 });
+  });
+
+  it('is left out when the campaign was ended meanwhile', async () => {
+    const c = await started(1);
+    await sweep(at('10:00'));
+    const row = await claimFirst();
+    await act(c.id, 'stop', at('10:01'));
+    expect(await campaignRowVerdict(t(), row, at('10:02'))).toEqual({ kind: 'released' });
+    expect(await byStatus(c.id)).toEqual({ skipped: 1 });
+  });
+
+  it('a message whose sender died half way is never sent a second time', async () => {
+    await started(1);
+    await sweep(at('10:00'));
+    const row = await claimFirst();
+    await db
+      .update(s.notificationOutbox)
+      .set({ lastError: 'lease_expired' })
+      .where(eq(s.notificationOutbox.id, row.id));
+    expect(await campaignRowVerdict(t(), row, at('10:05'))).toEqual({ kind: 'skip', code: 'send_unknown' });
+  });
+
+  it('a stop code at the send pauses at once and puts the refused message back on the list', async () => {
+    const c = await started(5);
+    await sweep(at('10:00'));
+    expect(await haltCampaignForCode(t(), await claimFirst(), 'meta_131048', at('10:01'))).toBe(true);
+    expect(await campaign(c.id)).toMatchObject({
+      status: 'paused',
+      reason: 'meta_rate_limit',
+      reasonCode: 'meta_131048',
+    });
+    expect(await byStatus(c.id)).toEqual({ pending: 5 });
+    expect(await outbox()).toHaveLength(0);
+  });
+
+  it('a code about one number pauses nothing', async () => {
+    const c = await started(5);
+    await sweep(at('10:00'));
+    expect(await haltCampaignForCode(t(), await claimFirst(), 'meta_131026', at('10:01'))).toBe(false);
+    expect((await campaign(c.id)).status).toBe('sending');
+  });
+});
+
+describe('STOP', () => {
+  it('from somebody without an account: at once in this campaign, and in every later one', async () => {
+    const c = await started(60);
+    await sweep(at('10:00'));
+    const queuedOne = (await outbox())[0]!.recipient!;
+    const pendingOne = (await people(c.id)).find((r) => r.status === 'pending')!.phone;
+    for (const phone of [queuedOne, pendingOne]) {
+      expect(await applyWhatsAppOptMessage(t(), { phone, message: 'bare_stop' })).toMatchObject({
+        scope: 'number',
+        on: true,
+      });
+      expect((await people(c.id)).find((r) => r.phone === phone)).toMatchObject({
+        status: 'opted_out',
+        reason: 'replied_stop',
+      });
+      expect((await outbox()).some((r) => r.recipient === phone)).toBe(false);
+    }
+    // The next campaign: the import leaves them out …
+    const later = await create();
+    expect(await importList(later.key, [queuedOne, pendingOne])).toMatchObject({ added: 0, optedOut: 2 });
+    // … and if a number got on a list all the same, the batch does.
+    await importList(later.key, phones(1, 8_800));
+    await db
+      .insert(s.waCampaignRecipients)
+      .values({ campaignId: later.id, phone: queuedOne, language: 'hi' });
+    await act(c.id, 'stop');
+    await act(later.id, 'start');
+    await sweep(at('11:30'));
+    expect(await byStatus(later.id)).toEqual({ opted_out: 1, queued: 1 });
+    expect((await outbox()).some((r) => r.recipient === queuedOne)).toBe(false);
+  });
+
+  it('after reading it: counted as said stop, and still as read', async () => {
+    const c = await started(1);
+    await sweep(at('10:00'));
+    const [r] = await outbox();
+    await db.update(s.notificationOutbox).set({
+      status: 'sent',
+      sentAt: at('10:01'),
+      deliveredAt: at('10:01'),
+      readAt: at('10:02'),
+      providerId: 'w1',
+    });
+    await sweep(at('10:03'));
+    await applyWhatsAppOptMessage(t(), {
+      phone: r!.recipient!,
+      message: 'stop_notifications',
+      at: at('10:03'),
+    });
+    await sweep(at('10:04'));
+    expect((await campaignDetail(t(), c.id, at('10:05'))).counts).toMatchObject({
+      total: 1,
+      sent: 1,
+      delivered: 1,
+      read: 1,
+      optedOut: 1,
+      failed: 0,
+    });
+  });
+
+  it('WhatsApp’s own switch and a block count like a STOP, and not as failures', async () => {
+    const c = await started(3);
+    await sweep(at('10:00'));
+    const [a, b, d] = (await outbox()).map((r) => r.recipient!);
+    const failed = (phone: string, lastError: string) =>
+      db
+        .update(s.notificationOutbox)
+        .set({ status: 'failed', lastError })
+        .where(eq(s.notificationOutbox.recipient, phone));
+    await failed(a!, 'provider_131050');
+    await failed(b!, 'meta_130403');
+    await stopMarketingFromMeta(t(), { phone: d!, at: at('10:02') });
+    await sweep(at('10:03'));
+    expect(await byStatus(c.id)).toEqual({ opted_out: 3 });
+    expect((await campaign(c.id)).reason).toBeNull();
+    for (const phone of [a, b, d]) expect(await marketingOptedOut(t(), phone!)).toBe(true);
+    expect((await events('wa_marketing_stopped')).slice(-3).map((e) => e.source)).toEqual([
+      'meta_switch',
+      'meta_error',
+      'meta_error',
+    ]);
+  });
+});
+
+describe('a test to myself', () => {
+  it('goes to the person’s own number only, in the language asked, and is in no count', async () => {
+    const c = await create();
+    await queueCampaignTest(t(), { id: c.id, language: 'hi', staffUserId: owner });
+    const [row] = await outbox();
+    const [me] = await db.select().from(s.users).where(eq(s.users.id, owner));
+    expect(row).toMatchObject({
+      recipient: me!.phone,
+      recipientUserId: owner,
+      locale: 'hi',
+      templateKey: INVITE,
+      payload: {},
+    });
+    expect((await campaignDetail(t(), c.id, at('10:00'))).counts.total).toBe(0);
+    await approve({ hi: 'pending' });
+    await expect(
+      queueCampaignTest(t(), { id: c.id, language: 'hi', staffUserId: owner }),
+    ).rejects.toMatchObject({ code: 'CAMPAIGN_NOT_APPROVED' });
+    const noPhone = await person();
+    await db.update(s.users).set({ phoneVerifiedAt: null }).where(eq(s.users.id, noPhone.userId));
+    await expect(
+      queueCampaignTest(t(), { id: c.id, language: 'en', staffUserId: noPhone.userId }),
+    ).rejects.toMatchObject({ code: 'CAMPAIGN_TEST_NO_PHONE' });
+  });
+});
+
+describe('what the owner sees', () => {
+  it('counts, the cost from the setting, why messages failed, the next batch, what is in the way', async () => {
+    const c = await started(100);
+    await sweep(at('10:00'));
+    await deliver(40);
+    await fail(2, 'provider_131026');
+    await sweep(at('10:10'));
+    const d = await campaignDetail(t(), c.id, at('10:10'));
+    expect(d.counts).toEqual({
+      total: 100,
+      pending: 50,
+      queued: 8,
+      sent: 40,
+      delivered: 40,
+      read: 0,
+      failed: 2,
+      optedOut: 0,
+      skipped: 0,
+    });
+    expect(d.estimatePaise).toBe(8_631);
+    expect(d.failures).toEqual([{ reason: 'meta_131026', count: 2 }]);
+    expect(d.nextBatchAt).toBe(at('11:00').toISOString());
+    expect(d.startProblems).toEqual([]);
+    expect(d.message.hi.body).toContain('MechDost');
+    expect(d.templateStatus).toEqual({ en: 'approved', hi: 'approved' });
+    expect((await listCampaigns(t())).items[0]).toMatchObject({
+      id: c.id,
+      status: 'sending',
+      counts: d.counts,
+    });
+    const draft = await create();
+    expect((await campaignDetail(t(), draft.id, at('10:10'))).startProblems).toEqual(['no_list']);
+    await expect(
+      campaignDetail(t(), '00000000-0000-4000-8000-000000000000', at('10:00')),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
+describe('the numbers are deleted after the campaign', () => {
+  const DAY = 86_400_000;
+  const later = (days: number) => new Date(at('12:00').getTime() + days * DAY);
+
+  it('after 30 days, everywhere a campaign put them; who signed up stays; the counts stay', async () => {
+    const c = await started(4);
+    await sweep(at('10:00'));
+    await deliver();
+    const [joined, gone] = (await outbox()).map((r) => ({
+      phone: r.recipient!,
+      wamid: r.providerId!,
+      id: r.id,
+    }));
+    for (const x of ['sent', 'delivered'])
+      await db.insert(s.webhookEvents).values({
+        id: `wa:${gone!.wamid}:${x}`,
+        provider: 'whatsapp',
+        type: 'status',
+        payload: {},
+        status: 'processed',
+      });
+    const u = await person({ phone: joined!.phone });
+    await sweep(at('10:40'));
+    await db.update(s.waCampaigns).set({ endedAt: at('12:00') });
+    const before = (await campaignDetail(t(), c.id, later(29))).counts;
+
+    expect(await purgeCampaignLists(t(), later(29))).toEqual({ campaigns: 0, deleted: 0, kept: 0 });
+    expect(await people(c.id)).toHaveLength(4);
+    expect(await purgeCampaignLists(t(), later(31))).toEqual({ campaigns: 1, deleted: 3, kept: 1 });
+    expect(await people(c.id)).toEqual([expect.objectContaining({ phone: joined!.phone, userId: u.userId })]);
+    // The outbox keeps the message for the statistics, without the number and without Meta's id (the number is inside it).
+    const kept = (await outbox()).find((r) => r.id === gone!.id);
+    expect(kept).toMatchObject({ recipient: null, providerId: null, templateKey: INVITE });
+    expect((await outbox()).find((r) => r.id === joined!.id)?.recipient).toBe(joined!.phone);
+    expect(await db.select().from(s.webhookEvents)).toHaveLength(0);
+    expect(JSON.stringify([await outbox(), await people(c.id)])).not.toContain(gone!.phone.slice(3));
+    const after = await campaignDetail(t(), c.id, later(31));
+    expect(after.counts).toEqual(before);
+    expect(after.listDeletedAt).not.toBeNull();
+    // Once is enough.
+    expect(await purgeCampaignLists(t(), later(40))).toMatchObject({ campaigns: 0 });
+  });
+
+  it('the days are a setting, and a running campaign keeps its list', async () => {
+    await setting('notifications.campaign_list_keep_days', 5);
+    const running = await started(2);
+    const ended = await create();
+    await importList(ended.key, phones(2, 7_700));
+    await act(ended.id, 'stop', at('12:00'));
+    expect(await purgeCampaignLists(t(), later(6))).toMatchObject({ campaigns: 1, deleted: 2 });
+    expect(await people(running.id)).toHaveLength(2);
+  });
+
+  it('a list nobody touched for 30 days ends its campaign, so that it is deleted too', async () => {
+    const c = await create();
+    await importList(c.key, phones(2, 7_800));
+    const touched = (await campaign(c.id)).updatedAt.getTime();
+    expect(await stopIdleCampaigns(t(), new Date(touched + 29 * DAY))).toBe(0);
+    expect(await stopIdleCampaigns(t(), new Date(touched + 31 * DAY))).toBe(1);
+    expect(await campaign(c.id)).toMatchObject({ status: 'stopped', reason: 'idle' });
+  });
+});

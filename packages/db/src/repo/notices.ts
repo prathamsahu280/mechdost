@@ -261,6 +261,8 @@ const STAFF_PERMISSION = {
   'staff.rsa_needs_routing': 'roadside:dispatch',
   // Usage and free limits (2026-11-26): staff with an all-cities settings read (super admin, operations manager).
   'staff.usage_alert': 'settings:read',
+  // A WhatsApp campaign stopped by itself (2026-12-25). Only owners can open a campaign, and they all hold this one.
+  'staff.campaign_paused': 'customers:read_pii',
   // System health (2026-12-02): the same people as the usage alerts.
   'staff.ops_alert': 'settings:read',
   // Mechanic Network media space (2026-12-24): one budget for every city, so staff who can raise it (all-city grants).

@@ -1,0 +1,577 @@
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import {
+  batchSizeFor,
+  CAMPAIGN_BATCH_GAP_MS,
+  CAMPAIGN_RECEIPT_DAYS,
+  campaignWindowOpen,
+  isUnknownOutcome,
+  metaActionFor,
+  recipientReason,
+  roomUnderLimit,
+  spreadMs,
+  tooManyFailed,
+  type CampaignReason,
+  type CampaignWindow,
+} from '@mechdost/shared/whatsapp-campaign';
+import { WHATSAPP_TEMPLATES, type WhatsAppLocale, type WhatsAppTemplateKey } from '@mechdost/shared/whatsapp';
+import { notificationOutbox, settings, users, waCampaignRecipients, waCampaigns } from '../schema';
+import { recordServerEvent } from './events';
+import { marketingRefused, numberStances } from './marketing-optout';
+import { promotionsAllowed } from './notices';
+import {
+  getWhatsAppTemplateStatuses,
+  whatsAppUpdatesOn,
+  WHATSAPP_TEMPLATE_STATUS_KEY,
+} from './notification-admin';
+import { opsWhatsAppRecipients24h } from './ops-alerts';
+import type { Tx } from './orders';
+import { globalIntSetting } from './settings-admin';
+import { num, rowsOf } from './sql-rows';
+import {
+  applyMove,
+  lockCampaign,
+  recordCampaignEvent,
+  releaseClaimed,
+  skipPending,
+  type Campaign,
+} from './wa-campaign-moves';
+import { knownNumbers, stopMarketingAfterErrors } from './wa-campaign-stop';
+import { queueWhatsApp } from './whatsapp-send';
+
+/**
+ * Sending a WhatsApp campaign in batches (founder 2026-12-25; spec 10 "Campaigns"). The worker calls `runCampaignSweep` every minute:
+ * it writes down what Meta answered, looks at the guards, and starts a batch when the hour, the clock and Meta's daily limit allow one. The
+ * messages go the way of every other: `queueWhatsApp`, the outbox, the dispatcher. The dispatcher asks `campaignRowVerdict` right before a
+ * message and reports a refusal to `haltCampaignForCode`, so a pause does not wait for the next minute.
+ */
+const DAY_MS = 86_400_000;
+const BATCH_LOCK = 'wa-campaign-batch';
+
+/** What Meta says about our number: 0 green, 1 yellow, 2 red or not connected, null = no rating yet; people a day, null = no limit known. */
+export interface CampaignHealth {
+  quality: number | null;
+  tierLimit: number | null;
+}
+
+export interface CampaignSweepResult {
+  queued: number;
+  paused: number;
+  stopped: number;
+  done: number;
+}
+
+const windowOf = (c: Campaign): CampaignWindow => ({
+  fromHour: c.windowFromHour,
+  toHour: c.windowToHour,
+  skipDates: c.skipDates,
+});
+
+export async function runCampaignSweep(
+  db: Tx,
+  opts: {
+    now: Date;
+    /** Asked only while a campaign sends; null = Meta could not be asked. */
+    health: () => Promise<CampaignHealth | null>;
+    onError?: (campaignId: string, err: unknown) => void;
+  },
+): Promise<CampaignSweepResult> {
+  const { now } = opts;
+  const result: CampaignSweepResult = { queued: 0, paused: 0, stopped: 0, done: 0 };
+  const since = new Date(now.getTime() - CAMPAIGN_RECEIPT_DAYS * DAY_MS).toISOString();
+  // Almost every minute there is no campaign: one small read.
+  const live = await db
+    .select({ id: waCampaigns.id, status: waCampaigns.status })
+    .from(waCampaigns)
+    .where(
+      sql`${waCampaigns.status} in ('sending', 'paused')
+        or (${waCampaigns.status} in ('done', 'stopped') and ${waCampaigns.endedAt} > ${since}::timestamptz and ${waCampaigns.batches} > 0)`,
+    )
+    .orderBy(sql`${waCampaigns.lastBatchAt} nulls first`, asc(waCampaigns.id));
+  if (live.length === 0) return result;
+  const sending = live.filter((c) => c.status === 'sending');
+  const health = sending.length > 0 ? await opts.health() : null;
+  for (const { id, status } of live) {
+    try {
+      await db.transaction((tx) => writeReceipts(tx, id, now));
+      if (status !== 'sending') continue;
+      const moved = await db.transaction((tx) => checkGuards(tx, id, health, now));
+      if (moved) {
+        result[moved] += 1;
+        continue;
+      }
+      const batch = await db.transaction((tx) => nextBatch(tx, id, health, now));
+      result.queued += batch.queued;
+      if (batch.done) result.done += 1;
+    } catch (err) {
+      if (!opts.onError) throw err;
+      opts.onError(id, err);
+    }
+  }
+  return result;
+}
+
+// ── What Meta answered ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Brings the list up to date with the outbox, where the dispatcher and Meta's receipts write. Only rows that changed are written. */
+async function writeReceipts(tx: Tx, campaignId: string, now: Date): Promise<void> {
+  const changed = rowsOf<{
+    id: string;
+    phone: string;
+    status: string;
+    failed: boolean;
+    error: string | null;
+    read: boolean;
+    delivered: boolean;
+  }>(
+    await tx.execute(sql`
+      select r.id, r.phone, r.status, o.status = 'failed' as failed, o.last_error as error, o.read_at is not null as read,
+        o.delivered_at is not null as delivered
+      from wa_campaign_recipients r join notification_outbox o on o.id = r.outbox_id
+      where r.campaign_id = ${campaignId}::uuid and o.status in ('sent', 'failed')
+        and (r.sent_at is distinct from o.sent_at or r.delivered_at is distinct from o.delivered_at
+          or r.read_at is distinct from o.read_at or (o.status = 'failed' and r.failed_at is null and r.status <> 'opted_out'))
+      order by r.id for update of r`),
+  );
+  if (changed.length === 0) return;
+  // One statement per outcome: a few, however many people.
+  const outcomes = new Map<
+    string,
+    { status: string; reason: string | null; failed: boolean; ids: string[] }
+  >();
+  const refusedUs: string[] = [];
+  for (const r of changed) {
+    const action = r.failed ? metaActionFor(r.error) : null;
+    const stopped = action?.kind === 'opted_out' || r.error === 'recipient_opted_out';
+    if (action?.kind === 'opted_out' && r.status !== 'opted_out') refusedUs.push(r.phone);
+    const [status, reason] =
+      r.status === 'opted_out'
+        ? ['opted_out', null]
+        : r.failed && stopped
+          ? ['opted_out', action ? recipientReason(r.error) : 'replied_stop']
+          : r.failed
+            ? ['failed', recipientReason(r.error)]
+            : [r.read ? 'read' : r.delivered ? 'delivered' : 'sent', null];
+    const failed = r.failed && !stopped && r.status !== 'opted_out';
+    const key = [status, reason, failed].join();
+    const outcome = outcomes.get(key) ?? {
+      status: status ?? r.status,
+      reason: reason ?? null,
+      failed,
+      ids: [],
+    };
+    outcome.ids.push(r.id);
+    outcomes.set(key, outcome);
+  }
+  for (const o of outcomes.values())
+    await tx.execute(sql`
+      update wa_campaign_recipients r set status = ${o.status}, reason = coalesce(${o.reason}, r.reason),
+        sent_at = m.sent_at, delivered_at = m.delivered_at, read_at = m.read_at,
+        failed_at = ${o.failed ? sql`${now.toISOString()}::timestamptz` : sql`r.failed_at`},
+        opted_out_at = ${o.status === 'opted_out' ? sql`coalesce(r.opted_out_at, ${now.toISOString()}::timestamptz)` : sql`r.opted_out_at`}
+      from notification_outbox m
+      where m.id = r.outbox_id and r.id in (${sql.join(
+        o.ids.map((id) => sql`${id}::uuid`),
+        sql`, `,
+      )})`);
+  await stopMarketingAfterErrors(tx, refusedUs, now);
+}
+
+// ── The guards ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+type Halt = { to: 'paused' | 'stopped'; reason: CampaignReason; code: string | null };
+
+/** Meta's answer about the message in the languages that are still needed. */
+async function templateHalt(tx: Tx, c: Campaign): Promise<Halt | null> {
+  const needed = await neededLanguages(tx, c.id, ['pending', 'queued']);
+  const live = await getWhatsAppTemplateStatuses(tx);
+  for (const language of needed) {
+    const status = live?.templates[c.templateKey]?.[language] ?? 'missing';
+    if (status === 'paused') return { to: 'stopped', reason: 'template_paused', code: null };
+    if (status === 'disabled') return { to: 'stopped', reason: 'template_disabled', code: null };
+    if (status !== 'approved') return { to: 'paused', reason: 'template_not_approved', code: null };
+  }
+  return null;
+}
+
+/** What failed in the batches nobody has looked at yet (`resumedAfterBatch`): a code that is about us, or too many failures. */
+async function failureHalt(tx: Tx, c: Campaign): Promise<Halt | null> {
+  const rows = rowsOf<{ batch: number; reason: string | null; failed: boolean; n: unknown }>(
+    await tx.execute(sql`
+      select batch_no as batch, case when status = 'failed' then reason end as reason, status = 'failed' as failed, count(*) as n
+      from wa_campaign_recipients
+      where campaign_id = ${c.id}::uuid and batch_no > ${c.resumedAfterBatch}
+      group by 1, 2, 3`),
+  );
+  const failures = rows.filter((r) => r.failed).sort((a, b) => num(b.n) - num(a.n));
+  const actions = failures.flatMap(({ reason }) => {
+    const action = metaActionFor(reason);
+    return action && action.kind !== 'opted_out' ? [{ ...action, code: reason }] : [];
+  });
+  const worst = actions.find((a) => a.kind === 'stop') ?? actions[0];
+  if (worst)
+    return { to: worst.kind === 'stop' ? 'stopped' : 'paused', reason: worst.reason, code: worst.code };
+  const percent = await globalIntSetting(tx, 'notifications.campaign_failed_pause_percent');
+  for (const batch of new Set(rows.map((r) => r.batch))) {
+    const all = rows.filter((r) => r.batch === batch);
+    const failed = all.filter((r) => r.failed).reduce((sum, r) => sum + num(r.n), 0);
+    const size = all.reduce((sum, r) => sum + num(r.n), 0);
+    if (tooManyFailed({ batch: size, failed, percent }))
+      return {
+        to: 'paused',
+        reason: 'failed_share',
+        code: failures.find((f) => f.batch === batch)?.reason ?? null,
+      };
+  }
+  return null;
+}
+
+async function checkGuards(
+  tx: Tx,
+  id: string,
+  health: CampaignHealth | null,
+  now: Date,
+): Promise<'paused' | 'stopped' | null> {
+  const c = await lockCampaign(tx, id);
+  if (c?.status !== 'sending') return null;
+  const halt: Halt | null =
+    (await templateHalt(tx, c)) ??
+    (await failureHalt(tx, c)) ??
+    (health && health.quality !== null && health.quality > 0
+      ? { to: 'paused', reason: 'quality_drop', code: null }
+      : null);
+  if (!halt) return null;
+  await applyMove(tx, c, { ...halt, now, staffUserId: null });
+  return halt.to;
+}
+
+/** The languages of the people in one of these states. */
+export async function neededLanguages(
+  tx: Tx,
+  campaignId: string,
+  statuses: readonly string[],
+): Promise<WhatsAppLocale[]> {
+  const rows = await tx
+    .selectDistinct({ language: waCampaignRecipients.language })
+    .from(waCampaignRecipients)
+    .where(
+      and(
+        eq(waCampaignRecipients.campaignId, campaignId),
+        inArray(waCampaignRecipients.status, [...statuses]),
+      ),
+    );
+  return rows.map((r) => (r.language === 'hi' ? 'hi' : 'en'));
+}
+
+// ── A batch ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+type Recipient = Pick<
+  typeof waCampaignRecipients.$inferSelect,
+  'id' | 'phone' | 'userId' | 'language' | 'outboxId'
+>;
+
+/**
+ * Starts the next batch when it is time. One batch an hour for the one number, whoever's turn it is: the lock and the look at every
+ * campaign's last batch stand in the same transaction, so two workers, or two campaigns, never start two.
+ */
+async function nextBatch(
+  tx: Tx,
+  id: string,
+  health: CampaignHealth | null,
+  now: Date,
+): Promise<{ queued: number; done: boolean }> {
+  const nothing = { queued: 0, done: false };
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${BATCH_LOCK}, 0))`);
+  const c = await lockCampaign(tx, id);
+  if (c?.status !== 'sending') return nothing;
+  const [open] = rowsOf<{ pending: unknown; queued: unknown }>(
+    await tx.execute(sql`
+      select count(*) filter (where status = 'pending') as pending, count(*) filter (where status = 'queued') as queued
+      from wa_campaign_recipients where campaign_id = ${id}::uuid and status in ('pending', 'queued')`),
+  );
+  // The batch before has to be through, the pilot first of all.
+  if (num(open?.queued ?? 0) > 0) return nothing;
+  if (num(open?.pending ?? 0) === 0) return finish(tx, c, now);
+  const window = windowOf(c);
+  const spread = spreadMs(now, window);
+  if (!campaignWindowOpen(now, window) || spread === 0) return nothing;
+  const [last] = await tx
+    .select({ at: sql<Date | string | null>`max(${waCampaigns.lastBatchAt})` })
+    .from(waCampaigns);
+  if (last?.at && now.getTime() - new Date(last.at).getTime() < CAMPAIGN_BATCH_GAP_MS) return nothing;
+
+  const room = roomUnderLimit({
+    tierLimit: health?.tierLimit ?? null,
+    percent: await globalIntSetting(tx, 'notifications.campaign_limit_percent'),
+    recipients24h: await opsWhatsAppRecipients24h(tx, now),
+  });
+  const size = batchSizeFor({ batches: c.batches, batchSize: c.batchSize, room });
+  if (size === 0) {
+    if (!c.heldDailyLimit) {
+      await tx.update(waCampaigns).set({ heldDailyLimit: true }).where(eq(waCampaigns.id, id));
+      await recordCampaignEvent(tx, id, { kind: 'held_daily_limit' });
+    }
+    return nothing;
+  }
+  const batch = c.batches + 1;
+  let queued = 0;
+  let skipped = 0;
+  // Filled up with the next people when some are left out; every round takes rows off the pending ones, so it ends.
+  while (queued < size) {
+    const people = await tx
+      .select({
+        id: waCampaignRecipients.id,
+        phone: waCampaignRecipients.phone,
+        userId: waCampaignRecipients.userId,
+        language: waCampaignRecipients.language,
+        outboxId: waCampaignRecipients.outboxId,
+      })
+      .from(waCampaignRecipients)
+      .where(and(eq(waCampaignRecipients.campaignId, id), eq(waCampaignRecipients.status, 'pending')))
+      .orderBy(asc(waCampaignRecipients.id))
+      .limit(size - queued)
+      .for('update');
+    if (people.length === 0) break;
+    const step = spread / size;
+    const offset = queued;
+    const done = await queuePeople(
+      tx,
+      c,
+      people,
+      batch,
+      now,
+      (i) => new Date(now.getTime() + (offset + i) * step),
+    );
+    queued += done;
+    skipped += people.length - done;
+  }
+  if (queued === 0) return finish(tx, c, now);
+  await tx
+    .update(waCampaigns)
+    .set({ batches: batch, lastBatchAt: now, heldDailyLimit: false })
+    .where(eq(waCampaigns.id, id));
+  await recordCampaignEvent(tx, id, { kind: 'batch_queued', batch, count: queued });
+  await recordServerEvent(tx, 'wa_campaign_batch_queued', {
+    props: { campaignId: id, batch, queued, skipped },
+  });
+  return { queued, done: false };
+}
+
+async function finish(tx: Tx, c: Campaign, now: Date): Promise<{ queued: number; done: boolean }> {
+  await applyMove(tx, c, { to: 'done', now, staffUserId: null });
+  return { queued: 0, done: true };
+}
+
+/** Why this person gets nothing after all; null = they get it. Asked right before queueing, whenever the list was made. */
+async function leftOut(
+  tx: Tx,
+  c: Campaign,
+  p: {
+    userId: string | null;
+    language: WhatsAppLocale;
+    stance: Parameters<typeof marketingRefused>[1] | undefined;
+  },
+  known: { account: boolean; applicant: boolean },
+): Promise<{ status: 'skipped' | 'opted_out'; reason: string } | null> {
+  const message = { templateKey: c.templateKey, locale: p.language, userId: p.userId };
+  if (p.stance && (p.stance.off || (await marketingRefused(tx, p.stance, message))))
+    return { status: 'opted_out', reason: 'replied_stop' };
+  if (c.audience === 'imported_list') {
+    if (known.account) return { status: 'skipped', reason: 'has_account' };
+    return known.applicant ? { status: 'skipped', reason: 'has_application' } : null;
+  }
+  if (p.userId === null || !(await promotionsAllowed(tx, p.userId)))
+    return { status: 'skipped', reason: 'consent_gone' };
+  return (await whatsAppUpdatesOn(tx, p.userId)) ? null : { status: 'opted_out', reason: 'updates_off' };
+}
+
+/** Queues one message per person through the one gate; returns how many. */
+async function queuePeople(
+  tx: Tx,
+  c: Campaign,
+  people: readonly Recipient[],
+  batch: number,
+  now: Date,
+  when: (i: number) => Date,
+): Promise<number> {
+  const phones = people.map((p) => p.phone);
+  const stances = await numberStances(tx, phones);
+  const { accounts, applicants } = await knownNumbers(tx, phones);
+  const languages = await currentLanguages(tx, c, people);
+  const event = c.templateKey as WhatsAppTemplateKey;
+  let queued = 0;
+  for (const p of people) {
+    const userId = p.userId ?? accounts.get(p.phone) ?? null;
+    const language = languages.get(p.id) ?? (p.language === 'hi' ? 'hi' : 'en');
+    const known = { account: userId !== null, applicant: applicants.has(p.phone) };
+    let out = await leftOut(tx, c, { userId, language, stance: stances.get(p.phone) }, known);
+    const dedupeKey = `campaign:${p.id}`;
+    if (!out) {
+      const ok = await queueWhatsApp(tx, {
+        event,
+        dedupeKey,
+        to: { userId, phone: p.phone, locale: language },
+        payload: { ...c.templateValues, campaign: c.id },
+        notBefore: when(queued),
+      });
+      if (!ok) out = { status: 'skipped', reason: 'not_queued' };
+    }
+    const mine = eq(waCampaignRecipients.id, p.id);
+    if (out) {
+      await tx
+        .update(waCampaignRecipients)
+        .set({ ...out, userId, ...(out.status === 'opted_out' ? { optedOutAt: now } : {}) })
+        .where(mine);
+      continue;
+    }
+    queued += 1;
+    await tx
+      .update(waCampaignRecipients)
+      .set({
+        status: 'queued',
+        batchNo: batch,
+        queuedAt: now,
+        language,
+        userId,
+        outboxId: sql`(select id from notification_outbox where dedupe_key = ${dedupeKey})`,
+      })
+      .where(mine);
+  }
+  return queued;
+}
+
+/** Customers read their own language, the one they have today; a list has one. */
+async function currentLanguages(
+  tx: Tx,
+  c: Campaign,
+  people: readonly Recipient[],
+): Promise<Map<string, WhatsAppLocale>> {
+  if (c.audience === 'imported_list') return new Map();
+  const ids = people.flatMap((p) => (p.userId ? [p.userId] : []));
+  if (ids.length === 0) return new Map();
+  const rows = await tx
+    .select({ id: users.id, language: users.language })
+    .from(users)
+    .where(inArray(users.id, ids));
+  const byUser = new Map(rows.map((r) => [r.id, r.language === 'hi' ? 'hi' : 'en'] as const));
+  return new Map(
+    people.flatMap((p) => {
+      const language = p.userId ? byUser.get(p.userId) : undefined;
+      return language ? [[p.id, language] as const] : [];
+    }),
+  );
+}
+
+// ── The dispatcher's questions ───────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Is this outbox row a campaign's? A test to oneself is not: nothing has to be taken back or counted. */
+export const isCampaignRow = (payload: Readonly<Record<string, unknown>>): boolean =>
+  typeof payload.campaign === 'string';
+
+export type CampaignVerdict = { kind: 'send' } | { kind: 'released' } | { kind: 'skip'; code: string };
+
+/**
+ * May this message go out now? Asked by the sender that holds it, right before Meta is called. When the campaign was paused, ended or its
+ * hours are over, the person goes back on the list and the row is gone. When an earlier sender died with it, nobody knows whether it went
+ * out: a campaign never takes the chance of sending twice.
+ */
+export async function campaignRowVerdict(
+  tx: Tx,
+  row: { id: string; claimToken: string },
+  now: Date,
+): Promise<CampaignVerdict> {
+  const [found] = await tx
+    .select({
+      status: waCampaignRecipients.status,
+      campaignId: waCampaignRecipients.campaignId,
+      lastError: notificationOutbox.lastError,
+    })
+    .from(waCampaignRecipients)
+    .innerJoin(notificationOutbox, eq(notificationOutbox.id, waCampaignRecipients.outboxId))
+    .where(eq(waCampaignRecipients.outboxId, row.id))
+    .limit(1);
+  if (found?.status !== 'queued')
+    return { kind: 'skip', code: found?.status === 'opted_out' ? 'recipient_opted_out' : 'campaign_held' };
+  if (found.lastError !== null && isUnknownOutcome(found.lastError))
+    return { kind: 'skip', code: 'send_unknown' };
+  const [c] = await tx.select().from(waCampaigns).where(eq(waCampaigns.id, found.campaignId)).limit(1);
+  if (c?.status === 'sending' && campaignWindowOpen(now, windowOf(c))) return { kind: 'send' };
+  await releaseClaimed(tx, row);
+  if (c?.status === 'stopped') await skipPending(tx, c.id);
+  return { kind: 'released' };
+}
+
+/**
+ * Meta refused a message with a code that is about us and not about the number: the campaign pauses (or ends) now, and this message goes
+ * back on the list with the others. False = the code is about this one number: the row fails like any other.
+ */
+export async function haltCampaignForCode(
+  tx: Tx,
+  row: { id: string; claimToken: string },
+  code: string,
+  now: Date,
+): Promise<boolean> {
+  const action = metaActionFor(code);
+  if (!action || action.kind === 'opted_out') return false;
+  const [found] = await tx
+    .select({ campaignId: waCampaignRecipients.campaignId })
+    .from(waCampaignRecipients)
+    .where(eq(waCampaignRecipients.outboxId, row.id))
+    .limit(1);
+  const c = found ? await lockCampaign(tx, found.campaignId) : null;
+  if (!c || !(await releaseClaimed(tx, row))) return false;
+  if (c.status === 'sending')
+    await applyMove(tx, c, {
+      to: action.kind === 'stop' ? 'stopped' : 'paused',
+      reason: action.reason,
+      code: recipientReason(code),
+      now,
+      staffUserId: null,
+    });
+  else if (c.status === 'stopped') await skipPending(tx, c.id);
+  return true;
+}
+
+// ── What Meta tells us by itself ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Meta paused or disabled a campaign message in one language (webhook `message_template_status_update`). The saved approval is taken back,
+ * so nothing can start with it, and the campaigns that need this language end. Approvals are only ever saved by the status command.
+ */
+export async function onMetaTemplateStatus(
+  db: Tx,
+  input: { name: string; language: WhatsAppLocale; event: 'paused' | 'disabled'; now: Date },
+): Promise<number> {
+  const key = (Object.keys(WHATSAPP_TEMPLATES) as WhatsAppTemplateKey[]).find(
+    (k) => WHATSAPP_TEMPLATES[k].name === input.name && 'campaign' in WHATSAPP_TEMPLATES[k],
+  );
+  if (!key) return 0;
+  return db.transaction(async (tx) => {
+    await tx
+      .update(settings)
+      .set({
+        value: sql`jsonb_set(${settings.value}, array['templates', ${key}, ${input.language}]::text[], to_jsonb(${input.event}::text))`,
+        version: sql`${settings.version} + 1`,
+      })
+      .where(
+        sql`${settings.key} = ${WHATSAPP_TEMPLATE_STATUS_KEY} and ${settings.cityId} is null and ${settings.value} #> array['templates', ${key}]::text[] is not null`,
+      );
+    const running = await tx
+      .select()
+      .from(waCampaigns)
+      .where(and(eq(waCampaigns.templateKey, key), inArray(waCampaigns.status, ['sending', 'paused'])))
+      .orderBy(asc(waCampaigns.id))
+      .for('update');
+    let ended = 0;
+    for (const c of running) {
+      if (!(await neededLanguages(tx, c.id, ['pending', 'queued'])).includes(input.language)) continue;
+      await applyMove(tx, c, {
+        to: 'stopped',
+        reason: input.event === 'paused' ? 'template_paused' : 'template_disabled',
+        now: input.now,
+        staffUserId: null,
+      });
+      ended += 1;
+    }
+    return ended;
+  });
+}

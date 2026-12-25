@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import { PRICE_ALERTS_CONSENT_PURPOSE } from '@mechdost/shared/engagement';
 import { campaignTemplate } from '@mechdost/shared/whatsapp-campaign';
 import { isWhatsAppTemplateKey, WHATSAPP_TEMPLATES, type WhatsAppLocale } from '@mechdost/shared/whatsapp';
@@ -30,6 +30,26 @@ export async function numberStance(tx: Tx, phone: string): Promise<NumberStance>
     .where(eq(whatsappOptouts.numberIndex, numberIndex(phone)))
     .limit(1);
   return row ?? { off: false, marketingOffAt: null };
+}
+
+/** The same for many numbers with one read; a number that never said anything is not in the map. */
+export async function numberStances(tx: Tx, phones: readonly string[]): Promise<Map<string, NumberStance>> {
+  if (phones.length === 0) return new Map();
+  const phoneOf = new Map(phones.map((p) => [numberIndex(p), p]));
+  const rows = await tx
+    .select({
+      index: whatsappOptouts.numberIndex,
+      off: whatsappOptouts.off,
+      marketingOffAt: whatsappOptouts.marketingOffAt,
+    })
+    .from(whatsappOptouts)
+    .where(inArray(whatsappOptouts.numberIndex, [...phoneOf.keys()]));
+  return new Map(
+    rows.flatMap(({ index, ...stance }) => {
+      const phone = phoneOf.get(index);
+      return phone === undefined ? [] : [[phone, stance] as const];
+    }),
+  );
 }
 
 /**

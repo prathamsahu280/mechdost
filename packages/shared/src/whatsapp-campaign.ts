@@ -192,6 +192,45 @@ export function metaActionFor(error: string | null): MetaAction | null {
   return null;
 }
 
+/** What an account webhook of Meta carries, as far as a campaign cares. */
+export interface MetaAccountNews {
+  event: string;
+  /** `DISABLED_UPDATE`: DISABLE, SCHEDULE_FOR_DISABLE or REINSTATE. */
+  banState?: string | undefined;
+  oldLimit?: string | undefined;
+  currentLimit?: string | undefined;
+}
+const RESTRICTED = new Set([
+  'ACCOUNT_RESTRICTION',
+  'ACCOUNT_VIOLATION',
+  'ACCOUNT_DELETED',
+  'DISABLED_UPDATE',
+]);
+const TIERS = ['TIER_50', 'TIER_250', 'TIER_1K', 'TIER_2K', 'TIER_10K', 'TIER_100K', 'TIER_UNLIMITED'];
+
+/**
+ * Does Meta's news about our account or number stop every campaign? `account_update`: restricted, violated a policy, disabled. In
+ * `phone_number_quality_update` Meta documents only good news today (read 2026-12-25); FLAGGED and DOWNGRADE are what it sent for a falling
+ * quality before, and a lower limit is one too. The rating itself is asked for before every batch (`whatsAppHealth`), so a missing webhook
+ * costs an hour at most.
+ */
+export function campaignAlarm(
+  field: string,
+  news: MetaAccountNews,
+): { reason: CampaignReason; code: string } | null {
+  if (field === 'account_update') {
+    if (!RESTRICTED.has(news.event) || news.banState === 'REINSTATE') return null;
+    return { reason: 'account_restricted', code: news.event.toLowerCase() };
+  }
+  if (field !== 'phone_number_quality_update') return null;
+  if (news.event === 'FLAGGED' || news.event === 'DOWNGRADE')
+    return { reason: 'quality_drop', code: news.event.toLowerCase() };
+  const [before, after] = [news.oldLimit, news.currentLimit].map((tier) => TIERS.indexOf(tier ?? ''));
+  return before !== undefined && after !== undefined && after >= 0 && after < before
+    ? { reason: 'quality_drop', code: 'limit_lowered' }
+    : null;
+}
+
 /** Errors after which nobody knows whether the message arrived: a campaign never sends such a message again. */
 const UNKNOWN = new Set([
   'network',

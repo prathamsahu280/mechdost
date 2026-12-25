@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { linkTags, type LinkTags } from './tracked-links';
-import { campaignImageUrl, campaignTemplate } from './whatsapp-campaign';
+import { campaignImageUrl, campaignTemplate, type CampaignReason } from './whatsapp-campaign';
 import { WELCOME_CHROME } from './whatsapp-welcome-image';
 import en from './notify-templates/en.json';
 import hi from './notify-templates/hi.json';
@@ -462,6 +462,10 @@ export function campaignLinkTags(key: WhatsAppTemplateKey): LinkTags | null {
   const tags = linkTags(path.slice(path.indexOf('?') + 1));
   return tags.source === '' ? null : tags;
 }
+
+/** Why a campaign stopped by itself, as part of a sentence for the staff notice. */
+export const campaignReasonWords = (reason: CampaignReason, locale: WhatsAppLocale): string =>
+  (locale === 'hi' ? hi : en).campaignReason[reason];
 
 export interface CampaignMessage {
   image: string | null;

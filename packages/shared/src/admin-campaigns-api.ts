@@ -96,8 +96,9 @@ const HistoryEvent = z.object({
   batch: z.number().int().nullable(),
   count: Count.nullable(),
   at: z.string(),
-  /** The staff member who did it; null = the system. */
+  /** The staff member who did it, by name when they have one; `system` = nobody pressed. */
   by: z.string().nullable(),
+  system: z.boolean(),
 });
 
 export const CAMPAIGN_START_PROBLEMS = ['no_list', 'nobody_left', 'template_not_approved'] as const;
