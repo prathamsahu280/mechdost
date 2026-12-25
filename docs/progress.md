@@ -1,3 +1,17 @@
+## 2026-12-25, afternoon - feat/admin-usability-2 (builder; not pushed; no migration)
+
+Founder: "check each and everything in the admin section", "each and every filter and stuff", "its just bad bad". His window is about **1280 x 575 px** and almost every list is empty; the admin was designed for neither. Stage 2, stacked on stage 1 (decision 2026-12-25 "Admin: the founder's window", spec 08 "Admin usability, stage 2").
+
+- **Header:** one row (title, counts, one line, action, one "…" menu). "Compact" and "Details" moved into that menu, kept per person. The interim filter row needs more than eight rows and lost its bare number.
+- **Analytics:** tabs under the title, dates in the title's row with "Custom" opening in place, four figures with the change against as many days before, one chart, the rest in the order of the data, empty sections in one sentence. Growth uses the same dates. "Visitors" has one meaning now (our own devices left out of the dashboard too, so the funnel and visits fall a little from the release on, for past days as well). Switch back: `ui.admin_analytics_glance`.
+- **Empty queues** (eight) say when the last one came in and offer one step. **Customers** opens on the newest accounts, masked, 25 at a time. **Partner applications:** Waiting and Decided.
+- **Small faults:** one tab row on nine screens, pills on one line, Settings without the network's access card (it stands in the network's settings), side tree with 32 px rows.
+- **"Too many tries at once":** the limit of 120 a minute that stands on every route file is one budget for all of them. Staff reading the admin have 300 of their own now, and the screens ask for less: only the open part is mounted, the list for Home is asked for on Home, the tabs of one browser share the counts, reports are kept two minutes (spec 13 "Staff reading the admin").
+
+**New routes:** `GET /v1/admin/customers`, `GET /v1/admin/overview/quiet`; `view=waiting|decided` on the two application lists. **Release:** API first, then the website, as always: the new website needs `analyticsGlance` in the overview. No migration, no new permission.
+
+**For the lead:** the side tree fits without a scrollbar with one group open, but not for a section that lists its parts in it (Orders, Partners, Catalogue ...). That needs the parts on the page at every width and changes the tree approved on 13 December, so it is asked, not done.
+
 ## 2026-12-25, morning - feat/admin-usability-1 (builder; not pushed; no migration)
 
 Founder, on a laptop: "im still not able to easily access it ... its just not so usable man". His picks: finding things, reading the numbers, too many clicks (decision 2026-12-25 "Admin: names, search, Home"; spec 08 "Admin usability, stage 1"). One commit per item, then main merged in (`04bf6bd05`), then the fixes of the independent review.
