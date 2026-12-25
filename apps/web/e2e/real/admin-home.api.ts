@@ -216,7 +216,8 @@ test.describe('Home', () => {
   test('what waits stands in the order of its urgency, not of its size', async ({ page, open }) => {
     await open(home({ home: 'busy' }));
     const rowsOf = page.locator('[data-home-attention] [data-queue]');
-    await expect(rowsOf).toHaveCount(15);
+    await expect(rowsOf).toHaveCount(16);
+    await expect(page.locator('[data-home-attention] [data-queue="queue_finish"]')).toHaveCount(1);
     const order = await rowsOf.evaluateAll((els) => els.map((el) => el.getAttribute('data-queue')));
     expect(order.slice(0, 5)).toEqual([
       'kpi_needsRouting',
