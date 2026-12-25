@@ -2,8 +2,8 @@
 
 import { useSyncExternalStore } from 'react';
 import {
+  hasWhatsAppSwitch,
   WHATSAPP_TEMPLATES,
-  whatsAppSwitchKey,
   placeholderProblem,
   utilityTemplateProblem,
   type WhatsAppTemplateKey,
@@ -18,9 +18,9 @@ import {
  */
 export const NOTIFY_KEY = 'mechdost-demo-notifications';
 export type NotifyLocale = 'en' | 'hi';
-/** Staff templates (ops alerts) are never switchable events (2026-12-02); a variant follows its event's switch (2026-12-22). */
+/** The events with a switch: not the ops alerts (2026-12-02), a variant (2026-12-22) or a campaign (2026-12-25). */
 export const WHATSAPP_EVENTS = (Object.keys(WHATSAPP_TEMPLATES) as WhatsAppTemplateKey[]).filter(
-  (k) => WHATSAPP_TEMPLATES[k].audience !== 'staff' && whatsAppSwitchKey(k) === k,
+  hasWhatsAppSwitch,
 );
 
 export interface EventSetting {

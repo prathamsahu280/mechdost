@@ -7,6 +7,7 @@
  */
 import { QuietQueueDto } from '@mechdost/shared/admin-analytics-api';
 import { CartDto, CartUnchangedDto } from '@mechdost/shared/cart-api';
+import { FirstOrderDto } from '@mechdost/shared/checkout-api';
 import { NoticeCountDto, NoticePageDto } from '@mechdost/shared/notice-api';
 import { CurrentAgreement, InvitePage, PriceRequestPage } from '@mechdost/shared/partner-api';
 import { AdminProductPhotosDto, PhotoQueueDto } from '@mechdost/shared/product-photos';
@@ -71,6 +72,13 @@ export function baselineMocks(c: AuditCase): Mock[] {
           ? ({ unchanged: true, version: 0 } satisfies Dto<typeof CartUnchangedDto>)
           : ({ lines: [], dropped: [], capped: [], version: 0 } satisfies Dto<typeof CartDto>),
       }),
+    },
+    // Asked once per tab on the home page and in the cart while a first order offer runs (2026-12-25): it is their first.
+    {
+      method: 'GET',
+      path: /^\/me\/first-order$/,
+      schema: FirstOrderDto,
+      reply: (): Reply => ({ body: { open: true } satisfies Dto<typeof FirstOrderDto> }),
     },
     {
       method: 'GET',

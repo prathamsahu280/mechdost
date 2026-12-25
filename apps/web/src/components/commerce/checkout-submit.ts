@@ -201,6 +201,7 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
         valuePaise: res.data.totalPaise,
         demo: false,
         businessPurchase: business !== null,
+        offer: coupon?.source ?? null,
         ...firstTouchProps(),
       });
       clearCart();
@@ -293,6 +294,7 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
         valuePaise: result.totalPaise,
         demo: false,
         businessPurchase: business !== null,
+        offer: coupon?.source ?? null,
         ...firstTouchProps(),
       });
       clearCart();

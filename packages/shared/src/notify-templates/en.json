@@ -208,5 +208,8 @@
     "duplicate": "we already have an application for this business",
     "not_a_business": "we could not confirm it is a registered business",
     "other": "we cannot take it forward right now"
+  },
+  "offer": {
+    "launch": "Battery slow on these cold mornings? Oil change still waiting for “next Sunday”?\n\n🏷️ *₹100 off your first order*\n🛒 On an order of ₹2,000 or more\n⏳ Only till 5 January\n🚚 We deliver in Raipur\n\nNo code to type. It comes off by itself at checkout.\n👇 This time, do not leave it for next Sunday"
   }
 }

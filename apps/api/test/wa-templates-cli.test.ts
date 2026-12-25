@@ -2,6 +2,7 @@
  * `pnpm wa:templates`: dry run, status and submit against a FAKE Graph API (no network, no real credentials).
  * The token is a made-up string; the tests also prove it never reaches the output.
  */
+import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { WHATSAPP_TEMPLATES } from '@mechdost/shared/whatsapp';
 import { runWaTemplates, type CliDeps } from '../src/notify/wa-templates-cli';
@@ -13,6 +14,8 @@ const ENV = {
   WHATSAPP_API_VERSION: 'v23.0',
 };
 const CATALOGUE_COUNT = Object.keys(WHATSAPP_TEMPLATES).length;
+/** Templates that exist in Hindi only (`offer.launch_parts`): one payload instead of two. */
+const ONE_LANGUAGE_COUNT = Object.values(WHATSAPP_TEMPLATES).filter((t) => 'languages' in t).length;
 /** Image-header templates are submitted by hand (Meta's upload handle), never by this command. */
 const IMAGE_TEMPLATE_COUNT = Object.values(WHATSAPP_TEMPLATES).filter((t) => 'header' in t).length;
 
@@ -69,7 +72,7 @@ describe('dry run (default)', () => {
     expect(h.calls).toHaveLength(0);
     expect(h.text()).toContain('order_confirmed');
     expect(h.text()).toContain('hi');
-    expect(h.text()).toContain(`${String(CATALOGUE_COUNT * 2)} template`);
+    expect(h.text()).toContain(`${String(CATALOGUE_COUNT * 2 - ONE_LANGUAGE_COUNT)} template`);
     expect(h.text()).toMatch(/dry run/i);
   });
 });
@@ -379,6 +382,54 @@ describe('--submit with an image header (founder 2026-12-22: held post with its 
     expect(h.text()).not.toContain(TOKEN);
   });
 
+  it('launch_offer goes alone, each language with its own picture, and every named picture is in the repo', async () => {
+    const read: string[] = [];
+    // The account has none of ours yet: only the named one is created.
+    const own = harness((call) => {
+      if (call.url.includes('/app?')) return { status: 200, json: { id: '4455' } };
+      if (call.url.includes('/uploads?')) return { status: 200, json: { id: 'upload:abc' } };
+      if (call.url.endsWith('/upload:abc')) return { status: 200, json: { h: '4::handle' } };
+      if (call.method === 'GET') return existing([]);
+      return { status: 200, json: { id: '1', status: 'PENDING', category: 'MARKETING' } };
+    });
+    own.deps.readSample = (path) => {
+      read.push(path);
+      return readFile(new URL(`../../../${path}`, import.meta.url));
+    };
+    expect(await runWaTemplates(['--submit', '--yes', '--only', 'launch_offer'], ENV, own.deps)).toBe(0);
+    expect(read).toEqual([
+      'apps/web/public/wa/offers/launch-en.png',
+      'apps/web/public/wa/offers/launch-hi.png',
+    ]);
+    const created = own.calls.filter((c) => c.method === 'POST' && c.url.endsWith('/message_templates'));
+    expect(created.map((c) => c.body)).toMatchObject([
+      { name: 'launch_offer', language: 'en', category: 'MARKETING' },
+      { name: 'launch_offer', language: 'hi', category: 'MARKETING' },
+    ]);
+  });
+
+  it('launch_offer_parts goes alone and in Hindi only, with its own picture', async () => {
+    const read: string[] = [];
+    const h = harness((call) => {
+      if (call.url.includes('/app?')) return { status: 200, json: { id: '4455' } };
+      if (call.url.includes('/uploads?')) return { status: 200, json: { id: 'upload:abc' } };
+      if (call.url.endsWith('/upload:abc')) return { status: 200, json: { h: '4::handle' } };
+      if (call.method === 'GET') return existing([]);
+      return { status: 200, json: { id: '1', status: 'PENDING', category: 'MARKETING' } };
+    });
+    h.deps.readSample = (path) => {
+      read.push(path);
+      return readFile(new URL(`../../../${path}`, import.meta.url));
+    };
+    expect(await runWaTemplates(['--submit', '--yes', '--only', 'launch_offer_parts'], ENV, h.deps)).toBe(0);
+    expect(read).toEqual(['apps/web/public/wa/offers/launch-parts-hi.png']);
+    const created = h.calls.filter((c) => c.method === 'POST' && c.url.endsWith('/message_templates'));
+    expect(created.map((c) => c.body)).toMatchObject([{ name: 'launch_offer_parts', language: 'hi' }]);
+    const dry = harness([]);
+    expect(await runWaTemplates(['--dry-run', '--only', 'launch_offer_parts'], {}, dry.deps)).toBe(0);
+    expect(dry.text()).toContain('1 template(s) (1 names x hi); 0 problem(s).');
+  });
+
   it('leaves the photo version out unless it is named: no picture goes up, nothing is created', async () => {
     const h = setup({ status: 200, json: { h: '4::handle' } });
     expect(await runWaTemplates(['--submit', '--yes'], ENV, h.deps)).toBe(0);
@@ -395,5 +446,104 @@ describe('--submit with an image header (founder 2026-12-22: held post with its 
     expect(h.calls.filter((c) => c.url.endsWith('/message_templates') && c.method === 'POST')).toHaveLength(
       0,
     );
+  });
+});
+
+describe('--only: named templates and nothing else (founder approves one template at a time)', () => {
+  // A template both branches with this option have (`workshop_add_location` comes with feat/workshop-choose-dialog).
+  const NAME = 'order_out_for_delivery';
+  const created: Reply = { status: 200, json: { id: 'new-id', status: 'PENDING', category: 'UTILITY' } };
+  const nothingOnMeta = (call: Call) => (call.method === 'GET' ? existing([]) : created);
+  const posted = (calls: readonly Call[]) =>
+    calls
+      .filter((c) => c.method === 'POST')
+      .map((c) => {
+        const b = c.body as { name: string; language: string };
+        return `${b.name}/${b.language}`;
+      });
+
+  it('submits both languages of the named template, although Meta misses the whole catalogue', async () => {
+    const h = harness(nothingOnMeta);
+    expect(await runWaTemplates(['--submit', '--yes', '--only', NAME], ENV, h.deps)).toBe(0);
+    expect(posted(h.calls)).toEqual([`${NAME}/en`, `${NAME}/hi`]);
+    expect(h.text()).not.toContain('order_confirmed');
+  });
+
+  it('says what it will create before it creates anything', async () => {
+    const h = harness(nothingOnMeta);
+    let saidFirst = '';
+    const fetchImpl = ((url: string, init?: RequestInit) => {
+      if (init?.method === 'POST' && saidFirst === '') saidFirst = h.text();
+      return h.deps.fetchImpl(url, init);
+    }) as typeof fetch;
+    await runWaTemplates(['--submit', '--yes', '--only', NAME], ENV, { ...h.deps, fetchImpl });
+    expect(saidFirst).toContain(`Creating on Meta: ${NAME}/en, ${NAME}/hi`);
+  });
+
+  it('takes several names, with spaces after the commas', async () => {
+    const h = harness(nothingOnMeta);
+    const argv = ['--submit', '--yes', '--only', `${NAME}, order_confirmed`];
+    expect(await runWaTemplates(argv, ENV, h.deps)).toBe(0);
+    expect(posted(h.calls).sort()).toEqual(
+      [`${NAME}/en`, `${NAME}/hi`, 'order_confirmed/en', 'order_confirmed/hi'].sort(),
+    );
+  });
+
+  it('creates nothing when Meta already has it, and still needs --yes', async () => {
+    const have = harness([
+      existing(['en', 'hi'].map((language) => ({ name: NAME, language, status: 'PENDING' }))),
+    ]);
+    expect(await runWaTemplates(['--submit', '--yes', '--only', NAME], ENV, have.deps)).toBe(0);
+    expect(have.calls).toHaveLength(1);
+    const unsure = harness([]);
+    expect(await runWaTemplates(['--submit', '--only', NAME], ENV, unsure.deps)).toBe(2);
+    expect(unsure.calls).toHaveLength(0);
+  });
+
+  it.each(['workshop_add_locaton', `${NAME},nope`, '', `${NAME},`])(
+    'refuses "%s" with exit code 1 and calls nothing',
+    async (names) => {
+      for (const mode of [['--submit', '--yes'], ['--status'], ['--dry-run']]) {
+        const h = harness([]);
+        expect(await runWaTemplates([...mode, `--only=${names}`], ENV, h.deps)).toBe(1);
+        expect(h.calls).toHaveLength(0);
+        expect(h.text()).toContain('not in the catalogue');
+      }
+    },
+  );
+
+  it('limits the dry run and --status to the named templates', async () => {
+    const dry = harness([]);
+    expect(await runWaTemplates(['--only', NAME], {}, dry.deps)).toBe(0);
+    expect(dry.text()).toContain('2 template(s) (1 names x en, hi); 0 problem(s).');
+    const h = harness([
+      existing([
+        { name: 'order_confirmed', language: 'en', status: 'APPROVED' },
+        { name: NAME, language: 'en', status: 'PENDING' },
+      ]),
+    ]);
+    expect(await runWaTemplates(['--status', '--only', NAME], ENV, h.deps)).toBe(0);
+    expect(h.text()).not.toContain('order_confirmed');
+    expect(h.text()).toMatch(/order_out_for_delivery +en +pending/);
+    expect(h.text()).toMatch(/order_out_for_delivery +hi +missing/);
+  });
+
+  it('does not mix with --save (a part would overwrite the stored statuses) or with --edit', async () => {
+    for (const argv of [
+      ['--status', '--save', '--only', NAME],
+      ['--edit', `${NAME}/en`, '--yes', '--only', NAME],
+    ]) {
+      const h = harness([]);
+      expect(await runWaTemplates(argv, ENV, h.deps)).toBe(2);
+      expect(h.calls).toHaveLength(0);
+    }
+  });
+
+  it('naming a template that sleeps on purpose does not wake it: that takes --include', async () => {
+    const h = harness(nothingOnMeta);
+    const argv = ['--submit', '--yes', '--only', 'staff_ustaad_held_post_photo'];
+    expect(await runWaTemplates(argv, ENV, h.deps)).toBe(0);
+    expect(posted(h.calls)).toEqual([]);
+    expect(h.text()).toContain('kept asleep on purpose');
   });
 });

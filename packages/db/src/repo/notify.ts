@@ -1,4 +1,5 @@
 import { and, eq, sql, type SQL } from 'drizzle-orm';
+import { isWhatsAppTemplateKey, whatsAppTemplateLanguages } from '@mechdost/shared/whatsapp';
 import { notificationOutbox, webhookEvents } from '../schema';
 import type { Tx } from './orders';
 import { rowsOf } from './sql-rows';
@@ -25,8 +26,15 @@ export interface OutboxInput {
   notBefore?: Date;
 }
 
-/** Idempotent: returns false when this dedupe key was already queued. */
+/** Idempotent: returns false when this dedupe key was already queued (or the WhatsApp template does not exist in that language). */
 export async function enqueueNotification(db: Tx, input: OutboxInput): Promise<boolean> {
+  // A WhatsApp template that does not exist in the reader's language could only fail at the send.
+  if (
+    input.channel === 'whatsapp' &&
+    isWhatsAppTemplateKey(input.templateKey) &&
+    !whatsAppTemplateLanguages(input.templateKey).includes(input.locale ?? 'en')
+  )
+    return false;
   const rows = await db
     .insert(notificationOutbox)
     .values({
@@ -73,9 +81,12 @@ export const OUTBOX_LEASE_SECONDS = 120;
 
 /**
  * `last_error` codes of a WhatsApp row that is `failed` because we decided not to send it: the person opted out, a welcome that would
- * count as marketing, a staff alert whose post was edited or decided first. No delivery failed, so no report or alert counts them.
+ * count as marketing, a staff alert whose post was edited or decided first, a campaign whose last day passed while the message
+ * waited. No delivery failed, so no report or alert counts them.
  */
-export const OUTBOX_SKIPPED = sql.raw(`('recipient_opted_out', 'welcome_not_allowed', 'alert_out_of_date')`);
+export const OUTBOX_SKIPPED = sql.raw(
+  `('recipient_opted_out', 'welcome_not_allowed', 'alert_out_of_date', 'template_over')`,
+);
 
 /**
  * Runs `fn` in a transaction with a LOCAL `statement_timeout` (works through the transaction pooler, where a

@@ -124,6 +124,15 @@ describe('receipt from the API order answer', () => {
     expect(coupon.totalPaise).toBe(110_000);
   });
 
+  it('names the offer that came off, and the rows add up with it (2026-12-25)', () => {
+    const offer = { title: 'Launch offer', discountPaise: 10_000 };
+    const m = receiptFromApi({ ...apiOrder, offer, placedTotalPaise: 110_000 });
+    expect(m).toMatchObject({ offer, deliveryPaise: 4_900, coins: { discountPaise: 5_000 } });
+    expect(sum(m) - offer.discountPaise).toBe(m.totalPaise);
+    // A sum that does not fit prints no side row at all, the offer included.
+    expect(receiptFromApi({ ...apiOrder, offer, placedTotalPaise: 109_999 }).offer).toBeNull();
+  });
+
   it('names the payment honestly', () => {
     expect(receiptPayment('cod', 'created')).toBe('cod');
     expect(receiptPayment('online', 'paid')).toBe('paid_online');

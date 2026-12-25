@@ -25,6 +25,7 @@ import { track } from '@/lib/analytics';
 import { cartUnitCount } from '@/lib/cart-count';
 import { savingsSplitText } from '@/lib/savings-split';
 import { CartLinePhoto } from './cart-line-photo';
+import { CartOfferHint, type CartOffer } from './cart-offer-hint';
 import { KindTile } from '../ui/kind-tile';
 import { CATEGORY_KEY_KIND } from '@/lib/picture-frame';
 import { productNameFor } from '@/demo/i18n/product-name';
@@ -35,11 +36,14 @@ const prefix = (locale: string) => (locale === 'hi' ? '/hi' : '');
 export function CartView({
   savings = null,
   delivery = null,
+  offer = null,
 }: {
   /** "Your savings" estimate label and note, resolved on the server (admin wording); null = not shown. */
   savings?: { label: string; note: string; split: string } | null;
   /** The delivery check's words (founder 2026-12-21); null = not shown (demo data has no PIN rules). */
   delivery?: DeliveryLabels | null;
+  /** The running first order offer (founder 2026-12-25); null = none runs. */
+  offer?: CartOffer | null;
 } = {}) {
   const t = useTranslations('cart');
   const c = useTranslations('catalogue');
@@ -313,6 +317,9 @@ export function CartView({
               .filter(Boolean)
               .join(' ')}
           </p>
+        ) : null}
+        {offer && !seller && priced.length > 0 ? (
+          <CartOfferHint offer={offer} subtotalPaise={subtotalPaise} locale={locale} />
         ) : null}
         {deliveryPaise > 0 ? <p className="mt-3 text-xs text-muted">{t('freeDeliveryHint')}</p> : null}
         {seller ? (

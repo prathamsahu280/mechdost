@@ -1,53 +1,63 @@
 /**
  * Playwright `globalSetup` of `playwright.checkout.config.ts`: the API as the Next server sees it (`server-mock.ts`), plus
- * the public offers list with a switch, so a test can turn the first order offer on and off like an admin does in
- * Admin -> Coupons: `PUT <api origin>/__first-order-offer` with `true` or `false`.
+ * the public offers list with a switch, so a test can run the first order offer the way an admin does in Admin -> Coupons:
+ * `PUT <api origin>/__first-order-offer` with an `OfferSwitch` as JSON. The company details have a switch of their own.
  */
 import { createServer } from 'node:http';
 import { PublicOffersDto, type PublicOffer } from '@mechdost/shared/coupon-api';
-import { serverReply } from '../state-audit/api-mode/server-mock.ts';
+import { launchOffer, serverReply } from '../state-audit/api-mode/server-mock.ts';
 import { AUDIT_API_ORIGIN } from '../state-audit/api-mode/session.ts';
 
 export const SWITCH_URL = `${AUDIT_API_ORIGIN}/__first-order-offer`;
+/** What staff saved in Admin -> Settings -> Company details: `PUT` the filled fields as JSON. */
+export const COMPANY_URL = `${AUDIT_API_ORIGIN}/__company`;
 
-const offer = (hindi: boolean): PublicOffer => ({
-  id: '01790000-0000-7000-8000-000000000001',
-  code: null,
-  title: hindi ? 'पहले ऑर्डर का ऑफ़र' : 'First order offer',
-  terms: null,
-  kind: 'flat',
-  // Not the default amounts: the page must print the admin's numbers.
-  value: 15_000,
-  minSubtotalPaise: 250_000,
-  maxDiscountPaise: null,
-  endsAt: null,
-  firstOrderOnly: true,
-  automatic: true,
-  categoryName: null,
-  funder: 'mechdost',
-  shopName: null,
+export interface OfferSwitch {
+  on: boolean;
+  /** ISO; null = no end. */
+  endsAt?: string | null;
+  /** The longest names the coupon form takes. */
+  longNames?: boolean;
+  /** Numbers as wide as they get. */
+  bigNumbers?: boolean;
+}
+
+export const LONG_NAME = {
+  en: 'Launch offer for everybody who orders oils, batteries, tyres and parts from us',
+  hi: 'लॉन्च ऑफ़र: ऑयल, बैटरी, टायर और पार्ट्स पहली बार मँगवाने वाले हर ग्राहक के लिए, रायपुर में',
+} as const;
+
+const offer = (locale: 'en' | 'hi', o: OfferSwitch): PublicOffer => ({
+  ...(launchOffer(locale) as PublicOffer),
+  ...(o.longNames ? { title: LONG_NAME[locale] } : {}),
+  // Not the default amounts: the pages must print the admin's numbers.
+  value: o.bigNumbers ? 9_999_950 : 15_000,
+  minSubtotalPaise: o.bigNumbers ? 999_999_950 : 250_000,
+  endsAt: o.endsAt ?? null,
 });
 
 export default async function setup(): Promise<() => Promise<void>> {
-  let on = false;
+  let now: OfferSwitch = { on: false };
+  let company: Record<string, string> = {};
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? '/', AUDIT_API_ORIGIN);
-    if (url.pathname === '/__first-order-offer') {
+    if (url.pathname.startsWith('/__')) {
       req.on('data', (chunk: Buffer) => {
-        on = chunk.toString() === 'true';
+        if (url.pathname === '/__company') company = JSON.parse(chunk.toString()) as Record<string, string>;
+        else now = JSON.parse(chunk.toString()) as OfferSwitch;
       });
       req.on('end', () => res.writeHead(204).end());
       return;
     }
+    const locale = url.searchParams.get('locale') === 'hi' ? 'hi' : 'en';
+    // Like the API: an offer that is over is not listed.
+    const running = now.on && (!now.endsAt || Date.parse(now.endsAt) > Date.now());
     const reply =
       url.pathname === '/v1/offers'
-        ? {
-            status: 200,
-            body: PublicOffersDto.parse({
-              offers: on ? [offer(url.searchParams.get('locale') === 'hi')] : [],
-            }),
-          }
-        : serverReply(req.method ?? 'GET', url.pathname, url.searchParams);
+        ? { status: 200, body: PublicOffersDto.parse({ offers: running ? [offer(locale, now)] : [] }) }
+        : url.pathname === '/v1/company'
+          ? { status: 200, body: { company } }
+          : serverReply(req.method ?? 'GET', url.pathname, url.searchParams);
     res.writeHead(reply.status, {
       'content-type': 'application/json; charset=utf-8',
       'access-control-allow-origin': '*',

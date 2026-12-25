@@ -61,6 +61,14 @@ describe('notification outbox', () => {
     expect(await db.$count(s.notificationOutbox)).toBe(1);
   });
 
+  it('never queues a WhatsApp template in a language it does not exist in (2026-12-25)', async () => {
+    const parts = { ...wa(key()), templateKey: 'offer.launch_parts', payload: {} };
+    expect(await enqueueNotification(t(), parts)).toBe(false); // English, when nothing is said
+    expect(await enqueueNotification(t(), { ...parts, locale: 'en' })).toBe(false);
+    expect(await enqueueNotification(t(), { ...parts, locale: 'hi' })).toBe(true);
+    expect(await db.$count(s.notificationOutbox)).toBe(1);
+  });
+
   it('claims only due rows of channels that have an adapter, once across parallel senders', async () => {
     await enqueueNotification(t(), wa(key()));
     await enqueueNotification(t(), wa(key()));

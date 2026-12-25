@@ -74,6 +74,24 @@ function liveCoins(
   return coins > 0 ? { coins, discountPaise: live.reduce((n, x) => n + x.coinDiscountPaise, 0) } : null;
 }
 
+/**
+ * The offer that came off this order (spec 03), by the name it had when the order was placed, and what it still takes off
+ * the live parts; null when none. The order page and the receipt add up with it.
+ */
+function liveOffer(
+  snapshot: unknown,
+  subs: readonly { status: string; couponDiscountPaise: number }[],
+  locale: CatalogueLocale,
+): { title: string; discountPaise: number } | null {
+  if (typeof snapshot !== 'object' || snapshot === null) return null;
+  const { title, titleHi } = snapshot as { title?: unknown; titleHi?: unknown };
+  const discountPaise = subs
+    .filter((x) => x.status !== 'cancelled' && x.status !== 'rejected')
+    .reduce((n, x) => n + x.couponDiscountPaise, 0);
+  if (typeof title !== 'string' || discountPaise <= 0) return null;
+  return { title: localized(title, typeof titleHi === 'string' ? titleHi : null, locale), discountPaise };
+}
+
 /** Sum of the sub-orders still on their way or delivered; cancelled and rejected parts are not payable. */
 function payable(subs: readonly { status: string; totalPaise: number }[]): number {
   return subs.reduce(
@@ -190,6 +208,8 @@ export interface MyOrderDetail extends Omit<MyOrderSummary, 'orders'> {
   business: { gstin: string; businessName: string } | null;
   /** MechDost Coins used at checkout and the discount they gave (spec 20); null when none. */
   coins: { coins: number; discountPaise: number } | null;
+  /** The offer or coupon that came off, by its name at placement (2026-12-25); null when none. */
+  offer: { title: string; discountPaise: number } | null;
   orders: TrackedOrder[];
   /** The customer's usable Coins balance, read only when a part earned coins (null otherwise). */
   coinBalance: number | null;
@@ -314,6 +334,11 @@ export async function getMyOrder(
     business: g.gstin && g.businessName ? { gstin: g.gstin, businessName: g.businessName } : null,
     // MechDost Coins used at checkout (spec 20); a cancelled part's share came back as coins, never money.
     coins: liveCoins(subs.map((x) => x.order)),
+    offer: liveOffer(
+      g.couponSnapshot,
+      subs.map((x) => x.order),
+      opts.locale,
+    ),
     orders: tracked,
     coinBalance: earned.size > 0 ? await coinBalanceOf(db, userId) : null,
   };

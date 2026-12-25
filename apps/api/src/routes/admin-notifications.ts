@@ -25,7 +25,7 @@ import {
 } from '@mechdost/shared/notice-api';
 import { NOTICE_CATALOGUE, defaultNoticeCopy, noticeKinds } from '@mechdost/shared/notice-catalogue';
 import { istParts, istStartOfDay } from '@mechdost/shared/time';
-import { WHATSAPP_TEMPLATES, whatsAppSwitchKey } from '@mechdost/shared/whatsapp';
+import { hasWhatsAppSwitch, isWhatsAppTemplateKey, WHATSAPP_TEMPLATES } from '@mechdost/shared/whatsapp';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
 import { accountRateLimit, RATE_RULES, rateLimit } from '../middleware/rate-limit';
@@ -354,7 +354,7 @@ export function adminNotificationRoutes(deps: AppDeps, cache: SessionCache) {
         synced ? (synced.templates[key]?.[locale] ?? 'missing') : 'unknown';
       // The ops alert template (audience staff) is sent directly by the ops alerts, never switched here (2026-12-02).
       const whatsappCatalogue = Object.entries(WHATSAPP_TEMPLATES)
-        .filter(([key, t]) => t.audience !== 'staff' && whatsAppSwitchKey(key) === key)
+        .filter(([key]) => isWhatsAppTemplateKey(key) && hasWhatsAppSwitch(key))
         .map(([key, t]) => ({
           key,
           metaName: t.name,

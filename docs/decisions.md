@@ -1301,6 +1301,33 @@ Founder: "can u make a whatsapp analytics section too? which like tells me which
 - **Short first (B):** six message types and ten people, the rest on a press. With every type open the tab was 22,000 px high on a phone, and the founder wants figures and charts, not tables.
 - **Rupees are not shown (B):** Meta reports the price group and whether a message is billed, not the amount.
 
+## 2026-12-25 – The launch offer: the first order offer gets a name, an end and a place on the home page (founder)
+
+Founder: "we can also start the 100rs off on first order offer, we can brand it as launch offer, it will expire on 5 january and u need to advertise it on the home page too". Same day: the minimum stays ₹2,000; it is switched on together with the home block; the strip at the top of the pages may say it before. Spec 03 "The launch offer on the site".
+
+- **It is on since 25 December 2026, 16:15 IST** (founder: "Just switch it on from the database or something urself mate"): the lead switched it on through the admin's own functions, with audit rows, as "Launch offer" / "लॉन्च ऑफ़र", ₹100 from ₹2,000, Raipur, until 5 January 2027, 23:59 IST. So the checkout gave the discount before the home block was released. The old form stored the end as 23:59:00; after this release one **Edit → Save** on the row gives it the last minute (`docs/runbooks/launch-offer.md`).
+- **Still one coupon, no second place for its numbers.** Staff rename it and set its last day in Admin → Coupons; every page reads the row. Rejected: a banner with its own text, which can disagree with what the checkout does.
+- **A real section of the home layout (`offer`)**, first below the hero, moved and hidden like the others.
+- **Its look: the founder's pick for the WhatsApp picture, "I like the A and D".** The Ustaad with the price tag on his moustache (D), flat and thick, on navy: one inline drawing from the designers' sources (`components/home/ustaad-tag.tsx`), no request and no page script; the amount and the words on the tag are text from the coupon, in the page's language. **New colours, for this campaign only:** yellow `#ffc233`, its shade `#e09a10`, burnt orange `#b8390f`, as the tokens `--color-campaign*`, and the drawing's own skin tones. Design A (the number made of a tyre, a brake disc and an oil can) is not used here: it can only say 100, and the amount is staff's to change. Replaced the same day: my first version, an orange garage tag with a navy stub. Rejected: kibo-ui's `banner` (a client component with a close button, for a strip of text) and a picture file (weight above the fold).
+- **5 January means the whole day (B).** An end typed as 11:59 pm was stored as 23:59:00, so every coupon stopped a minute early. It now counts to the end of that minute. An older row gets its last minute with the next Save; a shop-funded one keeps the instant the shop accepted, or an unchanged coupon would ask the shop again.
+- **The end holds on every page (B):** the worker refreshes the website at that moment, and a copy made earlier checks the visitor's own clock before it draws the offer. Rejected: Next's own page expiry, which 16.4 gives a page only through the `use cache` switch that is on its way out; and a shorter page life, which costs reads all day for one minute.
+- **An account that ordered before does not see it (B).** A mark in the browser, set by the order itself and by one question per tab to `GET /v1/me/first-order`, hides it before the page is drawn. Rejected: rendering the page per person (the home page is static for speed), and asking on every page view.
+- **The cart says what is missing to the minimum (B)**, not for mechanics, whose prices at the checkout may be lower than the cart's.
+- **No budget (founder's default kept):** the coupon has no total limit; the end date bounds it (Q-FIRST-4).
+
+## 2026-12-25 – A link to our Instagram page, from the admin (founder)
+
+Founder: "Also did u add the Instagram link on our website?". There was none. The address is a company detail in Admin → Settings, empty until staff fill it; then every page has the link in the footer beside WhatsApp and Call. No address stands in the code. Only a page on instagram.com is accepted, because the field becomes a link on every page. The icon is drawn in the style of our set: Lucide has had no brand marks since its version 1.
+
+## 2026-12-25 – `launch_offer` and `launch_offer_parts`, the first WhatsApp templates that are a campaign (founder)
+
+Founder: "make a nice lil template on WhatsApp, which is really eye catchy ... it's fine if it gets flagged as marketing". It is in the catalogue as MARKETING with a picture. The founder picked design D (the Ustaad with the tag) and the "warm" words the same day, then design A (the number made of parts) as well: "submit it with the first one, hindi only".
+
+- **A campaign is no event (B):** it has no switch in Admin → Notifications, so nobody switches on something that no event sends.
+- **The footer is "Reply STOP to stop offers"** (founder's ruling, passed on by the lead). "STOP NOTIFICATIONS" ends all WhatsApp updates (2026-12-16); a bare STOP only ends sales talk today, so the footer becomes true with `feat/wa-outreach`, which makes it switch marketing off for that number. The template is not sent before that branch is live.
+- **A template may exist in one language (B):** `languages: ['hi']` on `offer.launch_parts`; without that field it is English and Hindi. The send gate refuses a language it does not have. The second picture repeats the words, the link and the last day of the first (`switchedBy: 'offer.launch'`), so nothing has to be kept equal by hand.
+- **The words hold numbers (B)**, because Meta approves a fixed text: whoever sends it compares them with the coupon first, and the sender refuses it from 6 January 2027 on (`lastDay`).
+
 ## 2026-12-25 – Admin: names, search, Home (founder; stage 1 of the usability work)
 
 Founder, on a laptop: "current one is ok but its not good, im still not able to easily access it, u need to increase its visualization and accessibility ... each and every section and data its just not so usable man". Asked what is hard, he picked: finding things, reading the numbers (charts and big figures), too many clicks for daily jobs. He approved all three names. Built on `feat/admin-usability-1`; details in spec 08 "Admin usability, stage 1".

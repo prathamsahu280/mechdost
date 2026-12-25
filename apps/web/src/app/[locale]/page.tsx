@@ -11,6 +11,7 @@ import { ServiceSection } from '@/components/home/service-section';
 import { PopularServicesRow } from '@/components/workshops/services/popular-services-row';
 import { TopWorkshops } from '@/components/home/top-workshops';
 import { VehicleTiles } from '@/components/home/vehicle-tiles';
+import { FirstOrderOfferBand } from '@/components/home/first-order-offer';
 import { TrustStrip } from '@/components/home/trust-strip';
 import { AudienceBand } from '@/components/home/audience-band';
 import { MechanicsBand } from '@/components/home/mechanics-band';
@@ -20,12 +21,19 @@ import { JsonLd } from '@/components/site/json-ld';
 import { homeRangeCards } from '@/lib/catalogue/home-range';
 import { homeSegmentTiles } from '@/lib/catalogue/home-segments';
 import { DATA_MODE } from '@/lib/data-mode';
+import { firstOrderOffer } from '@/lib/first-order-offer';
+import { readOffers } from '@/lib/offers-source';
 import { alternatesFor } from '@/lib/seo';
 import { organizationLd, websiteLd } from '@/lib/structured-data';
 import { contactFacts } from '@/lib/contact';
 import { site } from '@/lib/site';
 import { featuredCategories, visibleSections, type HomeSection } from '@mechdost/shared/site-layout';
-import { publishedLayout, publishedRoadside, publishedUstaadAccess } from '@/lib/site-config-content';
+import {
+  publishedCompany,
+  publishedLayout,
+  publishedRoadside,
+  publishedUstaadAccess,
+} from '@/lib/site-config-content';
 import { RoadsideBand } from '@/components/roadside/roadside-promo';
 import { RecentlyViewedLazy } from '@/components/personalisation/recently-viewed-lazy';
 import { Container } from '@/components/ui/page-intro';
@@ -55,8 +63,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
   // The admin's saved layout (real mode), applied here on the server: no client code, refreshed by tag on publish.
   // The demo build shows the default order and the browser-stored choices are applied by the pre-paint script.
   const layout = await publishedLayout();
+  const { instagramUrl } = await publishedCompany();
   const range = DATA_MODE === 'api' ? await homeRangeCards(locale) : undefined;
   const roadside = await publishedRoadside();
+  // The launch offer (founder 2026-12-25): the coupon that runs now in the launch city, or nothing (spec 03).
+  const offers = DATA_MODE === 'api' ? await readOffers(locale) : null;
+  const offer = firstOrderOffer(offers?.offers ?? null);
   // The Mechanic Network audience card opens the network unless it is off (founder 2026-12-03).
   const network = (await publishedUstaadAccess()) !== 'off';
   const vehicleTiles = await homeSegmentTiles(locale);
@@ -74,6 +86,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
     partners: 'mx-hide',
   };
   const sections: Record<HomeSection, ReactNode> = {
+    offer: offer ? <FirstOrderOfferBand offer={offer} readAt={offers?.readAt ?? null} /> : null,
     // Roadside help (spec 22): nothing where the city has it off, so the band is never a dead end.
     roadside: roadside.enabled ? <RoadsideBand alwaysOpen={roadside.alwaysOpen} /> : null,
     audiences: <AudienceBand network={network} />,
@@ -106,7 +119,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
     <>
       {/* data-launcher-compact: the round assistant button instead of the pill from 640 px; the pill rested on the audience cards at 1280-1536 px (fit rules, founder 2026-12-10; globals.css). */}
       <div data-launcher-compact hidden />
-      <JsonLd data={[organizationLd((await contactFacts()).phoneE164), websiteLd(locale)]} />
+      <JsonLd
+        data={[
+          organizationLd((await contactFacts()).phoneE164, instagramUrl ? [instagramUrl] : []),
+          websiteLd(locale),
+        ]}
+      />
       <Hero region={region} />
       {/* Mechanic mode: the Mechanic counter right under the hero (shown only to a mechanic). */}
       <MechanicCounter />

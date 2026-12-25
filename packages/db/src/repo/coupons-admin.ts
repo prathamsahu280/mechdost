@@ -1,5 +1,5 @@
 import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
-import { dateToIstLocal, istLocalToDate, type CouponKind } from '@mechdost/shared/coupon';
+import { dateToIstLocal, istEndToDate, istLocalToDate, type CouponKind } from '@mechdost/shared/coupon';
 import type { AdminCoupon, CouponInput } from '@mechdost/shared/coupon-api';
 import { auditLog, categories, cities, couponShopTerms, coupons, shops } from '../schema';
 import { decodeCursor, encodeCursor, pageSize } from './cursor';
@@ -55,6 +55,16 @@ function termsSnapshot(
     cityId: c.cityId,
   };
 }
+
+/**
+ * What customers read, for the audit log only. Never part of the terms: a shop is not asked again because an offer got another name.
+ */
+const wordsOf = (c: Pick<CouponRow, 'title' | 'titleHi' | 'terms' | 'termsHi'>) => ({
+  title: c.title,
+  titleHi: c.titleHi,
+  conditions: c.terms,
+  conditionsHi: c.termsHi,
+});
 
 /** Deep equality of JSON values regardless of key order (jsonb does not keep it). */
 function sameJson(a: unknown, b: unknown): boolean {
@@ -258,7 +268,7 @@ function valuesFrom(input: CouponInput, cityId: string | null, categoryId: strin
     minSubtotalPaise: input.minSubtotalPaise,
     maxDiscountPaise: input.maxDiscountPaise,
     startsAt: istLocalToDate(input.startsAtIst),
-    endsAt: input.endsAtIst ? istLocalToDate(input.endsAtIst) : null,
+    endsAt: input.endsAtIst ? istEndToDate(input.endsAtIst) : null,
     usageLimitTotal: input.usageLimitTotal,
     usageLimitPerUser: input.usageLimitPerUser,
     firstOrderOnly: input.firstOrderOnly,
@@ -311,6 +321,7 @@ export async function createCoupon(
       entity: 'coupon',
       entityId: row.id,
       after: {
+        ...wordsOf(row),
         code: row.code,
         kind: row.kind,
         funder: row.funder,
@@ -352,6 +363,10 @@ export async function updateCoupon(
     const cityId = await resolveCity(tx, input.scope, input.coupon.city);
     await checkShop(tx, input.coupon, cityId);
     const next = valuesFrom(input.coupon, cityId, await resolveCategory(tx, input.coupon.categorySlug));
+    // A shop agreed to the instant it saw: an unchanged minute keeps it, or saving the form of a coupon from before 2026-12-25
+    // (its end has no seconds) would ask the shop again. Our own offers get the whole last minute with the next save.
+    if (before.funder === 'shop' && before.endsAt && input.coupon.endsAtIst === dateToIstLocal(before.endsAt))
+      next.endsAt = before.endsAt;
     if (
       before.usedCount > 0 &&
       (next.funder !== before.funder || next.shopId !== before.shopId || next.kind !== before.kind)
@@ -407,6 +422,7 @@ export async function updateCoupon(
       entity: 'coupon',
       entityId: row.id,
       before: {
+        ...wordsOf(before),
         terms: termsSnapshot(before),
         code: before.code,
         shopId: before.shopId,
@@ -414,6 +430,7 @@ export async function updateCoupon(
         autoApply: before.autoApply,
       },
       after: {
+        ...wordsOf(row),
         terms,
         code: row.code,
         shopId: row.shopId,

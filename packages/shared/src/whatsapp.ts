@@ -8,7 +8,7 @@ import type { StaffWaActionName } from './staff-wa';
  *   A promo inside a utility template makes Meta reclassify it as marketing (≈ ₹0.863) and can cost the whole
  *   account its utility status, so `utilityTemplateProblem` refuses offer wording.
  * - WhatsApp is used only where the person must know or act; everything else is in-app/email (free).
- * - Params are positional (`{{1}}`, `{{2}}` …) in the order listed; every template exists in `en` and `hi`.
+ * - Params are positional (`{{1}}`, `{{2}}` …) in the order listed; every template exists in `en` and `hi` unless its `languages` say otherwise.
  * Template names must match what is registered in WhatsApp Manager (lowercase, digits, underscores).
  */
 export type WhatsAppCategory = 'utility' | 'authentication' | 'marketing';
@@ -48,6 +48,15 @@ export interface WhatsAppTemplate {
    * language (Meta still approves it by its own name).
    */
   switchedBy?: string;
+  /**
+   * Sent only when staff start a campaign, to people with the marketing consent; no event of the site sends it, so it has no
+   * switch in Admin -> Notifications (founder 2026-12-25, the launch offer). `image` is its own picture, the only one it goes out with.
+   */
+  campaign?: { image: string };
+  /** The last day its fixed words are true (`YYYY-MM-DD`, India): the sender refuses it from the next day on. */
+  lastDay?: string;
+  /** The languages it exists in; both when absent. One language only is for a campaign staff send in that language. */
+  languages?: readonly WhatsAppLocale[];
 }
 
 /** What a tapped quick-reply button does (the token's action code is the short form in `STAFF_WA_ACTION_CODE`). */
@@ -540,6 +549,33 @@ export const WHATSAPP_TEMPLATES = {
     audience: 'customer',
     header: 'image',
   },
+  /**
+   * The launch offer (founder 2026-12-25: "make a nice lil template on WhatsApp, which is really eye catchy ... it's fine if it gets
+   * flagged as marketing"; picture D and these words picked the same day). Catalogue entry only: nothing sends it yet, and the
+   * sender refuses it (`bad_image`) until the campaign tool names its picture. Meta keeps the text as approved: its amounts and its
+   * date must be the coupon's when it is sent, and it is NEVER sent after 5 January 2027 (`lastDay`).
+   */
+  'offer.launch': {
+    name: 'launch_offer',
+    category: 'marketing',
+    params: [],
+    audience: 'customer',
+    header: 'image',
+    campaign: { image: 'offers/launch' },
+    lastDay: '2027-01-05',
+  },
+  /** The same message with the other picture he likes, the number made of parts, in Hindi only (founder 2026-12-25). */
+  'offer.launch_parts': {
+    name: 'launch_offer_parts',
+    category: 'marketing',
+    params: [],
+    audience: 'customer',
+    header: 'image',
+    switchedBy: 'offer.launch',
+    campaign: { image: 'offers/launch-parts' },
+    lastDay: '2027-01-05',
+    languages: ['hi'],
+  },
 } as const satisfies Record<string, WhatsAppTemplate>;
 
 /**
@@ -570,6 +606,37 @@ export function whatsAppSwitchKey(key: string): string {
   if (!isWhatsAppTemplateKey(key)) return key;
   const def = WHATSAPP_TEMPLATES[key];
   return 'switchedBy' in def ? def.switchedBy : key;
+}
+
+/** Is this an event staff switch on and off in Admin -> Notifications? Not MechDost's own ops messages, a variant or a campaign. */
+export function hasWhatsAppSwitch(key: WhatsAppTemplateKey): boolean {
+  const def: WhatsAppTemplate = WHATSAPP_TEMPLATES[key];
+  return def.audience !== 'staff' && !def.campaign && !def.switchedBy;
+}
+
+/** The languages a template exists in: both, unless its entry names fewer. */
+export function whatsAppTemplateLanguages(key: WhatsAppTemplateKey): readonly WhatsAppLocale[] {
+  const def: WhatsAppTemplate = WHATSAPP_TEMPLATES[key];
+  return def.languages ?? ['en', 'hi'];
+}
+
+/** A campaign's own picture, from the website's address (Meta fetches it at the send); null = not a campaign. */
+export function campaignPicture(
+  key: WhatsAppTemplateKey,
+  locale: WhatsAppLocale,
+): { name: string; url: string } | null {
+  const def: WhatsAppTemplate = WHATSAPP_TEMPLATES[key];
+  if (!def.campaign) return null;
+  const name = def.campaign.image;
+  return { name, url: `https://mechdost.com/wa/${name}-${locale}.png` };
+}
+
+/** Are the words of this template out of date (the day after its `lastDay` began in India)? */
+export function whatsAppTemplateOver(key: WhatsAppTemplateKey, now: Date): boolean {
+  const def: WhatsAppTemplate = WHATSAPP_TEMPLATES[key];
+  return (
+    def.lastDay !== undefined && now >= new Date(Date.parse(`${def.lastDay}T00:00:00+05:30`) + 86_400_000)
+  );
 }
 
 export function isWhatsAppTemplateKey(key: string): key is WhatsAppTemplateKey {

@@ -10,6 +10,8 @@ export const SITE_CONFIG_KEY = 'mechdost-demo-site';
 
 /** Reorderable home sections, in default order. The hero always comes first and cannot be hidden. */
 export const HOME_SECTIONS = [
+  // The running first order offer (founder 2026-12-25; spec 03), real data only: this browser-stored editor lists it, no more.
+  'offer',
   'roadside',
   'audiences',
   // "For mechanics" band (founder 2026-11-30: promote the Mechanic Network): a join pitch to signed-out visitors,

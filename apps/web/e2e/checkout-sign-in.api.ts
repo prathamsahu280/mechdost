@@ -8,7 +8,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { AddressesDto } from '@mechdost/shared/account-api';
 import { CartDto } from '@mechdost/shared/cart-api';
-import { CheckoutQuoteDto } from '@mechdost/shared/checkout-api';
+import { CheckoutQuoteDto, MyOrderDto } from '@mechdost/shared/checkout-api';
 import { CouponPreviewDto } from '@mechdost/shared/coupon-api';
 import en from '../../../packages/shared/src/i18n/en.json' with { type: 'json' };
 import hi from '../../../packages/shared/src/i18n/hi.json' with { type: 'json' };
@@ -101,7 +101,9 @@ const cart = (lines: unknown[]) =>
     dropped: [],
     version: 3,
   });
-const OFFER_TITLE = { en: 'First order offer', hi: 'पहले ऑर्डर का ऑफ़र' } as const;
+/** As staff named it (founder 2026-12-25), with its last day. */
+const OFFER_TITLE = { en: 'Launch offer', hi: 'लॉन्च ऑफ़र' } as const;
+const OFFER_END = '2099-01-05T18:29:59.999Z';
 const offered = (locale: 'en' | 'hi') =>
   CouponPreviewDto.parse({
     ok: true,
@@ -115,7 +117,7 @@ const offered = (locale: 'en' | 'hi') =>
       maxDiscountPaise: null,
       funder: 'mechdost',
       shopName: null,
-      endsAt: null,
+      endsAt: OFFER_END,
       firstOrderOnly: true,
     },
     source: 'automatic',
@@ -129,6 +131,9 @@ const offered = (locale: 'en' | 'hi') =>
     onlineTotalPaise: PRICE - OFFER,
     cod: { allowed: true, reason: null, capPaise: 5_000_000 },
   });
+
+/** A PIN the API does not deliver to: it answers no question about offers there. */
+const FAR_PIN = '110001';
 
 interface Shop {
   world: World;
@@ -179,6 +184,7 @@ async function shop(page: Page, person: Person, over: Partial<Pick<Shop, 'offer'
     if (path === '/checkout/coupon') {
       const asked = body as { locale: 'en' | 'hi'; pincode: string };
       s.offerPin = asked.pincode;
+      if (asked.pincode === FAR_PIN) return refused('PINCODE_NOT_SERVICEABLE', 422);
       return { json: s.offer ? offered(asked.locale) : { ok: false, reason: 'not_found', coupon: null } };
     }
     if (path === '/me/cart/merge') {
@@ -215,6 +221,38 @@ async function shop(page: Page, person: Person, over: Partial<Pick<Shop, 'offer'
       return {
         json: { orderCode: ONLINE_AGAIN, outcome: s.payment === 'expired' ? 'needs_refund' : 'paid' },
       };
+    if (path === `/orders/${CASH_CODE}` && method === 'GET' && s.cash) {
+      const placedAt = '2026-12-26T06:00:00.000Z';
+      const total = PRICE - (s.offer ? OFFER : 0);
+      return {
+        json: MyOrderDto.parse({
+          code: CASH_CODE,
+          placedAt,
+          totalPaise: total,
+          placedTotalPaise: total,
+          paymentMethod: 'cod',
+          paymentStatus: 'cod_pending',
+          business: null,
+          coins: null,
+          offer: s.offer ? { title: OFFER_TITLE.en, discountPaise: OFFER } : null,
+          orders: [
+            {
+              code: `${CASH_CODE}-1`,
+              status: 'placed',
+              version: 1,
+              totalPaise: total,
+              shippingPaise: 0,
+              seller: null,
+              items: [{ title: PRODUCT, sku: LINE.sku, qty: 1, unitPaise: PRICE, totalPaise: PRICE }],
+              timeline: [{ status: 'placed', at: placedAt }],
+              message: null,
+              deliveryCode: null,
+              canCancel: false,
+            },
+          ],
+        }),
+      };
+    }
     if (path === '/orders' && method === 'POST') {
       const order = body as Shop['orders'][number];
       s.orders.push(order);
@@ -431,11 +469,16 @@ for (const { locale, prefix, t } of LOCALES)
     await page.goto(`${prefix}/login?next=${encodeURIComponent(`${prefix}/checkout`)}`);
     await signIn(page, asha);
     const summary = page.getByRole('complementary').last();
-    const line = t.coupons.auto_applied.replace('{title}', OFFER_TITLE[locale]);
-    await expect(summary).toContainText(line);
+    const line = summary.locator('dt').filter({ hasText: new RegExp(`^${OFFER_TITLE[locale]}$`) });
+    await expect(line).toHaveCount(1);
+    await expect(page.locator('main')).toContainText('2099');
     await expect(summary).toContainText('−₹100');
     await expect(summary).toContainText('₹2,500');
     if (locale === 'hi') expect(latinOffenders((await summary.innerText()).replace(PRODUCT, ''))).toEqual([]);
+    if (process.env.CHECKOUT_SHOTS)
+      await summary.screenshot({
+        path: `${process.env.CHECKOUT_SHOTS}/checkout-line-${locale}-${test.info().project.name}.png`,
+      });
     // The address brings its PIN, and with it the last check of the offer.
     await addressFilled(page);
     await expect.poll(() => s.offerPin).toBe('492004');
@@ -448,13 +491,35 @@ for (const { locale, prefix, t } of LOCALES)
     expect(s.orders).toMatchObject([{ expectedTotalPaise: PRICE - OFFER }]);
     // The browser never names an automatic offer: the server finds it.
     expect(s.orders[0]?.couponCode ?? null).toBeNull();
-    await expect(summary).not.toContainText(line);
+    await expect(line).toHaveCount(0);
+    // And why it went up, by the offer's name.
+    await expect(page.getByText(t.coupons.auto_gone.replace('{title}', OFFER_TITLE[locale]))).toBeVisible();
     await expect(summary).toContainText('₹2,600');
     // Now the total on screen is the one the API agrees with: the next press works.
     await place.click();
     await expect(page).toHaveURL(/\/orders\/MD-RPR-2026-ABC123/);
     expect(s.orders.at(-1)).toMatchObject({ expectedTotalPaise: PRICE });
   });
+
+test('a PIN we do not serve takes the offer off without blaming the offer, and a served one brings it back', async ({
+  page,
+}) => {
+  await guestCart(page);
+  const s = await shop(page, asha, { offer: true });
+  await page.goto('/login?next=%2Fcheckout');
+  await signIn(page, asha);
+  await addressFilled(page);
+  await expect.poll(() => s.offerPin).toBe('492004');
+  const line = page.getByRole('complementary').last().locator('dt').filter({ hasText: OFFER_TITLE.en });
+  await expect(line).toHaveCount(1);
+  await page.locator('#checkout-pincode').fill(FAR_PIN);
+  await expect.poll(() => s.offerPin).toBe(FAR_PIN);
+  await expect(line).toHaveCount(0);
+  await expect(page.locator('main')).not.toContainText('does not apply to this order any more');
+  await page.locator('#checkout-pincode').fill('493221');
+  await expect(line).toHaveCount(1);
+  await expect(page.locator('main')).not.toContainText('does not apply to this order any more');
+});
 
 test('cash after a closed online payment is an order of its own, with the offer still on it', async ({
   page,
@@ -485,6 +550,14 @@ test('cash after a closed online payment is an order of its own, with the offer 
   expect(keys[1]).not.toBe(keys[0]);
   // The unpaid one is closed with it (server rule, `packages/db/test/one-cart-one-order.test.ts`).
   expect([s.payment, s.cash]).toEqual(['expired', true]);
+
+  // The order says what came off, by the offer's name, on the page and on the receipt; the receipt's rows add up.
+  const main = page.locator('main');
+  await expect(main.getByText(`${OFFER_TITLE.en}: −₹100`)).toBeVisible();
+  const row = main.locator('dl > div').filter({ hasText: OFFER_TITLE.en });
+  await expect(row).toContainText('−₹100');
+  // From now on this browser knows: no first order offer for this account.
+  expect((await page.context().cookies()).find((c) => c.name === 'md-ordered')?.value).toBe('1');
 });
 
 /** Signed in, at the checkout, consent given; `link` = they allowed analytics and opened this address first. */
@@ -651,6 +724,7 @@ test('paid online: one order event with the code and the link the buyer first ca
     valuePaise: PRICE,
     demo: false,
     businessPurchase: false,
+    offer: null,
     ftSource: 'poster',
     ftMedium: 'qr',
     ftCampaign: 'mechanic',

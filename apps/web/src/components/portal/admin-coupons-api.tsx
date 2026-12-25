@@ -17,15 +17,17 @@ import {
   adminErrorKey,
   type AdminErrorKey,
   conditionLines,
+  couponEnd,
   couponStatus,
   emptyForm,
+  formEndsAt,
   formFromCoupon,
   inputFromForm,
   type CouponForm,
   type FormErrorKey,
   type FormField,
 } from '@/lib/coupon-view';
-import { formatDate, formatPrice } from '@/lib/format';
+import { formatPrice } from '@/lib/format';
 import { cityLabel, useScopeCities } from './admin-city-picker';
 import { AdminCouponUsage } from './admin-coupon-usage';
 import { AdminHeaderActions, ADMIN_PAGE_TITLE_ID } from './admin-page-header';
@@ -111,6 +113,15 @@ export function AdminCouponsApi() {
     e.preventDefault();
     if (!editing) return;
     setError(null);
+    // A half-typed date or time reads as empty, and an empty day means "no end": say so instead of saving that.
+    const unfinished = ['coupon-endsAtIst', 'coupon-endsTime']
+      .map((id) => document.getElementById(id))
+      .find((el): el is HTMLInputElement => el instanceof HTMLInputElement && el.validity.badInput);
+    if (unfinished) {
+      setFieldError({ field: 'endsAtIst', key: 'f_err_end_unfinished' });
+      unfinished.focus();
+      return;
+    }
     const parsed = inputFromForm(editing.form);
     if (!parsed.ok) {
       setFieldError({ field: parsed.field, key: parsed.error });
@@ -172,6 +183,10 @@ export function AdminCouponsApi() {
     setEditing((cur) => (cur ? { ...cur, form: { ...cur.form, [k]: v } } : cur));
   };
   const now = new Date();
+  const endText = (c: { endsAt: string | null; live: boolean }) => {
+    const { key, date } = couponEnd(c, now, locale);
+    return t(key, { date });
+  };
 
   return (
     <section aria-labelledby={ADMIN_PAGE_TITLE_ID} className="space-y-4">
@@ -374,15 +389,30 @@ export function AdminCouponsApi() {
               hint={t('f_ends_hint')}
               error={errorFor(fieldError, 'endsAtIst', t)}
             >
-              <input
-                id="coupon-endsAtIst"
-                type="datetime-local"
-                value={editing.form.endsAtIst}
-                onChange={(e) => {
-                  set('endsAtIst', e.target.value);
-                }}
-                className={portalField}
-              />
+              <div className="flex flex-wrap gap-2">
+                <input
+                  id="coupon-endsAtIst"
+                  type="date"
+                  value={editing.form.endsDate}
+                  onChange={(e) => {
+                    set('endsDate', e.target.value);
+                  }}
+                  className={`${portalField} min-w-[9.5rem] flex-1`}
+                />
+                <input
+                  id="coupon-endsTime"
+                  type="time"
+                  aria-label={t('f_ends_time')}
+                  value={editing.form.endsTime}
+                  onChange={(e) => {
+                    set('endsTime', e.target.value);
+                  }}
+                  className={`${portalField} min-w-[7rem] flex-1`}
+                />
+              </div>
+              <p aria-live="polite" className="mt-1 text-sm font-bold text-ink" data-coupon-end>
+                {endText({ endsAt: formEndsAt(editing.form), live: false })}
+              </p>
             </Field>
             <Field
               id="usageLimitTotal"
@@ -587,6 +617,9 @@ export function AdminCouponsApi() {
                       </span>
                     </p>
                     <p className="text-sm text-muted">{locale === 'hi' && c.titleHi ? c.titleHi : c.title}</p>
+                    <p className="mt-0.5 text-sm font-bold text-ink" data-coupon-end>
+                      {endText(c)}
+                    </p>
                   </div>
                   <p className="text-sm text-ink">
                     {c.funder === 'shop' && c.shop
@@ -595,11 +628,11 @@ export function AdminCouponsApi() {
                   </p>
                 </div>
                 <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink">
-                  {conditionLines({ ...c, endsAt: c.endsAt }).map((line) => (
+                  {conditionLines({ ...c, endsAt: null }).map((line) => (
                     <li key={line.key}>
                       {t(line.key, {
                         value: line.key === 'cond_percent' ? (line.value ?? 0) : formatPrice(line.value ?? 0),
-                        date: line.at ? formatDate(line.at, locale) : '',
+                        date: '',
                       })}
                     </li>
                   ))}

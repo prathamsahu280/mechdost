@@ -8,6 +8,7 @@ import {
   parseMetaTemplateList,
   categoriesByKey,
   statusesByKey,
+  type BuiltMetaTemplate,
   type WhatsAppTemplateCategories,
   type MetaTemplateRow,
   type WhatsAppTemplateStatuses,
@@ -20,6 +21,7 @@ import {
  *   --status [--save]     read the account's templates and print their approval status; --save stores it for the
  *                         worker's send gate (Admin → Notifications shows it)
  *   --include <name>      with --submit: also a template that is kept asleep on purpose (`ASLEEP`)
+ *   --only <name>[,…]     only these Meta names, with --submit, --status or the dry run; an unknown name stops the run
  *   --submit --yes        create the missing templates (never edits or deletes an existing one); an image header listed in
  *                         `SAMPLE_IMAGE` gets its brand sample uploaded to Meta first
  * Credentials come from env by name only; the token is never printed (every output line is scrubbed).
@@ -47,8 +49,18 @@ const ASLEEP: ReadonlySet<WhatsAppTemplateKey> = new Set(['staff.ustaad_held_pos
  * The example picture Meta reviews with an image-header template: always a MechDost brand picture from the repo, never
  * anything a member posted. An image template that is not listed is submitted by hand (runbook, picture welcomes).
  */
-const SAMPLE_IMAGE: Partial<Record<WhatsAppTemplateKey, string>> = {
+const SAMPLE_IMAGE: Partial<Record<WhatsAppTemplateKey, string | Record<'en' | 'hi', string>>> = {
   'staff.ustaad_held_post_photo': 'apps/web/public/brand/icons/og-image.png',
+  // Its picture has words in it, so each language has its own (founder's pick, 2026-12-25).
+  'offer.launch': {
+    en: 'apps/web/public/wa/offers/launch-en.png',
+    hi: 'apps/web/public/wa/offers/launch-hi.png',
+  },
+  'offer.launch_parts': 'apps/web/public/wa/offers/launch-parts-hi.png',
+};
+const samplePathOf = (t: BuiltMetaTemplate): string | undefined => {
+  const sample = SAMPLE_IMAGE[t.key];
+  return typeof sample === 'object' ? sample[t.payload.language] : sample;
 };
 
 const Env = z.object({
@@ -102,6 +114,7 @@ export async function runWaTemplates(
     submit?: boolean;
     edit?: string;
     include?: string[];
+    only?: string;
     yes?: boolean;
   };
   try {
@@ -114,6 +127,7 @@ export async function runWaTemplates(
         submit: { type: 'boolean' },
         edit: { type: 'string' },
         include: { type: 'string', multiple: true },
+        only: { type: 'string' },
         yes: { type: 'boolean' },
       },
       allowPositionals: false,
@@ -144,7 +158,22 @@ export async function runWaTemplates(
     return 2;
   }
 
-  const wanted = buildMetaTemplates();
+  // Never the whole catalogue by mistake: an empty or misspelt list stops the run instead of being ignored.
+  const catalogue = buildMetaTemplates();
+  const only = values.only === undefined ? null : new Set(values.only.split(',').map((n) => n.trim()));
+  if (only) {
+    if (values.edit !== undefined || values.save) {
+      say('--only works with --submit, --status or the dry run, not with --edit or --save.');
+      return 2;
+    }
+    const unknown = [...only].filter((n) => !catalogue.some((t) => t.payload.name === n));
+    if (unknown.length > 0) {
+      say(`Nothing done: not in the catalogue: ${unknown.map((n) => n || '(empty name)').join(', ')}`);
+      return 1;
+    }
+  }
+  const picked = (name: string) => only === null || only.has(name);
+  const wanted = catalogue.filter((t) => picked(t.payload.name));
   const problems = wanted.flatMap((t) =>
     metaTemplateProblems(t.payload).map((p) => `${t.payload.name}/${t.payload.language}: ${p}`),
   );
@@ -165,17 +194,17 @@ export async function runWaTemplates(
             : ''),
       );
       if (components.some((c) => c.type === 'HEADER'))
-        say(
-          `        image header, sample: ${SAMPLE_IMAGE[t.key] ?? 'none here, submit it by hand (runbook)'}`,
-        );
+        say(`        image header, sample: ${samplePathOf(t) ?? 'none here, submit it by hand (runbook)'}`);
       if (body?.type === 'BODY') {
         say(`        ${body.text}`);
         say(`        samples: ${(body.example?.body_text[0] ?? []).join(', ')}`);
       }
       for (const p of own) say(`        problem: ${p}`);
     }
+    const names = new Set(wanted.map((t) => t.payload.name)).size;
+    const languages = [...new Set(wanted.map((t) => t.payload.language))].join(', ');
     say(
-      `${String(wanted.length)} template(s) (${String(wanted.length / 2)} names x en, hi); ${String(problems.length)} problem(s).`,
+      `${String(wanted.length)} template(s) (${String(names)} names x ${languages}); ${String(problems.length)} problem(s).`,
     );
     return problems.length === 0 ? 0 : 1;
   }
@@ -299,8 +328,9 @@ export async function runWaTemplates(
   }
 
   if (values.status) {
-    const rows = await listAll();
-    if (!rows) return 1;
+    const all = await listAll();
+    if (!all) return 1;
+    const rows = all.filter((r) => picked(r.name));
     say('name                       language  status       category');
     const owned = new Set(wanted.map((t) => `${t.payload.name}/${t.payload.language}`));
     for (const r of rows) {
@@ -399,7 +429,7 @@ export async function runWaTemplates(
   // An image header needs Meta's own upload handle for its example picture. Without a brand sample in the repo the lead submits
   // the template by hand (runbook whatsapp-templates.md, picture welcomes).
   const hasHeader = (t: (typeof wanted)[number]) =>
-    t.payload.components.some((c) => c.type === 'HEADER') && !(SAMPLE_IMAGE[t.key] && deps.readSample);
+    t.payload.components.some((c) => c.type === 'HEADER') && !(samplePathOf(t) && deps.readSample);
   const asleep = (t: (typeof wanted)[number]) =>
     ASLEEP.has(t.key) && !(values.include ?? []).includes(t.payload.name);
   const absent = missingTemplates(wanted, rows);
@@ -415,10 +445,11 @@ export async function runWaTemplates(
     say('Nothing to submit: every catalogue template already exists on Meta or was skipped above.');
     return 0;
   }
+  say(`Creating on Meta: ${todo.map((t) => `${t.payload.name}/${t.payload.language}`).join(', ')}`);
   let failed = 0;
   for (const t of todo) {
     const label = `${t.payload.name}/${t.payload.language}`;
-    const samplePath = SAMPLE_IMAGE[t.key];
+    const samplePath = samplePathOf(t);
     let payload = t.payload;
     if (samplePath && t.payload.components.some((c) => c.type === 'HEADER')) {
       const sampleHandle = await uploadSample(samplePath);
