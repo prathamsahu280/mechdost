@@ -1,4 +1,4 @@
-import { sql, type SQL } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   AUDIENCE_MIN_VISITORS,
   AUDIENCE_ROLES,
