@@ -1165,7 +1165,8 @@ One row on a laptop (`admin-ia/section-header.tsx`): title, waiting counts, one 
 them a filter row only where a list needs it. **Measure: the content of every screen starts at 200 px or higher at 1280 x 575.** Meant is its **box**: the top edge of the
 first thing one sees, a card, a table, a row of figures or a line of text; its first words may stand a card's padding lower. Not content: the header, the tabs, a filter
 row, the dates of Analytics. The counters of Delivery are content: they are the numbers of the queue. The test (`e2e/real/admin-laptop-screens.api.ts`, one test per screen,
-English and Hindi, what is behind a tab or a search included) asks for **184 px**, so 16 px stay free, and asks again with letters about 6 % wider, as Linux draws them.
+English and Hindi, what is behind a tab or a search included) asks for **184 px**, so 16 px stay free, and asks again with letters about 6 % wider, as Linux draws them. Measured on 2026-12-25 over
+45 openings: 118 to 142 px without tabs, 169 with tabs, 178 under a list's own filters. **One exception:** Catalogue starts at 221, because its three views and the products' own filters do not fit in one row.
 
 - **"Compact" and "Details"** left the header of every screen. Both live in the **"…" menu** as sentences that say what a press does ("Show all explanations" / "Hide long
   explanations", "Tighter rows" / "Normal rows"). A screen's own secondary actions stand above them in the same menu (`AdminHeaderActions menu`, `header-menu.tsx`),
