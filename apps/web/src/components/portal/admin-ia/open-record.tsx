@@ -55,7 +55,7 @@ export function useNamedRecord<T>({
   const [action, setAction] = useState(0);
   const now = useRef({ open, inList, fetchOne, staysOpen, close });
   now.current = { open, inList, fetchOne, staysOpen, close };
-  const known = kept !== null && kept.code === open;
+  const known = kept?.code === open;
 
   useEffect(() => {
     if (open === null) {

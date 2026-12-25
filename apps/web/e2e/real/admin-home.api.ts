@@ -617,7 +617,15 @@ test.describe('the search of the admin', () => {
     await expect(page).toHaveURL(/\/admin\/refunds/);
     const said = await seen();
     expect(said).toContain('admin_palette_go:{"dest":"refunds","from":"results"}');
-    const kept = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }));
+    const kept = await page.evaluate(() =>
+      [localStorage, sessionStorage]
+        .flatMap((store) =>
+          Array.from({ length: store.length }, (_, i) => store.key(i) ?? '').map(
+            (k) => `${k}=${store.getItem(k) ?? ''}`,
+          ),
+        )
+        .join('\n'),
+    );
     // Neither the whole of it nor one of its words, in any event of the page and in anything the browser keeps.
     for (const typed of ['paisa wapas', 'paisa', 'wapas', 'paisa%20wapas']) {
       expect(said.join('\n').toLowerCase(), typed).not.toContain(typed);
