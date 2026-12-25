@@ -77,7 +77,7 @@ const staffTools = async (page: Page) => {
 
 const GUEST: readonly HindiPage[] = [
   // The products and the workshops of the city, in this order.
-  guest('/', /ऑडिट उत्पाद \d[\s\S]*होम गैराज 1/),
+  guest('/', /लॉन्च ऑफ़र[\s\S]*ऑडिट उत्पाद \d[\s\S]*होम गैराज 1/),
   guest('/shop', 'Castrol ऑडिट उत्पाद 1'),
   guest('/shop?category=batteries', 'Castrol ऑडिट उत्पाद 1'),
   guest('/shop?segment=two_wheeler', 'Castrol ऑडिट उत्पाद 1'),
