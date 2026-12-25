@@ -37,6 +37,11 @@ in Admin -> Notifications. If Meta classes it MARKETING, keep the name rule in t
    does not have as `missing`. Read-only.
 4. **Only after your go-ahead:** `pnpm wa:templates --submit --yes`. Creates the missing templates only (never edits or
    deletes one that exists), waits through Meta rate limits, prints each result. Meta then reviews them (minutes to a day).
+   **Only some of them** (2026-12-25, when the founder approved one wording and not the rest): add
+   `--only workshop_add_location` (several: `--only name_a,name_b`). It limits `--submit`, `--status` and the dry run to
+   these Meta names. An unknown or empty name stops the run with exit code 1 before Meta is asked. The run prints
+   "Creating on Meta: ..." before it creates anything. Not together with `--save` or `--edit`. A template that sleeps on
+   purpose still needs `--include`.
 5. `pnpm wa:templates --status --save`: stores each template's status (`approved`, `pending`, `rejected` ...) in the
    `notifications.whatsapp_template_status` setting. From the first save, the app queues a WhatsApp message for an event
    only while Meta has **approved** that language of its template **and** staff switched the event on in
@@ -353,4 +358,4 @@ Hindi: "आपका MechDost वर्कशॉप आवेदन {{1}} मं
 
 No header, no footer. Sample: PA-RPR-2026-7K3QWX. The value is the application's reference code, never the workshop's name. The first notice and the two reminders (after 3 and 10 days) use this one template. The founder said yes to these words and to the submission on 2026-12-25; the words are pinned in `packages/shared/test/workshop-add-location-template.test.ts`.
 
-**Order:** the message promises that a location sent in the chat is taken, and the button opens the "Finish your listing" block. So: submit now (Meta only reviews), but switch the event on in Admin → Notifications only after the release that carries both is live and `--status --save` says approved.
+**Order:** the message promises that a location sent in the chat is taken, and the button opens the "Finish your listing" block. So: submit now with `pnpm wa:templates --submit --yes --only workshop_add_location` (Meta only reviews), but switch the event on in Admin → Notifications only after the release that carries both is live and `--status --save` says approved.
