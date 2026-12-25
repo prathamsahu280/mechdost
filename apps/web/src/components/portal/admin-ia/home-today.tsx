@@ -171,15 +171,15 @@ export function TodayStrip() {
                 </span>
                 {f.today === null ? (
                   loading ? (
-                    <span className="skeleton mt-1 h-9 w-20 rounded-tile" aria-hidden="true" />
+                    <span className="skeleton h-9 w-20 rounded-tile" aria-hidden="true" />
                   ) : (
-                    <span className="font-heading text-3xl leading-10 font-extrabold text-muted">
+                    <span className="font-heading text-3xl leading-9 font-extrabold text-muted">
                       <span aria-hidden="true">{t('analytics_api_none')}</span>
                       <span className="sr-only">{s('todayNone')}</span>
                     </span>
                   )
                 ) : (
-                  <span className="font-heading text-3xl leading-10 font-extrabold text-ink tabular-nums">
+                  <span className="font-heading text-3xl leading-9 font-extrabold text-ink tabular-nums">
                     {text(f.id, f.today)}
                     <span className="sr-only">. </span>
                   </span>
@@ -213,7 +213,7 @@ export function TodayStrip() {
                     <WeekBars days={f.days} tone={TONE[f.id]} locale={locale} todayLabel={s('todayTitle')} />
                   </span>
                 ) : loading ? (
-                  <span className="skeleton mt-2 block h-13 rounded-tile" aria-hidden="true" />
+                  <span className="skeleton mt-2 block h-11.5 rounded-tile" aria-hidden="true" />
                 ) : null}
               </Link>
             </li>
@@ -251,7 +251,7 @@ export function TodayStrip() {
   );
 }
 
-const BAR_H = 34;
+const BAR_H = 28;
 /** Seven small bars, today in the measure's colour and the days before in grey (3:1 on the card in both themes). */
 function WeekBars({
   days,

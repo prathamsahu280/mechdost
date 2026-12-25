@@ -98,7 +98,20 @@ test.describe('Home', () => {
       });
       // 1366 x 768 is the founder's window: the whole first record. On 720 the heading of the list still shows.
       expect(heading).toBeLessThan(height);
-      if (height === 768) expect(first).toBeLessThan(height);
+      if (height === 768) {
+        expect(first).toBeLessThan(height);
+        // The comparison under a figure takes a second line with a larger amount, or where glyphs are a little wider: on Linux
+        // it did with these very numbers, and the record ended 20 px lower than on Windows (CI, 2026-12-25). It fits with that too.
+        const change = figure(page, 'value').locator('.leading-5');
+        await page.addStyleTag({ content: '[data-figure] .leading-5 { letter-spacing: 1px }' });
+        await expect.poll(() => change.evaluate((el) => el.getBoundingClientRect().height)).toBe(40);
+        const lower = await page
+          .locator('[data-home-feed] li')
+          .first()
+          .evaluate((el) => el.getBoundingClientRect().bottom);
+        info.annotations.push({ type: 'fold', description: `with two lines: ${lower.toFixed(0)}` });
+        expect(lower).toBeLessThanOrEqual(height - 16);
+      }
       // Two columns: the second row stands beside the first.
       const [a, b] = await page
         .locator('[data-home-attention] li')
@@ -887,6 +900,75 @@ test.describe('the search of the admin', () => {
     await expect.poll(() => rows(page).count()).toBeGreaterThan(1);
   });
 
+  for (const [query, tab] of [
+    ['whatsapp', 'whatsapp'],
+    ['links', 'links'],
+  ] as const)
+    test(`on Analytics, "${query}" and Enter before the list is there: the tab opens as soon as it is`, async ({
+      page,
+      open,
+    }) => {
+      let release: () => void = () => undefined;
+      const held = new Promise<void>((done) => {
+        release = done;
+      });
+      await page.route('**/api/admin-search/en', async (route) => {
+        const answer = await route.fetch();
+        await held;
+        await route.fulfill({ response: answer }).catch(() => undefined);
+      });
+      await open({
+        role: 'admin',
+        path: '/admin/analytics',
+        row: tab === 'links' ? 'API-ADM-LINKS' : 'API-ADM-WHATSAPP',
+        state: tab === 'links' ? {} : { whatsapp: 'full', people: 'full' },
+      });
+      await openSearch(page);
+      await box(page).fill(query);
+      await page.keyboard.press('Enter');
+      await expect(rows(page)).toHaveCount(0);
+      release();
+      await expect(page).toHaveURL(new RegExp(`/admin/analytics\\?tab=${tab}$`));
+      await expect(page.locator('dialog[open]')).toHaveCount(0);
+      await expect(page.locator(`[data-track="admin_analytics_tab_${tab}"]`)).toHaveAttribute(
+        'aria-current',
+        'true',
+      );
+    });
+
+  test('an Enter before the list is there is dropped by typing on, by closing, and on an empty field', async ({
+    page,
+    open,
+  }) => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((done) => {
+      release = done;
+    });
+    await page.route('**/api/admin-search/en', async (route) => {
+      const answer = await route.fetch();
+      await held;
+      await route.fulfill({ response: answer }).catch(() => undefined);
+    });
+    await open(home({ home: 'busy' }));
+    await openSearch(page);
+    await page.keyboard.press('Enter');
+    await box(page).fill('refund');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+    await openSearch(page);
+    await box(page).fill('refund');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('s');
+    release();
+    await expect(rows(page).first()).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(page).toHaveURL(/\/admin$/);
+    await expect(box(page)).toHaveValue('refunds');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/admin\/refunds/);
+  });
+
   test('without the index every screen is still found by its name', async ({ page, open }) => {
     await page.route('**/api/admin-search/en', (route) => route.fulfill({ status: 503, body: '' }));
     await open(home({ home: 'busy' }));
@@ -961,7 +1043,7 @@ test.describe('the search of the admin', () => {
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/admin\/analytics\?tab=whatsapp$/);
     await expect(page.locator('[data-track="admin_analytics_tab_whatsapp"]')).toHaveAttribute(
-      'aria-pressed',
+      'aria-current',
       'true',
     );
     await expect(

@@ -12,6 +12,13 @@ Founder: "check each and everything in the admin section", "each and every filte
 
 **For the lead:** the side tree fits without a scrollbar with one group open, but not for a section that lists its parts in it (Orders, Partners, Catalogue ...). That needs the parts on the page at every width and changes the tree approved on 13 December, so it is asked, not done.
 
+## 2026-12-25, evening - fix/admin-usability-1-ci (builder; not pushed; no migration)
+
+CI on `cdb32b479` was red twice, so the deploy did not run. Both were real:
+
+- **The fold of Home:** "₹4.2K less so far than yesterday" is 186 px wide in 193 px of room on Windows; the wider letters of Linux need a second line, and the first waiting record ended at 782 px instead of 762 (limit 768). A larger amount would do the same on the founder's laptop. Home is lower now: work boxes 48 px instead of 52, 16 px between the blocks instead of 20, bars 28 px instead of 34, the figure's line 36 px instead of 40. It ends at 728 px now, 748 with the second line (measured on Windows; CI drew the same pixels as Windows with that line). The test forces the second line and asks for 16 px to spare.
+- **The search lost an Enter:** pressed in the moment before the list was drawn it did nothing, and the box stayed open (1 of 10 runs on this PC too). It is kept now and opens the first result once the list is there; typing on or closing drops it. It had nothing to do with being on the same page.
+
 ## 2026-12-25, morning - feat/admin-usability-1 (builder; not pushed; no migration)
 
 Founder, on a laptop: "im still not able to easily access it ... its just not so usable man". His picks: finding things, reading the numbers, too many clicks (decision 2026-12-25 "Admin: names, search, Home"; spec 08 "Admin usability, stage 1"). One commit per item, then main merged in (`04bf6bd05`), then the fixes of the independent review.

@@ -1067,6 +1067,8 @@ inside Catalogue → Vehicles, the language and audience choices inside Notifica
   of `garage`, the sections of `ustaad`; the matrix test asks the real API about each, for every staff role.
 - **The list is drawn once it is final** (grey rows until then): no row moves under somebody who already presses Enter. When the index cannot be read
   or takes longer than three seconds, every screen is found by its name until the box is opened again.
+- **An Enter that comes before the list is kept for it:** typed words and Enter open the first result as soon as there is one. Typing on or closing the
+  box drops it, and an empty field keeps nothing. (Until 25 December such an Enter was lost, and the box just stood there.)
 - **Empty box:** the places opened last on this device (at most 6, codes only, `md-admin-recent`), then every screen in the order of the menu.
   Cleared on sign-out, when a session ends and when another person signs in. What is typed is neither kept nor sent.
 - **Not part of it yet:** records (orders, customers, products); the line for "nothing found" says so.
@@ -1110,7 +1112,8 @@ refund carry the refund's id (`linkParams.refundId`); those sent before 25 Decem
 
 A record that is not found gets one line: "We did not find this one in the list. It may be settled, or further down."
 
-At 1366 x 768 with seven kinds of work waiting, the first record stands above the fold (`e2e/real/admin-home.api.ts` measures it).
+At 1366 x 768 with seven kinds of work waiting, the first record stands above the fold, also when the comparison under a figure takes two lines (a larger
+amount, or a system with slightly wider letters). `e2e/real/admin-home.api.ts` measures both and asks for 16 px to spare with two lines.
 
 **Counts added to `GET /v1/admin/overview`** (null without the permission to act on them, not only to read, inside the person's cities, each equal to the list its screen opens
 with, each on an index that was there; `packages/db/test/admin-overview-counts.test.ts`):
