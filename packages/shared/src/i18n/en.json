@@ -1019,7 +1019,10 @@
     "offerBelow": "Add {more} more to get {amount} off",
     "offerReached": "{amount} off your first order",
     "offerProgress": "{have} of {minimum} in products",
-    "offerTaken": "It comes off by itself at checkout.",
+    "offerTaken": "It is already in your total.",
+    "offerReachedLater": "{amount} off at checkout on your first order",
+    "offerTakenLater": "No code needed.",
+    "offerLineLater": "{amount} off at checkout",
     "offerEmpty": "{amount} off your first order, on products worth {minimum} or more.",
     "offerEmptyAll": "{amount} off your first order."
   },

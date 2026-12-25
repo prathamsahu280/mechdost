@@ -1,8 +1,10 @@
 ## 2026-12-25, late evening - feat/offer-shop-cart (builder; not pushed; no migration)
 
-Founder: "Can u make the offer properly branded on the shop or the cart page too, u can research on how popular and successful ecommerce websites do it". Research `research/offer-merchandising.md`; decision 2026-12-25 "The launch offer on the shop pages and in the cart"; spec 03. Built: a band beside the title of the shop pages (never above the products), one line near the price, a card with the way to the minimum in the cart, the offer as a line of the cart's total, a line in the empty cart, the same yellow chip at the checkout, and two off-switches in Admin → Settings → Catalogue. **The founder judges the pictures before anything ships.**
+Founder: "Can u make the offer properly branded on the shop or the cart page too, u can research on how popular and successful ecommerce websites do it". Research `research/offer-merchandising.md`; decision 2026-12-25 "The launch offer on the shop pages and in the cart"; spec 03. Built: a band beside the title of the shop pages (never above the products), one line near the price, a card with the way to the minimum in the cart, the offer as a line of the cart's total, a line in the empty cart, the same yellow chip at the checkout, and two off-switches in Admin → Settings → Catalogue. **The founder has seen the pictures (26 December): "the shop and cart pictures look good u can ship that".** His answer on the total the same night: somebody who is not signed in sees the full total and "₹100 off at checkout"; only a signed-in account whose next order is its first sees the line "−₹100" and the lower total. It ships right after the campaigns branch.
 
-Checked: unit tests of the band, the line, the card and the switches. **Not run yet:** the browser tests (`e2e/offer-shop-cart.api.ts`, phone and desktop, three times), the api test of the switches, full type check, lint, suites, the audit row `API-SHOP-OFFER`, the Hindi crawl and the JS gate.
+Also fixed: the cart page no longer moves while its prices load (the footer came up and left again, layout shift 0.1 at 1280, there before the offer).
+
+Checked: unit tests of the three states, the band, the line, the card and the switches; types and lint of the touched files. **Not run yet:** the heavy round (types, lint, all suites, build, the browser tests three times on phone and desktop, audit rows, Hindi crawl, JS gate, pictures of the cart with the full total).
 
 ## 2026-12-25, afternoon - feat/workshop-choose-dialog (builder; not pushed; no migration)
 

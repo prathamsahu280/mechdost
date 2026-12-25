@@ -1,7 +1,7 @@
 import type { ClientEvents } from '@mechdost/shared/analytics';
 import { track } from './analytics';
 import { OFFER_OVER_ATTR } from './offer-over';
-import { markOrdered, ORDERED_ASKED, ORDERED_HINT, writeOrderedHint } from './ordered-hint';
+import { markFirstOrder, markOrdered, ORDERED_ASKED, ORDERED_HINT, writeOrderedHint } from './ordered-hint';
 import { SIGNED_IN_HINT } from './signed-in-hint';
 
 /**
@@ -83,12 +83,17 @@ export function seenOnce(el: Element, props: Seen): () => void {
 
 /**
  * Asks the API whether a signed-in account's next order would be its first, once per tab and sign-in. On a "no" the block goes at
- * once when it is still below the screen; in view it stays until the next page, so nothing jumps under a finger. No answer: the
- * offer stays, and the checkout decides.
+ * once when it is still below the screen; in view it stays until the next page, so nothing jumps under a finger. On a "yes" the cart
+ * may take the offer off its total (`markFirstOrder`). No answer, or nobody signed in: the offer stays, the total is the full one.
  */
 export async function askFirstOrder(locale: string, el: Element): Promise<void> {
   const has = (hint: string) => document.cookie.includes(`${hint}=1`);
-  if (!has(SIGNED_IN_HINT) || sessionStorage.getItem(ORDERED_ASKED)) return;
+  if (!has(SIGNED_IN_HINT)) return;
+  const answered = sessionStorage.getItem(ORDERED_ASKED);
+  if (answered === 'open' || answered === 'ordered') {
+    markFirstOrder(answered === 'open');
+    return;
+  }
   // The API client loads for somebody signed in only: a visitor's page never fetches it for this.
   const [{ authed }, { FirstOrderDto }] = await Promise.all([
     import('./orders-api'),
@@ -96,7 +101,8 @@ export async function askFirstOrder(locale: string, el: Element): Promise<void> 
   ]);
   const res = await authed(locale, '/me/first-order', FirstOrderDto);
   if (!res.ok) return;
-  sessionStorage.setItem(ORDERED_ASKED, '1');
+  sessionStorage.setItem(ORDERED_ASKED, res.data.open ? 'open' : 'ordered');
+  markFirstOrder(res.data.open);
   const known = has(ORDERED_HINT);
   const ordered = !res.data.open;
   if (known === ordered) return;

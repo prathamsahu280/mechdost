@@ -268,7 +268,10 @@ const cartOffer = (over: Partial<CartOffer> = {}): CartOffer => ({
   below: 'Add {more} more to get ₹100 off',
   reached: '₹100 off your first order',
   progress: '{have} of ₹2,000 in products',
-  taken: 'It comes off by itself at checkout.',
+  taken: 'It is already in your total.',
+  reachedLater: '₹100 off at checkout on your first order',
+  takenLater: 'No code needed.',
+  lineLater: '₹100 off at checkout',
   empty: '',
   art: createElement(UstaadTagSmall, { amountPaise: 10_000, off: 'OFF', hindi: false }),
   ...over,
@@ -303,11 +306,13 @@ describe('the card in the cart', () => {
     expect(below).toMatch(/<span aria-hidden="true" class="offer-bar[^"]*"><span style="width:82%">/);
   });
 
-  it('from the minimum on it says that the offer comes off', () => {
-    const reached = words(card(200_000));
-    expect(reached).toContain('₹100 off your first order');
-    expect(reached).toContain('It comes off by itself at checkout.');
-    expect(reached).not.toMatch(/Add |Till /);
+  it('from the minimum on it has the words for somebody we do not know, and for a first order we know of', () => {
+    const page = card(200_000);
+    expect(page).toContain('<span class="offer-unknown">₹100 off at checkout on your first order</span>');
+    expect(page).toContain('<span class="offer-unknown">No code needed.</span>');
+    expect(page).toContain('<span class="offer-known">₹100 off your first order</span>');
+    expect(page).toContain('<span class="offer-known">It is already in your total.</span>');
+    expect(words(page)).not.toMatch(/Add |Till /);
   });
 
   it('an offer without a minimum has no bar', () => {

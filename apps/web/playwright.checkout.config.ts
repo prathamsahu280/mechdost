@@ -12,7 +12,8 @@ import { defineConfig, devices } from '@playwright/test';
 const port = process.env.CHECKOUT_PORT ?? '3109';
 /** For this run only, shared by the website and the spec that plays the API's refresh call; nothing real knows it. */
 process.env.REVALIDATE_SECRET ??= 'checkout-suite-made-up-secret-0000';
-const OFFER = ['first-order-offer.api.ts', 'footer-instagram.api.ts'];
+// `announcement-strip.api.ts` comes with the campaigns branch; a name without a file matches nothing.
+const OFFER = ['first-order-offer.api.ts', 'footer-instagram.api.ts', 'announcement-strip.api.ts'];
 const PHONE = { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } };
 const DESKTOP = { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } };
 const SHOP_CART = 'offer-shop-cart.api.ts';

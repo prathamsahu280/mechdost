@@ -1019,7 +1019,10 @@
     "offerBelow": "{more} का सामान और जोड़ें, {amount} की छूट पाएँ",
     "offerReached": "पहले ऑर्डर पर {amount} की छूट",
     "offerProgress": "{minimum} में से {have} का सामान",
-    "offerTaken": "छूट चेकआउट पर अपने आप लग जाएगी।",
+    "offerTaken": "यह छूट कुल में शामिल है।",
+    "offerReachedLater": "पहले ऑर्डर पर {amount} की छूट चेकआउट पर लग जाएगी",
+    "offerTakenLater": "कोड की ज़रूरत नहीं।",
+    "offerLineLater": "चेकआउट पर {amount} की छूट",
     "offerEmpty": "पहले ऑर्डर पर {amount} की छूट, {minimum} या उससे ज़्यादा के सामान पर।",
     "offerEmptyAll": "पहले ऑर्डर पर {amount} की छूट।"
   },

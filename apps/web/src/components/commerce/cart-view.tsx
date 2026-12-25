@@ -98,12 +98,15 @@ export function CartView({
     return <div className="skeleton h-80 rounded-card" aria-hidden="true" />;
   if (DATA_MODE === 'api' && priced.length === 0 && lines.length > 0 && pricing.status !== 'ready')
     return (
-      <p
-        role={pricing.status === 'error' ? 'alert' : 'status'}
-        className="rounded-card border border-line-card bg-surface p-6 text-sm font-bold text-ink shadow-card"
-      >
-        {pricing.status === 'error' ? checkoutT('pricesError') : checkoutT('pricesLoading')}
-      </p>
+      // As tall as a cart: with one line here the footer came up into the view and left it again (layout shift 0.1).
+      <div className="min-h-[75dvh]">
+        <p
+          role={pricing.status === 'error' ? 'alert' : 'status'}
+          className="rounded-card border border-line-card bg-surface p-6 text-sm font-bold text-ink shadow-card"
+        >
+          {pricing.status === 'error' ? checkoutT('pricesError') : checkoutT('pricesLoading')}
+        </p>
+      </div>
     );
   // "Empty" only for a cart with no lines at all: a line the quote could not price is listed with what is wrong (bug 2026-12-09).
   if (priced.length === 0 && issues.length === 0) {
@@ -149,7 +152,7 @@ export function CartView({
   }
 
   const showOffer = offer !== null && !seller && priced.length > 0;
-  // A line of the total only once the products reach the minimum; the checkout asks the API again and has the last word.
+  // Only once the products reach the minimum. Who sees the total with it taken off: globals.css `.offer-known`.
   const offerPaise =
     showOffer && offerMissingPaise(offer.minimumPaise, subtotalPaise) === 0
       ? Math.min(offer.amountPaise, subtotalPaise)
@@ -323,19 +326,20 @@ export function CartView({
               <dt>
                 <span className="offer-chip">{offer.title}</span>
               </dt>
-              <dd className="font-bold text-success">−{formatPrice(offerPaise)}</dd>
+              <dd className="offer-both justify-items-end text-right font-bold text-success">
+                <span className="offer-unknown">{offer.lineLater}</span>
+                <span className="offer-known">−{formatPrice(offerPaise)}</span>
+              </dd>
             </div>
           ) : null}
           <div className="flex justify-between border-t border-line pt-3 text-base">
             <dt className="font-bold text-ink">{t('total')}</dt>
             <dd className="font-heading text-xl font-extrabold text-ink">
               {offerPaise > 0 ? (
-                <>
-                  <span className="first-offer first-offer-cart first-offer-total">
-                    {formatPrice(totalPaise - offerPaise)}
-                  </span>
-                  <span className="first-offer-none">{formatPrice(totalPaise)}</span>
-                </>
+                <span className="offer-both justify-items-end">
+                  <span className="offer-unknown">{formatPrice(totalPaise)}</span>
+                  <span className="offer-known">{formatPrice(totalPaise - offerPaise)}</span>
+                </span>
               ) : (
                 formatPrice(totalPaise)
               )}

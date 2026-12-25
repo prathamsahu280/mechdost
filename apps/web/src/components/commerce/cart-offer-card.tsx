@@ -15,9 +15,14 @@ export interface CartOffer {
   /** "Till 5 January", or null. */
   until: string | null;
   below: string;
+  /** At the minimum, for an account whose next order is its first: the total below has it taken off. */
   reached: string;
-  progress: string;
   taken: string;
+  /** At the minimum, for anybody else: the total is the full one, the checkout takes it off. */
+  reachedLater: string;
+  takenLater: string;
+  lineLater: string;
+  progress: string;
   empty: string;
   art: ReactNode;
 }
@@ -74,8 +79,8 @@ export function CartOfferCard({
       className="first-offer first-offer-cart offer-panel grid grid-cols-[104px_minmax(0,1fr)] items-center gap-x-3 px-4 pt-3 pb-4 text-white tab:grid-cols-[132px_minmax(0,1fr)] tab:gap-x-5"
     >
       <div className="tab:row-span-2">{offer.art}</div>
-      {/* Room for a headline of two lines on a phone in both states: what is below must not move when the minimum is reached. */}
-      <div className="flex min-h-16 min-w-0 flex-col justify-center tab:min-h-11">
+      {/* Room for a headline of two lines on a phone (three on the smallest) in every state: what is below must not move when the minimum is reached. */}
+      <div className="flex min-h-16 min-w-0 flex-col justify-center max-[359px]:min-h-[86px] tab:min-h-11">
         <h2
           id={`${id}-name`}
           className="truncate font-heading text-[13px] leading-5 font-extrabold text-campaign"
@@ -86,7 +91,14 @@ export function CartOfferCard({
           aria-live="polite"
           className="font-heading text-base leading-[22px] font-extrabold text-balance tab:text-lg tab:leading-6"
         >
-          {missing > 0 ? offer.below.replace('{more}', formatPrice(missing)) : offer.reached}
+          {missing > 0 ? (
+            offer.below.replace('{more}', formatPrice(missing))
+          ) : (
+            <span className="offer-both">
+              <span className="offer-unknown">{offer.reachedLater}</span>
+              <span className="offer-known">{offer.reached}</span>
+            </span>
+          )}
         </p>
       </div>
       <div className="col-span-2 min-w-0 tab:col-span-1">
@@ -97,7 +109,14 @@ export function CartOfferCard({
         ) : null}
         <p className="mt-2 flex flex-wrap justify-between gap-x-3 text-[13px] leading-5 text-hero-copy">
           <span>
-            {missing > 0 ? offer.progress.replace('{have}', formatPrice(subtotalPaise)) : offer.taken}
+            {missing > 0 ? (
+              offer.progress.replace('{have}', formatPrice(subtotalPaise))
+            ) : (
+              <span className="offer-both">
+                <span className="offer-unknown">{offer.takenLater}</span>
+                <span className="offer-known">{offer.taken}</span>
+              </span>
+            )}
           </span>
           {missing > 0 && offer.until ? <span>{offer.until}</span> : null}
         </p>

@@ -22,6 +22,16 @@ const band = (page: Page) => page.locator('#shop-offer');
 const card = (page: Page) => page.locator('[data-cart-offer]');
 const totalLine = (page: Page) => page.locator('[data-cart-offer-line]');
 const total = (page: Page) => page.locator('aside[aria-labelledby="summary"] dl dd').last();
+/** What the eye gets: the words and sums for the other kind of visitor are in the page too, hidden. */
+const seen = { useInnerText: true };
+const ASKED = 'mechdost-first-order-asked';
+/** A signed-in account whose next order is its first, as this tab knows it from the API. */
+async function firstOrderKnown(page: Page, baseURL: string | undefined) {
+  await page.context().addCookies([{ name: 'md-signed-in', value: '1', url: baseURL ?? '' }]);
+  await page.addInitScript((key) => {
+    window.sessionStorage.setItem(key, 'open');
+  }, ASKED);
+}
 const runs = { on: true, endsAt: lastMinute(6).toISOString() };
 /** Linux draws the same letters a little wider than Windows. */
 const wider = (page: Page) =>
@@ -203,23 +213,25 @@ test.describe('the cart', () => {
       };
     });
 
-  for (const [locale, path, below, progress, reached] of [
+  for (const [locale, path, below, progress, unknown, known] of [
     [
       'en',
       '/cart',
       'Add ₹1,599.50 more to get ₹150 off',
       '₹900.50 of ₹2,500 in products',
-      ['₹150 off your first order', 'It comes off by itself at checkout.'],
+      { card: '₹150 off at checkout on your first order', line: '₹150 off at checkout' },
+      { card: '₹150 off your first order', more: 'It is already in your total.' },
     ],
     [
       'hi',
       '/hi/cart',
       '₹1,599.50 का सामान और जोड़ें, ₹150 की छूट पाएँ',
       '₹2,500 में से ₹900.50 का सामान',
-      ['पहले ऑर्डर पर ₹150 की छूट', 'छूट चेकआउट पर अपने आप लग जाएगी।'],
+      { card: 'पहले ऑर्डर पर ₹150 की छूट चेकआउट पर लग जाएगी', line: 'चेकआउट पर ₹150 की छूट' },
+      { card: 'पहले ऑर्डर पर ₹150 की छूट', more: 'यह छूट कुल में शामिल है।' },
     ],
   ] as const)
-    test(`${path}: what is missing, then the offer in the card and in the total alike; nothing moves`, async ({
+    test(`${path}: what is missing, then card and total in the same words, for a visitor and for a known first order; nothing moves`, async ({
       page,
       request,
     }) => {
@@ -256,17 +268,36 @@ test.describe('the cart', () => {
         await expect(card(page)).toContainText('₹699');
         expect(await place(page)).toEqual(before);
         await more(page).click();
-        for (const text of reached) await expect(card(page)).toContainText(text);
-        // The card and the numbers agree: a line with the offer's name, and a total that has it taken off.
-        await expect(totalLine(page)).toHaveText(/−₹150$/);
-        await expect(totalLine(page)).toContainText(locale === 'hi' ? 'लॉन्च ऑफ़र' : 'Launch offer');
-        await expect(total(page).locator('span:visible')).toHaveText('₹2,551.50');
+        // Nobody is signed in: the full total, and "at checkout" in the card and in the line.
+        await expect(card(page)).toContainText(unknown.card, seen);
+        await expect(totalLine(page)).toContainText(unknown.line, seen);
+        await expect(totalLine(page)).toContainText(locale === 'hi' ? 'लॉन्च ऑफ़र' : 'Launch offer', seen);
+        await expect(total(page)).toHaveText('₹2,701.50', seen);
+        await shot('reached-visitor');
         expect(await place(page)).toEqual(before);
         expect(
           await page.evaluate(
             () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
           ),
         ).toBe(0);
+        // The answer of the API for a signed-in account: its first order. Line and total change, each in its place.
+        const spots = () =>
+          page.evaluate(() =>
+            [...document.querySelectorAll('aside[aria-labelledby="summary"] dl > div')].map((n) => {
+              const { top, height } = n.getBoundingClientRect();
+              return [top, height];
+            }),
+          );
+        const lines = await spots();
+        await page.evaluate(() => {
+          document.documentElement.setAttribute('data-first-order', '');
+        });
+        await expect(card(page)).toContainText(known.card, seen);
+        await expect(card(page)).toContainText(known.more, seen);
+        await expect(totalLine(page)).toContainText('−₹150', seen);
+        await expect(total(page)).toHaveText('₹2,551.50', seen);
+        expect(await spots()).toEqual(lines);
+        expect(await place(page)).toEqual(before);
         await shot('reached');
       }
     });
@@ -284,7 +315,7 @@ test.describe('the cart', () => {
       { name: 'md-ordered', value: '1', url: baseURL ?? '' },
     ]);
     await page.goto('/cart');
-    await expect(total(page).locator('span:visible')).toHaveText('₹2,701.50');
+    await expect(total(page)).toHaveText('₹2,701.50', seen);
     await expect(card(page)).toBeHidden();
     await expect(totalLine(page)).toBeHidden();
     await page.context().clearCookies();
@@ -297,20 +328,45 @@ test.describe('the cart', () => {
   test('it ends while the cart is open: card, line and total go together and nothing jumps', async ({
     page,
     request,
+    baseURL,
   }) => {
     await turn(request, runs);
     await answered(page);
     await cart(page, 3);
+    await firstOrderKnown(page, baseURL);
     await page.clock.install({ time: new Date(Date.parse(runs.endsAt) - 60_000) });
     await page.goto('/cart');
-    await expect(total(page).locator('span:visible')).toHaveText('₹2,551.50');
+    await expect(total(page)).toHaveText('₹2,551.50', seen);
     await page.waitForLoadState('networkidle');
     const before = await place(page);
     await page.clock.fastForward(61_000);
-    await expect(total(page).locator('span:visible')).toHaveText('₹2,701.50');
+    await expect(total(page)).toHaveText('₹2,701.50', seen);
     await expect(card(page)).toBeHidden();
     await expect(totalLine(page)).toBeHidden();
     expect(await place(page)).toEqual(before);
+  });
+
+  test('the page does not move while the prices of a cart load', async ({ page, request }) => {
+    await turn(request, runs);
+    await answered(page);
+    await cart(page, 3);
+    await page.addInitScript(() => {
+      const shifts: number[] = [];
+      Object.assign(window, { shifts });
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) shifts.push((e as unknown as { value: number }).value);
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    for (const width of isPhone() ? [390] : [1280, 1440]) {
+      await page.setViewportSize({ width, height: width === 1280 ? 575 : 844 });
+      await page.goto('/cart');
+      await expect(card(page)).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      const moved = await page.evaluate(() =>
+        (window as unknown as { shifts: number[] }).shifts.reduce((a, b) => a + b, 0),
+      );
+      expect(moved, String(width)).toBeLessThan(0.05);
+    }
   });
 
   test('an empty cart says it in one line and keeps its one action', async ({ page, request }) => {

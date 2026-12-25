@@ -306,6 +306,8 @@ test.describe('who does not see it', () => {
     };
     await signIn();
     await expect.poll(() => asked).toBe(1);
+    // The cart may take the offer off its total for this account.
+    await expect(page.locator('html[data-first-order]')).toHaveCount(1);
     await expect(band(page)).toBeVisible();
     await page.reload();
     await expect(band(page)).toBeVisible();

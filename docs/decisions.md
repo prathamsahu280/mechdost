@@ -1356,7 +1356,8 @@ Founder: "Can u make the offer properly branded on the shop or the cart page too
 
 - **The band stands with the page's title, not above the products (B):** a graphic right above a list is read as its heading or as a filter (Baymard, 43 % of large shops do it wrong). Beside the title it costs no height on a computer.
 - **The offer is named again near the price (B):** 27 % missed an offer that stood in a banner only. One line of text; no badge on the product cards, where "₹100 off" would be untrue for a cheap product.
-- **The cart's total shows the offer once the minimum is reached (B):** a card that says "₹100 off" above a total without it does not add up. Who is known not to have a first order sees the plain total. A visitor who ordered before without signing in sees the lower total until the checkout asks who they are; the card says "your first order".
+- **Whose total has the offer taken off (founder, 2026-12-26):** "the cart shows the full total with ₹100 off at checkout for people who aren't signed in". So: signed in and known to have no order yet = the line "Launch offer −₹100" and the lower total; not signed in, still loading or no answer = the full total and "₹100 off at checkout", in the card and in the summary alike; ordered before = nothing. Before his answer the build showed everybody the lower total.
+- **The look is approved** (founder, 2026-12-26, on the pictures: "the shop and cart pictures look good u can ship that").
 - **Rejected:** a countdown, a sticky bar, a pop-up, a bar that starts part full, "₹100 off" on every card.
 - **Two switches, in Settings and not in Home layout (B):** Home layout orders the sections of the home page; these are other pages.
 
