@@ -46,6 +46,7 @@ import {
   warmVerifierUsable,
 } from './phone-send';
 import { track } from '@/lib/analytics';
+import { stopPush } from '@/lib/push/leftover';
 import { readDeviceKey, saveDeviceKey } from './device-key';
 import { changeFailForApi, type ChangeFail } from './password-change';
 import type { SignedInMe } from './real-account';
@@ -824,21 +825,20 @@ export async function saveProfile(me: ApiMe, patch: ProfileChoice): Promise<ApiM
 export async function setNewPassword(password: string, locale: string): Promise<LinkResult> {
   const user = auth?.currentUser;
   if (!user) return { ok: false, reason: 'confirm_again' };
-  return updatePassword(user, password).then(
-    () => {
-      void notifyPasswordChanged(user.email ?? '', locale);
-      return { ok: true };
-    },
-    (err: unknown) => {
-      const code = authFailCode(err);
-      authFailed('link', code);
-      if (onlyNotSaved(code)) {
-        void notifyPasswordChanged(user.email ?? '', locale);
-        return { ok: true };
-      }
-      return { ok: false, reason: linkFailFor(codeOf(err), hasSession()) };
-    },
-  );
+  const done = (): LinkResult => {
+    void notifyPasswordChanged(user.email ?? '', locale);
+    // A reset ends the person's push devices on the server (spec 10); this browser would go on saying "on" and get nothing.
+    // Not after a reset by email: that link may be opened where somebody else is signed in, and this browser's own sign-in,
+    // if it was the person's, ends with the reset and stops push then.
+    stopPush();
+    return { ok: true };
+  };
+  return updatePassword(user, password).then(done, (err: unknown) => {
+    const code = authFailCode(err);
+    authFailed('link', code);
+    if (onlyNotSaved(code)) return done();
+    return { ok: false, reason: linkFailFor(codeOf(err), hasSession()) };
+  });
 }
 
 /**

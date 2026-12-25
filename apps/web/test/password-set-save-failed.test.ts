@@ -22,6 +22,9 @@ vi.mock('../src/lib/auth/auth-failure', async (original) => ({
   authFailed: vi.fn(),
 }));
 
+const stopPush = vi.fn();
+vi.mock('../src/lib/push/leftover', () => ({ stopPush, dropLeftoverPush: () => undefined }));
+
 const notSaved = {
   code: 'auth/internal-error',
   customData: { originalError: new Error('DB_TIMEOUT') },
@@ -54,5 +57,30 @@ describe('the password is set and only the save failed', () => {
   it('a real refusal still is one', async () => {
     updatePassword.mockRejectedValue({ code: 'auth/internal-error' });
     expect(await (await client()).setNewPassword('pw', 'en')).toEqual({ ok: false, reason: 'unavailable' });
+  });
+});
+
+/**
+ * The server ends every push device of the person with a reset (spec 10). The browser it was done in may still have been signed
+ * in with push on: it would go on saying "on" and get nothing (review 2026-12-25).
+ */
+describe('a password reset and push in this browser', () => {
+  it.each([
+    ['set', () => updatePassword.mockResolvedValue(undefined)],
+    ['set, and only the save failed', () => updatePassword.mockRejectedValue(notSaved)],
+  ])('%s: push stops, so the settings offer "Turn on" again', async (_, google) => {
+    google();
+    expect(await (await client()).setNewPassword('pw', 'en')).toEqual({ ok: true });
+    expect(stopPush).toHaveBeenCalledTimes(1);
+  });
+  it('refused: nothing changed, push stays', async () => {
+    updatePassword.mockRejectedValue({ code: 'auth/weak-password' });
+    expect((await (await client()).setNewPassword('pw', 'en')).ok).toBe(false);
+    expect(stopPush).not.toHaveBeenCalled();
+  });
+  it('a password chosen at sign-up ends nothing', async () => {
+    linkWithCredential.mockResolvedValue(undefined);
+    await (await client()).linkEmailPassword('a@b.co', 'pw');
+    expect(stopPush).not.toHaveBeenCalled();
   });
 });
