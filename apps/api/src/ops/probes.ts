@@ -4,6 +4,7 @@
  * logged. The callers cache them (hourly) so Meta and the hosts are not asked every 5 minutes.
  */
 import { connect } from 'node:tls';
+import { NO_DAILY_LIMIT } from '@mechdost/shared/whatsapp-campaign';
 
 /** Whole days until the host's certificate expires (negative = expired); throws on a connection failure. */
 export function tlsDaysLeft(
@@ -50,12 +51,13 @@ const TIER_LIMIT: Record<string, number> = {
   TIER_2K: 2_000,
   TIER_10K: 10_000,
   TIER_100K: 100_000,
+  TIER_UNLIMITED: NO_DAILY_LIMIT,
 };
 
 export interface WhatsAppHealth {
   /** 0 green, 1 yellow, 2 red or not connected; null = Meta did not say. */
   quality: number | null;
-  /** People per 24 h; null = unlimited or unknown. */
+  /** People per 24 h (`NO_DAILY_LIMIT` = no limit); null = Meta did not say. */
   tierLimit: number | null;
   /** Days until the access token expires; null = never expires or unknown. */
   tokenDays: number | null;
@@ -63,59 +65,87 @@ export interface WhatsAppHealth {
 
 interface PhoneFields {
   quality_rating?: string;
-  messaging_limit_tier?: string;
   status?: string;
-}
-interface BusinessLimit {
-  whatsapp_business_manager_messaging_limit?: string;
 }
 interface DebugToken {
   data?: { expires_at?: number; is_valid?: boolean };
 }
 
+type MetaNumber = { phoneNumberId: string; accessToken: string; apiVersion: string };
+
+/** Fields of our number on Meta's side; null = no answer. */
+async function numberFields<T>(cfg: MetaNumber, fields: string, fetchImpl: typeof fetch): Promise<T | null> {
+  try {
+    const res = await fetchImpl(
+      `https://graph.facebook.com/${cfg.apiVersion}/${cfg.phoneNumberId}?fields=${fields}`,
+      { headers: { authorization: `Bearer ${cfg.accessToken}` }, signal: AbortSignal.timeout(8000) },
+    );
+    return res.ok ? ((await res.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The rating and the state of our number: 0 green, 1 yellow, 2 red or not connected; `quality: null` = no rating yet. null = no answer. */
+export async function whatsAppRating(
+  cfg: MetaNumber,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ quality: number | null } | null> {
+  const phone = await numberFields<PhoneFields>(cfg, 'quality_rating,status', fetchImpl);
+  if (!phone) return null;
+  if (phone.status && !['CONNECTED', 'MIGRATED'].includes(phone.status.toUpperCase())) return { quality: 2 };
+  const q = phone.quality_rating?.toUpperCase();
+  return { quality: q === 'GREEN' ? 0 : q === 'YELLOW' ? 1 : q === 'RED' ? 2 : null };
+}
+
 /**
- * Phone number fields `quality_rating`, `messaging_limit_tier`, `status` and the token's `expires_at` from
- * `debug_token` (0 = never expires, a System User token). Each part is optional: a failure leaves it null.
+ * How many new people a day Meta lets us write to; null = no answer, or a word we do not know. The limit belongs to the business now
+ * (`whatsapp_business_manager_messaging_limit`); the number's own field is deprecated and only asked for when the new one says nothing
+ * (docs "Messaging limits" and our own number, both read 2026-12-25). Asked apart from the rating, so that neither can cost us the other.
+ */
+export async function whatsAppDailyLimit(
+  cfg: MetaNumber,
+  fetchImpl: typeof fetch = fetch,
+): Promise<number | null> {
+  for (const field of ['whatsapp_business_manager_messaging_limit', 'messaging_limit_tier'] as const) {
+    const tier = (await numberFields<Partial<Record<typeof field, string>>>(cfg, field, fetchImpl))?.[field];
+    const limit = tier === undefined ? undefined : TIER_LIMIT[tier];
+    if (limit !== undefined) return limit;
+  }
+  return null;
+}
+
+/**
+ * The rating, the daily limit and the token's `expires_at` from `debug_token` (0 = never expires, a System User token). Each part is
+ * optional: a failure leaves it null.
  */
 export async function whatsAppHealth(
   cfg: { phoneNumberId: string; accessToken: string; apiVersion: string },
   now: Date,
   fetchImpl: typeof fetch = fetch,
 ): Promise<WhatsAppHealth> {
-  const base = `https://graph.facebook.com/${cfg.apiVersion}`;
-  const auth = { authorization: `Bearer ${cfg.accessToken}` };
-  const get = async <T>(url: string): Promise<T | null> => {
+  const debugToken = async (): Promise<DebugToken | null> => {
     try {
-      const res = await fetchImpl(url, { headers: auth, signal: AbortSignal.timeout(8000) });
-      return res.ok ? ((await res.json()) as T) : null;
+      const res = await fetchImpl(
+        `https://graph.facebook.com/${cfg.apiVersion}/debug_token?input_token=${encodeURIComponent(cfg.accessToken)}`,
+        { headers: { authorization: `Bearer ${cfg.accessToken}` }, signal: AbortSignal.timeout(8000) },
+      );
+      return res.ok ? ((await res.json()) as DebugToken) : null;
     } catch {
       return null;
     }
   };
-  const [phone, token] = await Promise.all([
-    get<PhoneFields>(`${base}/${cfg.phoneNumberId}?fields=quality_rating,messaging_limit_tier,status`),
-    get<DebugToken>(`${base}/debug_token?input_token=${encodeURIComponent(cfg.accessToken)}`),
+  const [rating, tierLimit, token] = await Promise.all([
+    whatsAppRating(cfg, fetchImpl),
+    whatsAppDailyLimit(cfg, fetchImpl),
+    debugToken(),
   ]);
-  let quality: number | null = null;
-  if (phone) {
-    const q = phone.quality_rating?.toUpperCase();
-    quality = q === 'GREEN' ? 0 : q === 'YELLOW' ? 1 : q === 'RED' ? 2 : null;
-    if (phone.status && !['CONNECTED', 'MIGRATED'].includes(phone.status.toUpperCase())) quality = 2;
-  }
-  // Meta moved the limit from the number to the business and calls the old field deprecated (read 2026-12-25): when it is gone, the new one
-  // is asked for on its own, so that an answer without it costs nothing else.
-  let tier = phone?.messaging_limit_tier;
-  if (phone && tier === undefined) {
-    const field = 'whatsapp_business_manager_messaging_limit';
-    tier = (await get<BusinessLimit>(`${base}/${cfg.phoneNumberId}?fields=${field}`))?.[field];
-  }
-  const tierLimit = tier === undefined ? null : (TIER_LIMIT[tier] ?? null);
   let tokenDays: number | null = null;
   const expires = token?.data?.expires_at;
   if (token?.data?.is_valid === false) tokenDays = 0;
   else if (typeof expires === 'number' && expires > 0)
     tokenDays = (expires * 1000 - now.getTime()) / 86_400_000;
-  return { quality, tierLimit, tokenDays };
+  return { quality: rating?.quality ?? null, tierLimit, tokenDays };
 }
 
 /** A value refreshed at most every `ttlMs`; a failure keeps the last value until it is twice as old. */

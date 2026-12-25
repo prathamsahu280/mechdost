@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyOptMessage } from '../src/whatsapp-optout';
+import { beginsWithStop, classifyOptMessage } from '../src/whatsapp-optout';
 
 const STOP_NOTIFICATIONS = [
   // English
@@ -97,7 +97,7 @@ describe('classifyOptMessage', () => {
   it.each(START_NOTIFICATIONS)('"%s" turns updates on', (t) => {
     expect(classifyOptMessage(t)).toBe('start_notifications');
   });
-  it.each(BARE_STOP)('bare "%s" changes nothing but is recognised', (t) => {
+  it.each(BARE_STOP)('"%s" ends offers and invites, and nothing else', (t) => {
     expect(classifyOptMessage(t)).toBe('bare_stop');
   });
   it.each(NOT_A_COMMAND)('"%s" is an ordinary message', (t) => {
@@ -105,5 +105,93 @@ describe('classifyOptMessage', () => {
   });
   it('is stable for very long text', () => {
     expect(classifyOptMessage('stop '.repeat(2000))).toBeNull();
+  });
+});
+
+/** Review 2026-12-25: common ways to write it, all of them once read as ordinary messages. */
+const ENDS_OFFERS = [
+  'स्टॉप',
+  'स्टाप',
+  'STOP करो',
+  'stop karo',
+  'stop kar do',
+  'stop bhai',
+  'stop sir',
+  'STOP STOP',
+  'Stop stop stop!!',
+  'स्टॉप करो भाई',
+  'stop msg',
+  'message band karo',
+  'msg band kar do',
+  'मैसेज बंद करो',
+  'संदेश बंद करो',
+  'सन्देश बन्द करें',
+  'मैसेज मत भेजो',
+  'message mat bhejo',
+  'mat bhejo',
+  'मत भेजो',
+  'बंद करो भाई',
+  'stop offers',
+  'stop promotions',
+  'ऑफ़र बंद करो',
+  'offers nahi chahiye',
+  'मैसेज नहीं चाहिए',
+  'sms band kar do sir',
+  'please stop sending me messages',
+  'no more messages',
+];
+/** Said by somebody no campaign wrote to: about an order, a part, a lamp. */
+const ORDINARY = [
+  'stop sign kaha milega',
+  'stop, galat part bheja',
+  'horn band karo',
+  'band',
+  'बंद है क्या',
+  'dukaan band hai kya',
+  'gaadi band ho gayi',
+  'battery nahi chahiye',
+  'brake pad mat bhejo kal bhejna',
+  'mat karo',
+  'offer kya hai',
+  'message bhejo',
+  'bus stop ke paas',
+  'nahi chahiye',
+];
+
+describe('the ways people write STOP', () => {
+  it.each(ENDS_OFFERS)('"%s" ends offers and invites', (t) => {
+    expect(classifyOptMessage(t)).toBe('bare_stop');
+  });
+  it.each(ORDINARY)('"%s" from an ordinary customer is an ordinary message', (t) => {
+    expect(classifyOptMessage(t)).toBeNull();
+  });
+  it.each(['stop notifications bhai', 'please stop updates sir', 'नोटिफिकेशन बंद करो भाई'])(
+    '"%s" still turns everything off (founder 2026-12-16)',
+    (t) => {
+      expect(classifyOptMessage(t)).toBe('stop_notifications');
+    },
+  );
+});
+
+describe('the wider rule for an answer to a campaign', () => {
+  it.each([
+    'stop, galat part bheja',
+    'stop yaar kaun ho',
+    'band karo ye sab',
+    'बंद करो ये सब',
+    'mat karo',
+    'Stop it please now',
+  ])('"%s" is a stop there', (t) => {
+    expect(beginsWithStop(t)).toBe(true);
+  });
+  it.each([
+    'meri gaadi stop ho gayi',
+    'kaise judna hai',
+    'stop sign kaha milega mujhe aaj raat ko',
+    'ha',
+    '',
+    'no',
+  ])('"%s" is not, also there', (t) => {
+    expect(beginsWithStop(t)).toBe(false);
   });
 });

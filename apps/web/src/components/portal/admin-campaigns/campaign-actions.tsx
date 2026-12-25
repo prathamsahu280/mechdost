@@ -11,17 +11,20 @@ import { formatPrice } from '@/lib/format';
 import { adminCard } from '../admin-ui';
 import { portalPrimary, portalQuiet } from '../portal-styles';
 
+type Refusal = 'stale' | 'no_phone' | 'not_approved' | 'not_tested' | 'no_picture' | 'blocked_template_over';
 type Said =
   | { ok: true; what: CampaignButton | 'create' }
-  | { ok: false; what: 'stale' | 'no_phone' | 'not_approved' | 'blocked_template_over' }
+  | { ok: false; what: Refusal }
   | { ok: false; common: CommonErrorKey };
 
-const REFUSED: Readonly<Record<string, 'stale' | 'no_phone' | 'not_approved' | 'blocked_template_over'>> = {
+const REFUSED: Readonly<Record<string, Refusal>> = {
   STALE_CAMPAIGN: 'stale',
   ILLEGAL_TRANSITION: 'stale',
   CAMPAIGN_TEST_NO_PHONE: 'no_phone',
   CAMPAIGN_NOT_APPROVED: 'not_approved',
   CAMPAIGN_OVER: 'blocked_template_over',
+  CAMPAIGN_NOT_TESTED: 'not_tested',
+  CAMPAIGN_PICTURE: 'no_picture',
 };
 
 /**

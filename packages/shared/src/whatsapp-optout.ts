@@ -6,8 +6,8 @@
  * Only a message that is, as a whole, a request about "notifications" switches anything:
  * - `stop_notifications` / `start_notifications`: "STOP NOTIFICATIONS", "notifications band karo", "नोटिफिकेशन बंद करो",
  *   "start updates", "notifications chalu karo" ... (any case, punctuation, "please", close spellings).
- * - `bare_stop`: a lone "STOP", "unsubscribe", "band karo", "बंद करो". Changes nothing; the reply explains how to stop
- *   updates and sales talk ends, as it always has.
+ * - `bare_stop`: a lone "STOP", "unsubscribe", "band karo", "message mat bhejo" ... Ends offers and invites for the number and sales talk;
+ *   updates stay on, and the reply says so (founder 2026-12-25).
  * - Anything else, including sentences that merely contain these words ("stop, galat part bheja", "horn band karo",
  *   "light chalu nahi ho rahi"), and a lone "start" or "chalu karo", is an ordinary message: `null`.
  */
@@ -36,6 +36,23 @@ const FILLER = new Set([
   'sabhi',
   'mere',
   'meri',
+  // How people address us; never the meaning of a command.
+  'bhai',
+  'bhaiya',
+  'bhaiyya',
+  'sir',
+  'sirji',
+  'madam',
+  'yaar',
+  'yar',
+  'now',
+  'ab',
+  'भाई',
+  'भैया',
+  'सर',
+  'मैडम',
+  'यार',
+  'अब',
   'कृपया',
   'जी',
   'सब',
@@ -79,11 +96,33 @@ const HI_ON = new RegExp(
   `^(?:${NOUN} (?:चालू|शुरू|ऑन|स्टार्ट) ${HI_DO}|(?:चालू|शुरू|ऑन|स्टार्ट) ${HI_DO} ${NOUN})$`,
   'u',
 );
-/** A lone stop word (the words `assistant-sales` already reads as "no thanks"). */
-const BARE = new RegExp(
-  `^(?:stop(?: it| messages?| messaging| sending)?|stopp|unsubscribe|unsub|opt ?out|(?:band|bandh|bas) ${ROM_DO}|(?:बंद|बस) ${HI_DO}|रुको)$`,
-  'u',
-);
+/**
+ * No more offers or invites, in the ways people write it (review 2026-12-25: our footer and the policy pages promise that we stop at once
+ * when asked): "stop", "स्टॉप", "stop karo", "STOP STOP", "message band karo", "मैसेज मत भेजो", "offers nahi chahiye". Always the whole message;
+ * `beginsWithStop` is the wider rule for somebody a campaign wrote to.
+ */
+const STOP_WORD = '(?:stop|stopp|sttop|स्टॉप|स्टाप|स्टोप)';
+const SHUT = '(?:band|bandh|bund|बंद)';
+const DO = `(?:${ROM_DO.slice(3, -1)}|kr do|kr|krna|karen|kar dena|${HI_DO.slice(3, -1)}|कर|कर देना)`;
+/** What a campaign is, in people's words; after `normalise`, so "ऑफ़र" is "ऑफर" and "सन्देश" is "संदेश". */
+const OFFER =
+  '(?:messages?|messeges?|mesages?|massages?|msgs?|sms|offers?|promotions?|promos?|marketing|ads?|invites?|invitations?|मैसेज\\S*|मेसेज\\S*|संदेश\\S*|एसएमएस|ऑफर\\S*|प्रचार|विज्ञापन\\S*|न्योता|न्योते)';
+const SEND = '(?:bhejo|bhejna|bhejiye|bhejiyega|bheje|bhejen|bhej|भेजो|भेजना|भेजिए|भेजिये|भेजें|भेजे)';
+const NOT = '(?:mat|mt|na|मत|ना|न)';
+const NOT_WANTED =
+  '(?:nahi|nahin|nai|nhi|nahee|नहीं|नही) (?:chahiye|chahie|chaiye|chahiya|chaahiye|चाहिए|चाहिये)';
+const BARE = [
+  `${STOP_WORD}(?: ${STOP_WORD})*(?: ${DO})?`,
+  `${STOP_WORD}(?: it| this| messaging| sending(?: me)?)?(?: ${OFFER})?`,
+  `(?:unsubscribe|unsub|opt ?out)(?: from)?(?: ${OFFER})?`,
+  `no more ${OFFER}`,
+  `(?:${OFFER} )?(?:${SHUT}|bas|बस) ${DO}(?: ${OFFER})?`,
+  `${OFFER} (?:${SHUT}|${STOP_WORD})(?: ${DO})?`,
+  `(?:${OFFER} )?${NOT} ${SEND}(?: ${OFFER})?`,
+  `${OFFER} ${NOT_WANTED}`,
+  'ruko',
+  'रुको',
+].map((p) => new RegExp(`^${p}$`, 'u'));
 
 /** What a WhatsApp text means for the person's WhatsApp updates; `null` = an ordinary message. */
 export function classifyOptMessage(text: string): OptMessage | null {
@@ -92,6 +131,20 @@ export function classifyOptMessage(text: string): OptMessage | null {
   if (t === '' || t.length > MAX_LENGTH) return null;
   if (EN_OFF.test(t) || ROM_OFF.test(t) || HI_OFF.test(t)) return 'stop_notifications';
   if (EN_ON.test(t) || ROM_ON.test(t) || HI_ON.test(t)) return 'start_notifications';
-  if (BARE.test(t)) return 'bare_stop';
+  if (BARE.some((p) => p.test(t))) return 'bare_stop';
   return null;
+}
+
+/** A message this short that begins with a stop word is a stop, when it answers a campaign. */
+const SHORT_WORDS = 5;
+const FIRST_WORD = /^(?:stop\w*|sttop|स्टॉप|स्टाप|स्टोप|unsub\w*|band|bandh|bund|बंद|mat|मत|ruko|रुको)$/u;
+
+/**
+ * The wider rule for a number that got a campaign message in the last 30 days: "stop yaar kaun ho" ends the offers too. An eager stop is the
+ * safe mistake there, and the reply says what still comes. Never used for anybody else: "stop, galat part bheja" is about an order.
+ */
+export function beginsWithStop(text: string): boolean {
+  if (text.length > MAX_LENGTH * 3) return false;
+  const words = normalise(text).split(' ');
+  return words.length <= SHORT_WORDS && FIRST_WORD.test(words[0] ?? '');
 }

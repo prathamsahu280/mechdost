@@ -1,7 +1,8 @@
 /**
  * Telephone area codes of Chhattisgarh without the leading 0 (sarkaritel.com, "STD codes Chhattisgarh", read 2026-12-25; Raipur 771 and
- * Durg 788 have three digits, everybody else four). They matter for one thing: a landline written without its 0 has ten digits and
- * begins like a mobile number, so an imported list could write to a stranger (`readMobile`, `whatsapp-campaign.ts`).
+ * Durg 788 have three digits, everybody else four; one source: the government's own list, National Numbering Plan 2003, annex II, could not
+ * be opened that day). They matter for one thing: a landline written without its 0 has ten digits and begins like a mobile number, so an
+ * imported list could write to a stranger. The code alone decides nothing: the digit behind it does (`landlineRule`, `whatsapp-campaign.ts`).
  */
 export const CG_STD_CODES: readonly string[] = [
   '771',

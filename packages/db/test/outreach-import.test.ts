@@ -1,8 +1,11 @@
 /** `pnpm db:outreach:import` (runbook whatsapp-campaigns.md): what it takes, what it refuses, and that a number is never printed. */
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { eq, sql } from 'drizzle-orm';
-import { outreachArgs, runOutreachImport, type OutreachArgs } from '../src/outreach-import';
-import { applyWhatsAppOptMessage, createCampaign, type Tx } from '../src/repo';
+import { insideRepository, outreachArgs, runOutreachImport, type OutreachArgs } from '../src/outreach-import';
+import { applyWhatsAppOptMessage, createCampaign, grantRole, syncRbacCatalogue, type Tx } from '../src/repo';
 import * as s from '../src/schema';
 import { createTestDb, type TestDb } from '../src/testing';
 
@@ -18,6 +21,8 @@ const ARGV = [
   'list.csv',
   '--phone-column',
   'Mobile Number',
+  '--staff-phone',
+  '+919812300001',
 ];
 const args = (over: Partial<OutreachArgs> = {}): OutreachArgs => {
   const parsed = outreachArgs(ARGV);
@@ -35,12 +40,18 @@ const CSV = [
   '6,Maybe,7752412345',
   '7,Account,9876543212',
   '8,Said stop,9876543213',
+  '9,Cut,98765',
 ].join('\r\n');
 
 beforeAll(async () => {
   ({ db, client } = await createTestDb());
-  const [u] = await db.insert(s.users).values({ firebaseUid: 'oi-owner' }).returning();
+  await syncRbacCatalogue(t());
+  const [u] = await db
+    .insert(s.users)
+    .values({ firebaseUid: 'oi-owner', phone: '+919812300001', phoneVerifiedAt: new Date() })
+    .returning();
   owner = u!.id;
+  await grantRole(t(), { userId: owner, role: 'super_admin', grantedBy: null });
   await db.insert(s.users).values({ firebaseUid: 'oi-1', phone: '+919876543212' });
   await applyWhatsAppOptMessage(t(), { phone: '+919876543213', message: 'bare_stop' });
 });
@@ -48,7 +59,9 @@ afterAll(async () => {
   await client.close();
 });
 beforeEach(async () => {
-  await db.execute(sql`truncate wa_campaign_events, wa_campaign_recipients, wa_campaigns`);
+  await db.execute(
+    sql`truncate wa_campaign_events, wa_campaign_reached, wa_campaign_recipients, wa_campaigns`,
+  );
   await createCampaign(t(), {
     input: {
       title: 'Invite to mechanics',
@@ -112,11 +125,14 @@ describe('the import', () => {
     expect(await people()).toHaveLength(0);
     const wet = await runOutreachImport(t(), args({ apply: true }), CSV);
     for (const out of [dry.lines.join('\n'), wet.lines.join('\n')]) {
-      expect(out).toContain('8 rows, 4 different mobile numbers');
+      expect(out).toMatch(/ 9 {2}rows in all/u);
+      expect(out).toMatch(/ 4 {2}different valid mobile numbers/u);
       expect(out).toMatch(/ 1 {2}rows without a number/u);
-      expect(out).toMatch(/ 2 {2}not a mobile number for certain/u);
-      expect(out).toMatch(/ 2 {2}of these read like a landline/u);
-      expect(out).toMatch(/ 1 {2}twice in the file/u);
+      expect(out).toMatch(/ 2 {2}left out as a possible landline:/u);
+      expect(out).toMatch(/ 2 {4}an area code of Chhattisgarh/u);
+      expect(out).toMatch(/ 0 {4}written like a landline of another state/u);
+      expect(out).toMatch(/ 1 {2}left out as malformed/u);
+      expect(out).toMatch(/ 1 {2}the same number again/u);
       expect(out).toMatch(/ 1 {2}said STOP/u);
       expect(out).toMatch(/ 1 {2}have an account/u);
       expect(out).toMatch(/ 2 {2}(?:would be added|ADDED)/u);
@@ -124,6 +140,10 @@ describe('the import', () => {
       expect(out).not.toMatch(/Ramesh|Suresh/u);
     }
     expect((await people()).map((p) => p.phone).sort()).toEqual(['+919876543210', '+919876543211']);
+    // Who did it stands on every row and in the audit log.
+    expect((await people()).every((p) => p.createdBy === owner)).toBe(true);
+    const built = (await db.select().from(s.auditLog)).filter((a) => a.action === 'wa_campaign.list_built');
+    expect(built.at(-1)).toMatchObject({ actorUserId: owner, actorRole: 'staff' });
     // Neither the names nor anything else of the file is in the database.
     expect(JSON.stringify([await people(), await db.select().from(s.waCampaigns)])).not.toMatch(
       /Ramesh|Suresh/u,
@@ -144,6 +164,40 @@ describe('the import', () => {
     const out = await runOutreachImport(t(), args({ apply: true, keepLookalikes: true }), CSV);
     expect(out.lines.join('\n')).toMatch(/ 3 {2}ADDED/u);
     expect((await people()).map((p) => p.phone)).toContain('+917752412345');
+  });
+
+  it('only an owner can do it', async () => {
+    const [u] = await db
+      .insert(s.users)
+      .values({ firebaseUid: 'oi-marketing', phone: '+919812300002', phoneVerifiedAt: new Date() })
+      .returning();
+    await grantRole(t(), { userId: u!.id, role: 'marketing', grantedBy: owner });
+    await expect(runOutreachImport(t(), args({ staffPhone: '+919812300002' }), CSV)).rejects.toMatchObject({
+      code: 'NO_PERMISSION',
+    });
+    await expect(runOutreachImport(t(), args({ staffPhone: '+919812300003' }), CSV)).rejects.toMatchObject({
+      code: 'NO_ACCOUNT',
+    });
+    expect(await people()).toHaveLength(0);
+  });
+
+  it('a file inside a Git folder is refused, also through a link; one outside is read', () => {
+    // This test file itself lies in the repository.
+    expect(insideRepository('test/outreach-import.test.ts')).toBe(true);
+    const outside = mkdtempSync(join(tmpdir(), 'outreach-'));
+    try {
+      const file = join(outside, 'list.csv');
+      writeFileSync(file, 'x');
+      expect(insideRepository(file)).toBe(false);
+      mkdirSync(join(outside, 'clone', '.git'), { recursive: true });
+      writeFileSync(join(outside, 'clone', 'list.csv'), 'x');
+      expect(insideRepository(join(outside, 'clone', 'list.csv'))).toBe(true);
+      // A junction (Windows) or link that leads into it.
+      symlinkSync(join(outside, 'clone'), join(outside, 'shortcut'), 'junction');
+      expect(insideRepository(join(outside, 'shortcut', 'list.csv'))).toBe(true);
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
   });
 
   it('a column that is not there is said, not guessed', async () => {

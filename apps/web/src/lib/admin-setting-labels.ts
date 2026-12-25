@@ -83,6 +83,7 @@ export const SETTING_LABEL = {
   'notifications.campaign_window_from_hour': 'api_set_notifications_campaign_window_from_hour',
   'notifications.campaign_window_to_hour': 'api_set_notifications_campaign_window_to_hour',
   'notifications.campaign_failed_pause_percent': 'api_set_notifications_campaign_failed_pause_percent',
+  'notifications.campaign_stopped_pause_percent': 'api_set_notifications_campaign_stopped_pause_percent',
   'notifications.campaign_limit_percent': 'api_set_notifications_campaign_limit_percent',
   'notifications.campaign_list_keep_days': 'api_set_notifications_campaign_list_keep_days',
   'notifications.campaign_price_millipaise': 'api_set_notifications_campaign_price_millipaise',

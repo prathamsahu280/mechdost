@@ -23,6 +23,10 @@ coverage/
 *firebase-adminsdk*.json
 .claude/settings.local.json
 
+# lists of numbers never belong here (docs/runbooks/whatsapp-campaigns.md); the tracked sheets stand in folders
+/*.csv
+/*.xlsx
+
 # test artefacts
 playwright-report/
 test-results/

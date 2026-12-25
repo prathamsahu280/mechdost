@@ -5,8 +5,11 @@
  */
 import { createHmac, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { eq, sql } from '@mechdost/db/testing';
+import { eq, sql, TEST_KEYRING } from '@mechdost/db/testing';
+import { NO_DAILY_LIMIT } from '@mechdost/shared/whatsapp-campaign';
 import {
+  configureNumberIndex,
+  type CampaignHealth,
   createCampaign,
   ensureUser,
   enqueueNotification,
@@ -28,7 +31,8 @@ import {
 } from '@mechdost/shared/admin-campaigns-api';
 import { ROLES, type RoleKey } from '@mechdost/shared/rbac';
 import { ChannelError, dispatchOnce, type ChannelAdapter } from '../src/notify/dispatcher';
-import { campaignHealth } from '../src/notify/wa-campaigns';
+import { campaignHealth, pictureReady } from '../src/notify/wa-campaigns';
+import { optReplyText } from '../src/notify/wa-optout';
 import { createWhatsAppAdapter } from '../src/notify/whatsapp';
 import { setLogSink } from '../src/logger';
 import { bearer, buildApp } from './helpers';
@@ -82,13 +86,14 @@ async function sending(count: number) {
   await importCampaignList(t(), {
     key: c.key,
     phones,
+    staffUserId: owner.id,
     dryRun: false,
   });
-  const [row] = await ctx.db.select().from(s.waCampaigns).where(eq(s.waCampaigns.id, c.id));
+  await tested(c.id);
   await moveCampaign(t(), {
     id: c.id,
     action: 'start',
-    version: row!.version,
+    version: (await campaign(c.id)).version,
     staffUserId: owner.id,
     now: at('09:30'),
   });
@@ -97,8 +102,36 @@ async function sending(count: number) {
   await ctx.db.update(s.notificationOutbox).set({ nextAttemptAt: new Date(Date.now() - 1_000) });
   return { ...c, phones };
 }
-const sweep = (now: Date) =>
-  runCampaignSweep(t(), { now, health: () => Promise.resolve({ quality: 0, tierLimit: null }) });
+/** The owner had the message on their own phone days ago. */
+async function tested(id: string) {
+  await ctx.db.update(s.waCampaigns).set({ tests: 1 }).where(eq(s.waCampaigns.id, id));
+  await ctx.db.insert(s.notificationOutbox).values({
+    channel: 'whatsapp',
+    templateKey: INVITE,
+    locale: 'hi',
+    dedupeKey: `campaign_test:${id}:1`,
+    payload: {},
+    status: 'sent',
+    sentAt: new Date('2026-12-20T10:00:00+05:30'),
+  });
+}
+/** What Meta says about our number; null = it does not answer. */
+let meta: CampaignHealth | null = null;
+const ready = { quality: 0, tierLimit: NO_DAILY_LIMIT };
+let pictureThere = true;
+/** Everything the code would have sent into the world. Nothing leaves this machine: the global `fetch` is this list. */
+const world: { url: string; body: string }[] = [];
+const replies = () =>
+  world.flatMap(({ body }) => {
+    const m = JSON.parse(body === '' ? '{}' : body) as { to?: string; text?: { body?: string } };
+    return m.text?.body ? [{ to: m.to, body: m.text.body }] : [];
+  });
+/** The messages to people on a list, without the owners' own tests. */
+const queuedRows = async () =>
+  (await ctx.db.select().from(s.notificationOutbox)).filter((r) => !r.dedupeKey.startsWith('campaign_test:'));
+/** The next try is due, whatever the back-off said. */
+const due = () => ctx.db.update(s.notificationOutbox).set({ nextAttemptAt: new Date(Date.now() - 1_000) });
+const sweep = (now: Date) => runCampaignSweep(t(), { now, health: () => Promise.resolve(meta) });
 const campaign = async (id: string) =>
   (await ctx.db.select().from(s.waCampaigns).where(eq(s.waCampaigns.id, id)))[0]!;
 const statuses = async (id: string) => {
@@ -138,6 +171,19 @@ const hook = (raw: unknown) => {
     },
   });
 };
+/** A text message of this person, as Meta delivers it. */
+const typed = (phone: string, body: string) =>
+  news('messages', {
+    messages: [
+      {
+        id: `wamid.${randomUUID()}`,
+        from: phone.slice(1),
+        timestamp: String(Math.floor(Date.now() / 1000)),
+        type: 'text',
+        text: { body },
+      },
+    ],
+  });
 const news = (field: string, value: unknown, time = 1_798_000_000) => ({
   object: 'whatsapp_business_account',
   entry: [{ id: '102290129340398', time, changes: [{ field, value }] }],
@@ -147,6 +193,7 @@ beforeAll(async () => {
   // The invite is refused from 6 January 2027 on, and the sender and the routes read the clock themselves: these tests live before it.
   vi.useFakeTimers({ toFake: ['Date'], now: at('10:05') });
   ctx = await buildApp({
+    campaigns: { health: () => Promise.resolve(meta), pictureReady: () => Promise.resolve(pictureThere) },
     env: {
       WHATSAPP_ENABLED: 'on',
       WHATSAPP_PHONE_NUMBER_ID: '123456789012345',
@@ -158,11 +205,22 @@ beforeAll(async () => {
   owner = await staff('super_admin');
 });
 afterAll(() => {
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 beforeEach(async () => {
   vi.setSystemTime(at('10:05'));
-  await ctx.db.execute(sql`truncate wa_campaign_events, wa_campaign_recipients, wa_campaigns`);
+  meta = ready;
+  pictureThere = true;
+  world.length = 0;
+  vi.stubGlobal('fetch', (url: string | URL | Request, init?: RequestInit) => {
+    const href = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
+    world.push({ url: href, body: typeof init?.body === 'string' ? init.body : '' });
+    return Promise.resolve(Response.json({ messages: [{ id: `wamid.OUT${String(world.length)}` }] }));
+  });
+  await ctx.db.execute(
+    sql`truncate wa_campaign_events, wa_campaign_reached, wa_campaign_recipients, wa_campaigns`,
+  );
   for (const table of ['notification_outbox', 'whatsapp_optouts', 'notifications', 'webhook_events'])
     await ctx.db.execute(sql`delete from ${sql.raw(table)}`);
   await saveWhatsAppTemplateStatuses(t(), { [INVITE]: { en: 'approved', hi: 'approved' } });
@@ -226,15 +284,86 @@ describe('from the batch to Meta', () => {
     ]);
   });
 
-  it('a passing error of Meta is tried again like any message', async () => {
+  it('a plain refusal "not now" is tried again like any message', async () => {
     const c = await sending(1);
-    const meta = fakeAdapter((_, nth) => (nth === 1 ? new ChannelError('retry', 'meta_131000') : 'ok'));
-    await dispatch(meta.adapter);
-    await ctx.db.update(s.notificationOutbox).set({ nextAttemptAt: new Date(Date.now() - 1_000) });
-    await dispatch(meta.adapter);
-    expect(meta.sent).toHaveLength(2);
+    const fake = fakeAdapter((_, nth) => (nth === 1 ? new ChannelError('retry', 'meta_429') : 'ok'));
+    await dispatch(fake.adapter);
+    await due();
+    await dispatch(fake.adapter);
+    expect(fake.sent).toHaveLength(2);
     await sweep(at('10:06'));
     expect(await statuses(c.id)).toEqual({ sent: 1 });
+  });
+
+  /** Review 2026-12-25, blocker: Meta may have taken the message while its gateway answers with an error page. */
+  it.each([
+    ['502 with a page of HTML', () => new Response('<html>Bad Gateway</html>', { status: 502 })],
+    ['504 with nothing', () => new Response('', { status: 504 })],
+    ['500 with code 1', () => Response.json({ error: { code: 1, message: 'x' } }, { status: 500 })],
+    ['500 with code 131000', () => Response.json({ error: { code: 131_000 } }, { status: 500 })],
+    ['200 without an id', () => Response.json({})],
+  ])('%s: one post for one person, also after a pause and a resume', async (_, answer) => {
+    const c = await sending(1);
+    const posts: string[] = [];
+    const real = createWhatsAppAdapter(
+      { phoneNumberId: '1', accessToken: 'x', apiVersion: 'v23.0' },
+      {
+        fetchImpl: ((_url: string, init: RequestInit) => {
+          posts.push(init.body as string);
+          return Promise.resolve(answer());
+        }) as unknown as typeof fetch,
+      },
+    );
+    await dispatch(real);
+    await due();
+    await dispatch(real);
+    expect(posts).toHaveLength(1);
+    await moveCampaign(t(), { id: c.id, action: 'pause', staffUserId: owner.id, now: at('10:20') });
+    const { version } = await campaign(c.id);
+    await moveCampaign(t(), { id: c.id, action: 'resume', version, staffUserId: owner.id, now: at('11:20') });
+    await sweep(at('11:21'));
+    await due();
+    await dispatch(real, at('11:25'));
+    expect(posts).toHaveLength(1);
+    const detail = await ctx.app.request(`/v1/admin/campaigns/${c.id}`, { headers: owner.headers });
+    expect(CampaignDetailDto.parse(await detail.json()).failures).toEqual([
+      { reason: 'send_unknown', count: 1 },
+    ]);
+  });
+
+  it('a sender that died with the message, and then no key for the opt-out list: still one post at most', async () => {
+    await sending(1);
+    await ctx.db.update(s.notificationOutbox).set({ lastError: 'lease_expired', attempts: 1 });
+    const fake = fakeAdapter();
+    configureNumberIndex(null, () => undefined);
+    try {
+      await dispatch(fake.adapter);
+    } finally {
+      configureNumberIndex(TEST_KEYRING);
+    }
+    await due();
+    await dispatch(fake.adapter);
+    expect(fake.sent).toHaveLength(0);
+    expect((await queuedRows())[0]).toMatchObject({ status: 'failed', lastError: 'send_unknown' });
+  });
+
+  it('a STOP while the sender already holds the row: that person gets nothing', async () => {
+    const c = await sending(2);
+    const [first, second] = c.phones;
+    const fake = fakeAdapter();
+    // Both rows are claimed in one go. While the first is on its way to Meta, the second person writes STOP.
+    const during: ChannelAdapter = {
+      channel: 'whatsapp',
+      send: async (row) => {
+        const other = row.recipient === first ? second! : first!;
+        if (fake.sent.length === 0) expect((await hook(typed(other, 'स्टॉप'))).status).toBe(200);
+        return fake.adapter.send(row);
+      },
+    };
+    await dispatch(during);
+    expect(fake.sent).toHaveLength(1);
+    await sweep(at('10:06'));
+    expect(await statuses(c.id)).toEqual({ sent: 1, opted_out: 1 });
   });
 
   it('after the hours nothing goes out; an order update beside it does', async () => {
@@ -482,6 +611,70 @@ describe('what Meta tells us', () => {
     expect(warned.map((l) => (JSON.parse(l) as { count: number }).count)).toEqual([2]);
   });
 
+  it('a delivery of more than 1 MB is read (Meta: up to 3 MB), and the STOP at its end counts; the signature still decides', async () => {
+    const { phones } = await sending(1);
+    const receipts = Array.from({ length: 900 }, (_, i) => ({
+      id: `wamid.${'x'.repeat(200)}${String(i)}`,
+      status: 'delivered',
+      timestamp: '1798000000',
+      note: 'y'.repeat(1_300),
+    }));
+    const stop = typed(phones[0]!, 'STOP').entry[0]!.changes[0]!.value as { messages: unknown[] };
+    const large = news('messages', { statuses: receipts, messages: stop.messages });
+    expect(JSON.stringify(large).length).toBeGreaterThan(1024 * 1024);
+    const unsigned = await ctx.app.request('/webhooks/whatsapp', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-hub-signature-256': `sha256=${'0'.repeat(64)}` },
+      body: JSON.stringify(large),
+    });
+    expect(unsigned.status).toBe(401);
+    expect(await marketingOptedOut(t(), phones[0]!)).toBe(false);
+    expect((await hook(large)).status).toBe(200);
+    expect(await marketingOptedOut(t(), phones[0]!)).toBe(true);
+    // Past Meta's own limit it is not Meta.
+    expect((await hook(news('messages', { statuses: [{ note: 'z'.repeat(3 * 1024 * 1024) }] }))).status).toBe(
+      413,
+    );
+  });
+
+  it('answers a STOP in the language of the message, and takes any short "stop …" for one there', async () => {
+    const c = await sending(4);
+    const fake = fakeAdapter();
+    await dispatch(fake.adapter);
+    const [a, b, d, e] = c.phones;
+    for (const [phone, text] of [
+      [a, 'STOP'],
+      [b, 'stop, galat part bheja'],
+      [d, 'मैसेज मत भेजो'],
+    ] as const) {
+      await hook(typed(phone!, text));
+      expect(await marketingOptedOut(t(), phone!), text).toBe(true);
+      // The invite was in Hindi, so is the answer.
+      expect(replies().at(-1), text).toEqual({ to: phone!.slice(1), body: optReplyText('hi', 'bare') });
+    }
+    // An ordinary question of somebody on the list is a question.
+    const said = replies().length;
+    await hook(typed(e!, 'kaise judna hai'));
+    expect(await marketingOptedOut(t(), e!)).toBe(false);
+    expect(replies()).toHaveLength(said);
+    // And "stop, galat part bheja" of somebody no campaign wrote to goes to the team, not to the list of stops.
+    await hook(typed('+919812345670', 'stop, galat part bheja'));
+    expect(await marketingOptedOut(t(), '+919812345670')).toBe(false);
+  });
+
+  it('a restriction with empty fields beside it is still a restriction; news nobody can read is said in the log', async () => {
+    const c = await sending(2);
+    await hook(news('account_update', { event: 'ACCOUNT_RESTRICTION', ban_info: null, current_limit: null }));
+    expect(await campaign(c.id)).toMatchObject({ status: 'paused', reason: 'account_restricted' });
+    const lines: string[] = [];
+    setLogSink((line) => lines.push(line));
+    await hook(news('account_update', { event: { name: 'x' }, phone: '919812345670' }));
+    setLogSink(() => undefined);
+    const [unread] = lines.filter((l) => l.includes('wa_news_unread'));
+    expect(JSON.parse(unread!)).toMatchObject({ field: 'account_update', unread: 'event' });
+    expect(unread).not.toContain('9812345670');
+  });
+
   it('a restricted account pauses; the same news delivered again does not undo a person’s Resume', async () => {
     const c = await sending(5);
     const restricted = news('account_update', {
@@ -540,34 +733,128 @@ describe('what Meta tells us', () => {
 });
 
 describe('Meta’s rating and daily limit, asked before a batch', () => {
-  const health = (phone: unknown, more: unknown = {}) => {
+  const NEW = 'whatsapp_business_manager_messaging_limit';
+  const OLD = 'messaging_limit_tier';
+  /** Meta with these fields; a field that is not there is not in the answer, `null` = that request fails. */
+  const number = (fields: Record<string, string | null>) => {
     const urls: string[] = [];
     const fetchImpl = ((url: string) => {
       urls.push(url);
-      const answer = url.includes('debug_token') ? {} : url.includes('business_manager') ? more : phone;
-      return Promise.resolve(new Response(JSON.stringify(answer)));
+      const asked = new URL(url).searchParams.get('fields')!.split(',');
+      if (asked.some((f) => fields[f] === null)) return Promise.resolve(new Response('', { status: 500 }));
+      return Promise.resolve(
+        Response.json(Object.fromEntries(asked.flatMap((f) => (fields[f] ? [[f, fields[f]]] : [])))),
+      );
     }) as unknown as typeof fetch;
     return {
       urls,
       ask: campaignHealth({ phoneNumberId: '1', accessToken: 'x', apiVersion: 'v23.0' }, fetchImpl),
     };
   };
+  const GOOD = { quality_rating: 'GREEN', status: 'CONNECTED', [NEW]: 'TIER_250' };
 
-  it('reads both, also under the new name of the limit, and asks at most every five minutes', async () => {
-    const old = health({ quality_rating: 'YELLOW', messaging_limit_tier: 'TIER_2K', status: 'CONNECTED' });
+  it('asks for the rating and the limit apart, the new name of the limit first, at most every five minutes', async () => {
+    const n = number(GOOD);
+    expect(await n.ask()).toEqual({ quality: 0, tierLimit: 250 });
+    expect(n.urls.map((u) => new URL(u).searchParams.get('fields')).sort()).toEqual([
+      'quality_rating,status',
+      NEW,
+    ]);
+    await n.ask();
+    expect(n.urls).toHaveLength(2);
+    vi.setSystemTime(at('10:11'));
+    await n.ask();
+    expect(n.urls).toHaveLength(4);
+  });
+
+  it('falls back to the old name, and knows "no limit"', async () => {
+    const old = number({ ...GOOD, [NEW]: '', [OLD]: 'TIER_2K', quality_rating: 'YELLOW' });
     expect(await old.ask()).toEqual({ quality: 1, tierLimit: 2_000 });
-    const calls = old.urls.length;
-    await old.ask();
-    expect(old.urls).toHaveLength(calls);
-    const renamed = health(
-      { quality_rating: 'GREEN', status: 'CONNECTED' },
-      { whatsapp_business_manager_messaging_limit: 'TIER_250' },
-    );
-    expect(await renamed.ask()).toEqual({ quality: 0, tierLimit: 250 });
-    expect(await health({ quality_rating: 'UNKNOWN', status: 'FLAGGED' }).ask()).toEqual({
-      quality: 2,
-      tierLimit: null,
+    expect(await number({ ...GOOD, [NEW]: 'TIER_UNLIMITED' }).ask()).toEqual({
+      quality: 0,
+      tierLimit: NO_DAILY_LIMIT,
     });
+    expect(await number({ ...GOOD, quality_rating: 'UNKNOWN', status: 'FLAGGED' }).ask()).toMatchObject({
+      quality: 2,
+    });
+  });
+
+  it('no answer to either of the two is no answer at all, and is asked again at once', async () => {
+    for (const broken of [
+      { quality_rating: null },
+      { [NEW]: null, [OLD]: null },
+      { [NEW]: 'TIER_OF_TOMORROW', [OLD]: '' },
+    ]) {
+      const n = number({ ...GOOD, ...broken });
+      expect(await n.ask()).toBeNull();
+      const asked = n.urls.length;
+      expect(await n.ask()).toBeNull();
+      expect(n.urls.length).toBe(asked * 2);
+    }
+  });
+
+  it('while Meta does not answer no batch starts, and the owner sees why', async () => {
+    const c = await createCampaign(t(), { input: body, staffUserId: owner.id });
+    await importCampaignList(t(), {
+      key: c.key,
+      phones: ['+919811111301', '+919811111302'],
+      staffUserId: owner.id,
+      dryRun: false,
+    });
+    await tested(c.id);
+    const { version } = await campaign(c.id);
+    await moveCampaign(t(), { id: c.id, action: 'start', version, staffUserId: owner.id, now: at('09:30') });
+    meta = null;
+    await sweep(at('10:00'));
+    expect(await queuedRows()).toHaveLength(0);
+    const read = async () => {
+      const res = await ctx.app.request(`/v1/admin/campaigns/${c.id}`, { headers: owner.headers });
+      return CampaignDetailDto.parse(await res.json());
+    };
+    expect(await read()).toMatchObject({
+      status: 'sending',
+      held: 'meta_silent',
+      plan: { dailyLimit: null },
+    });
+    meta = { quality: 0, tierLimit: 250 };
+    await sweep(at('10:01'));
+    expect(await queuedRows()).toHaveLength(2);
+    expect(await read()).toMatchObject({ held: null, plan: { dailyLimit: 250, perDay: 175 } });
+  });
+});
+
+describe('the picture, before a campaign starts', () => {
+  const ask = async (url: string, answer: () => Response | Promise<Response>) => {
+    const asked: { url: string; method: string | undefined; redirect: string | undefined }[] = [];
+    const ok = await pictureReady(url, ((u: string, init: RequestInit) => {
+      asked.push({ url: u, method: init.method, redirect: init.redirect });
+      return Promise.resolve(answer());
+    }) as unknown as typeof fetch);
+    return { ok, asked };
+  };
+  const PICTURE = 'https://mechdost.com/wa/outreach/mechanic-invite-hi.png';
+  const image =
+    (type: string, status = 200) =>
+    () =>
+      new Response(null, { status, headers: { 'content-type': type } });
+
+  it('is there when our own site answers 200 with a picture; asked with HEAD, no redirect followed', async () => {
+    expect(await ask(PICTURE, image('image/png'))).toEqual({
+      ok: true,
+      asked: [{ url: PICTURE, method: 'HEAD', redirect: 'error' }],
+    });
+    expect((await ask(PICTURE, image('text/html'))).ok).toBe(false);
+    expect((await ask(PICTURE, image('image/png', 404))).ok).toBe(false);
+    expect((await ask(PICTURE, () => Promise.reject(new Error('down')))).ok).toBe(false);
+  });
+
+  it('no other host is ever asked', async () => {
+    for (const url of [
+      'http://mechdost.com/a.png',
+      'https://mechdost.com.evil.example/a.png',
+      'https://169.254.169.254/a.png',
+    ])
+      expect(await ask(url, image('image/png')), url).toEqual({ ok: false, asked: [] });
   });
 });
 
@@ -647,6 +934,7 @@ describe('the admin routes', () => {
     await importCampaignList(t(), {
       key,
       phones,
+      staffUserId: owner.id,
       dryRun: false,
     });
     const read = async () => {
@@ -657,16 +945,32 @@ describe('the admin routes', () => {
       return CampaignDetailDto.parse(JSON.parse(text));
     };
     const press = async (action: string) => {
-      const res = await call(`/${id}/${action}`, owner.headers, 'POST', { version: (await read()).version });
+      const free = action === 'pause' || action === 'stop';
+      const seen = free ? {} : { version: (await read()).version };
+      const res = await call(`/${id}/${action}`, owner.headers, 'POST', seen);
       expect(res.status, action).toBe(200);
       return (await read()).status;
+    };
+    const refused = async (action: string, json: object) => {
+      const res = await call(`/${id}/${action}`, owner.headers, 'POST', json);
+      expect(res.status, action).toBe(422);
+      return ((await res.json()) as { error: { code: string } }).error.code;
     };
     const pace = { batchSize: 60, windowFromHour: 11, windowToHour: 17, skipDates: ['2027-01-26'] };
     const edited = await call(`/${id}`, owner.headers, 'PATCH', { version: (await read()).version, ...pace });
     expect(edited.status).toBe(200);
-    expect(await read()).toMatchObject({ ...pace, status: 'ready', startProblems: [] });
+    expect(await read()).toMatchObject({ ...pace, status: 'ready', startProblems: ['not_tested'] });
+    expect(await refused('start', { version: (await read()).version })).toBe('CAMPAIGN_NOT_TESTED');
     expect((await call(`/${id}/test`, owner.headers, 'POST', { language: 'hi' })).status).toBe(200);
     expect(await ctx.db.select().from(s.notificationOutbox)).toHaveLength(1);
+    await due();
+    await dispatch(fakeAdapter().adapter);
+    expect(await read()).toMatchObject({ startProblems: [] });
+    // The picture has to be on the site, and the version is needed for everything but Pause and End.
+    pictureThere = false;
+    expect(await refused('start', { version: (await read()).version })).toBe('CAMPAIGN_PICTURE');
+    pictureThere = true;
+    expect(await refused('start', {})).toBe('CAMPAIGN_VERSION');
     expect(await press('start')).toBe('sending');
     expect(await press('pause')).toBe('paused');
     expect(await press('resume')).toBe('sending');

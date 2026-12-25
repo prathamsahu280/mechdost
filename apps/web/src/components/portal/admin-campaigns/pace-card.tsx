@@ -100,8 +100,8 @@ export function PaceCard({ c, onSaved }: { c: CampaignDetail; onSaved: () => Pro
               })}
             </div>
           ) : null}
-          {c.heldDailyLimit ? (
-            <div className="font-bold">{t('pace_held')}</div>
+          {c.held ? (
+            <div className="font-bold">{t(c.held === 'daily_limit' ? 'pace_held' : 'pace_silent')}</div>
           ) : c.nextBatchAt ? (
             <div>{t('pace_next', { when: formatDateTimeIst(c.nextBatchAt, locale) })}</div>
           ) : null}

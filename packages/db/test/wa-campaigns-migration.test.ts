@@ -1,5 +1,5 @@
 /**
- * Migration 0184 by hand (spec 10 "Campaigns"): over a database at 0182, twice, and over a fresh one that already has it. It lands with its
+ * Migration 0183 by hand (spec 10 "Campaigns"): over a database at 0182, twice, and over a fresh one that already has it. It lands with its
  * tables closed, never opens them again, and touches no row that was there.
  */
 import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -15,7 +15,7 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { createTestDb, migrationsFolder } from '../src/testing';
 
-const text = readFileSync(join(migrationsFolder, '0184_wa_campaigns.sql'), 'utf8');
+const text = readFileSync(join(migrationsFolder, '0183_wa_campaigns.sql'), 'utf8');
 const TABLES = ['wa_campaign_events', 'wa_campaign_reached', 'wa_campaign_recipients', 'wa_campaigns'];
 
 const closed = async (client: PGlite) => {
@@ -72,9 +72,9 @@ describe('over a fresh database that has it', () => {
   it('changes nothing, and the history stays append-only', async () => {
     const { client } = await createTestDb();
     await client.query(
-      `insert into wa_campaigns (key, title, template_key, audience, consent_basis, consent_note, language, link_source,
+      `insert into wa_campaigns (key, title, template_key, once_group, audience, consent_basis, consent_note, language, link_source,
          link_medium, link_campaign, link_content, batch_size, window_from_hour, window_to_hour)
-       values ('kept-1', 'Kept', 'x.y', 'imported_list', 'number_given_to_us', 'They gave them.', 'hi', 'a', 'b', 'c', '', 50, 10, 19)`,
+       values ('kept-1', 'Kept', 'x.y', 'some_group', 'imported_list', 'number_given_to_us', 'They gave them.', 'hi', 'a', 'b', 'c', '', 50, 10, 19)`,
     );
     await client.query(
       `insert into wa_campaign_events (campaign_id, kind) select id, 'created' from wa_campaigns`,

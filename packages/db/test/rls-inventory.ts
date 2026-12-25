@@ -252,7 +252,7 @@ const USTAAD_NONE = [
   'whatsapp_ai_replies',
   // WhatsApp updates opt-outs of numbers with no account (migration 0165): API and worker only.
   'whatsapp_optouts',
-  // WhatsApp campaigns, the numbers they go to and their history (migration 0184): API, worker and the import command only.
+  // WhatsApp campaigns, the numbers they go to and their history (migration 0183): API, worker and the import command only.
   'wa_campaigns',
   'wa_campaign_recipients',
   'wa_campaign_reached',

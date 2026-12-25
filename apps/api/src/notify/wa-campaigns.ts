@@ -9,7 +9,7 @@ import {
 } from '@mechdost/db/repo';
 import { campaignAlarm } from '@mechdost/shared/whatsapp-campaign';
 import { log } from '../logger';
-import { cachedProbe, whatsAppHealth } from '../ops/probes';
+import { whatsAppDailyLimit, whatsAppRating } from '../ops/probes';
 import type { WhatsAppConfig } from './whatsapp';
 
 /**
@@ -21,11 +21,41 @@ type Graph = Pick<WhatsAppConfig, 'phoneNumberId' | 'accessToken' | 'apiVersion'
 /** At most one look every five minutes; asked only while a campaign sends. */
 const HEALTH_TTL_MS = 5 * 60_000;
 
+/** Whether we were told both, now. A missing answer is never remembered, and an old one is never used in its place. */
 export function campaignHealth(cfg: Graph, fetchImpl?: typeof fetch): () => Promise<CampaignHealth | null> {
-  return cachedProbe<CampaignHealth>(HEALTH_TTL_MS, async () => {
-    const { quality, tierLimit } = await whatsAppHealth(cfg, new Date(), fetchImpl);
-    return { quality, tierLimit };
-  });
+  let last: { at: number; health: CampaignHealth } | null = null;
+  return async () => {
+    if (last && Date.now() - last.at < HEALTH_TTL_MS) return last.health;
+    const [rating, tierLimit] = await Promise.all([
+      whatsAppRating(cfg, fetchImpl),
+      whatsAppDailyLimit(cfg, fetchImpl),
+    ]);
+    if (rating === null || tierLimit === null) {
+      last = null;
+      return null;
+    }
+    last = { at: Date.now(), health: { quality: rating.quality, tierLimit } };
+    return last.health;
+  };
+}
+
+/** The site WhatsApp fetches campaign pictures from. Nothing else is ever asked, whatever address comes in. */
+const PICTURE_HOST = 'mechdost.com';
+
+/** Does our site answer with a picture at this address? Asked before a campaign starts: without it every message would fail. */
+export async function pictureReady(url: string, fetchImpl: typeof fetch = fetch): Promise<boolean> {
+  const at = new URL(url);
+  if (at.protocol !== 'https:' || at.host !== PICTURE_HOST) return false;
+  try {
+    const res = await fetchImpl(at.href, {
+      method: 'HEAD',
+      redirect: 'error',
+      signal: AbortSignal.timeout(5_000),
+    });
+    return res.status === 200 && /^image\/(?:png|jpeg)\b/u.test(res.headers.get('content-type') ?? '');
+  } catch {
+    return false;
+  }
 }
 
 /** The webhook fields a campaign listens to. They arrive only once they are ticked in the Meta app (runbook whatsapp-campaigns.md). */
@@ -40,12 +70,14 @@ export const isCampaignField = (field: string): field is CampaignWebhookField =>
   (CAMPAIGN_WEBHOOK_FIELDS as readonly string[]).includes(field);
 
 const Code = z.string().max(80);
+/** A field Meta sends empty, or in a shape we do not know, must not hide the news it came with: only `event` has to be readable. */
+const Side = Code.nullish().catch(undefined);
 const AccountNews = z.object({
   event: Code,
-  ban_info: z.object({ waba_ban_state: Code.optional() }).optional(),
-  old_limit: Code.optional(),
-  current_limit: Code.optional(),
-  max_daily_conversations_per_business: Code.optional(),
+  ban_info: z.object({ waba_ban_state: Side }).nullish().catch(undefined),
+  old_limit: Side,
+  current_limit: Side,
+  max_daily_conversations_per_business: Side,
 });
 const TemplateNews = z.object({
   event: z.enum(['PAUSED', 'DISABLED']),
@@ -114,13 +146,20 @@ export async function handleMetaNews(
     return;
   }
   const parsed = AccountNews.safeParse(value);
-  if (!parsed.success) return;
+  if (!parsed.success) {
+    // It may have been a restriction: said in the log, by the names of the fields that could not be read.
+    log('warn', 'wa_news_unread', {
+      field,
+      unread: parsed.error.issues.map((i) => i.path.join('.')).join(','),
+    });
+    return;
+  }
   const n = parsed.data;
   const alarm = campaignAlarm(field, {
     event: n.event,
-    banState: n.ban_info?.waba_ban_state,
-    oldLimit: n.old_limit,
-    currentLimit: n.max_daily_conversations_per_business ?? n.current_limit,
+    banState: n.ban_info?.waba_ban_state ?? undefined,
+    oldLimit: n.old_limit ?? undefined,
+    currentLimit: n.max_daily_conversations_per_business ?? n.current_limit ?? undefined,
   });
   if (alarm) await once(alarm.code, (tx) => pauseAllCampaigns(tx, { ...alarm, now }));
 }

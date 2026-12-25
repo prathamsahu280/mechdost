@@ -31,6 +31,9 @@ describe('the buttons of a campaign', () => {
   it('have one main step each, and never Start while something is in the way', () => {
     expect(buttons('ready').main).toBe('start');
     expect(buttons('ready', ['template_not_approved']).main).toBeNull();
+    // Only the test is missing: it is the next step.
+    expect(buttons('ready', ['not_tested'])).toEqual({ main: 'test', others: ['stop'] });
+    expect(buttons('ready', ['not_tested', 'template_not_approved']).main).toBeNull();
     expect(buttons('paused').main).toBe('resume');
     expect(buttons('paused', ['template_not_approved']).main).toBeNull();
     expect(buttons('sending').main).toBe('pause');
@@ -117,7 +120,7 @@ describe('the import command', () => {
 
   it('names the campaign and nothing anybody typed (security review 2026-12-25)', () => {
     expect(importCommand(campaign.key)).toBe(
-      'pnpm db:outreach:import --campaign mechanic-invite-1 --file "list.csv" --phone-column "Mobile Number"',
+      'pnpm db:outreach:import --campaign mechanic-invite-1 --file "C:/mechdost-lists/list.csv" --phone-column "Mobile Number" --staff-phone +91XXXXXXXXXX',
     );
     // The screen hands over the name alone: there is no way in for a title or a note.
     const screen = readFileSync('src/components/portal/admin-campaigns/campaign-view.tsx', 'utf8');

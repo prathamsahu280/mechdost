@@ -1,10 +1,15 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { recordDeliveryReceipt, recordWebhookEvent, wakeWhatsAppBridge } from '@mechdost/db/repo';
+import {
+  lastCampaignMessage,
+  recordDeliveryReceipt,
+  recordWebhookEvent,
+  wakeWhatsAppBridge,
+} from '@mechdost/db/repo';
 import { cleanErrorCode, cleanUnsupportedType, parseWaPickId } from '@mechdost/shared/whatsapp-autoreply';
 import { log, safeError } from '../logger';
-import { classifyOptMessage } from '@mechdost/shared/whatsapp-optout';
+import { beginsWithStop, classifyOptMessage } from '@mechdost/shared/whatsapp-optout';
 import { handleOptMessage } from '../notify/wa-optout';
 import { STAFF_BUTTON_PREFIX, handleStaffButton } from '../notify/staff-wa-button';
 import { handleMetaNews, isCampaignField } from '../notify/wa-campaigns';
@@ -273,22 +278,31 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
             }
             continue;
           }
-          // "STOP NOTIFICATIONS" / "START NOTIFICATIONS" (and a lone STOP, which only explains): handled here, before the support
+          // "STOP NOTIFICATIONS" / "START NOTIFICATIONS" (and a lone STOP, which ends offers and invites): handled here, before the support
           // bridge and the assistant, so it costs no model call and never becomes a ticket (spec 10).
-          const opt = m.type === 'text' && m.text ? classifyOptMessage(m.text.body) : null;
-          if (opt && m.text) {
+          // For somebody a campaign wrote to, any short message that begins with a stop word is one (spec 10 "A bare STOP").
+          const text = m.type === 'text' ? m.text?.body : undefined;
+          if (text !== undefined) {
             try {
-              await handleOptMessage(
-                { db: deps.db, send: createWhatsAppTextSender(cfg), limiter: deps.rateLimiter },
-                { id: m.id, from: m.from, text: m.text.body, timestamp: m.timestamp, message: opt },
-              );
+              const answersCampaign = async () =>
+                (await lastCampaignMessage(deps.db, { phone: `+${m.from}`, now: new Date() })) !== null;
+              const message =
+                classifyOptMessage(text) ??
+                (beginsWithStop(text) && (await answersCampaign()) ? ('bare_stop' as const) : null);
+              if (message !== null) {
+                await handleOptMessage(
+                  { db: deps.db, send: createWhatsAppTextSender(cfg), limiter: deps.rateLimiter },
+                  { id: m.id, from: m.from, text, timestamp: m.timestamp, message },
+                );
+                continue;
+              }
             } catch (error: unknown) {
               // The change and the event row are one transaction, so a failure leaves no trace: the redelivery applies it
               // once. The rest of the batch is still handled now (each message is recorded once, so a redelivery repeats none).
               redeliver = true;
               log('error', 'wa_optout_failed', { requestId: c.get('requestId'), ...safeError(error) });
+              continue;
             }
-            continue;
           }
           await recordWebhookEvent(deps.db, {
             id: `wa:${m.id}`,

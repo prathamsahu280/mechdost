@@ -39,7 +39,11 @@ export const pressCampaign = (
   action: CampaignAction,
   version: number,
 ): Promise<AdminResult<unknown>> =>
-  adminApi(locale, `${PATH}/${id}/${action}`, ANY, { method: 'POST', body: { version } });
+  adminApi(locale, `${PATH}/${id}/${action}`, ANY, {
+    method: 'POST',
+    // Pause and End go through whatever this page still shows.
+    body: action === 'pause' || action === 'stop' ? {} : { version },
+  });
 export const testCampaign = (
   locale: string,
   id: string,

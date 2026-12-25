@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { notificationOutbox, users, waCampaignRecipients } from '../schema';
 import { recordServerEvent } from './events';
 import { setMarketingOff } from './marketing-optout';
@@ -46,6 +46,28 @@ export async function markCampaignStop(
       where phone = ${input.phone} and status in ('sent', 'delivered', 'read')
         and sent_at > ${new Date(input.at.getTime() - ANSWER_DAYS * 86_400_000).toISOString()}::timestamptz
       order by sent_at desc limit 1)`);
+}
+
+/** The language of the last campaign message this number got in the last 30 days, also one that went out a minute ago; null = none. */
+export async function lastCampaignMessage(
+  db: Tx,
+  input: { phone: string; now: Date },
+): Promise<'en' | 'hi' | null> {
+  const since = new Date(input.now.getTime() - ANSWER_DAYS * 86_400_000);
+  const [last] = await db
+    .select({ language: waCampaignRecipients.language })
+    .from(waCampaignRecipients)
+    .where(
+      and(
+        eq(waCampaignRecipients.phone, input.phone),
+        isNotNull(waCampaignRecipients.outboxId),
+        gt(waCampaignRecipients.queuedAt, since),
+        inArray(waCampaignRecipients.status, ['queued', 'sent', 'delivered', 'read', 'opted_out']),
+      ),
+    )
+    .orderBy(desc(waCampaignRecipients.queuedAt))
+    .limit(1);
+  return last ? (last.language === 'hi' ? 'hi' : 'en') : null;
 }
 
 async function hasAccount(tx: Tx, phone: string): Promise<boolean> {

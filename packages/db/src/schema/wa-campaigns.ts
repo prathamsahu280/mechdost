@@ -1,5 +1,5 @@
 /**
- * WhatsApp campaigns sent in batches (founder 2026-12-25; spec 10 "Campaigns"; migration 0184). Written only by `repo/wa-campaigns.ts`,
+ * WhatsApp campaigns sent in batches (founder 2026-12-25; spec 10 "Campaigns"; migration 0183). Written only by `repo/wa-campaigns.ts`,
  * `repo/wa-campaign-batches.ts` and `repo/wa-campaign-list.ts`; RLS deny-all (API, worker and the import command only).
  *
  * - `wa_campaigns`: one message to one audience. `status` moves only through `waCampaignMachine`, as conditional updates on `version`.
@@ -11,7 +11,6 @@
  */
 import { sql } from 'drizzle-orm';
 import {
-  boolean,
   check,
   date,
   index,
@@ -30,6 +29,7 @@ import {
   CAMPAIGN_BATCH_MIN,
   CAMPAIGN_CONSENT_BASES,
   CAMPAIGN_EVENT_KINDS,
+  CAMPAIGN_HOLDS,
   CAMPAIGN_REASONS,
   CAMPAIGN_STATUSES,
   RECIPIENT_STATUSES,
@@ -48,6 +48,8 @@ export const waCampaigns = pgTable(
     title: text().notNull(),
     /** A catalogue key with a `campaign` mark (`packages/shared/src/whatsapp.ts`). */
     templateKey: text().notNull(),
+    /** `CampaignTemplate.once` of that message: nobody gets two messages of one group. */
+    onceGroup: text().notNull(),
     /** Values of the message that are the same for everybody (codes and numbers, at most 60 characters each). */
     templateValues: jsonb()
       .$type<Record<string, string>>()
@@ -79,8 +81,12 @@ export const waCampaigns = pgTable(
     lastBatchAt: ts(),
     /** Failures of batches up to this one were looked at by the person who resumed: they do not pause it again. */
     resumedAfterBatch: integer().notNull().default(0),
-    /** The last look found no room under Meta's daily limit. */
-    heldDailyLimit: boolean().notNull().default(false),
+    /** Why no batch went out although it was time: no room under Meta's daily limit, or Meta did not say its limit and our rating. */
+    held: text(),
+    /** People a day Meta allowed our number at the last look (`NO_DAILY_LIMIT` = no limit); null = never asked. */
+    tierLimit: integer(),
+    /** Tests an owner sent to themselves; the number is in the key of each message. */
+    tests: integer().notNull().default(0),
     createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     startedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     startedAt: ts(),
@@ -114,6 +120,9 @@ export const waCampaigns = pgTable(
       sql`${t.windowFromHour} >= 9 and ${t.windowToHour} <= 21 and ${t.windowFromHour} < ${t.windowToHour}`,
     ),
     check('wa_campaigns_skip_dates', sql`cardinality(${t.skipDates}) <= 31`),
+    check('wa_campaigns_once_format', sql`${t.onceGroup} ~ '^[a-z][a-z0-9_]{2,39}$'`),
+    check('wa_campaigns_held_valid', nullOrOneOf(t.held, CAMPAIGN_HOLDS)),
+    check('wa_campaigns_counters', sql`${t.tests} >= 0 and (${t.tierLimit} is null or ${t.tierLimit} > 0)`),
     check('wa_campaigns_reason_valid', nullOrOneOf(t.reason, CAMPAIGN_REASONS)),
     check(
       'wa_campaigns_reason_given',
@@ -166,6 +175,8 @@ export const waCampaignRecipients = pgTable(
     readAt: ts(),
     failedAt: ts(),
     optedOutAt: ts(),
+    /** Who imported the list or had it made. */
+    createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     version: version(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -197,6 +208,9 @@ export const waCampaignRecipients = pgTable(
     index('wa_campaign_recipients_user_idx')
       .on(t.userId)
       .where(sql`${t.userId} is not null`),
+    index('wa_campaign_recipients_created_by_idx')
+      .on(t.createdBy)
+      .where(sql`${t.createdBy} is not null`),
     uniqueIndex('wa_campaign_recipients_outbox_uq')
       .on(t.outboxId)
       .where(sql`${t.outboxId} is not null`),
@@ -206,13 +220,22 @@ export const waCampaignRecipients = pgTable(
 export const waCampaignReached = pgTable(
   'wa_campaign_reached',
   {
-    templateKey: text().notNull(),
+    onceGroup: text().notNull(),
     /** `numberIndex(phone, 'wa_campaign')`: another purpose than the opt-out list, so the two cannot be laid side by side. */
     numberIndex: text().notNull(),
+    /**
+     * The person on a list whose message this stands for. Only with it can the entry be taken back, when the message certainly never went
+     * out; it is empty once the list is deleted.
+     */
+    recipientId: uuid().references(() => waCampaignRecipients.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
   },
   (t) => [
-    primaryKey({ name: 'wa_campaign_reached_pk', columns: [t.templateKey, t.numberIndex] }),
+    check('wa_campaign_reached_once_format', sql`${t.onceGroup} ~ '^[a-z][a-z0-9_]{2,39}$'`),
+    uniqueIndex('wa_campaign_reached_recipient_uq')
+      .on(t.recipientId)
+      .where(sql`${t.recipientId} is not null`),
+    primaryKey({ name: 'wa_campaign_reached_pk', columns: [t.onceGroup, t.numberIndex] }),
     check('wa_campaign_reached_index_format', sql`${t.numberIndex} ~ '^[A-Za-z0-9_-]{43}$'`),
     index('wa_campaign_reached_created_idx').on(t.createdAt),
   ],

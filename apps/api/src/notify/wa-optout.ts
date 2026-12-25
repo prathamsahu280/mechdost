@@ -1,4 +1,5 @@
 import {
+  lastCampaignMessage,
   applyWhatsAppOptMessage,
   cappedAt,
   recordBareStopTurn,
@@ -101,6 +102,8 @@ export async function handleOptMessage(
     // The shared store is down: a small in-memory limit per process, so the explanation still goes out (and cannot flood).
     quiet = !(await fallbackLimiter.hit(rule, key)).allowed;
   }
+  // Asked before the stop is written down: whoever answers a campaign is answered in its language.
+  const campaign = await lastCampaignMessage(deps.db, { phone, now });
   const result = await deps.db.transaction(async (tx) => {
     const first = await recordWebhookEvent(tx, {
       id: eventId,
@@ -112,7 +115,8 @@ export async function handleOptMessage(
   });
   if (!result) return 'duplicate';
   if (result.stale) return 'stale';
-  const style = detectReplyStyle(m.text, 'en');
+  const own = detectReplyStyle(m.text, 'en');
+  const style = campaign !== null && own !== 'hi' ? campaign : own;
   const also = m.message === 'stop_notifications' ? alsoLoseText(style, result.lossKinds) : '';
   const reply = [optReplyText(style, keyFor(m.message, result)), also].filter((x) => x !== '').join(' ');
   let providerId: string | null = null;

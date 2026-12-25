@@ -280,6 +280,14 @@ export const OPERATIONAL_SETTINGS = {
     default: 8,
     globalOnly: true,
   },
+  /** And when more than this share of a batch wrote STOP or switched our offers off. */
+  'notifications.campaign_stopped_pause_percent': {
+    kind: 'int',
+    min: 1,
+    max: 50,
+    default: 5,
+    globalOnly: true,
+  },
   /** How much of Meta's daily limit of people campaigns may use up; the rest stays free for orders and bookings. */
   'notifications.campaign_limit_percent': { kind: 'int', min: 10, max: 90, default: 70, globalOnly: true },
   /** An imported list of numbers is deleted this many days after its campaign ended. */

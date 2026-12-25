@@ -1,4 +1,5 @@
 import { syncRbacCatalogue } from '@mechdost/db/repo';
+import type { AppDeps } from '../src/types';
 import type { Limiter } from '../src/concurrency-limit';
 import { createTestDb, type TestDb } from '@mechdost/db/testing';
 import type { Keyring } from '@mechdost/db/crypto';
@@ -237,6 +238,7 @@ export async function buildApp(
     geoip?: GeoIpLookup | null;
     authHttp?: { warm(): void } | null;
     opsAlert?: (code: string) => Promise<boolean>;
+    campaigns?: AppDeps['campaigns'];
   } = {},
 ) {
   setLogSink(() => undefined);
@@ -286,6 +288,7 @@ export async function buildApp(
     geoip: opts.geoip ?? null,
     authHttp: opts.authHttp ?? null,
     ...(opts.opsAlert ? { opsAlert: opts.opsAlert } : {}),
+    ...(opts.campaigns ? { campaigns: opts.campaigns } : {}),
   });
   return { app, db, verifier };
 }

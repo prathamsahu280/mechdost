@@ -5,6 +5,7 @@
 import { z } from 'zod';
 import { VersionInt } from './version';
 import {
+  CAMPAIGN_HOLDS,
   CAMPAIGN_AUDIENCES,
   CAMPAIGN_BATCH_MAX,
   CAMPAIGN_BATCH_MIN,
@@ -107,6 +108,7 @@ const HistoryEvent = z.object({
 export const CAMPAIGN_START_PROBLEMS = [
   'no_list',
   'nobody_left',
+  'not_tested',
   'template_not_approved',
   'template_over',
 ] as const;
@@ -125,8 +127,15 @@ export const CampaignDetailDto = Summary.extend({
   startProblems: z.array(z.enum(CAMPAIGN_START_PROBLEMS)),
   lastBatchAt: When,
   nextBatchAt: When,
-  /** Meta's daily limit has no room for another batch today. */
-  heldDailyLimit: z.boolean(),
+  /** Why no batch goes out although it is time: no room under Meta's daily limit, or Meta did not answer. */
+  held: z.enum(CAMPAIGN_HOLDS).nullable(),
+  /** What Meta's limit makes of the list: people a day (`NO_DAILY_LIMIT` = no limit), what campaigns may use of it, days, the last of them. */
+  plan: z.object({
+    dailyLimit: Count.nullable(),
+    perDay: Count.nullable(),
+    days: Count.nullable(),
+    until: Day.nullable(),
+  }),
   /** For everybody on the list who can still get it or got it, before GST. */
   estimatePaise: Count,
   priceMillipaise: Count,
@@ -177,5 +186,6 @@ export type CampaignEdit = z.infer<typeof CampaignEditDto>;
 /** What staff press. `build` makes the list of customers who agreed to offers; an imported list comes from the command line. */
 export const CAMPAIGN_ACTIONS = ['build', 'start', 'pause', 'resume', 'stop'] as const;
 export type CampaignAction = (typeof CAMPAIGN_ACTIONS)[number];
-export const CampaignActionDto = z.object({ version: VersionInt }).strict();
+/** The version the person saw; Pause and End work without it, because nothing may stand in their way. */
+export const CampaignActionDto = z.object({ version: VersionInt.optional() }).strict();
 export const CampaignTestDto = z.object({ language: Locale }).strict();

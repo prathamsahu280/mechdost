@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import {
   batchSizeFor,
+  dailyAllowance,
   CAMPAIGN_BATCH_GAP_MS,
   CAMPAIGN_RECEIPT_DAYS,
   campaignWindowOpen,
@@ -10,17 +11,27 @@ import {
   roomUnderLimit,
   spreadMs,
   tooManyFailed,
+  tooManyStopped,
+  type CampaignHold,
   type CampaignReason,
   type CampaignWindow,
 } from '@mechdost/shared/whatsapp-campaign';
 import {
   WHATSAPP_TEMPLATES,
   isWhatsAppTemplateKey,
+  whatsAppTemplateLanguages,
   whatsAppTemplateOver,
   type WhatsAppLocale,
   type WhatsAppTemplateKey,
 } from '@mechdost/shared/whatsapp';
-import { notificationOutbox, settings, users, waCampaignRecipients, waCampaigns } from '../schema';
+import {
+  notificationOutbox,
+  settings,
+  users,
+  waCampaignReached,
+  waCampaignRecipients,
+  waCampaigns,
+} from '../schema';
 import { recordServerEvent } from './events';
 import { marketingRefused, numberStances } from './marketing-optout';
 import { promotionsAllowed } from './notices';
@@ -41,6 +52,7 @@ import {
   skipPending,
   type Campaign,
 } from './wa-campaign-moves';
+import { claimNumber } from './wa-campaign-reached';
 import { knownNumbers, stopMarketingAfterErrors } from './wa-campaign-stop';
 import { queueWhatsApp } from './whatsapp-send';
 
@@ -53,10 +65,10 @@ import { queueWhatsApp } from './whatsapp-send';
 const DAY_MS = 86_400_000;
 const BATCH_LOCK = 'wa-campaign-batch';
 
-/** What Meta says about our number: 0 green, 1 yellow, 2 red or not connected, null = no rating yet; people a day, null = no limit known. */
+/** What Meta says about our number: 0 green, 1 yellow, 2 red or not connected, null = no rating yet; and people a day (`NO_DAILY_LIMIT` = no limit). */
 export interface CampaignHealth {
   quality: number | null;
-  tierLimit: number | null;
+  tierLimit: number;
 }
 
 export interface CampaignSweepResult {
@@ -76,7 +88,7 @@ export async function runCampaignSweep(
   db: Tx,
   opts: {
     now: Date;
-    /** Asked only while a campaign sends; null = Meta could not be asked. */
+    /** Asked only while a campaign sends; null = Meta did not answer, or did not say the limit: then no batch starts. */
     health: () => Promise<CampaignHealth | null>;
     onError?: (campaignId: string, err: unknown) => void;
   },
@@ -105,6 +117,7 @@ export async function runCampaignSweep(
         result[moved] += 1;
         continue;
       }
+      if (health) await db.transaction((tx) => noteLimit(tx, id, health.tierLimit));
       const batch = await db.transaction((tx) => nextBatch(tx, id, health, now));
       result.queued += batch.queued;
       if (batch.done) result.done += 1;
@@ -210,14 +223,24 @@ async function templateHalt(tx: Tx, c: Campaign, now: Date): Promise<Halt | null
   return null;
 }
 
-/** What failed in the batches nobody has looked at yet (`resumedAfterBatch`): a code that is about us, or too many failures. */
-async function failureHalt(tx: Tx, c: Campaign): Promise<Halt | null> {
-  const rows = rowsOf<{ batch: number; reason: string | null; failed: boolean; n: unknown }>(
+/**
+ * What the batches nobody has looked at yet (`resumedAfterBatch`) brought: a code that is about us, too many failures, or too many people
+ * who said stop (by a reply, by WhatsApp's own switch, or by Meta's 131050).
+ */
+async function answersHalt(tx: Tx, c: Campaign): Promise<Halt | null> {
+  const rows = rowsOf<{
+    batch: number;
+    reason: string | null;
+    failed: boolean;
+    stopped: boolean;
+    n: unknown;
+  }>(
     await tx.execute(sql`
-      select batch_no as batch, case when status = 'failed' then reason end as reason, status = 'failed' as failed, count(*) as n
+      select batch_no as batch, case when status = 'failed' then reason end as reason, status = 'failed' as failed,
+        status = 'opted_out' as stopped, count(*) as n
       from wa_campaign_recipients
       where campaign_id = ${c.id}::uuid and batch_no > ${c.resumedAfterBatch}
-      group by 1, 2, 3`),
+      group by 1, 2, 3, 4`),
   );
   const failures = rows.filter((r) => r.failed).sort((a, b) => num(b.n) - num(a.n));
   const actions = failures.flatMap(({ reason }) => {
@@ -227,12 +250,15 @@ async function failureHalt(tx: Tx, c: Campaign): Promise<Halt | null> {
   const worst = actions.find((a) => a.kind === 'stop') ?? actions[0];
   if (worst)
     return { to: worst.kind === 'stop' ? 'stopped' : 'paused', reason: worst.reason, code: worst.code };
-  const percent = await globalIntSetting(tx, 'notifications.campaign_failed_pause_percent');
+  const failedMost = await globalIntSetting(tx, 'notifications.campaign_failed_pause_percent');
+  const stoppedMost = await globalIntSetting(tx, 'notifications.campaign_stopped_pause_percent');
+  const sum = (of: typeof rows) => of.reduce((n, r) => n + num(r.n), 0);
   for (const batch of new Set(rows.map((r) => r.batch))) {
     const all = rows.filter((r) => r.batch === batch);
-    const failed = all.filter((r) => r.failed).reduce((sum, r) => sum + num(r.n), 0);
-    const size = all.reduce((sum, r) => sum + num(r.n), 0);
-    if (tooManyFailed({ batch: size, failed, percent }))
+    const size = sum(all);
+    if (tooManyStopped({ batch: size, stopped: sum(all.filter((r) => r.stopped)), percent: stoppedMost }))
+      return { to: 'paused', reason: 'stopped_share', code: null };
+    if (tooManyFailed({ batch: size, failed: sum(all.filter((r) => r.failed)), percent: failedMost }))
       return {
         to: 'paused',
         reason: 'failed_share',
@@ -252,7 +278,7 @@ async function checkGuards(
   if (c?.status !== 'sending') return null;
   const halt: Halt | null =
     (await templateHalt(tx, c, now)) ??
-    (await failureHalt(tx, c)) ??
+    (await answersHalt(tx, c)) ??
     (health && health.quality !== null && health.quality > 0
       ? { to: 'paused', reason: 'quality_drop', code: null }
       : null);
@@ -316,19 +342,22 @@ async function nextBatch(
     .from(waCampaigns);
   if (last?.at && now.getTime() - new Date(last.at).getTime() < CAMPAIGN_BATCH_GAP_MS) return nothing;
 
-  const room = roomUnderLimit({
-    tierLimit: health?.tierLimit ?? null,
-    percent: await globalIntSetting(tx, 'notifications.campaign_limit_percent'),
-    recipients24h: await opsWhatsAppRecipients24h(tx, now),
+  // Meta did not say how many people a day we may write to: nobody knows how many are too many, and order updates share the limit.
+  if (health === null) return hold(tx, c, 'meta_silent');
+  const percent = await globalIntSetting(tx, 'notifications.campaign_limit_percent');
+  const size = batchSizeFor({
+    batches: c.batches,
+    batchSize: c.batchSize,
+    left: num(open?.pending ?? 0),
+    allowance: dailyAllowance(health.tierLimit, percent),
+    room: roomUnderLimit({
+      tierLimit: health.tierLimit,
+      percent,
+      recipients24h: await opsWhatsAppRecipients24h(tx, now),
+    }),
+    window,
   });
-  const size = batchSizeFor({ batches: c.batches, batchSize: c.batchSize, room });
-  if (size === 0) {
-    if (!c.heldDailyLimit) {
-      await tx.update(waCampaigns).set({ heldDailyLimit: true }).where(eq(waCampaigns.id, id));
-      await recordCampaignEvent(tx, id, { kind: 'held_daily_limit' });
-    }
-    return nothing;
-  }
+  if (size === 0) return hold(tx, c, 'daily_limit');
   const batch = c.batches + 1;
   let queued = 0;
   let skipped = 0;
@@ -364,13 +393,32 @@ async function nextBatch(
   if (queued === 0) return finish(tx, c, now);
   await tx
     .update(waCampaigns)
-    .set({ batches: batch, lastBatchAt: now, heldDailyLimit: false })
+    .set({ batches: batch, lastBatchAt: now, held: null })
     .where(eq(waCampaigns.id, id));
   await recordCampaignEvent(tx, id, { kind: 'batch_queued', batch, count: queued });
   await recordServerEvent(tx, 'wa_campaign_batch_queued', {
     props: { campaignId: id, batch, queued, skipped },
   });
   return { queued, done: false };
+}
+
+/** It is time for a batch, and none starts. Said once in the history, not every minute. */
+async function hold(tx: Tx, c: Campaign, why: CampaignHold): Promise<{ queued: number; done: boolean }> {
+  if (c.held !== why) {
+    await tx.update(waCampaigns).set({ held: why }).where(eq(waCampaigns.id, c.id));
+    await recordCampaignEvent(tx, c.id, {
+      kind: why === 'daily_limit' ? 'held_daily_limit' : 'held_no_answer',
+    });
+  }
+  return { queued: 0, done: false };
+}
+
+/** Meta's limit as we saw it last; a change stands in the history, so that the owners see when it rose. */
+async function noteLimit(tx: Tx, id: string, tierLimit: number): Promise<void> {
+  const c = await lockCampaign(tx, id);
+  if (c?.status !== 'sending' || c.tierLimit === tierLimit) return;
+  await tx.update(waCampaigns).set({ tierLimit }).where(eq(waCampaigns.id, id));
+  if (c.tierLimit !== null) await recordCampaignEvent(tx, id, { kind: 'limit_changed', count: tierLimit });
 }
 
 async function finish(tx: Tx, c: Campaign, now: Date): Promise<{ queued: number; done: boolean }> {
@@ -422,6 +470,9 @@ async function queuePeople(
     const known = { account: userId !== null, applicant: applicants.has(p.phone) };
     let out = await leftOut(tx, c, { userId, language, stance: stances.get(p.phone) }, known);
     const dedupeKey = `campaign:${p.id}`;
+    // The database is the guarantee: one entry per number and group, whoever else is at it at the same moment.
+    if (!out && !(await claimNumber(tx, c.onceGroup, p.phone, p.id)))
+      out = { status: 'skipped', reason: 'reached_before' };
     if (!out) {
       const ok = await queueWhatsApp(tx, {
         event,
@@ -430,7 +481,10 @@ async function queuePeople(
         payload: { ...c.templateValues, campaign: c.id },
         notBefore: when(queued),
       });
-      if (!ok) out = { status: 'skipped', reason: 'not_queued' };
+      if (!ok) {
+        out = { status: 'skipped', reason: 'not_queued' };
+        await tx.delete(waCampaignReached).where(eq(waCampaignReached.recipientId, p.id));
+      }
     }
     const mine = eq(waCampaignRecipients.id, p.id);
     if (out) {
@@ -456,13 +510,15 @@ async function queuePeople(
   return queued;
 }
 
-/** Customers read their own language, the one they have today; a list has one. */
+/** Customers read their own language, the one they have today. A list has one, and so may the message have. */
 async function currentLanguages(
   tx: Tx,
   c: Campaign,
   people: readonly Recipient[],
 ): Promise<Map<string, WhatsAppLocale>> {
   if (c.audience === 'imported_list') return new Map();
+  if (isWhatsAppTemplateKey(c.templateKey) && whatsAppTemplateLanguages(c.templateKey).length === 1)
+    return new Map();
   const ids = people.flatMap((p) => (p.userId ? [p.userId] : []));
   if (ids.length === 0) return new Map();
   const rows = await tx
@@ -498,6 +554,8 @@ export async function campaignRowVerdict(
 ): Promise<CampaignVerdict> {
   const [found] = await tx
     .select({
+      id: waCampaignRecipients.id,
+      userId: waCampaignRecipients.userId,
       status: waCampaignRecipients.status,
       campaignId: waCampaignRecipients.campaignId,
       lastError: notificationOutbox.lastError,
@@ -511,9 +569,19 @@ export async function campaignRowVerdict(
   if (found.lastError !== null && isUnknownOutcome(found.lastError))
     return { kind: 'skip', code: 'send_unknown' };
   const [c] = await tx.select().from(waCampaigns).where(eq(waCampaigns.id, found.campaignId)).limit(1);
-  if (c?.status === 'sending' && !templateOver(c.templateKey, now) && campaignWindowOpen(now, windowOf(c)))
-    return { kind: 'send' };
+  const goes =
+    c?.status === 'sending' && !templateOver(c.templateKey, now) && campaignWindowOpen(now, windowOf(c));
+  // An offer needs the person's yes at the moment it goes out, not when it was queued: a batch takes most of an hour.
+  const agreed =
+    c?.audience !== 'consenting_customers' ||
+    (found.userId !== null && (await promotionsAllowed(tx, found.userId)));
+  if (goes && agreed) return { kind: 'send' };
   await releaseClaimed(tx, row);
+  if (!agreed)
+    await tx
+      .update(waCampaignRecipients)
+      .set({ status: 'skipped', reason: 'consent_gone' })
+      .where(and(eq(waCampaignRecipients.id, found.id), eq(waCampaignRecipients.status, 'pending')));
   if (c?.status === 'stopped') await skipPending(tx, c.id);
   return { kind: 'released' };
 }

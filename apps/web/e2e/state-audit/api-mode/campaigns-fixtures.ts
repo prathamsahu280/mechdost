@@ -123,7 +123,10 @@ export function campaignBody(
     startProblems: state === 'draft' ? ['no_list'] : approved || ended ? [] : ['template_not_approved'],
     lastBatchAt: started ? at(1) : null,
     nextBatchAt: state === 'sending' ? at(-1) : null,
-    heldDailyLimit: false,
+    held: null,
+    plan: started
+      ? { dailyLimit: 250, perDay: 175, days: Math.ceil(counts.pending / 175), until: '2027-01-04' }
+      : { dailyLimit: 250, perDay: 175, days: 10, until: '2027-01-07' },
     estimatePaise: Math.round((counts.pending + counts.queued + counts.sent + counts.failed) * 86.31),
     priceMillipaise: 86_310,
     failures: started

@@ -253,6 +253,7 @@ const SETTING_HELP = {
   'notifications.campaign_window_from_hour': 'help_notifications_campaign_window_from_hour',
   'notifications.campaign_window_to_hour': 'help_notifications_campaign_window_to_hour',
   'notifications.campaign_failed_pause_percent': 'help_notifications_campaign_failed_pause_percent',
+  'notifications.campaign_stopped_pause_percent': 'help_notifications_campaign_stopped_pause_percent',
   'notifications.campaign_limit_percent': 'help_notifications_campaign_limit_percent',
   'notifications.campaign_list_keep_days': 'help_notifications_campaign_list_keep_days',
   'notifications.campaign_price_millipaise': 'help_notifications_campaign_price_millipaise',

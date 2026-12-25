@@ -90,8 +90,9 @@ async function recordOutcome(
 }
 
 /**
- * A campaign writes to each person at most once (spec 10 "Campaigns"): when it is unclear whether the message arrived, or WhatsApp held it
- * back for this person (131049), it is over for them. A plain "not now" of Meta is tried again like any other message.
+ * A campaign writes to each person at most once (spec 10 "Campaigns"): when it is unclear whether the message arrived (no answer, or any
+ * fault on Meta's side, HTTP 5xx included), or WhatsApp held it back for this person (131049), it is over for them. A lost invite costs less
+ * than a double one. A plain refusal "not now" is tried again like any other message.
  */
 const campaignFailure = (e: ChannelError): Failure =>
   e.failure === 'later' || isUnknownOutcome(e.code) ? 'permanent' : e.failure;
@@ -182,6 +183,16 @@ export async function dispatchOnce(
     // WhatsApp: the person may have said "STOP NOTIFICATIONS" (or switched it off in Account) after this row was queued.
     // Re-checked right before the Meta call; a support-thread reply they asked for is never silenced.
     if (row.channel === 'whatsapp') {
+      // First of all, because it alone knows that an earlier try ended without an answer (then nothing below may write over that). A
+      // campaign that was paused, or whose hours are over, takes its message back; the person stays on the list.
+      if (campaign) {
+        const verdict = await step('wanted_campaign', (tx) => campaignRowVerdict(tx, row, clock()));
+        if (verdict.kind === 'skip') await step('record', (tx) => markOutboxFailed(tx, row, verdict.code));
+        if (verdict.kind !== 'send') {
+          result.skipped += 1;
+          continue;
+        }
+      }
       let wanted: boolean;
       try {
         wanted = await step('wanted', (tx) => whatsAppRowStillWanted(tx, row));
@@ -207,15 +218,6 @@ export async function dispatchOnce(
       if (!wanted) {
         if (await step('record', (tx) => markOutboxFailed(tx, row, skipCode))) result.skipped += 1;
         continue;
-      }
-      // A campaign that was paused, or whose hours are over, takes its message back; the person stays on the list.
-      if (campaign) {
-        const verdict = await step('wanted_campaign', (tx) => campaignRowVerdict(tx, row, clock()));
-        if (verdict.kind === 'skip') await step('record', (tx) => markOutboxFailed(tx, row, verdict.code));
-        if (verdict.kind !== 'send') {
-          result.skipped += 1;
-          continue;
-        }
       }
     }
     let open: OutboxRow;

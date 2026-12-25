@@ -561,7 +561,7 @@ export const WHATSAPP_TEMPLATES = {
     params: [],
     audience: 'partner',
     header: 'image',
-    campaign: { audiences: ['imported_list'], image: 'outreach/mechanic-invite' },
+    campaign: { audiences: ['imported_list'], once: 'mechanic_invite', image: 'outreach/mechanic-invite' },
     languages: ['hi'],
     lastDay: '2027-01-05',
   },

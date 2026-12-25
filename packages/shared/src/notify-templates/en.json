@@ -212,6 +212,7 @@
   "outreach": {},
   "campaignReason": {
     "failed_share": "too many messages of a batch failed",
+    "stopped_share": "too many people said stop",
     "meta_rate_limit": "Meta says we send too much",
     "meta_policy": "Meta reported a policy problem",
     "meta_account": "our Meta account, access or payment has a problem",

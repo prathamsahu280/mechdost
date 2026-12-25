@@ -9,6 +9,9 @@ import type {
 } from '@mechdost/shared/admin-campaigns-api';
 import type { CampaignStatus } from '@mechdost/shared/state/wa-campaign';
 import {
+  campaignImageUrl,
+  campaignPlan,
+  type CampaignHold,
   campaignCostPaise,
   campaignTemplate,
   campaignTemplateKeys,
@@ -29,7 +32,14 @@ import {
   type WhatsAppTemplateKey,
 } from '@mechdost/shared/whatsapp';
 import { campaignLinkTags, campaignMessage, whatsAppTemplateApproved } from '@mechdost/shared/whatsapp-meta';
-import { auditLog, users, waCampaignEvents, waCampaignRecipients, waCampaigns } from '../schema';
+import {
+  auditLog,
+  notificationOutbox,
+  users,
+  waCampaignEvents,
+  waCampaignRecipients,
+  waCampaigns,
+} from '../schema';
 import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import { getWhatsAppTemplateStatuses } from './notification-admin';
@@ -115,6 +125,7 @@ export async function createCampaign(
         key: `${name}-${String(num(last?.n ?? 0) + 1)}`,
         title: input.title,
         templateKey: template,
+        onceGroup: mark.once,
         templateValues: input.templateValues,
         audience: input.audience,
         consentBasis: input.consentBasis,
@@ -204,30 +215,68 @@ const TARGET = {
   stop: 'stopped',
 } as const satisfies Record<string, CampaignStatus>;
 
-/** Start, pause, resume or end. Starting and resuming ask again whether Meta approved the message for everybody who is still to get it. */
+/**
+ * Start, pause, resume or end. Starting and resuming ask again whether Meta approved the message for everybody who is still to get it, and
+ * need the version the person saw. Pause and End never do (review 2026-12-25): whoever presses them wants it to stop now, whatever the page
+ * still showed; pressed twice they change nothing.
+ */
 export async function moveCampaign(
   db: Tx,
-  input: { id: string; action: keyof typeof TARGET; version: number; staffUserId: string; now: Date },
+  input: {
+    id: string;
+    action: keyof typeof TARGET;
+    version?: number | undefined;
+    staffUserId: string;
+    now: Date;
+  },
 ): Promise<{ version: number }> {
   return db.transaction(async (tx) => {
-    const c = await seenCampaign(tx, input.id, input.version);
     const to = TARGET[input.action];
-    if (to === 'sending' && (c.status === 'ready' || c.status === 'paused')) {
+    if (to === 'paused' || to === 'stopped') {
+      const c = await lockCampaign(tx, input.id);
+      if (!c) throw new NotFoundError('Campaign not found');
+      const still = c.status === to || c.status === 'done' || c.status === 'stopped';
+      if (still) return { version: c.version };
+      const { version } = await applyMove(tx, c, {
+        to,
+        now: input.now,
+        staffUserId: input.staffUserId,
+        reason: 'staff',
+      });
+      return { version };
+    }
+    const c = await seenCampaign(tx, input.id, input.version ?? 0);
+    if (c.status === 'ready' || c.status === 'paused') {
       if (over(c.templateKey, input.now)) throw isOver();
       const live = await getWhatsAppTemplateStatuses(tx);
       const needed = await neededLanguages(tx, c.id, ['pending']);
       if (c.status === 'ready' && needed.length === 0)
         throw new ValidationError('Nobody is left on the list', 'CAMPAIGN_NOBODY');
       if (needed.some((language) => !approved(live, c.templateKey, language))) throw notApproved();
+      if (c.status === 'ready' && !(await testArrived(tx, c)))
+        throw new ValidationError('Send the message to yourself first', 'CAMPAIGN_NOT_TESTED');
     }
     const { version } = await applyMove(tx, c, {
       to,
       now: input.now,
       staffUserId: input.staffUserId,
-      ...(to === 'sending' ? {} : { reason: 'staff' as const }),
     });
     return { version };
   });
+}
+
+const testKey = (campaignId: string, n: number): string => `campaign_test:${campaignId}:${String(n)}`;
+
+/** Has WhatsApp taken a test of this message from us? Then the text, the picture and the button are right for everybody. */
+async function testArrived(tx: Tx, c: Campaign): Promise<boolean> {
+  if (c.tests === 0) return false;
+  const last = Array.from({ length: Math.min(c.tests, 20) }, (_, i) => testKey(c.id, c.tests - i));
+  const [sent] = await tx
+    .select({ id: notificationOutbox.id })
+    .from(notificationOutbox)
+    .where(and(inArray(notificationOutbox.dedupeKey, last), eq(notificationOutbox.status, 'sent')))
+    .limit(1);
+  return sent !== undefined;
 }
 
 /** The message once to the staff member's own confirmed number, whatever the state of the campaign; it is in none of its counts. */
@@ -236,7 +285,7 @@ export async function queueCampaignTest(
   input: { id: string; language: WhatsAppLocale; staffUserId: string; now: Date },
 ): Promise<void> {
   await db.transaction(async (tx) => {
-    const [c] = await tx.select().from(waCampaigns).where(eq(waCampaigns.id, input.id)).limit(1);
+    const c = await lockCampaign(tx, input.id);
     if (!c) throw new NotFoundError('Campaign not found');
     if (over(c.templateKey, input.now)) throw isOver();
     if (!approved(await getWhatsAppTemplateStatuses(tx), c.templateKey, input.language)) throw notApproved();
@@ -249,7 +298,7 @@ export async function queueCampaignTest(
       me?.phone && me.verified
         ? await queueWhatsApp(tx, {
             event: c.templateKey as WhatsAppTemplateKey,
-            dedupeKey: `campaign_test:${c.id}:${crypto.randomUUID()}`,
+            dedupeKey: testKey(c.id, c.tests + 1),
             to: { userId: input.staffUserId, phone: me.phone, locale: input.language },
             payload: c.templateValues,
           })
@@ -259,6 +308,10 @@ export async function queueCampaignTest(
         'Your account has no confirmed number, or WhatsApp is switched off for it',
         'CAMPAIGN_TEST_NO_PHONE',
       );
+    await tx
+      .update(waCampaigns)
+      .set({ tests: c.tests + 1 })
+      .where(eq(waCampaigns.id, c.id));
     await recordCampaignEvent(tx, c.id, { kind: 'test_sent', staffUserId: input.staffUserId });
     await tx.insert(auditLog).values({
       actorUserId: input.staffUserId,
@@ -328,6 +381,18 @@ export async function listCampaigns(db: Tx): Promise<CampaignList> {
   };
 }
 
+/** The addresses of the pictures the people still on the list would get. */
+export async function campaignPictures(db: Tx, id: string): Promise<string[]> {
+  const [c] = await db
+    .select({ template: waCampaigns.templateKey })
+    .from(waCampaigns)
+    .where(eq(waCampaigns.id, id))
+    .limit(1);
+  const image = c ? campaignTemplate(c.template)?.image : undefined;
+  if (!image) return [];
+  return (await neededLanguages(db, id, ['pending'])).map((language) => campaignImageUrl(image, language));
+}
+
 /** Which campaigns to count link visits for, with their tags and first day. */
 export async function startedCampaignLinks(
   db: Tx,
@@ -349,8 +414,13 @@ export async function startedCampaignLinks(
   return rows.flatMap(({ startedAt, ...r }) => (startedAt ? [{ ...r, startedAt }] : []));
 }
 
-/** Everything one screen shows. */
-export async function campaignDetail(db: Tx, id: string, now: Date): Promise<CampaignDetail> {
+/** Everything one screen shows. `tierLimit` = people a day Meta allows our number right now; null = it did not say. */
+export async function campaignDetail(
+  db: Tx,
+  id: string,
+  now: Date,
+  tierLimit: number | null = null,
+): Promise<CampaignDetail> {
   const [c] = await db.select().from(waCampaigns).where(eq(waCampaigns.id, id)).limit(1);
   if (!c || !isWhatsAppTemplateKey(c.templateKey)) throw new NotFoundError('Campaign not found');
   const template = c.templateKey;
@@ -418,7 +488,18 @@ export async function campaignDetail(db: Tx, id: string, now: Date): Promise<Cam
     startProblems: await startProblems(db, c, counts, live, now),
     lastBatchAt: iso(c.lastBatchAt),
     nextBatchAt: iso(next),
-    heldDailyLimit: c.heldDailyLimit,
+    held: c.held as CampaignHold | null,
+    plan: {
+      dailyLimit: tierLimit ?? c.tierLimit,
+      ...campaignPlan(now, {
+        left: counts.pending,
+        batches: c.batches,
+        batchSize: c.batchSize,
+        window,
+        tierLimit: tierLimit ?? c.tierLimit,
+        percent: await globalIntSetting(db, 'notifications.campaign_limit_percent'),
+      }),
+    },
     estimatePaise: campaignCostPaise(counts.pending + counts.queued + counts.sent + counts.failed, price),
     priceMillipaise: price,
     failures: reasons('failed'),
@@ -454,6 +535,7 @@ async function startProblems(
   if (over(c.templateKey, now)) return ['template_over'];
   const out: CampaignDetail['startProblems'] = [];
   if (counts.pending === 0) out.push('nobody_left');
+  if (c.status === 'ready' && !(await testArrived(db, c))) out.push('not_tested');
   const needed = await neededLanguages(db, c.id, ['pending']);
   if (needed.some((language) => !approved(live, c.templateKey, language))) out.push('template_not_approved');
   return out;

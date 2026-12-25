@@ -1,3 +1,4 @@
+import type { CampaignHealth } from '@mechdost/db/repo';
 import type { FixedAlertCode } from '@mechdost/shared/ops-copy';
 import type { CacheTag } from './cache/public-cache-rules';
 import type { DbHealth } from './ops/db-health';
@@ -86,6 +87,11 @@ export interface AppDeps {
   authHttp?: Pick<AuthHttp, 'warm'> | null;
   /** Sends an ops alert with fixed phrases (`ops/fixed-alert.ts`) and says whether it reached somebody; absent = nobody is told. */
   opsAlert?: (code: FixedAlertCode) => Promise<boolean>;
+  /** WhatsApp campaigns: Meta's answer about our number, and whether a picture is on the site; absent = the real ones (tests inject). */
+  campaigns?: {
+    health?: () => Promise<CampaignHealth | null>;
+    pictureReady?: (url: string) => Promise<boolean>;
+  };
   /** Bot check on sign-in; null when not configured → sign-in answers 503 (fails closed). */
   turnstile?: TurnstileVerifier | null;
   /** Razorpay gateway; null when not configured → online payment answers PAYMENT_METHOD_UNAVAILABLE. */

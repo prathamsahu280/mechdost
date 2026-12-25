@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CampaignDetail, CampaignResults } from '@mechdost/shared/admin-campaigns-api';
+import { NO_DAILY_LIMIT } from '@mechdost/shared/whatsapp-campaign';
 import { formatCount } from '@/lib/admin-analytics-view';
 import { fetchCampaign } from '@/lib/admin-campaigns-api';
 import {
@@ -22,7 +23,7 @@ import { CampaignActions } from './campaign-actions';
 import { Figures } from './panel';
 import { PaceCard } from './pace-card';
 
-/** While it sends, the figures follow by themselves. */
+/** How often the page looks again by itself. */
 const REFRESH_MS = 30_000;
 const heading = 'font-heading text-base font-extrabold text-ink';
 
@@ -59,16 +60,17 @@ export function CampaignView({
     void load();
     title.current?.focus();
   }, [load]);
-  const sending = c?.status === 'sending';
+  // While it sends the figures follow; after a test the page learns by itself that WhatsApp took it.
+  const watching = c?.status === 'sending' || c?.startProblems.includes('not_tested') === true;
   useEffect(() => {
-    if (!sending) return;
+    if (!watching) return;
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible') void load();
     }, REFRESH_MS);
     return () => {
       clearInterval(timer);
     };
-  }, [sending, load]);
+  }, [watching, load]);
 
   return (
     <section aria-labelledby="campaign-title" data-list-whole className="min-w-0 space-y-4">
@@ -128,6 +130,7 @@ export function CampaignView({
                   {t('cost_note', { price: messagePrice(c.priceMillipaise) })}
                 </div>
               </div>
+              {ended(c) ? null : <PlanCard c={c} />}
               <PaceCard c={c} onSaved={load} />
               <About c={c} />
             </div>
@@ -150,6 +153,43 @@ export function CampaignView({
 /** Who can still get it or got it: what the estimate counts. */
 const reachable = ({ counts }: CampaignDetail) =>
   counts.pending + counts.queued + counts.sent + counts.failed;
+
+const ended = (c: CampaignDetail) => c.status === 'done' || c.status === 'stopped';
+
+/**
+ * How long the list takes at the limit Meta sets our number today (review 2026-12-25): at the lowest one 1,700 people need ten days, and a
+ * message that names an offer has a last day. Said before Start, and again whenever the limit changes.
+ */
+function PlanCard({ c }: { c: CampaignDetail }) {
+  const t = useTranslations('adminCampaigns');
+  const locale = useLocale();
+  const day = (d: string) => formatDate(`${d}T06:00:00Z`, locale);
+  const { dailyLimit, perDay, days, until } = c.plan;
+  const late = c.lastDay !== null && until !== null && until > c.lastDay;
+  return (
+    <div className={adminCard}>
+      <h3 className={heading}>{t('plan_title')}</h3>
+      <div className="mt-1 space-y-1 text-sm text-ink">
+        {dailyLimit === null || perDay === null ? (
+          <div>{t('plan_unknown')}</div>
+        ) : dailyLimit >= NO_DAILY_LIMIT ? (
+          <div>{t('plan_free', { perDay: formatCount(perDay, locale) })}</div>
+        ) : (
+          <div>
+            {t('plan_limit', { limit: formatCount(dailyLimit, locale), perDay: formatCount(perDay, locale) })}
+          </div>
+        )}
+        {days !== null && days > 0 && until !== null ? (
+          <div className="font-bold">
+            {t('plan_days', { count: formatCount(c.counts.pending, locale), days, until: day(until) })}
+          </div>
+        ) : null}
+        {c.lastDay ? <div>{t('plan_last_day', { day: day(c.lastDay) })}</div> : null}
+        {late ? <div className="font-bold text-error">{t('plan_late')}</div> : null}
+      </div>
+    </div>
+  );
+}
 
 /** The list comes from a file on our computer: the command, ready to copy. */
 function ImportHelp({ c }: { c: CampaignDetail }) {
@@ -374,6 +414,11 @@ function History({ c }: { c: CampaignDetail }) {
         return t('ev_list_deleted', { count: e.count ?? 0 });
       case 'created':
       case 'edited':
+      case 'limit_changed':
+        return e.count !== null && e.count < NO_DAILY_LIMIT
+          ? t('ev_limit_changed', { limit: formatCount(e.count, locale) })
+          : t('ev_limit_none');
+      case 'held_no_answer':
       case 'held_daily_limit':
       case 'test_sent':
         return t(`ev_${e.kind}`);

@@ -13,18 +13,20 @@ import {
 import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import { marketingRefused, numberStances } from './marketing-optout';
-import { numberIndex } from './optout-key';
 import type { Tx } from './orders';
+import { cityScopeFrom } from './routing';
 import { globalIntSetting } from './settings-admin';
 import { num, rowsOf } from './sql-rows';
 import { isTestUserSql } from './test-accounts';
+import { findPasswordAccount } from './users';
 import { campaignCounts } from './wa-campaign-counts';
 import { applyMove, lockCampaign, recordCampaignEvent, type Campaign } from './wa-campaign-moves';
+import { reachedBefore } from './wa-campaign-reached';
 import { knownNumbers } from './wa-campaign-stop';
 
 /**
  * Who a WhatsApp campaign goes to (spec 10 "Campaigns", spec 13): the import of a list people gave us, the list of customers who agreed to
- * offers, and the deletion of an imported list after the campaign. Answers carry counts, never a number.
+ * offers, and the deletion of the numbers after the campaign. Answers carry counts, never a number.
  */
 const CHUNK = 1_000;
 const DAY_MS = 86_400_000;
@@ -44,25 +46,7 @@ export interface ListCounts {
   already: number;
 }
 
-const REACHED_PURPOSE = 'wa_campaign';
-
-/** Which of these numbers a list that is deleted by now had written to with the same message. */
-async function reachedBefore(tx: Tx, templateKey: string, phones: readonly string[]): Promise<Set<string>> {
-  if (phones.length === 0) return new Set();
-  const phoneOf = new Map(phones.map((p) => [numberIndex(p, REACHED_PURPOSE), p]));
-  const rows = await tx
-    .select({ index: waCampaignReached.numberIndex })
-    .from(waCampaignReached)
-    .where(
-      and(
-        eq(waCampaignReached.templateKey, templateKey),
-        inArray(waCampaignReached.numberIndex, [...phoneOf.keys()]),
-      ),
-    );
-  return new Set(rows.flatMap((r) => phoneOf.get(r.index) ?? []));
-}
-
-/** Which of these numbers are on a list with the same message: this campaign's, or another's that reached them or still will. */
+/** Which of these numbers are on a list with a message of the same group: this campaign's, or another's that reached them or still will. */
 async function numbersOnLists(
   tx: Tx,
   c: Campaign,
@@ -76,15 +60,28 @@ async function numbersOnLists(
     })
     .from(waCampaignRecipients)
     .innerJoin(waCampaigns, eq(waCampaigns.id, waCampaignRecipients.campaignId))
-    .where(and(inArray(waCampaignRecipients.phone, [...phones]), eq(waCampaigns.templateKey, c.templateKey)));
+    .where(and(inArray(waCampaignRecipients.phone, [...phones]), eq(waCampaigns.onceGroup, c.onceGroup)));
   return {
     here: new Set(rows.filter((r) => r.campaignId === c.id).map((r) => r.phone)),
     // `skipped` = left out for certain, for example by a campaign that ended first. Whoever may have got it is not.
     elsewhere: new Set([
       ...rows.filter((r) => r.campaignId !== c.id && r.status !== 'skipped').map((r) => r.phone),
-      ...(await reachedBefore(tx, c.templateKey, phones)),
+      ...(await reachedBefore(tx, c.onceGroup, phones)),
     ]),
   };
+}
+
+/** The staff member who runs the import: an owner, as for everything about campaigns (`ADMIN_PANEL_ACCESS.notifications.campaigns`). */
+export async function campaignImportStaff(db: Tx, input: { phone: string }): Promise<string> {
+  const account = await findPasswordAccount(db, { kind: 'phone', value: input.phone });
+  if (account?.status !== 'active')
+    throw new ValidationError('No active account uses that phone', 'NO_ACCOUNT');
+  const { grants, userId } = account;
+  const owner = (['customers:read_pii', 'notifications:manage'] as const).every(
+    (permission) => cityScopeFrom(grants, permission).all,
+  );
+  if (!owner) throw new ValidationError('Only an owner imports a list of numbers', 'NO_PERMISSION');
+  return userId;
 }
 
 /**
@@ -97,6 +94,8 @@ export async function importCampaignList(
   input: {
     key: string;
     phones: readonly string[];
+    /** The staff member at the keyboard (`campaignImportStaff`). */
+    staffUserId: string;
     dryRun: boolean;
   },
 ): Promise<ListCounts> {
@@ -143,7 +142,14 @@ export async function importCampaignList(
       if (!input.dryRun && wanted.length > 0)
         await tx
           .insert(waCampaignRecipients)
-          .values(wanted.map((phone) => ({ campaignId: c.id, phone, language: c.language })))
+          .values(
+            wanted.map((phone) => ({
+              campaignId: c.id,
+              phone,
+              language: c.language,
+              createdBy: input.staffUserId,
+            })),
+          )
           .onConflictDoNothing();
     }
     if (input.dryRun) return counts;
@@ -153,7 +159,7 @@ export async function importCampaignList(
       .set({ updatedAt: sql`now()` })
       .where(eq(waCampaigns.id, c.id))
       .returning();
-    if (saved) await listBuilt(tx, saved, counts, null);
+    if (saved) await listBuilt(tx, saved, counts, input.staffUserId);
     return counts;
   });
 }
@@ -211,8 +217,8 @@ export async function buildCustomerList(
     const only = languages.length === 1 ? (languages[0] ?? null) : null;
     const added = rowsOf<{ phone: string; user_id: string; language: 'en' | 'hi' }>(
       await tx.execute(sql`
-        insert into wa_campaign_recipients (campaign_id, phone, user_id, language)
-        select ${c.id}::uuid, u.phone, u.id, coalesce(${only}::text, case when u.language = 'hi' then 'hi' else 'en' end)
+        insert into wa_campaign_recipients (campaign_id, phone, user_id, created_by, language)
+        select ${c.id}::uuid, u.phone, u.id, ${input.staffUserId}::uuid, coalesce(${only}::text, case when u.language = 'hi' then 'hi' else 'en' end)
         from users u
         where u.status = 'active' and u.deleted_at is null and u.phone is not null and u.phone_verified_at is not null
           and coalesce((select m.granted from consents m where m.user_id = u.id and m.purpose = 'marketing'
@@ -224,38 +230,39 @@ export async function buildCustomerList(
           and not exists (select 1 from user_roles ur join roles r on r.id = ur.role_id
             where ur.user_id = u.id and r.key in (${NOT_CUSTOMERS}))
           and not ${isTestUserSql('u')}
-          -- Got this very message from an earlier campaign, or is about to.
+          -- Got a message of this group from an earlier campaign, or is about to.
           and not exists (select 1 from wa_campaign_recipients r join wa_campaigns k on k.id = r.campaign_id
-            where r.phone = u.phone and k.template_key = ${c.templateKey} and r.status <> 'skipped')
+            where r.phone = u.phone and k.once_group = ${c.onceGroup} and r.status <> 'skipped')
         on conflict do nothing
         returning phone, user_id, language`),
     );
     let optedOut = 0;
+    let elsewhere = 0;
     for (const part of chunks(added)) {
-      const stances = await numberStances(
-        tx,
-        part.map((r) => r.phone),
-      );
-      const stopped: string[] = [];
+      const phones = part.map((r) => r.phone);
+      const stances = await numberStances(tx, phones);
+      // Of a list that is deleted by now only the keyed codes are left.
+      const before = await reachedBefore(tx, c.onceGroup, phones);
+      const leave: string[] = [];
       for (const r of part) {
         const stance = stances.get(r.phone);
         const message = { templateKey: c.templateKey, locale: r.language, userId: r.user_id };
-        if (stance && (stance.off || (await marketingRefused(tx, stance, message)))) stopped.push(r.phone);
+        if (stance && (stance.off || (await marketingRefused(tx, stance, message)))) optedOut += 1;
+        else if (before.has(r.phone)) elsewhere += 1;
+        else continue;
+        leave.push(r.phone);
       }
-      if (stopped.length > 0)
+      if (leave.length > 0)
         await tx
           .delete(waCampaignRecipients)
-          .where(
-            and(eq(waCampaignRecipients.campaignId, c.id), inArray(waCampaignRecipients.phone, stopped)),
-          );
-      optedOut += stopped.length;
+          .where(and(eq(waCampaignRecipients.campaignId, c.id), inArray(waCampaignRecipients.phone, leave)));
     }
     const counts: ListCounts = {
-      added: added.length - optedOut,
+      added: added.length - optedOut - elsewhere,
       hasAccount: 0,
       hasApplication: 0,
       optedOut,
-      elsewhere: 0,
+      elsewhere,
       already: 0,
     };
     const { version } = await listBuilt(tx, c, counts, input.staffUserId);
@@ -268,14 +275,13 @@ export async function buildCustomerList(
 export interface PurgeResult {
   campaigns: number;
   deleted: number;
-  kept: number;
 }
 
 /**
- * Deletes the numbers of imported lists `notifications.campaign_list_keep_days` after their campaign ended, everywhere the campaign put
- * them: its list, the recipient of each message in the outbox, and Meta's message id there and in the webhook log (the number is inside
- * that id). Who has an account by now stays, linked to it. The counts are kept with the campaign, and of the numbers only a keyed index of
- * those who got the message or may have, for a year (`wa_campaign_reached`). One transaction per campaign.
+ * Deletes the numbers of a campaign `notifications.campaign_list_keep_days` after it ended, customers' and imported ones alike, everywhere
+ * the campaign put them: its list, the recipient of each message in the outbox, and Meta's message id there and in the webhook log (the
+ * number is inside that id). The counts are kept with the campaign, and of the numbers only a keyed code of those who got the message or
+ * may have, for a year (`wa_campaign_reached`, written when the message was queued). One transaction per campaign.
  */
 export async function purgeCampaignLists(db: Tx, now: Date): Promise<PurgeResult> {
   const days = await globalIntSetting(db, 'notifications.campaign_list_keep_days');
@@ -285,35 +291,30 @@ export async function purgeCampaignLists(db: Tx, now: Date): Promise<PurgeResult
     .where(
       and(
         inArray(waCampaigns.status, ['done', 'stopped']),
-        eq(waCampaigns.audience, 'imported_list'),
         isNull(waCampaigns.listDeletedAt),
         lt(waCampaigns.endedAt, new Date(now.getTime() - days * DAY_MS)),
       ),
     )
     .orderBy(asc(waCampaigns.endedAt));
-  const total: PurgeResult = { campaigns: 0, deleted: 0, kept: 0 };
+  const total: PurgeResult = { campaigns: 0, deleted: 0 };
   await db
     .delete(waCampaignReached)
     .where(lt(waCampaignReached.createdAt, new Date(now.getTime() - CAMPAIGN_MEMORY_DAYS * DAY_MS)));
   for (const { id } of due) {
     const one = await db.transaction((tx) => purgeOne(tx, id, now));
-    if (!one) continue;
+    if (one === null) continue;
     total.campaigns += 1;
-    total.deleted += one.deleted;
-    total.kept += one.kept;
+    total.deleted += one;
   }
   return total;
 }
 
-async function purgeOne(tx: Tx, id: string, now: Date): Promise<{ deleted: number; kept: number } | null> {
+async function purgeOne(tx: Tx, id: string, now: Date): Promise<number | null> {
   const c = await lockCampaign(tx, id);
   if (c?.listDeletedAt !== null) return null;
-  await tx.execute(sql`
-    update wa_campaign_recipients r set user_id = u.id
-    from users u where r.campaign_id = ${id}::uuid and r.user_id is null and u.phone = r.phone and u.deleted_at is null`);
   const counts = (await campaignCounts(tx, [id])).get(id);
-  const gone = and(eq(waCampaignRecipients.campaignId, id), isNull(waCampaignRecipients.userId));
-  const messages = tx.select({ id: waCampaignRecipients.outboxId }).from(waCampaignRecipients).where(gone);
+  const list = eq(waCampaignRecipients.campaignId, id);
+  const messages = tx.select({ id: waCampaignRecipients.outboxId }).from(waCampaignRecipients).where(list);
   const sent = await tx
     .select({ providerId: notificationOutbox.providerId })
     .from(notificationOutbox)
@@ -328,35 +329,20 @@ async function purgeOne(tx: Tx, id: string, now: Date): Promise<{ deleted: numbe
     .where(inArray(notificationOutbox.id, messages));
   const deleted = await tx
     .delete(waCampaignRecipients)
-    .where(gone)
-    .returning({ phone: waCampaignRecipients.phone, status: waCampaignRecipients.status });
-  for (const part of chunks(deleted.filter((r) => r.status !== 'skipped')))
-    await tx
-      .insert(waCampaignReached)
-      .values(
-        part.map((r) => ({
-          templateKey: c.templateKey,
-          numberIndex: numberIndex(r.phone, REACHED_PURPOSE),
-          createdAt: now,
-        })),
-      )
-      .onConflictDoNothing();
-  const [left] = rowsOf<{ n: unknown }>(
-    await tx.execute(sql`select count(*) as n from wa_campaign_recipients where campaign_id = ${id}::uuid`),
-  );
-  const kept = num(left?.n ?? 0);
+    .where(list)
+    .returning({ id: waCampaignRecipients.id });
   await tx
     .update(waCampaigns)
     .set({ listDeletedAt: now, finalCounts: { ...counts } })
     .where(eq(waCampaigns.id, id));
   await recordCampaignEvent(tx, id, { kind: 'list_deleted', count: deleted.length });
   await recordServerEvent(tx, 'wa_campaign_list_deleted', {
-    props: { campaignId: id, deleted: deleted.length, kept },
+    props: { campaignId: id, deleted: deleted.length },
   });
-  return { deleted: deleted.length, kept };
+  return deleted.length;
 }
 
-/** An imported list whose campaign nobody touched for 30 days: the campaign ends, so that its numbers are deleted too. */
+/** A campaign nobody touched for 30 days ends, so that its numbers are deleted too. */
 export async function stopIdleCampaigns(db: Tx, now: Date): Promise<number> {
   const idle = await db
     .select({ id: waCampaigns.id })
@@ -364,7 +350,6 @@ export async function stopIdleCampaigns(db: Tx, now: Date): Promise<number> {
     .where(
       and(
         inArray(waCampaigns.status, ['draft', 'ready', 'paused']),
-        eq(waCampaigns.audience, 'imported_list'),
         lt(waCampaigns.updatedAt, new Date(now.getTime() - CAMPAIGN_IDLE_DAYS * DAY_MS)),
       ),
     );

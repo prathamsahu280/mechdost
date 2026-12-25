@@ -32,6 +32,9 @@ export function campaignButtons(c: Pick<CampaignDetail, 'status' | 'audience' | 
     case 'draft':
       return { main: c.audience === 'consenting_customers' ? 'build' : null, others: ['test', 'stop'] };
     case 'ready':
+      // The one thing left to do is the test: then it is the main step.
+      if (c.startProblems.length === 1 && c.startProblems[0] === 'not_tested')
+        return { main: 'test', others: ['stop'] };
       return { main: c.startProblems.length === 0 ? 'start' : null, others: ['test', 'stop'] };
     case 'sending':
       return { main: 'pause', others: ['test', 'stop'] };
@@ -52,6 +55,7 @@ const KNOWN_WHY = [
   'send_unknown',
   'has_account',
   'has_application',
+  'reached_before',
   'consent_gone',
   'campaign_stopped',
   'not_queued',
@@ -130,5 +134,5 @@ export function readPace(
  */
 export const importCommand = (key: string): string | null =>
   CAMPAIGN_KEY.test(key)
-    ? `pnpm db:outreach:import --campaign ${key} --file "list.csv" --phone-column "Mobile Number"`
+    ? `pnpm db:outreach:import --campaign ${key} --file "C:/mechdost-lists/list.csv" --phone-column "Mobile Number" --staff-phone +91XXXXXXXXXX`
     : null;

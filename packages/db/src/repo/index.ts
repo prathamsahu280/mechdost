@@ -173,7 +173,7 @@ export * from './wa-campaigns';
 export * from './wa-campaign-list';
 export * from './wa-campaign-batches';
 export { pauseAllCampaigns } from './wa-campaign-moves';
-export { stopMarketingFromMeta } from './wa-campaign-stop';
+export { lastCampaignMessage, stopMarketingFromMeta } from './wa-campaign-stop';
 export * from './whatsapp-prompt';
 export * from './optout-key';
 export * from './account-welcome';

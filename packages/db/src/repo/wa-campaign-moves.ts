@@ -8,7 +8,14 @@ import {
   type CampaignReason,
 } from '@mechdost/shared/whatsapp-campaign';
 import { campaignReasonWords } from '@mechdost/shared/whatsapp-meta';
-import { auditLog, notificationOutbox, waCampaignEvents, waCampaignRecipients, waCampaigns } from '../schema';
+import {
+  auditLog,
+  notificationOutbox,
+  waCampaignEvents,
+  waCampaignReached,
+  waCampaignRecipients,
+  waCampaigns,
+} from '../schema';
 import { ConflictError } from './errors';
 import { recordServerEvent } from './events';
 import { queueStaffNotice } from './notices';
@@ -120,6 +127,15 @@ async function takeBack(tx: Tx, rows: readonly Waiting[]): Promise<void> {
       .where(inArray(notificationOutbox.id, unclear));
   }
   if (unsent.length > 0) {
+    // Certainly never sent: the number may be written to again.
+    await tx
+      .delete(waCampaignReached)
+      .where(
+        inArray(
+          waCampaignReached.recipientId,
+          tx.select({ id: waCampaignRecipients.id }).from(waCampaignRecipients).where(queuedAs(unsent)),
+        ),
+      );
     await tx.update(waCampaignRecipients).set(BACK_TO_PENDING).where(queuedAs(unsent));
     await tx.delete(notificationOutbox).where(inArray(notificationOutbox.id, unsent));
   }
@@ -164,7 +180,7 @@ export async function applyMove(tx: Tx, c: Campaign, m: MoveInput): Promise<Camp
       status: m.to,
       reason,
       reasonCode: code,
-      heldDailyLimit: false,
+      held: null,
       ...(from === 'ready' && m.to === 'sending' ? { startedAt: m.now, startedBy: m.staffUserId } : {}),
       // Whoever resumes has seen what failed so far.
       ...(from === 'paused' && m.to === 'sending' ? { resumedAfterBatch: c.batches } : {}),

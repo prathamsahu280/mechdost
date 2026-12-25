@@ -2,14 +2,15 @@
  * Puts a list of numbers people gave us on a WhatsApp campaign (founder 2026-12-25; docs/runbooks/whatsapp-campaigns.md). Dry run by
  * default. Prints counts only, never a number or the connection string; the file is read here and stored nowhere.
  *
- *   pnpm db:outreach:import --campaign <name> --file <list.csv> --phone-column "Mobile Number" [--keep-lookalikes] [--apply --yes]
+ *   pnpm db:outreach:import --campaign <name> --file <list.csv> --phone-column "Mobile Number" --staff-phone +91…
+ *     [--keep-lookalikes] [--apply --yes]
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createDb } from '../src/client';
 import { loadKeyring } from '../src/crypto';
-import { outreachArgs, runOutreachImport } from '../src/outreach-import';
+import { insideRepository, outreachArgs, runOutreachImport } from '../src/outreach-import';
 import { configureNumberIndex } from '../src/repo';
 
 const stop = (message: string): never => {
@@ -34,6 +35,12 @@ try {
 }
 // `pnpm --filter` runs in packages/db; relative paths are the caller's.
 const file = resolve(process.env.INIT_CWD ?? process.cwd(), args.file);
+
+if (!existsSync(file)) stop('There is no such file.');
+if (insideRepository(file))
+  stop(
+    'This file lies inside a Git folder. A list of numbers must never get into Git: move it out, for example to C:/mechdost-lists, and pass that path.',
+  );
 
 const { db, sql } = createDb(url ?? '', { max: 1 });
 try {

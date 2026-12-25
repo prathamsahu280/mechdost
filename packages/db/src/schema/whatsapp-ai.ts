@@ -117,7 +117,7 @@ export const whatsappOptouts = pgTable(
     /** When the choice was made (Meta's message time capped at the server clock): a choice applies only if newer; equal: off wins. */
     decidedAt: ts().notNull(),
     /**
-     * No more offers or invites to this number since then (2026-12-25, migration 0184): a bare "STOP", or WhatsApp's own switch for
+     * No more offers or invites to this number since then (2026-12-25, migration 0183): a bare "STOP", or WhatsApp's own switch for
      * marketing messages. Updates go on (`off` decides about those). Only a marketing consent given later lifts it.
      */
     marketingOffAt: ts(),

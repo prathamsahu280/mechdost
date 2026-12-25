@@ -39,6 +39,7 @@ export type RecipientStatus = (typeof RECIPIENT_STATUSES)[number];
 export const CAMPAIGN_REASONS = [
   'staff',
   'failed_share',
+  'stopped_share',
   'meta_rate_limit',
   'meta_policy',
   'meta_account',
@@ -53,6 +54,10 @@ export const CAMPAIGN_REASONS = [
 ] as const;
 export type CampaignReason = (typeof CAMPAIGN_REASONS)[number];
 
+/** Why a batch waits although it is time for one. */
+export const CAMPAIGN_HOLDS = ['daily_limit', 'meta_silent'] as const;
+export type CampaignHold = (typeof CAMPAIGN_HOLDS)[number];
+
 /** What the history of a campaign records (`wa_campaign_events.kind`). */
 export const CAMPAIGN_EVENT_KINDS = [
   'created',
@@ -61,6 +66,8 @@ export const CAMPAIGN_EVENT_KINDS = [
   'moved',
   'batch_queued',
   'held_daily_limit',
+  'held_no_answer',
+  'limit_changed',
   'test_sent',
   'list_deleted',
 ] as const;
@@ -127,27 +134,93 @@ export function nextBatchAt(now: Date, c: { lastBatchAt: Date | null; window: Ca
   return null;
 }
 
-/**
- * People we may still write to today: Meta counts everybody a business writes to in 24 hours, order updates included, and refuses all of
- * them at the limit. A campaign uses only `percent` of it. null = Meta did not say, or there is no limit.
- */
-export function roomUnderLimit(i: {
-  tierLimit: number | null;
-  percent: number;
-  recipients24h: number;
-}): number | null {
-  if (i.tierLimit === null) return null;
-  return Math.max(0, Math.floor((i.tierLimit * i.percent) / 100) - i.recipients24h);
-}
+/** What stands for "no limit" (Meta's TIER_UNLIMITED): a number, so that it can be stored and sent like any other limit. */
+export const NO_DAILY_LIMIT = 1_000_000_000;
 
-export function batchSizeFor(c: { batches: number; batchSize: number; room: number | null }): number {
-  const size = c.batches === 0 ? Math.min(c.batchSize, CAMPAIGN_PILOT_MAX) : c.batchSize;
-  return c.room === null ? size : Math.min(size, c.room);
+const windowHours = (w: Pick<CampaignWindow, 'fromHour' | 'toHour'>): number =>
+  Math.max(1, Math.min(w.toHour, 21) - Math.max(w.fromHour, 9));
+/** How many people a day campaigns may write to, of Meta's limit. */
+export const dailyAllowance = (tierLimit: number, percent: number): number =>
+  Math.floor((tierLimit * percent) / 100);
+
+/**
+ * People we may still write to now: Meta counts everybody a business wrote to in the last 24 hours, order updates included, and refuses all
+ * of them at the limit. A campaign uses only `percent` of it.
+ */
+export const roomUnderLimit = (i: { tierLimit: number; percent: number; recipients24h: number }): number =>
+  Math.max(0, dailyAllowance(i.tierLimit, i.percent) - i.recipients24h);
+
+/**
+ * How many people the next batch takes; 0 = wait. Never more than fit under Meta's limit now, and the allowance of a day is spread over its
+ * hours: at the lowest limit (250 a day, 175 of them for campaigns) that is twenty an hour, whatever the campaign asks for. Room comes back
+ * a person at a time, 24 hours after each message, so a batch waits until there is room for a proper one.
+ */
+export function batchSizeFor(c: {
+  batches: number;
+  batchSize: number;
+  left: number;
+  allowance: number;
+  room: number;
+  window: Pick<CampaignWindow, 'fromHour' | 'toHour'>;
+}): number {
+  const share = Math.max(1, Math.ceil(c.allowance / windowHours(c.window)));
+  const size = Math.min(c.left, c.batchSize, c.batches === 0 ? CAMPAIGN_PILOT_MAX : share);
+  return c.room >= Math.min(size, CAMPAIGN_BATCH_MIN) ? Math.min(size, c.room) : 0;
 }
 
 /** More than `percent` of the batch failed. Counted on the whole batch, so it is certain as soon as it is true. */
 export const tooManyFailed = (i: { batch: number; failed: number; percent: number }): boolean =>
   i.batch > 0 && i.failed * 100 > i.batch * i.percent;
+
+/** More than `percent` of a batch wrote STOP or switched our offers off: people mind this message. */
+export const tooManyStopped = (i: { batch: number; stopped: number; percent: number }): boolean =>
+  i.batch > 0 && i.stopped * 100 > i.batch * i.percent;
+
+export interface CampaignPlan {
+  /** New people a day campaigns may write to at today's limit and hours; null = Meta did not say its limit. */
+  perDay: number | null;
+  /** Days with messages until everybody has it; null when `perDay` is. */
+  days: number | null;
+  /** The last of those days (YYYY-MM-DD, India); null when there is none. */
+  until: string | null;
+}
+
+/**
+ * How long a list takes (review 2026-12-25): a number at Meta's lowest limit reaches 250 people a day, order updates included, so a list of
+ * 1,700 takes ten days, and a message that names an offer has a last day. An estimate: one batch an hour, the pilot first.
+ */
+export function campaignPlan(
+  now: Date,
+  c: {
+    left: number;
+    batches: number;
+    batchSize: number;
+    window: CampaignWindow;
+    tierLimit: number | null;
+    percent: number;
+  },
+): CampaignPlan {
+  if (c.tierLimit === null) return { perDay: null, days: null, until: null };
+  const byHours = windowHours(c.window) * c.batchSize;
+  const allowance = dailyAllowance(c.tierLimit, c.percent);
+  const perDay = Math.min(byHours, allowance);
+  if (c.left === 0 || perDay === 0) return { perDay, days: c.left === 0 ? 0 : null, until: null };
+  // The pilot is smaller than a batch; that costs time only where the hours are what limits it.
+  const pilot = c.batches === 0 && byHours <= allowance ? Math.max(0, c.batchSize - CAMPAIGN_PILOT_MAX) : 0;
+  const days = Math.ceil((c.left + pilot) / perDay);
+  let day = istStartOfDay(istDateString(now)).getTime();
+  // Today counts only while there is time for a batch.
+  if (spreadMs(now, c.window) === 0) day += DAY_MS;
+  let left = days;
+  let until: string | null = null;
+  for (let i = 0; i < 400 && left > 0; i += 1, day += DAY_MS) {
+    const date = istDateString(new Date(day));
+    if (c.window.skipDates.includes(date)) continue;
+    until = date;
+    left -= 1;
+  }
+  return { perDay, days, until };
+}
 
 /** `millipaise` = thousandths of a paisa for one message, before GST (Meta's price has four decimals). */
 export const campaignCostPaise = (messages: number, millipaise: number): number =>
@@ -167,12 +240,15 @@ export type MetaAction =
  */
 const RATE_LIMIT = new Set([4, 80007, 130429, 131048, 131064]);
 const POLICY = new Set([368, 130497, 131031, 132007]);
-const ACCOUNT = new Set([3, 10, 33, 190, 131005, 131042, 131045, 131057, 131063, 133010]);
-const TEMPLATE = new Set([100, 131008, 131009, 132000, 132001, 132005, 132012, 132018]);
-/** 131050: stopped marketing messages from us. 130403: blocked us. */
-const OPTED_OUT = new Set([131050, 130403]);
+/** 0, 401 and 403: our access is not accepted, by Meta or by its gateway. */
+const ACCOUNT = new Set([0, 3, 10, 33, 190, 401, 403, 131005, 131042, 131045, 131057, 131063, 133010]);
+/** 131053: Meta could not fetch the picture, the same for everybody. */
+const TEMPLATE = new Set([100, 131008, 131009, 131053, 132000, 132001, 132005, 132012, 132018]);
+/** Stopped marketing messages from us, in WhatsApp itself. */
+const OPTED_OUT = new Set([131050]);
 /** Refused by our own sender before Meta: wrong for everybody in the same way. */
-const OWN_TEMPLATE_ERROR = /^(?:bad_image|unknown_template|bad_url_param|bad_param_[A-Za-z]{1,40})$/u;
+const OWN_TEMPLATE_ERROR =
+  /^(?:bad_image|unknown_template|template_language|bad_url_param|bad_param_[A-Za-z]{1,40})$/u;
 
 const metaCode = (error: string): number | null => {
   const found = /^(?:meta|provider)_(\d{1,7})$/u.exec(error);
@@ -247,7 +323,19 @@ const UNKNOWN: ReadonlySet<string> = new Set([
   'lease_expired',
   SEND_UNKNOWN,
 ]);
-export const isUnknownOutcome = (error: string): boolean => UNKNOWN.has(error);
+/** Meta's own "something went wrong on our side"; its gateway may say so after the message was taken (review 2026-12-25). */
+const META_UNSURE = new Set([1, 2, 131000, 131016, 133004]);
+/**
+ * Nobody knows whether Meta has the message: no answer, an answer without an id, or a fault of Meta's (any HTTP 5xx, with or without a page
+ * of HTML). Only for the send (`meta_…`): a receipt with the same code (`provider_…`) says for certain that the message failed.
+ */
+export function isUnknownOutcome(error: string): boolean {
+  if (UNKNOWN.has(error)) return true;
+  const code = /^meta_(\d{1,7})$/u.exec(error)?.[1];
+  if (code === undefined) return false;
+  const n = Number(code);
+  return META_UNSURE.has(n) || (n >= 500 && n <= 599);
+}
 
 /** The reason kept on a recipient: a code from a closed set, one per cause. */
 export function recipientReason(error: string | null): string {
@@ -263,11 +351,13 @@ export const RECIPIENT_REASON = /^[a-z][A-Za-z0-9_]{1,47}$/u;
 
 /** Why somebody on the list got nothing (`skipped`). */
 export type SkipReason =
-  'has_account' | 'has_application' | 'consent_gone' | 'campaign_stopped' | 'not_queued';
+  'has_account' | 'has_application' | 'consent_gone' | 'campaign_stopped' | 'not_queued' | 'reached_before';
 
 // ── Numbers in a spreadsheet ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-type Reading = { phone: string } | 'invalid' | 'landline_like';
+/** Why a number is read as a possible landline: it begins like one of this state, or somebody wrote it like one of any state. */
+type LandlineRule = 'area_code' | 'written';
+type Reading = { phone: string } | { landline: LandlineRule } | 'invalid';
 
 /** Zero-width and direction marks that come along when a number is copied from a phone's contacts. */
 const INVISIBLE = /[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/gu;
@@ -286,9 +376,28 @@ function withoutFirst(groups: readonly string[], count: number): string[] {
 }
 
 /**
+ * Can these digits, right behind an area code, begin a landline number? They begin with 2, 3, 4, 5 or 6, or with one of a few blocks of 7; a
+ * mobile number that starts with the digits of a working area code goes on with 0, 1, 8 or 9 (the regulator TRAI, "Ensuring Adequate
+ * Numbering Resources", 29 May 2020, 2.15 and table 2.2; read 2026-12-25). So 7712234567 is a phone in Raipur and 7718234567 a mobile.
+ */
+const LANDLINE_START = /^(?:[2-6]|71|793|79[5-7])/u;
+
+/** The rule by which ten digits are a possible landline; null = a mobile number. No mobile number is left out for its first digits alone. */
+function landlineRule(national: string, groups: readonly string[], trunk: boolean): LandlineRule | null {
+  const code = CG_STD_CODES.find((c) => national.startsWith(c));
+  if (code !== undefined && LANDLINE_START.test(national.slice(code.length))) return 'area_code';
+  // Of the other states we have no list. A 0, an area code (2 to 4 digits, none begins with 9), a gap, and a landline's first digit.
+  const [first = ''] = groups;
+  const written = trunk && groups.length > 1 && first.length >= 2 && first.length <= 4;
+  return written && !first.startsWith('9') && LANDLINE_START.test(national.slice(first.length))
+    ? 'written'
+    : null;
+}
+
+/**
  * One written number. The checks run on ONE form, whatever separators were typed: only the digit groups are left, then the country code and
- * the 0 in front go. In that form a landline shows itself: its first group is the area code (2 to 4 digits), or it begins with a code of
- * this state. What could be either is `landline_like`, never a mobile: a wrong guess is a message to a stranger.
+ * the 0 in front go. Ten digits that begin with 6 to 9 are a mobile number, unless `landlineRule` says what else they can be: that person is
+ * left out and counted, because a wrong guess is a message to a stranger.
  */
 function readNumber(typed: string, plainOk: boolean): Reading {
   const text = typed
@@ -310,12 +419,10 @@ function readNumber(typed: string, plainOk: boolean): Reading {
   if (trunk) groups = withoutFirst(groups, 1);
   const national = groups.join('');
   if (!/^[6-9]\d{9}$/u.test(national)) return 'invalid';
-  const [first = ''] = groups;
-  if (groups.length > 1 && first.length <= 4) return 'landline_like';
-  // Landlines are dialled with a 0 in front; no area code begins with 9, so only 09… is a mobile for certain.
-  if (trunk && !national.startsWith('9')) return 'landline_like';
-  if (CG_STD_CODES.some((code) => national.startsWith(code)) && (trunk || !plainOk)) return 'landline_like';
-  return { phone: `+91${national}` };
+  const landline = landlineRule(national, groups, trunk);
+  // A person who knows the list may say that such numbers are mobiles; never one with a 0 in front or a gap after the area code.
+  const asMobile = plainOk && landline === 'area_code' && !trunk && (groups[0]?.length ?? 0) > 4;
+  return landline === null || asMobile ? { phone: `+91${national}` } : { landline };
 }
 
 /** A cell may hold two numbers ("98765 43210 / 0771-2234567"): the first one that is a mobile for certain. */
@@ -324,14 +431,14 @@ function readCell(raw: string, plainOk: boolean): Reading {
     .normalize('NFKC')
     .split(/[/,;|&\n]|\bor\b/iu)
     .map((part) => readNumber(part, plainOk));
-  const mobile = readings.find((r) => typeof r === 'object');
-  return mobile ?? (readings.includes('landline_like') ? 'landline_like' : 'invalid');
+  const mobile = readings.find((r) => typeof r === 'object' && 'phone' in r);
+  return mobile ?? readings.find((r) => typeof r === 'object') ?? 'invalid';
 }
 
 /** An Indian mobile number in the ways people write it, as `+91…`; null when the cell holds none for certain. */
 export function readMobile(raw: string, opts: { plainOk?: boolean } = {}): string | null {
   const reading = readCell(raw, opts.plainOk === true);
-  return typeof reading === 'object' ? reading.phone : null;
+  return typeof reading === 'object' && 'phone' in reading ? reading.phone : null;
 }
 
 export type PhoneColumn =
@@ -341,9 +448,10 @@ export type PhoneColumn =
       phones: string[];
       rows: number;
       blank: number;
-      /** No mobile number for certain; nobody is written to. `landlineLike` of them read like a landline of this state. */
-      invalid: number;
-      landlineLike: number;
+      /** Not ten digits from 6 to 9, foreign, or with words in it. */
+      malformed: number;
+      /** Possible landlines by rule (`landlineRule`); nobody is written to. */
+      landlines: Record<LandlineRule, number>;
       duplicate: number;
     };
 
@@ -356,8 +464,8 @@ const headerKey = (cell: string) =>
 
 /**
  * The numbers of the column with this name; nothing else of the sheet is kept. The header may stand under a title. `plainOk` also takes
- * numbers that begin like an area code of this state when they have neither a 0 in front nor a gap after the code: many real mobile
- * numbers of Chhattisgarh do (77…, 78…), and only a person who knows the list can say so.
+ * numbers that read like a landline of this state when they have neither a 0 in front nor a gap after the area code: the numbering plan
+ * may have changed since we read it, and only a person who knows the list can say so.
  */
 export function readPhoneColumn(
   records: readonly (readonly string[])[],
@@ -369,7 +477,7 @@ export function readPhoneColumn(
   if (at < 0 || wanted === '') return { ok: false };
   const index = (records[at] ?? []).findIndex((cell) => headerKey(cell) === wanted);
   const phones = new Set<string>();
-  const out = { rows: 0, blank: 0, invalid: 0, landlineLike: 0, duplicate: 0 };
+  const out = { rows: 0, blank: 0, malformed: 0, landlines: { area_code: 0, written: 0 }, duplicate: 0 };
   for (const record of records.slice(at + 1)) {
     if (record.every((cell) => cell.trim() === '')) continue;
     out.rows += 1;
@@ -379,10 +487,9 @@ export function readPhoneColumn(
       continue;
     }
     const reading = readCell(cell, opts.plainOk === true);
-    if (typeof reading !== 'object') {
-      out.invalid += 1;
-      if (reading === 'landline_like') out.landlineLike += 1;
-    } else if (phones.has(reading.phone)) out.duplicate += 1;
+    if (typeof reading !== 'object') out.malformed += 1;
+    else if ('landline' in reading) out.landlines[reading.landline] += 1;
+    else if (phones.has(reading.phone)) out.duplicate += 1;
     else phones.add(reading.phone);
   }
   return { ok: true, phones: [...phones], ...out };
@@ -390,9 +497,17 @@ export function readPhoneColumn(
 
 // ── Templates ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+/** The names of `CampaignTemplate.once`, for the CHECK of the database. */
+export const CAMPAIGN_ONCE = /^[a-z][a-z0-9_]{2,39}$/u;
+
 /** The mark a catalogue entry carries when campaigns may send it. */
 export interface CampaignTemplate {
   audiences: readonly CampaignAudience[];
+  /**
+   * Nobody gets two messages of one group (founder 2026-12-25: "one invitation per number is fine"): a new version of the invite, or the
+   * same offer in other words, carries the group of the first. Kept on the campaign and in `wa_campaign_reached`.
+   */
+  once: string;
   /** Its picture, one per language: `apps/web/public/wa/<image>-<en|hi>.png`. Goes with `header: 'image'`. */
   image?: string;
 }

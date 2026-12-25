@@ -1,11 +1,13 @@
 /**
- * WhatsApp campaigns in batches (founder 2026-12-25; spec 10 "Campaigns"; migration 0184): the list, the batches by the clock, every
+ * WhatsApp campaigns in batches (founder 2026-12-25; spec 10 "Campaigns"; migration 0183): the list, the batches by the clock, every
  * automatic pause, STOP, and the deletion of the numbers. Every instant is explicit. What Meta answers is written into the outbox by
  * hand here; the dispatcher with its fake adapter is `apps/api/test/wa-campaigns.test.ts`.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { eq, sql } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/pglite';
 import type { CampaignCreate } from '@mechdost/shared/admin-campaigns-api';
+import { NO_DAILY_LIMIT } from '@mechdost/shared/whatsapp-campaign';
 import {
   applyWhatsAppOptMessage,
   buildCustomerList,
@@ -17,6 +19,7 @@ import {
   grantRole,
   haltCampaignForCode,
   importCampaignList,
+  lastCampaignMessage,
   listCampaigns,
   marketingOptedOut,
   moveCampaign,
@@ -45,7 +48,7 @@ const t = () => db as unknown as Tx;
 
 const INVITE = 'outreach.mechanic_invite';
 const at = (time: string, day = '2026-12-28') => new Date(`${day}T${time}:00+05:30`);
-const GREEN: CampaignHealth = { quality: 0, tierLimit: null };
+const GREEN: CampaignHealth = { quality: 0, tierLimit: NO_DAILY_LIMIT };
 const sweep = (now: Date, health: CampaignHealth | null = GREEN) =>
   runCampaignSweep(t(), { now, health: () => Promise.resolve(health) });
 
@@ -92,11 +95,7 @@ const input = (over: Partial<CampaignCreate> = {}): CampaignCreate => ({
 const create = (over: Partial<CampaignCreate> = {}) =>
   createCampaign(t(), { input: input(over), staffUserId: owner });
 const importList = (key: string, list: string[], dryRun = false) =>
-  importCampaignList(t(), {
-    key,
-    phones: list,
-    dryRun,
-  });
+  importCampaignList(t(), { key, phones: list, staffUserId: owner, dryRun });
 const campaign = async (id: string) =>
   (await db.select().from(s.waCampaigns).where(eq(s.waCampaigns.id, id)))[0]!;
 const act = async (id: string, action: 'start' | 'pause' | 'resume' | 'stop', now = at('09:30')) =>
@@ -105,8 +104,22 @@ const act = async (id: string, action: 'start' | 'pause' | 'resume' | 'stop', no
 async function started(count: number, over: Partial<CampaignCreate> = {}) {
   const c = await create(over);
   await importList(c.key, phones(count, 1_000 * (n += 1)));
+  await tested(c.id);
   await act(c.id, 'start');
   return c;
+}
+/** An owner sent the message to themselves, days ago, and WhatsApp took it. */
+async function tested(id: string) {
+  await db.update(s.waCampaigns).set({ tests: 1 }).where(eq(s.waCampaigns.id, id));
+  await db.insert(s.notificationOutbox).values({
+    channel: 'whatsapp',
+    templateKey: INVITE,
+    locale: 'hi',
+    dedupeKey: `campaign_test:${id}:1`,
+    payload: {},
+    status: 'sent',
+    sentAt: at('10:00', '2026-12-20'),
+  });
 }
 const people = (campaignId: string) =>
   db
@@ -119,7 +132,13 @@ const byStatus = async (campaignId: string) => {
   for (const r of await people(campaignId)) out[r.status] = (out[r.status] ?? 0) + 1;
   return out;
 };
-const outbox = () => db.select().from(s.notificationOutbox).orderBy(s.notificationOutbox.nextAttemptAt);
+/** The messages to people on a list; the owners' own tests stand apart. */
+const outbox = () =>
+  db
+    .select()
+    .from(s.notificationOutbox)
+    .where(sql`${s.notificationOutbox.dedupeKey} not like 'campaign_test:%'`)
+    .orderBy(s.notificationOutbox.nextAttemptAt);
 const waiting = async () => (await outbox()).filter((r) => r.status === 'pending');
 /** Meta took and delivered these messages (all that wait, or the first `count`). */
 async function deliver(count?: number, when = at('10:30')) {
@@ -151,7 +170,10 @@ const history = async (id: string) =>
       .orderBy(s.waCampaignEvents.createdAt, s.waCampaignEvents.id)
   ).map((e) => [e.kind, e.toStatus, e.reason, e.code].filter((x) => x !== null).join(' '));
 const setting = (
-  key: 'notifications.campaign_failed_pause_percent' | 'notifications.campaign_list_keep_days',
+  key:
+    | 'notifications.campaign_failed_pause_percent'
+    | 'notifications.campaign_stopped_pause_percent'
+    | 'notifications.campaign_list_keep_days',
   value: number,
 ) => saveOperationalSetting(t(), { key, cityId: null, value, expectedVersion: null, staffUserId: owner });
 
@@ -351,6 +373,7 @@ describe('customers who agreed to offers', () => {
     const p = await person({ offers: true });
     const first = await forCustomers(INVITE);
     await buildCustomerList(t(), { id: first.id, version: first.version, staffUserId: owner });
+    await tested(first.id);
     await act(first.id, 'start');
     const second = await forCustomers(INVITE);
     await buildCustomerList(t(), { id: second.id, version: second.version, staffUserId: owner });
@@ -363,6 +386,7 @@ describe('customers who agreed to offers', () => {
     const c = await forCustomers(INVITE);
     await buildCustomerList(t(), { id: c.id, version: c.version, staffUserId: owner });
     await setNoticePreferences(t(), p.userId, { promotions: false }, 'v1');
+    await tested(c.id);
     await act(c.id, 'start');
     await sweep(at('10:00'));
     expect((await people(c.id)).find((r) => r.userId === p.userId)).toMatchObject({
@@ -387,6 +411,10 @@ describe('starting', () => {
     await expect(act(c.id, 'start')).rejects.toMatchObject({ code: 'CAMPAIGN_NOT_APPROVED' });
     // English is not needed for a list in Hindi.
     await approve({ en: 'pending' });
+    // And an owner has to have the message on their own phone first.
+    await expect(act(c.id, 'start')).rejects.toMatchObject({ code: 'CAMPAIGN_NOT_TESTED' });
+    expect((await campaignDetail(t(), c.id, at('09:30'))).startProblems).toEqual(['not_tested']);
+    await tested(c.id);
     await act(c.id, 'start');
     expect(await campaign(c.id)).toMatchObject({ status: 'sending', startedBy: owner, reason: null });
     expect((await events('wa_campaign_moved')).at(-1)).toMatchObject({ from: 'ready', to: 'sending' });
@@ -488,17 +516,81 @@ describe('batches by the clock', () => {
     const c = await started(400);
     await sweep(at('10:00'));
     await deliver();
-    // 70 % of 250 is 175; 50 people were written to in the last 24 hours.
+    // The lowest limit: 70 % of 250 is 175 a day, over nine hours twenty an hour, whatever the campaign asks for.
     const tight: CampaignHealth = { quality: 0, tierLimit: 250 };
-    expect((await sweep(at('11:00'), tight)).queued).toBe(125);
-    await deliver(undefined, at('11:30'));
-    expect((await sweep(at('12:00'), tight)).queued).toBe(0);
-    await sweep(at('12:01'), tight);
-    expect(await campaign(c.id)).toMatchObject({ status: 'sending', heldDailyLimit: true, batches: 2 });
+    const hours = ['11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
+    const sizes: number[] = [];
+    for (const hour of hours) {
+      sizes.push((await sweep(at(hour), tight)).queued);
+      await deliver(undefined, at(hour.replace(':00', ':30')));
+    }
+    // 50 + 6 x 20 = 170: the five that are left of the day are no batch, so it waits.
+    expect(sizes).toEqual([20, 20, 20, 20, 20, 20, 0]);
+    await sweep(at('17:01'), tight);
+    expect(await campaign(c.id)).toMatchObject({ status: 'sending', held: 'daily_limit', batches: 7 });
     expect((await history(c.id)).filter((h) => h === 'held_daily_limit')).toHaveLength(1);
-    // The next day there is room again.
-    expect((await sweep(at('12:00', '2026-12-29'), tight)).queued).toBe(150);
-    expect((await campaign(c.id)).heldDailyLimit).toBe(false);
+    // The next day the pilot of yesterday no longer counts, and it goes on by itself.
+    expect((await sweep(at('10:31', '2026-12-29'), tight)).queued).toBe(20);
+    expect((await campaign(c.id)).held).toBeNull();
+  });
+
+  it('starts no batch while Meta does not say its limit; it goes on by itself, and a new limit is told', async () => {
+    const c = await started(400);
+    for (const time of ['10:00', '10:01', '10:02']) expect((await sweep(at(time), null)).queued).toBe(0);
+    expect(await campaign(c.id)).toMatchObject({ status: 'sending', held: 'meta_silent', batches: 0 });
+    expect((await history(c.id)).filter((h) => h === 'held_no_answer')).toHaveLength(1);
+    expect((await sweep(at('10:03'), { quality: 0, tierLimit: 250 })).queued).toBe(50);
+    expect(await campaign(c.id)).toMatchObject({ held: null, tierLimit: 250 });
+    await deliver();
+    // The limit rose: larger batches at once, and the owners see it in the history.
+    expect((await sweep(at('11:10'), { quality: 0, tierLimit: 2_000 })).queued).toBe(150);
+    const raised = (await campaignDetail(t(), c.id, at('11:11'), 2_000)).events.find(
+      (e) => e.kind === 'limit_changed',
+    );
+    expect(raised).toMatchObject({ count: 2_000, system: true });
+  });
+
+  it('tells before Start how long the list takes at today’s limit', async () => {
+    const c = await create();
+    await importList(c.key, phones(400, 71_000));
+    const { plan } = await campaignDetail(t(), c.id, at('09:00'), 250);
+    expect(plan).toEqual({ dailyLimit: 250, perDay: 175, days: 3, until: '2026-12-30' });
+    expect((await campaignDetail(t(), c.id, at('09:00'), null)).plan).toEqual({
+      dailyLimit: null,
+      perDay: null,
+      days: null,
+      until: null,
+    });
+  });
+
+  it('locks before it looks: the number’s hour, the campaign, and one entry per number', async () => {
+    // The test database has one connection, so two workers at once cannot be shown; the statements and their order can.
+    await started(3);
+    const said: string[] = [];
+    const listening = drizzle({
+      client,
+      schema: s,
+      casing: 'snake_case',
+      logger: { logQuery: (text) => said.push(text.replace(/\s+/gu, ' ').toLowerCase()) },
+    }) as unknown as Tx;
+    const { queued } = await runCampaignSweep(listening, {
+      now: at('10:00'),
+      health: () => Promise.resolve(GREEN),
+    });
+    expect(queued).toBe(3);
+    const lock = said.findIndex((q) => q.includes('pg_advisory_xact_lock'));
+    const after = (part: RegExp) => said.findIndex((q, i) => i > lock && part.test(q));
+    const order = {
+      lock,
+      campaign: after(/^select .* from "wa_campaigns" where .* for update/u),
+      lastBatch: after(/max\((?:"wa_campaigns"\.)?"last_batch_at"\)/u),
+      people: after(/^select .* from "wa_campaign_recipients" where .* for update/u),
+      entry: after(/^insert into "wa_campaign_reached" .* on conflict do nothing/u),
+      message: after(/^insert into "notification_outbox"/u),
+    };
+    expect(Object.entries(order).filter(([, at]) => at < 0)).toEqual([]);
+    const inOrder = Object.values(order);
+    expect(inOrder).toEqual(inOrder.toSorted((x, y) => x - y));
   });
 
   it('who signed up or applied meanwhile gets no invite, and the batch is filled with the next ones', async () => {
@@ -655,14 +747,14 @@ describe('it stops by itself', () => {
 
   it('when Meta rates the number yellow or red, before the next message; an unknown rating is no drop', async () => {
     const c = await started(100);
-    await sweep(at('10:00'), { quality: null, tierLimit: null });
+    await sweep(at('10:00'), { quality: null, tierLimit: NO_DAILY_LIMIT });
     await sweep(at('10:01'), null);
     expect((await campaign(c.id)).status).toBe('sending');
-    await sweep(at('10:02'), { quality: 1, tierLimit: null });
+    await sweep(at('10:02'), { quality: 1, tierLimit: NO_DAILY_LIMIT });
     expect(await campaign(c.id)).toMatchObject({ status: 'paused', reason: 'quality_drop' });
     // Resumed while it is still yellow: not one more goes out.
     await act(c.id, 'resume', at('11:10'));
-    await sweep(at('11:11'), { quality: 1, tierLimit: null });
+    await sweep(at('11:11'), { quality: 1, tierLimit: NO_DAILY_LIMIT });
     expect((await campaign(c.id)).status).toBe('paused');
     expect(await waiting()).toHaveLength(0);
   });
@@ -757,7 +849,7 @@ describe('a message that may have arrived is never sent again', () => {
     const c = await started(6);
     await sweep(at('10:00'));
     const rows = await waiting();
-    for (const [i, error] of [...UNCLEAR, 'meta_131000'].entries())
+    for (const [i, error] of [...UNCLEAR, 'meta_429'].entries())
       await db
         .update(s.notificationOutbox)
         .set({ attempts: 1, lastError: error })
@@ -940,6 +1032,7 @@ describe('STOP', () => {
       .insert(s.waCampaignRecipients)
       .values({ campaignId: later.id, phone: queuedOne, language: 'hi' });
     await act(c.id, 'stop');
+    await tested(later.id);
     await act(later.id, 'start');
     await sweep(at('11:30'));
     expect(await byStatus(later.id)).toEqual({ opted_out: 1, queued: 1 });
@@ -950,13 +1043,16 @@ describe('STOP', () => {
     const c = await started(1);
     await sweep(at('10:00'));
     const [r] = await outbox();
-    await db.update(s.notificationOutbox).set({
-      status: 'sent',
-      sentAt: at('10:01'),
-      deliveredAt: at('10:01'),
-      readAt: at('10:02'),
-      providerId: 'w1',
-    });
+    await db
+      .update(s.notificationOutbox)
+      .set({
+        status: 'sent',
+        sentAt: at('10:01'),
+        deliveredAt: at('10:01'),
+        readAt: at('10:02'),
+        providerId: 'w1',
+      })
+      .where(eq(s.notificationOutbox.id, r!.id));
     await sweep(at('10:03'));
     await applyWhatsAppOptMessage(t(), {
       phone: r!.recipient!,
@@ -974,7 +1070,7 @@ describe('STOP', () => {
     });
   });
 
-  it('WhatsApp’s own switch and a block count like a STOP, and not as failures', async () => {
+  it('WhatsApp’s own switch counts like a STOP, and not as a failure', async () => {
     const c = await started(3);
     await sweep(at('10:00'));
     const [a, b, d] = (await outbox()).map((r) => r.recipient!);
@@ -984,15 +1080,15 @@ describe('STOP', () => {
         .set({ status: 'failed', lastError })
         .where(eq(s.notificationOutbox.recipient, phone));
     await failed(a!, 'provider_131050');
-    await failed(b!, 'meta_130403');
+    // 130403: OUR number has blocked this person. That is no stop of theirs.
+    await failed(b!, 'provider_130403');
     await stopMarketingFromMeta(t(), { phone: d!, at: at('10:02') });
     await sweep(at('10:03'));
-    expect(await byStatus(c.id)).toEqual({ opted_out: 3 });
-    expect((await campaign(c.id)).reason).toBeNull();
-    for (const phone of [a, b, d]) expect(await marketingOptedOut(t(), phone!)).toBe(true);
-    expect((await events('wa_marketing_stopped')).slice(-3).map((e) => e.source)).toEqual([
+    expect(await byStatus(c.id)).toEqual({ opted_out: 2, failed: 1 });
+    for (const phone of [a, d]) expect(await marketingOptedOut(t(), phone!)).toBe(true);
+    expect(await marketingOptedOut(t(), b!)).toBe(false);
+    expect((await events('wa_marketing_stopped')).slice(-2).map((e) => e.source)).toEqual([
       'meta_switch',
-      'meta_error',
       'meta_error',
     ]);
   });
@@ -1002,7 +1098,15 @@ describe('a test to myself', () => {
   it('goes to the person’s own number only, in the language asked, and is in no count', async () => {
     const c = await create();
     await queueCampaignTest(t(), { id: c.id, language: 'hi', staffUserId: owner, now: at('10:00') });
-    const [row] = await outbox();
+    const ownTest = async () =>
+      (
+        await db
+          .select()
+          .from(s.notificationOutbox)
+          .where(eq(s.notificationOutbox.dedupeKey, `campaign_test:${c.id}:1`))
+      )[0];
+    const row = await ownTest();
+    expect(await outbox()).toHaveLength(0);
     const [me] = await db.select().from(s.users).where(eq(s.users.id, owner));
     expect(row).toMatchObject({
       recipient: me!.phone,
@@ -1012,6 +1116,14 @@ describe('a test to myself', () => {
       payload: {},
     });
     expect((await campaignDetail(t(), c.id, at('10:00'))).counts.total).toBe(0);
+    // Start waits until WhatsApp has taken it.
+    await importList(c.key, phones(2, 74_000));
+    await expect(act(c.id, 'start')).rejects.toMatchObject({ code: 'CAMPAIGN_NOT_TESTED' });
+    await db
+      .update(s.notificationOutbox)
+      .set({ status: 'sent', sentAt: at('10:01') })
+      .where(eq(s.notificationOutbox.id, row!.id));
+    expect((await campaignDetail(t(), c.id, at('10:02'))).startProblems).toEqual([]);
     await approve({ hi: 'pending' });
     await expect(
       queueCampaignTest(t(), { id: c.id, language: 'hi', staffUserId: owner, now: at('10:00') }),
@@ -1070,7 +1182,7 @@ describe('the numbers are deleted after the campaign', () => {
   const DAY = 86_400_000;
   const later = (days: number) => new Date(at('12:00').getTime() + days * DAY);
 
-  it('after 30 days, everywhere a campaign put them; who signed up stays; the counts stay', async () => {
+  it('after 30 days, everywhere a campaign put them; also of who signed up; the counts stay', async () => {
     const c = await started(4);
     await sweep(at('10:00'));
     await deliver();
@@ -1087,19 +1199,19 @@ describe('the numbers are deleted after the campaign', () => {
         payload: {},
         status: 'processed',
       });
-    const u = await person({ phone: joined!.phone });
+    await person({ phone: joined!.phone });
     await sweep(at('10:40'));
     await db.update(s.waCampaigns).set({ endedAt: at('12:00') });
     const before = (await campaignDetail(t(), c.id, later(29))).counts;
 
-    expect(await purgeCampaignLists(t(), later(29))).toEqual({ campaigns: 0, deleted: 0, kept: 0 });
+    expect(await purgeCampaignLists(t(), later(29))).toEqual({ campaigns: 0, deleted: 0 });
     expect(await people(c.id)).toHaveLength(4);
-    expect(await purgeCampaignLists(t(), later(31))).toEqual({ campaigns: 1, deleted: 3, kept: 1 });
-    expect(await people(c.id)).toEqual([expect.objectContaining({ phone: joined!.phone, userId: u.userId })]);
+    expect(await purgeCampaignLists(t(), later(31))).toEqual({ campaigns: 1, deleted: 4 });
+    expect(await people(c.id)).toEqual([]);
     // The outbox keeps the message for the statistics, without the number and without Meta's id (the number is inside it).
     const kept = (await outbox()).find((r) => r.id === gone!.id);
     expect(kept).toMatchObject({ recipient: null, providerId: null, templateKey: INVITE });
-    expect((await outbox()).find((r) => r.id === joined!.id)?.recipient).toBe(joined!.phone);
+    expect((await outbox()).find((r) => r.id === joined!.id)?.recipient).toBeNull();
     expect(await db.select().from(s.webhookEvents)).toHaveLength(0);
     expect(JSON.stringify([await outbox(), await people(c.id)])).not.toContain(gone!.phone.slice(3));
     const after = await campaignDetail(t(), c.id, later(31));
@@ -1126,5 +1238,207 @@ describe('the numbers are deleted after the campaign', () => {
     expect(await stopIdleCampaigns(t(), new Date(touched + 29 * DAY))).toBe(0);
     expect(await stopIdleCampaigns(t(), new Date(touched + 31 * DAY))).toBe(1);
     expect(await campaign(c.id)).toMatchObject({ status: 'stopped', reason: 'idle' });
+  });
+});
+
+describe('one message per number, whichever version (review 2026-12-25; founder: "one invitation per number is fine")', () => {
+  /** The next version of the invite: another template and name at Meta, the same group. */
+  async function nextVersion() {
+    const c = await create();
+    await db
+      .update(s.waCampaigns)
+      .set({ templateKey: 'outreach.mechanic_invite_v2' })
+      .where(eq(s.waCampaigns.id, c.id));
+    return c;
+  }
+
+  it('a new version of the message does not reach the same people again', async () => {
+    const first = await started(3);
+    await sweep(at('10:00'));
+    const got = (await people(first.id)).map((r) => r.phone);
+    const second = await nextVersion();
+    expect(await importList(second.key, [...got, ...phones(1, 81_000)])).toMatchObject({
+      added: 1,
+      elsewhere: 3,
+    });
+  });
+
+  it('the database refuses the second one, also when both lists were made before either was sent', async () => {
+    const list = phones(4, 82_000);
+    const a = await create();
+    await importList(a.key, list);
+    const b = await create();
+    await db
+      .insert(s.waCampaignRecipients)
+      .values(list.map((phone) => ({ campaignId: b.id, phone, language: 'hi' })));
+    await db.update(s.waCampaigns).set({ status: 'ready' }).where(eq(s.waCampaigns.id, b.id));
+    for (const c of [a, b]) {
+      await tested(c.id);
+      await act(c.id, 'start');
+    }
+    await sweep(at('10:00'));
+    await deliver();
+    await sweep(at('11:00'));
+    await sweep(at('12:00'));
+    expect((await outbox()).map((r) => r.recipient).sort()).toEqual([...list].sort());
+    const states = [await byStatus(a.id), await byStatus(b.id)];
+    expect(states).toContainEqual({ delivered: 4 });
+    expect(states).toContainEqual({ skipped: 4 });
+    expect((await db.select().from(s.waCampaignRecipients)).find((r) => r.status === 'skipped')?.reason).toBe(
+      'reached_before',
+    );
+  });
+
+  it('a message that certainly never went out frees the number; one nobody knows about does not', async () => {
+    const c = await started(5);
+    await sweep(at('10:00'));
+    const reached = () => db.select().from(s.waCampaignReached);
+    expect(await reached()).toHaveLength(5);
+    const [one] = await outbox();
+    await db
+      .update(s.notificationOutbox)
+      .set({ lastError: 'meta_504' })
+      .where(eq(s.notificationOutbox.id, one!.id));
+    await act(c.id, 'pause', at('10:05'));
+    expect(await reached()).toHaveLength(1);
+    expect(await byStatus(c.id)).toEqual({ failed: 1, pending: 4 });
+    // Resumed: the four go out once, the fifth never again.
+    await act(c.id, 'resume', at('11:10'));
+    await sweep(at('11:11'));
+    expect((await waiting()).map((r) => r.recipient)).not.toContain(one!.recipient);
+    expect(await waiting()).toHaveLength(4);
+  });
+});
+
+describe('people who mind the message stop it (review 2026-12-25)', () => {
+  it('more than five in a hundred of a batch said stop: it pauses, and the next batch does not go out', async () => {
+    const c = await started(300);
+    await sweep(at('10:00'));
+    await deliver();
+    const got = (await outbox()).map((r) => r.recipient!);
+    for (const phone of got.slice(0, 2)) await stopMarketingFromMeta(t(), { phone, at: at('10:35') });
+    await sweep(at('10:36'));
+    expect((await campaign(c.id)).status).toBe('sending');
+    await applyWhatsAppOptMessage(t(), { phone: got[2]!, message: 'bare_stop' });
+    expect(await sweep(at('11:00'))).toMatchObject({ paused: 1, queued: 0 });
+    expect(await campaign(c.id)).toMatchObject({ status: 'paused', reason: 'stopped_share' });
+    // Whoever resumes has seen it.
+    await act(c.id, 'resume', at('11:05'));
+    expect((await sweep(at('11:06'))).queued).toBe(150);
+  });
+});
+
+describe('what is too many is a setting', () => {
+  it('ten in a hundred allowed: three of fifty go on', async () => {
+    await setting('notifications.campaign_stopped_pause_percent', 10);
+    try {
+      const c = await started(60);
+      await sweep(at('10:00'));
+      await deliver();
+      for (const r of (await outbox()).slice(0, 3))
+        await applyWhatsAppOptMessage(t(), { phone: r.recipient!, message: 'bare_stop' });
+      await sweep(at('10:36'));
+      expect((await campaign(c.id)).status).toBe('sending');
+    } finally {
+      await db.execute(sql`delete from settings where key = 'notifications.campaign_stopped_pause_percent'`);
+    }
+  });
+});
+
+describe('customers, up to the last moment (review 2026-12-25)', () => {
+  /** Two customers who said yes, one of each language, on a campaign whose message exists in Hindi only. */
+  async function running() {
+    const english = await person({ offers: true, language: 'en' });
+    const hindi = await person({ offers: true, language: 'hi' });
+    const c = await create();
+    await db
+      .update(s.waCampaigns)
+      .set({
+        audience: 'consenting_customers',
+        consentBasis: 'marketing_consent',
+        onceGroup: `g${String((n += 1))}aa`,
+      })
+      .where(eq(s.waCampaigns.id, c.id));
+    await buildCustomerList(t(), { id: c.id, version: (await campaign(c.id)).version, staffUserId: owner });
+    await tested(c.id);
+    await act(c.id, 'start');
+    await sweep(at('10:00'));
+    return { ...c, english, hindi };
+  }
+
+  it('a message with one language goes to everybody in it, through the batch too', async () => {
+    const c = await running();
+    for (const { userId } of [c.english, c.hindi])
+      expect((await people(c.id)).find((r) => r.userId === userId)).toMatchObject({
+        status: 'queued',
+        language: 'hi',
+      });
+    expect(new Set((await outbox()).map((r) => r.locale))).toEqual(new Set(['hi']));
+  });
+
+  it('who takes the yes back while the message waits does not get it', async () => {
+    const c = await running();
+    const claimToken = '00000000-0000-4000-8000-000000000007';
+    const row = (await outbox()).find((r) => r.recipientUserId === c.english.userId)!;
+    await db
+      .update(s.notificationOutbox)
+      .set({ claimedAt: new Date(), claimToken, attempts: 1 })
+      .where(eq(s.notificationOutbox.id, row.id));
+    await setNoticePreferences(t(), c.english.userId, { promotions: false }, 'v1');
+    expect(await campaignRowVerdict(t(), { id: row.id, claimToken }, at('10:05'))).toEqual({
+      kind: 'released',
+    });
+    expect((await people(c.id)).find((r) => r.userId === c.english.userId)).toMatchObject({
+      status: 'skipped',
+      reason: 'consent_gone',
+    });
+    expect((await outbox()).some((r) => r.recipientUserId === c.english.userId)).toBe(false);
+  });
+
+  it('their numbers are deleted like the others', async () => {
+    const c = await running();
+    await act(c.id, 'stop', at('10:10'));
+    const month = new Date(at('12:00').getTime() + 31 * 86_400_000);
+    expect((await purgeCampaignLists(t(), month)).campaigns).toBeGreaterThan(0);
+    expect(await people(c.id)).toHaveLength(0);
+    expect((await campaign(c.id)).listDeletedAt).not.toBeNull();
+  });
+});
+
+describe('Pause and End, whatever the page still showed (review 2026-12-25)', () => {
+  it('need no version, and pressed twice change nothing', async () => {
+    const c = await started(100);
+    await sweep(at('10:00'));
+    const press = (action: 'pause' | 'stop') =>
+      moveCampaign(t(), { id: c.id, action, staffUserId: owner, now: at('10:05') });
+    const { version } = await press('pause');
+    expect(await press('pause')).toEqual({ version });
+    expect((await campaign(c.id)).status).toBe('paused');
+    await press('stop');
+    await press('stop');
+    await press('pause');
+    expect((await campaign(c.id)).status).toBe('stopped');
+    // Starting again still asks what the person saw.
+    const d = await started(1);
+    await act(d.id, 'pause');
+    await expect(
+      moveCampaign(t(), { id: d.id, action: 'resume', version: 1, staffUserId: owner, now: at('10:06') }),
+    ).rejects.toMatchObject({ code: 'STALE_CAMPAIGN' });
+  });
+});
+
+describe('the last campaign message of a number', () => {
+  it('is known by its language for 30 days, also in the minute it went out', async () => {
+    const c = await started(1);
+    const phone = (await people(c.id))[0]!.phone;
+    const ask = (now: Date) => lastCampaignMessage(t(), { phone, now });
+    expect(await ask(at('09:59'))).toBeNull();
+    await sweep(at('10:00'));
+    expect(await ask(at('10:01'))).toBe('hi');
+    await deliver();
+    await sweep(at('10:40'));
+    expect(await ask(at('10:00', '2027-01-20'))).toBe('hi');
+    expect(await ask(at('10:00', '2027-02-10'))).toBeNull();
+    expect(await lastCampaignMessage(t(), { phone: '+919999999999', now: at('10:41') })).toBeNull();
   });
 });

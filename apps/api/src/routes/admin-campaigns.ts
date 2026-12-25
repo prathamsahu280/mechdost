@@ -4,6 +4,7 @@ import { createMiddleware } from 'hono/factory';
 import {
   buildCustomerList,
   campaignDetail,
+  campaignPictures,
   cityScopeFrom,
   createCampaign,
   editCampaign,
@@ -12,6 +13,7 @@ import {
   moveCampaign,
   queueCampaignTest,
   startedCampaignLinks,
+  ValidationError,
 } from '@mechdost/db/repo';
 import {
   CAMPAIGN_ACTIONS,
@@ -32,6 +34,7 @@ import type { SessionCache } from '../auth/session-cache';
 import { Forbidden } from '../errors';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
 import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { campaignHealth, pictureReady } from '../notify/wa-campaigns';
 import { TtlCache } from '../ttl-cache';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
@@ -129,6 +132,9 @@ export function adminCampaignRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   const reports = new TtlCache<LinksReport>(RESULTS_TTL_MS, 5);
   const user = (c: Context<AppEnv>) => c.get('auth').user.id;
+  const health =
+    deps.campaigns?.health ??
+    (deps.config.whatsapp ? campaignHealth(deps.config.whatsapp) : () => Promise.resolve(null));
   const everyCity = createMiddleware<AppEnv>(async (c, next) => {
     if (NEEDED.some((permission) => !cityScopeFrom(c.get('auth').grants, permission).all)) throw Forbidden();
     await next();
@@ -150,7 +156,15 @@ export function adminCampaignRoutes(deps: AppDeps, cache: SessionCache) {
     )
     .openapi(resultsRoute, async (c) => c.json(await results(), 200))
     .openapi(detailRoute, async (c) =>
-      c.json(await campaignDetail(deps.db, c.req.valid('param').id, new Date()), 200),
+      c.json(
+        await campaignDetail(
+          deps.db,
+          c.req.valid('param').id,
+          new Date(),
+          (await health())?.tierLimit ?? null,
+        ),
+        200,
+      ),
     )
     .openapi(editRoute, async (c) => {
       const { id } = c.req.valid('param');
@@ -168,13 +182,33 @@ export function adminCampaignRoutes(deps: AppDeps, cache: SessionCache) {
     })
     .openapi(actionRoute, async (c) => {
       const { id, action } = c.req.valid('param');
-      const seen = { id, version: c.req.valid('json').version, staffUserId: user(c) };
+      const { version: seen } = c.req.valid('json');
+      const staffUserId = user(c);
+      if (action === 'pause' || action === 'stop') {
+        const { version } = await moveCampaign(deps.db, { id, action, staffUserId, now: new Date() });
+        return c.json({ version }, 200);
+      }
+      if (seen === undefined)
+        throw new ValidationError('Say which version of the campaign you saw', 'CAMPAIGN_VERSION');
+      if (action === 'start' && !(await picturesReady(id)))
+        throw new ValidationError('The picture of the message is not on the site yet', 'CAMPAIGN_PICTURE');
       const { version } =
         action === 'build'
-          ? await buildCustomerList(deps.db, seen)
-          : await moveCampaign(deps.db, { ...seen, action, now: new Date() });
+          ? await buildCustomerList(deps.db, { id, version: seen, staffUserId })
+          : await moveCampaign(deps.db, { id, action, version: seen, staffUserId, now: new Date() });
       return c.json({ version }, 200);
     });
+
+  /** WhatsApp fetches the picture itself, from our site: one HEAD for each language somebody on the list still needs. */
+  async function picturesReady(id: string): Promise<boolean> {
+    const images = await campaignPictures(deps.db, id);
+    const ready = await Promise.all(
+      images.map((url) =>
+        deps.campaigns?.pictureReady ? deps.campaigns.pictureReady(url) : pictureReady(url),
+      ),
+    );
+    return ready.every(Boolean);
+  }
 
   /** The Links report from the first start on, read once for all campaigns; two campaigns with one message share its link. */
   async function results(): Promise<CampaignResults> {
