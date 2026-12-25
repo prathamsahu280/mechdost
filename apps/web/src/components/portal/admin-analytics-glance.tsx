@@ -63,8 +63,10 @@ type LoadError = CommonErrorKey | 'analytics_api_err_timeout';
 interface Reports {
   dashboard: AnalyticsDashboard | null;
   audience: Audience | null;
+  /** The visits were asked for as well (the Workshops tab reads the dashboard alone, for its cities). */
+  whole: boolean;
 }
-const NOTHING: Reports = { dashboard: null, audience: null };
+const NOTHING: Reports = { dashboard: null, audience: null, whole: false };
 
 /**
  * The two reports of the Overview for the chosen days, then the same two for as many days before (founder 2026-12-25: a number
@@ -99,11 +101,11 @@ function useReports(query: RangeDraft, siteWide: boolean, wanted: boolean, compa
     }
     setError(null);
     setVisitsFailed(a !== null && !a.ok);
-    setNow({ dashboard: d.data, audience: a?.ok ? a.data : null });
+    setNow({ dashboard: d.data, audience: a?.ok ? a.data : null, whole: compared });
     if (!compared) return;
     const [db, ab] = await ask({ ...query, ...previousRange(query) });
     if (mine !== seq.current) return;
-    setBefore({ dashboard: db.ok ? db.data : null, audience: ab?.ok ? ab.data : null });
+    setBefore({ dashboard: db.ok ? db.data : null, audience: ab?.ok ? ab.data : null, whole: true });
   }, [locale, query, siteWide, compared]);
 
   useEffect(() => {
@@ -266,9 +268,10 @@ function Overview({
     siteWide,
   );
   const past = previousRange(query);
-  const { shown, empty } = glanceOrder(now.dashboard, now.audience, siteWide);
+  // Visits that could not be read are not "nothing in these days": they are left out of both lists.
+  const { shown, empty } = glanceOrder(now.dashboard, now.audience, siteWide && !visitsFailed);
   const city = now.dashboard?.cities.find((c) => c.code === query.city);
-  const first = now.dashboard === null;
+  const first = now.dashboard === null || !now.whole;
 
   if (error && first)
     return (
