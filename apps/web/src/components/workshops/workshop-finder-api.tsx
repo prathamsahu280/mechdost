@@ -423,7 +423,7 @@ export function WorkshopFinderApi({
                 : t('results', { count: list.length })}
             </p>
             {/* No sort line over an empty result (audit 2026-12-02): there is nothing to sort. */}
-            {origin && results.kind === 'ok' && list.length > 0 ? (
+            {results.kind === 'ok' && origin && list.length > 0 ? (
               <p className="text-xs text-muted">
                 {origin.source === 'pin'
                   ? t('sortedByPin', { pin: origin.pin ?? '' })
