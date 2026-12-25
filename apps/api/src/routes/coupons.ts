@@ -39,7 +39,7 @@ import {
   requirePermission,
   requireVerified,
 } from '../middleware/auth';
-import { accountRateLimit, rateLimit } from '../middleware/rate-limit';
+import { accountRateLimit, RATE_RULES, rateLimit } from '../middleware/rate-limit';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
