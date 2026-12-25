@@ -202,4 +202,5 @@ export const SETTING_LABEL = {
   'whatsapp.ai_photo_per_number_day': 'api_set_whatsapp_ai_photo_per_number_day',
   'assistant.photo_daily_cost_cap_paise': 'api_set_assistant_photo_daily_cost_cap_paise',
   'whatsapp.ai_tickets': 'api_set_whatsapp_ai_tickets',
+  'whatsapp.people_list': 'api_set_whatsapp_people_list',
 } as const satisfies Record<SettingKey, string>;

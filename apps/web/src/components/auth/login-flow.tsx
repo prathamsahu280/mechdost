@@ -35,6 +35,7 @@ import type * as RealClientModule from '@/lib/auth/firebase-client';
 import type { PasswordResult, ProfileChoice } from '@/lib/auth/firebase-client';
 import { createAnnouncer } from '@/lib/auth/announcer';
 import { createSendSlot } from '@/lib/auth/background-send';
+import { leaveCodeStep } from '@/lib/auth/code-step';
 import { warmSignInApi } from '@/lib/auth/warm-api';
 import { seedSignInMe } from '@/lib/auth/signin-me';
 import {
@@ -354,6 +355,9 @@ export function LoginFlow() {
     });
   }, [locale]);
 
+  // Off this page: a code still being sent is given up (between the steps: `goTo`).
+  useEffect(() => leaveCodeStep, []);
+
   /** First touch of a form that carries the Cloudflare check: start the check now, while they fill it in. */
   const prefetched = useRef<{ el: HTMLElement; at: number } | null>(null);
   function onFirstTouch() {
@@ -392,6 +396,8 @@ export function LoginFlow() {
     // first focus (its field takes focus as it opens) starts a new one at once (staff code: 30 s report 2026-11-25).
     if (startsEarlyCheck(s)) prefetched.current = null;
     if (s === 'signin') staffChallenge.clear();
+    // A code still being sent belongs to the step that is left: it is given up.
+    leaveCodeStep();
     // Leaving the code step: a send still running behind it is forgotten (its late answer changes nothing).
     if (s !== 'staff') {
       staffSend.current.cancel();
@@ -949,7 +955,8 @@ export function LoginFlow() {
     const send = () => r.sendPhoneCode(phoneE164, locale, RECAPTCHA_ID, 'staff');
     return staffSend.current.start(attempt ? () => attempt.stage('smsSendMs', send) : send).then(
       (sent) => {
-        if (sent === null) return false; // replaced or left: nothing to show
+        // Replaced or left: nothing to show.
+        if (sent === null || (!sent.ok && sent.reason === 'left')) return false;
         if (attempt) reportTiming(attempt, sent.ok ? 'ok' : 'error', { captchaWarm });
         if (!sent.ok) {
           setStaffSendState('failed');
@@ -1009,7 +1016,7 @@ export function LoginFlow() {
       // The code belongs to the send running behind the step: wait for it (Firebase checks a code against that send).
       const sent = await attempt.stage('sendWaitMs', () => staffSend.current.latest());
       if (sent && !sent.ok) {
-        phoneFail(sent.reason === 'phone' ? 'unavailable' : sent.reason);
+        if (sent.reason !== 'left') phoneFail(sent.reason === 'phone' ? 'unavailable' : sent.reason);
         return undefined;
       }
       timing.current = attempt;
@@ -1078,9 +1085,13 @@ export function LoginFlow() {
     }
     const target = `+91${phone}`;
     const kind = step === 'signup-otp' ? 'signup' : 'reset';
-    const sent = await r.sendPhoneCode(target, locale, RECAPTCHA_ID, kind);
+    const sent = await r.sendPhoneCode(target, locale, RECAPTCHA_ID, kind).catch(() => null);
+    if (!sent) {
+      failForm(t('errSend', { phone: supportPhone }));
+      return false;
+    }
     if (!sent.ok) {
-      phoneFail(sent.reason === 'phone' ? 'unavailable' : sent.reason);
+      if (sent.reason !== 'left') phoneFail(sent.reason === 'phone' ? 'unavailable' : sent.reason);
       return false;
     }
     track('auth_code_sent', {
@@ -1111,7 +1122,7 @@ export function LoginFlow() {
           const r = await real();
           const sent = await r.sendPhoneCode(`+91${normalised}`, locale, RECAPTCHA_ID, kind);
           if (!sent.ok) {
-            phoneFail(sent.reason);
+            if (sent.reason !== 'left') phoneFail(sent.reason);
             return undefined;
           }
         }
@@ -2072,7 +2083,9 @@ function CodeField({
           onClick={() => {
             if (waiting) return;
             setSending(true);
-            void onResend().then((ok) => {
+            // The button opens again whatever happens (review 2026-12-25).
+            const sent = onResend().catch(() => false);
+            void sent.then((ok) => {
               setSending(false);
               setResends((n) => n + 1);
               if (!ok) return;

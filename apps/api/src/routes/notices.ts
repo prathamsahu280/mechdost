@@ -207,6 +207,9 @@ export function uaFamily(header: string | undefined): 'chrome' | 'firefox' | 'sa
 export function noticeRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   const user = (c: { get: (k: 'auth') => { user: { id: string } } }) => c.get('auth').user.id;
+  // Turning push on outlives the request, so Firebase is asked now: the remembered session may be a minute old, and a password
+  // reset ends sign-ins there first (security review 2026-12-25). The sign-in's own row is read again with the write.
+  app.on('POST', '/me/push-devices', authenticate(deps, cache, { checkRevoked: true }));
   for (const path of [
     '/me/notifications',
     '/me/notifications/*',
@@ -281,6 +284,7 @@ export function noticeRoutes(deps: AppDeps, cache: SessionCache) {
         user(c),
         { token: input.token, locale: input.locale, uaFamily: uaFamily(c.req.header('user-agent')) },
         PUSH_DEVICES_MAX,
+        c.get('auth').sessionId,
       );
       return c.json({ id: device.id, platform: input.platform, registered: true as const }, 201);
     })

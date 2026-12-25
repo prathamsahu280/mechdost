@@ -175,3 +175,21 @@ export async function grantUstaadEligibilityForTest(
     consentAt: new Date(),
   });
 }
+
+const UUID = /[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/g;
+/**
+ * For leak tests: the text of an answer as somebody could read it, with its paging cursor decoded and the random ids left out. An id
+ * holds any four digits now and then, so a search for the end of a number in the raw text fails without a reason about once in a
+ * thousand runs. `long` = every run of seven digits or more that is left: a phone number, whoever's it is.
+ */
+export function readableAnswer(body: unknown): { text: string; long: string[] } {
+  const cursor =
+    typeof body === 'object' && body !== null && 'nextCursor' in body && typeof body.nextCursor === 'string'
+      ? Buffer.from(body.nextCursor, 'base64url').toString('utf8')
+      : null;
+  const text = JSON.stringify(cursor === null ? body : { ...(body as object), nextCursor: cursor }).replace(
+    UUID,
+    'id',
+  );
+  return { text, long: text.match(/\d{7,}/g) ?? [] };
+}

@@ -6,7 +6,14 @@
  */
 import { eq } from '@mechdost/db/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { ensureUser, grantRole, hashSessionKey, startUserSession } from '@mechdost/db/repo';
+import {
+  ensureUser,
+  grantRole,
+  hashSessionKey,
+  livePushTokens,
+  registerPushDevice,
+  startUserSession,
+} from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
 import { RESUME_MAX_IDLE_MS, RESUME_ROTATION_GRACE_MS, SESSION_CLAIM } from '@mechdost/shared/devices';
 import { RESUME_PER_IP } from '../src/routes/auth-resume';
@@ -517,5 +524,52 @@ describe('a reset that did not come through the change endpoint', () => {
     for (const d of [stale, here, other]) expect((await rowOf(d.id)).revokedReason).toBe('password_changed');
     // And a resume from any of them is refused.
     expect(await code(await resume(other.key))).toBe('RESUME_REFUSED');
+  });
+
+  it('push ends with a reset, but not with a change made inside the account (bug 2026-12-25)', async () => {
+    const pushOn = async (a: Acct, token: string) => {
+      const { id } = await registerPushDevice(
+        ctx.db,
+        a.user.id,
+        { token, locale: 'en', uaFamily: 'chrome' },
+        10,
+      );
+      await ctx.db
+        .update(s.pushDevices)
+        .set({ lastSeenAt: new Date(Date.now() - 3_600_000) })
+        .where(eq(s.pushDevices.id, id));
+    };
+    /** What the page calls after either kind of change. */
+    const announce = async (a: Acct, changedAt: Date) => {
+      await ctx.db
+        .update(s.userSessions)
+        .set({ createdAt: new Date(Date.now() - 3_600_000) })
+        .where(eq(s.userSessions.userId, a.user.id));
+      links.changes.set(a.email, {
+        uid: a.firebaseUid,
+        changedAt,
+        createdAt: new Date(Date.now() - 86_400_000 * 30),
+      });
+      const res = await ctx.app.request('/v1/auth/password-changed', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: a.email, locale: 'en' }),
+      });
+      expect(res.status).toBe(200);
+    };
+
+    const forgot = await account();
+    await device(forgot);
+    await pushOn(forgot, 'token-reset-aaaaaaaaaaaa');
+    await announce(forgot, new Date(Date.now() - 30_000));
+    expect(await livePushTokens(ctx.db, forgot.user.id)).toEqual([]);
+
+    const inside = await account();
+    const here = await device(inside);
+    await pushOn(inside, 'token-inside-bbbbbbbbbbbb');
+    expect((await change(here.token)).status).toBe(200);
+    const stamp = (await rowOf(here.id)).survivesChangeAt;
+    await announce(inside, stamp!);
+    expect(await livePushTokens(ctx.db, inside.user.id)).toHaveLength(1);
   });
 });

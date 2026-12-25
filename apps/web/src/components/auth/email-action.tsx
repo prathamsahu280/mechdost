@@ -130,7 +130,7 @@ export function EmailAction() {
     setError(null);
     setBusy(true);
     const client = await import('@/lib/auth/firebase-client');
-    const res = await client.finishPasswordReset(code.current, password, locale);
+    const res = await client.finishPasswordReset(code.current, password, locale, view.email);
     setBusy(false);
     if (res.ok) {
       void client.notifyPasswordChanged(view.email, locale);

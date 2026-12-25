@@ -85,6 +85,8 @@
     "./catalogue-import": "./src/catalogue-import.ts",
     "./tracked-links": "./src/tracked-links.ts",
     "./admin-links-api": "./src/admin-links-api.ts",
+    "./admin-whatsapp-api": "./src/admin-whatsapp-api.ts",
+    "./whatsapp-report": "./src/whatsapp-report.ts",
     "./vehicles": "./src/vehicles.ts",
     "./vehicle-catalogue": "./src/vehicle-catalogue.ts",
     "./vehicle-catalogue-api": "./src/vehicle-catalogue-api.ts",

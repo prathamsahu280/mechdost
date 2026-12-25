@@ -68,6 +68,7 @@ import { homeFinderMocks, homeJobMocks, homeRequestMocks, roleMock } from './hom
 import { adminWorkshopAnalyticsMocks, workshopPerformanceMocks } from './workshop-analytics-fixtures.ts';
 import { growthMocks } from './growth-fixtures.ts';
 import { linksMocks } from './links-fixtures.ts';
+import { whatsappMocks } from './whatsapp-fixtures.ts';
 import {
   customerPhotoMocks,
   productPhotoMocks,
@@ -2382,6 +2383,8 @@ export function mocksFor(c: AuditCase): Mock[] {
       return [...growthMocks(c), ...analyticsMocks()];
     case 'API-ADM-LINKS':
       return [...linksMocks(c), ...analyticsMocks()];
+    case 'API-ADM-WHATSAPP':
+      return [...whatsappMocks(c), ...analyticsMocks()];
     case 'API-WS-PERFORMANCE':
       return [...workshopPerformanceMocks(c), ...profileMocks(c)];
     case 'API-ADM-COINS':

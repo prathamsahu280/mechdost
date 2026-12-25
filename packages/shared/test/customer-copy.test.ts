@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import en from '../src/i18n/en.json';
 import hi from '../src/i18n/hi.json';
+import { MARKETING_NOTICE_VERSION } from '../src/notice-api';
+import { WHATSAPP_OFFERS_NOTICE_VERSION } from '../src/whatsapp-prompt';
 
 /**
  * Two copy rulings (user, 2026-11-22; docs/decisions.md):
@@ -204,5 +206,16 @@ describe('ruling B: coverage copy says Chhattisgarh', () => {
         expect(text, `${loc}:${key}`).not.toMatch(re);
       }
     }
+  });
+
+  it('nothing promises how many offers a week there will be (founder 2026-12-25: "Remove everywhere")', () => {
+    for (const [loc, tree, re] of [
+      ['en', en, /\b(two|2|twice)\b[^.]*\ba week\b/i],
+      ['hi', hi, /हफ़्ते में [^।]*(दो|2)/],
+    ] as const)
+      for (const [key, text] of leaves(tree)) expect(text, `${loc}:${key}`).not.toMatch(re);
+    // The consent stores which words stood beside it: they changed that day.
+    expect(MARKETING_NOTICE_VERSION).toBe('2026-12-25');
+    expect(WHATSAPP_OFFERS_NOTICE_VERSION).toBe('2026-12-25');
   });
 });

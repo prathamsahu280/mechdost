@@ -6,7 +6,15 @@
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { PASSWORD, realSignInWorld, refused, type Person, type World } from './helpers/real-sign-in.ts';
+import {
+  failNextSend,
+  PASSWORD,
+  realSignInWorld,
+  refused,
+  watchSignInErrors,
+  type Person,
+  type World,
+} from './helpers/real-sign-in.ts';
 
 const PHONE = '9876500000';
 const NAME = 'Naya Grahak';
@@ -365,6 +373,97 @@ test('signing out while the browser cannot drop the sign-in: nobody is signed in
   await page.goto('/login');
   await expect.poll(() => savedSignIns(page)).toEqual([]);
   expect(asked).toEqual([]);
+});
+
+test('the first SMS send fails at Google: the site sends it again by itself, and no error is ever shown', async ({
+  page,
+}) => {
+  const errors = await watchSignInErrors(page);
+  const seen = await world(page);
+  const failed = await failNextSend(page, 500, 'Internal error encountered.');
+  await toProfileStep(page, seen);
+  expect(failed()).toBe(1);
+  expect(seen.sms).toBe(1);
+  expect(await errors()).toEqual([]);
+  // One request of the person, and no failure in what our server hears.
+  expect(seen.reports.map((r) => r.step)).toEqual(['requested', 'sent', 'confirmed']);
+});
+
+test('the page is left while the send fails: back in the same tab, the code is sent (no reload)', async ({
+  page,
+}) => {
+  const seen = await world(page);
+  let answer: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route(
+    /accounts:sendVerificationCode/,
+    async (route) => {
+      await held;
+      await route.fulfill({
+        status: 500,
+        json: { error: { code: 500, message: 'Internal error encountered.' } },
+      });
+    },
+    { times: 1 },
+  );
+  await open(page, '/login?mode=signup');
+  await page.evaluate(() => Object.assign(window, { sameTab: true }));
+  const asked = page.waitForRequest(/accounts:sendVerificationCode/);
+  await page.locator('#login-phone').fill(PHONE);
+  await page.locator('#login-phone').press('Enter');
+  await asked;
+  await page.getByRole('banner').getByRole('link').first().click();
+  await expect(page).not.toHaveURL(/\/login/);
+  answer();
+  // Past the pause before a second try.
+  await page.waitForTimeout(1500);
+  expect(seen.sms).toBe(0);
+  await page.goBack();
+  await page.locator('#login-phone').fill(PHONE);
+  await page.locator('#login-phone').press('Enter');
+  await expect(page.locator('#login-otp')).toBeVisible();
+  expect(seen.sms).toBe(1);
+  expect(await page.evaluate(() => 'sameTab' in window)).toBe(true);
+});
+
+test('"Change number" while a send has no answer: the new number gets its code at once, the old one nothing more', async ({
+  page,
+}) => {
+  await page.clock.install();
+  const seen = await world(page);
+  await toCodeStep(page, seen);
+  // The resend to the first number never gets an answer.
+  const numbers: string[] = [];
+  await page.route(/accounts:sendVerificationCode/, async (route) => {
+    const { phoneNumber } = route.request().postDataJSON() as { phoneNumber: string };
+    numbers.push(phoneNumber);
+    if (phoneNumber === `+91${PHONE}`) return;
+    await route.fallback();
+  });
+  await page.clock.runFor(31_000);
+  await page.getByRole('button', { name: /^Resend code/ }).click();
+  await expect.poll(() => numbers.length).toBe(1);
+  await page.getByRole('button', { name: 'Change number' }).click();
+  await page.locator('#login-phone').fill('9876500001');
+  await page.locator('#login-phone').press('Enter');
+  await expect(page.locator('#login-otp-sent')).toContainText('9876500001');
+  expect(numbers).toEqual([`+91${PHONE}`, '+919876500001']);
+});
+
+test('Google refuses the number for now: said at once, nothing is sent again', async ({ page }) => {
+  const seen = await world(page);
+  const failed = await failNextSend(page, 503, 'Error code: 39');
+  await open(page, '/login?mode=signup');
+  await page.locator('#login-phone').fill(PHONE);
+  await page.locator('#login-phone').press('Enter');
+  await expect(page.locator('#login-form-error')).toContainText('We could not send the code');
+  // Longer than the pause before a second try would be.
+  await page.waitForTimeout(1500);
+  expect(failed()).toBe(1);
+  expect(seen.sms).toBe(0);
+  expect(seen.reports.map((r) => r.step)).toEqual(['requested', 'send_failed']);
 });
 
 test('a code that could not be checked says so and opens "Resend code"', async ({ page }) => {

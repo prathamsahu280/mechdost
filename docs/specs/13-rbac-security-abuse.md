@@ -11,7 +11,7 @@ Status: decided · Phase 1 · Decisions: Staff security, Non-functional requirem
 - Staff 2FA (TOTP) implemented; enforced automatically once any staff beyond founders exists (`settings.enforce_staff_2fa` auto-true on 2nd staff).
 - **CSP (2026-11-09):** site-wide allow-list policy from `apps/web/src/lib/csp.ts` (decisions 2026-11-09); and in real sign-in mode a nonce + `strict-dynamic` policy on `/login` (proxy `src/proxy.ts`, layout inline scripts by hash).
 - Staff sign-in = password + a phone code every time (decision 2026-11-01); the API grants staff permissions only to a session made by both steps (`staff_2fa` custom-token claim, inside the staff window: 7 days idle sliding, 30 days absolute, both admin settings, decision 2026-12-09), otherwise `STAFF_2FA_REQUIRED` (built 2026-11-09, spec 01).
-- Sessions: staff access idle 7 days (sliding) / absolute 30 days, admin-configurable (decision 2026-12-09; was 12 h); partners 7 days; customers 30 days; sign-out-all (built 2026-11-28: `POST /v1/me/sessions/revoke-all`, 5/hour/user, audited `auth.sessions_revoked`, revokes every Firebase refresh token, spec 01); new-device alert (P1).
+- Sessions: staff access idle 7 days (sliding) / absolute 30 days, admin-configurable (decision 2026-12-09; was 12 h); partners 7 days; customers 30 days; sign-out-all (built 2026-11-28: `POST /v1/me/sessions/revoke-all`, 5/hour/user, audited `auth.sessions_revoked`, revokes every Firebase refresh token, spec 01; since 2026-12-25 also every push device, as do a removed staff role and a password reset, spec 10); new-device alert (P1).
 - Audit log on every mutation (actor, ip, entity, before/after, reason) — immutable.
 
 ## Abuse protection (user request: "users shouldn't spam")
@@ -467,3 +467,22 @@ Code (`apps/web/src`): `lib/admin-hidden.ts` (rules), `proxy.ts`, `lib/admin-gua
 "Only begun": the profile row that "Create account" makes before the password is set, with no email, no role, and no sign-in yet. The missing email alone does not count: it is saved a moment after the first sign-in, or not at all. Proof of a sign-in is a session (also an ended one) or an attempt whose number was cleared. Attempts go after 30 days, so an account of 29 days or more without any proof is masked too: **not certain means masked**. These people are the reason for the list. Full numbers that were read leave an audit row; no number is ever in `audit_log`, a log line, a limit key, an event or an error report.
 
 Tests: `apps/api/test/code-attempts.test.ts` (every staff role, partners' and staff's numbers, a signed-in person who reports another number), `admin-access-matrix.test.ts`, `auth-phone-proof.test.ts`.
+
+## Who sees WhatsApp numbers (2026-12-25, founder)
+
+Ruling: "owners see full numbers" (role super_admin); other staff who may open Analytics see totals and charts, and masked numbers. Admin → Analytics → WhatsApp (spec 08).
+
+| Viewer                                                        | Counts and charts | People: number | People: name                        |
+| ------------------------------------------------------------- | ----------------- | -------------- | ----------------------------------- |
+| super_admin (`customers:read_pii` for every city)             | yes               | in full        | yes, when the number has an account |
+| ops_manager, finance, catalogue_manager, marketing            | yes               | `••••••4321`   | never                               |
+| city_manager, and any grant for one city                      | 403               | 403            | 403                                 |
+| support_agent, community_manager, partners, customers, guests | 403 (401)         | 403 (401)      | 403 (401)                           |
+
+- **No new permission, no migration.** `customers:read_pii` is the gate for contact details everywhere in the admin, and super_admin alone holds it. Giving it to another role would open these numbers too: `packages/shared/test/whatsapp-report.test.ts` names the ruling and fails.
+- The database decides, not the list in code: `select r.key from role_permissions p join roles r on r.id = p.role_id where p.permission_key = 'customers:read_pii'` must answer `super_admin` alone. Check it before the release and after any change of roles by hand.
+- One mask for the whole admin: `maskPhone` (`contact-mask.ts`), the last four digits. A second pattern beside it would give more away: two digits at each end here and the last four elsewhere are six of ten.
+- Masked in the repository before the answer exists; the counts are a separate answer without numbers, so a cached one cannot carry them from an owner to somebody else. The row's id and the cursor hold no number.
+- Every page of full numbers leaves an audit row `whatsapp.numbers_viewed`: who, filter, days, how many.
+
+Tests: `apps/api/test/admin-whatsapp.test.ts` ("role leak"), `packages/db/test/whatsapp-report.test.ts` ("who sees which number"), `admin-access-matrix.test.ts`.

@@ -1111,11 +1111,13 @@ export const CLIENT_EVENT_SCHEMAS = {
     .object({
       stage: z.enum(['send', 'confirm', 'link', 'password', 'exchange', 'profile', 'save']),
       code: AUTH_FAIL_CODE,
+      // A send the site repeated by itself failed twice (2026-12-25): what the first try met, when that was another code.
+      firstCode: AUTH_FAIL_CODE.optional(),
       path,
     })
     .strict(),
-  // The reCAPTCHA token for a phone-code send was refused and the send was tried once more with a new verifier
-  // (2026-12-01): the first Firebase code only, never the phone number.
+  // A phone-code send failed in a way that may pass and was tried once more with a new verifier (2026-12-01, more codes since
+  // 2026-12-25): the first Firebase code only, never the phone number.
   auth_code_retry: z.object({ code: z.string().regex(/^(auth\/[a-z0-9-]{1,60}|unknown)$/), path }).strict(),
   // A one-time or delivery code was sent for checking (2026-11-25); `auto` = sent by itself at full length, not by
   // the Submit button. Never the code.
@@ -1780,7 +1782,9 @@ export const CLIENT_EVENT_SCHEMAS = {
     .strict(),
   // Workshop analytics (design 2026-11-15): the owner opened Performance for a range; admin switched the tab.
   workshop_analytics_viewed: z.object({ rangeDays: z.number().int().min(1).max(180) }).strict(),
-  admin_analytics_tab: z.object({ tab: z.enum(['overview', 'workshops', 'growth', 'links']) }).strict(),
+  admin_analytics_tab: z
+    .object({ tab: z.enum(['overview', 'workshops', 'growth', 'links', 'whatsapp']) })
+    .strict(),
   // Growth tab (2026-12-01): range preset, granularity and CSV export; codes only.
   admin_growth_view: z
     .object({

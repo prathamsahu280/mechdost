@@ -11,6 +11,9 @@ export function maskPhone(phone: string | null): string | null {
   return phone.length <= 4 ? DOT.repeat(4) : `${DOT.repeat(6)}${phone.slice(-4)}`;
 }
 
+/** What `maskPhone` writes, and nothing longer: an answer that promises masked numbers checks itself with it. */
+export const MASKED_PHONE = /^•{4}(?:•{2}\d{4})?$/u;
+
 export function maskEmail(email: string | null): string | null {
   if (email === null) return null;
   const at = email.lastIndexOf('@');

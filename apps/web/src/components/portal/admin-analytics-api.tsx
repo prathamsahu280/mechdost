@@ -53,6 +53,8 @@ const WorkshopsTab = lazy(() =>
 const GrowthTab = lazy(() => import('./admin-growth-api').then((m) => ({ default: m.AdminGrowthApi })));
 /** Links (founder 2026-12-24): what each tagged link brought; its own chunk, `analytics:growth` for every city. */
 const LinksTab = lazy(() => import('./admin-links-api').then((m) => ({ default: m.AdminLinksApi })));
+/** WhatsApp (founder 2026-12-25): who got a message from us and who wrote; its own chunk, for staff of every city. */
+const WhatsappTab = lazy(() => import('./admin-whatsapp-api').then((m) => ({ default: m.AdminWhatsappApi })));
 /** Visitors and sign-ins (founder 2026-12-03): its own chunk, on top of the Overview tab; hidden for city-scoped staff. */
 const AudienceSection = lazy(() =>
   import('./admin-audience-api').then((m) => ({ default: m.AdminAudienceApi })),
@@ -90,6 +92,7 @@ export function AdminAnalyticsApi() {
     workshops: true,
     growth: panels.includes('growth'),
     links: panels.includes('links'),
+    whatsapp: panels.includes('whatsapp'),
   };
   const tabs = ANALYTICS_TABS.filter((id) => mayOpen[id]);
   const [chosen, setTab] = useTabParam<AnalyticsTab>(tabs);
@@ -153,6 +156,10 @@ export function AdminAnalyticsApi() {
     const preset = matchPreset(next, new Date());
     replaceParam('range', preset === null ? null : String(preset));
   }
+
+  const widen = () => {
+    apply({ ...query, ...analyticsPreset(90, new Date()) });
+  };
 
   function onSubmit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -234,7 +241,7 @@ export function AdminAnalyticsApi() {
                 className={portalField}
               />
             </label>
-            {/* Website visits belong to no city: a choice here would change nothing. */}
+            {/* Website visits and WhatsApp numbers belong to no city: a choice here would change nothing. */}
             {!shows.city ? null : (
               <label className="block text-sm font-bold text-ink">
                 {t('analytics_api_city')}
@@ -301,13 +308,11 @@ export function AdminAnalyticsApi() {
         </Suspense>
       ) : tab === 'links' ? (
         <Suspense fallback={<div className="skeleton h-64 rounded-card" aria-hidden="true" />}>
-          <LinksTab
-            from={query.from}
-            to={query.to}
-            onWiden={() => {
-              apply({ ...query, ...analyticsPreset(90, new Date()) });
-            }}
-          />
+          <LinksTab from={query.from} to={query.to} onWiden={widen} />
+        </Suspense>
+      ) : tab === 'whatsapp' ? (
+        <Suspense fallback={<div className="skeleton h-64 rounded-card" aria-hidden="true" />}>
+          <WhatsappTab from={query.from} to={query.to} onWiden={widen} />
         </Suspense>
       ) : tab === 'workshops' ? (
         <Suspense fallback={<div className="skeleton h-64 rounded-card" aria-hidden="true" />}>

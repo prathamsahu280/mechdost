@@ -67,7 +67,7 @@ const first = (query: string, lang: Lang = 'en') => findPlaces(query, OWNER[lang
 /** Query → the first result a super admin gets. The nine words the founder's old search found nothing for come first. */
 const EXPECTED: readonly (readonly [query: string, place: string])[] = [
   ['mechanic', 'ustaad'],
-  ['whatsapp', 'notifications.tab.whatsapp'],
+  ['whatsapp', 'analytics.tab.whatsapp'],
   ['signup', 'customers.tab.signups'],
   ['payout', 'partners.tab.payouts'],
   ['invite', 'partners.tab.invites'],
@@ -122,6 +122,12 @@ const EXPECTED: readonly (readonly [query: string, place: string])[] = [
   ['mistri', 'ustaad'],
   ['gaadi', 'garage'],
   ['bikri', 'analytics'],
+  // WhatsApp has two places: who got a message and who wrote (Analytics), and the texts we send (Notifications).
+  ['whatsapp report', 'analytics.tab.whatsapp'],
+  ['who wrote on whatsapp', 'analytics.tab.whatsapp'],
+  ['whatsapp kisko gaya', 'analytics.tab.whatsapp'],
+  ['whatsapp template', 'notifications.tab.whatsapp'],
+  ['whatsapp budget', 'notifications.tab.whatsapp'],
   // Hindi
   ['मैकेनिक', 'ustaad'],
   ['ऑर्डर', 'orders'],
@@ -131,7 +137,8 @@ const EXPECTED: readonly (readonly [query: string, place: string])[] = [
   ['ग्राहक', 'customers'],
   ['दुकान का भुगतान', 'partners.tab.payouts'],
   ['साइन अप', 'customers.tab.signups'],
-  ['व्हाट्सऐप', 'notifications.tab.whatsapp'],
+  ['व्हाट्सऐप', 'analytics.tab.whatsapp'],
+  ['व्हाट्सऐप किसने लिखा', 'analytics.tab.whatsapp'],
   ['सेटिंग', 'settings'],
 ];
 
@@ -153,6 +160,25 @@ describe('the search of the admin finds the place (founder 2026-12-25)', () => {
       .slice(0, 3)
       .map((p) => p.id);
     expect(top).toEqual(expect.arrayContaining(['partners.tab.payouts', 'delivery.tab.payouts']));
+  });
+
+  it('whatsapp: the numbers first, the texts we send second, single settings and meters after them', () => {
+    for (const [query, lang] of [
+      ['whatsapp', 'en'],
+      ['WhatsApp', 'hi'],
+      ['व्हाट्सऐप', 'hi'],
+    ] as const)
+      expect(
+        findPlaces(query, OWNER[lang])
+          .slice(0, 2)
+          .map((p) => p.id),
+        query,
+      ).toEqual(['analytics.tab.whatsapp', 'notifications.tab.whatsapp']);
+    // Who may not read the numbers of every city goes to the texts at once, and the other way round.
+    expect(findPlaces('whatsapp', placesFor('city_manager')).map((p) => p.id)).not.toContain(
+      'analytics.tab.whatsapp',
+    );
+    expect(findPlaces('whatsapp', placesFor('finance'))[0]?.id).toBe('analytics.tab.whatsapp');
   });
 
   it('a sure hit is not followed by words that only look alike', () => {

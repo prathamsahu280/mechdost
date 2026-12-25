@@ -6,11 +6,13 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import {
+  failNextSend,
   PASSWORD,
   profile,
   realSignInWorld,
   refused,
   signedIn,
+  watchSignInErrors,
   type Answer,
   type Person,
 } from './helpers/real-sign-in.ts';
@@ -75,6 +77,20 @@ for (const c of [
     await page.locator('#login-otp').fill('654321');
     await expect(page).not.toHaveURL(/\/login/);
   });
+
+test('staff: the first SMS send fails, the site sends it again behind the open code step, no error is ever shown', async ({
+  page,
+}) => {
+  const errors = await watchSignInErrors(page);
+  const seen = await world(page, [staffCode, signedIn(me('super_admin'))]);
+  const failed = await failNextSend(page, 500, 'Internal error encountered.');
+  await passwordStep(page, 'en');
+  await expect.poll(() => seen.sms).toBe(1);
+  expect(failed()).toBe(1);
+  expect(await errors()).toEqual([]);
+  await page.locator('#login-otp').fill('123456');
+  await expect(page).not.toHaveURL(/\/login/);
+});
 
 test('staff who reset by phone: the SMS code does not vouch for them, the robot check and the staff code follow', async ({
   page,

@@ -194,7 +194,25 @@ A new account section `wishlist` (real sign-in only; `lib/sections.ts`): saved p
 
 - Signed in with an account that has no name: the sign-in page says "You're already signed in." (`auth.alreadySignedInNoName`) with the same account link, never "signed in as ." (like `account.helloNoName`).
 - Phone-code send failures are mapped by the pure `phoneSendFailFor(code)` in `lib/auth/auth-errors.ts`: `auth/invalid-phone-number` -> phone field error; `auth/invalid-app-credential`, `auth/missing-app-credential`, `auth/captcha-check-failed` -> security-check message (`errBotCheck`); `auth/too-many-requests`, `auth/quota-exceeded` -> `errTooManyCodes`; `auth/network-request-failed` -> `errNetwork` ("check your connection"); anything else (incl. `auth/operation-not-allowed`) -> `errSend` ("We could not send the code. Try once more, or call …", 2026-12-24). The partner status check has the matching `statusErr_network`.
-- A refused reCAPTCHA token (`auth/invalid-recaptcha-token`, `auth/captcha-check-failed`; not the 60 s timeout) is retried once automatically with a new verifier on a fresh host (event `auth_code_retry`); a warmed verifier older than 90 s is replaced at send time; `invalid-/missing-recaptcha-token` and `recaptcha-not-enabled` show the bot-check message instead of the generic one (2026-12-01).
+- **One silent second try** (2026-12-25; since 2026-12-01 only for a refused reCAPTCHA token). A send that fails in a way that may pass is tried once more after 0.7 s with a new verifier on a fresh host (`sendWithOneRetry` and the list `MAY_PASS` in `lib/auth/phone-send.ts`, event `auth_code_retry`), for every caller of `sendPhoneCode`. The screen gets one answer, so no error shows between the two.
+
+  | Tried once more                              | Why                                                                       |
+  | -------------------------------------------- | ------------------------------------------------------------------------- |
+  | no code at all                               | a script of Google that did not load or answer                            |
+  | `auth/network-request-failed`                | no answer, or one that could not be read                                  |
+  | `auth/internal-error`                        | a fault, not a refusal                                                    |
+  | `auth/internal-error-encountered.`           | Google's words for its error 500 (the SDK makes a code out of them)       |
+  | `auth/the-service-is-currently-unavailable.` | Google's words for its error 503                                          |
+  | `auth/invalid-recaptcha-token`               | the check refused an old or used token; a new verifier gets a new one     |
+  | `auth/captcha-check-failed`                  | the same; not when the person closed the check or it timed out after 60 s |
+  - _Every other code is told at once_, above all limits (`auth/too-many-requests`, `auth/quota-exceeded`), a refused number, region or project, `auth/invalid-app-credential` (it may be Google's verdict on the visitor) and any code with a number in it (`auth/error-code:-39`). `test/auth-phone-send-retry.test.ts` holds this table and the code equal.
+  - _What is counted:_ one request of the person. Our server hears `requested` once, and `send_failed` with the last code only when the second try failed too (`request_count`, "Who asked for a code"; the row has room for one code). `auth_code_failed` and Sentry name both codes.
+  - _Time:_ both tries share 60 s; the second gets what the first has left, and there is none with less than 10 s left. If the second one runs out of that time, the person hears why the first one failed.
+  - _The step decides_ (`lib/auth/code-step.ts`): Back, "Change number" and leaving the page give a running send up at once: the screen is free, and there is no second try. The abort ends our waiting, not Firebase's SDK: while Google's check of that send is still running, its SMS can still go out, and one Google had already accepted arrives. A new send to **another** number goes at once; to the **same** number it waits until the old one has ended or its minute is up, so the SMS that arrives last holds the code that fits. "Resend code" pressed after a failure is itself the second try.
+  - _Two codes:_ if the first try did reach Google, two codes arrive and only the last fits. The wrong-code message says "Use the latest code sent to your phone." (also right after "Resend code").
+  - _A send always answers._ The SDK's verifier throws from every method once it is cleared; it is let go before it is cleared, so a dead one can never fail the sends after it.
+
+- A warmed verifier older than 90 s is replaced at send time; `invalid-/missing-recaptcha-token` and `recaptcha-not-enabled` show the bot-check message instead of the generic one (2026-12-01).
 - Every failed step (since 2026-12-24 not only send and confirm) records `auth_code_failed` with its code and is reported to us for every visitor (spec 12). Tests: `apps/web/test/auth-send-errors.test.ts`.
 
 ## Change password, Security card, header Sign out (built 2026-11-22, user request, Q213)
@@ -310,7 +328,8 @@ Founder-approved 2026-11-28 (option C, rough place yes, "its fine even if its no
   `apps/web/src/lib/auth/end-current-device.ts`). Rate limit 60 writes per hour per person plus the per-route user limit.
   Audit rows `auth.device_signed_out`, `auth.devices_signed_out_others`. Repository `packages/db/src/repo/user-sessions.ts`
   (`revokeAllUserSessions(db, userId, reason)` is exported for "Sign out of all devices"; removing a staff role calls it with
-  `staff_role_removed`).
+  `staff_role_removed`). Since 2026-12-25 it also ends the person's push devices, and so does a password reset; signing
+  out other devices from this list does not (spec 10 "Push stops with the sign-in").
 - **Web**: `components/account/devices-card.tsx`, lazy, after the Security card, real sign-in only: kind icon, "Chrome on
   Android", "Near ...", "Active now / 3 hours ago / 2 days ago" (IST dates beyond 30 days), "This device" badge without a
   button, inline confirm per device, one "Sign out of all other devices" with confirm, one polite status region, empty state

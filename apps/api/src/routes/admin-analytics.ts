@@ -10,6 +10,8 @@ import {
   linksReport,
   NotFoundError,
   recoFunnel,
+  whatsappPeople,
+  whatsappReport,
   type AnalyticsResult,
   type CityScope,
   type OverviewScopes,
@@ -27,6 +29,13 @@ import {
   type AudienceRange,
 } from '@mechdost/shared/admin-audience-api';
 import { LinksQuerySchema, LinksReportDto, type LinksReport } from '@mechdost/shared/admin-links-api';
+import {
+  WhatsappPeopleDto,
+  WhatsappPeopleQuerySchema,
+  WhatsappQuerySchema,
+  WhatsappReportDto,
+  type WhatsappReport,
+} from '@mechdost/shared/admin-whatsapp-api';
 import { GrowthDto, GrowthQuerySchema, type Growth } from '@mechdost/shared/growth-api';
 import { istDateString } from '@mechdost/shared/time';
 import { resolveAnalyticsRange, type AnalyticsRange } from '@mechdost/shared/analytics-range';
@@ -162,6 +171,33 @@ const linksRoute = createRoute({
   responses: { 200: json(LinksReportDto, 'Links'), ...errorResponses },
 });
 
+/**
+ * WhatsApp (founder 2026-12-25): what we sent, who wrote to us and what became of it. Two answers on purpose. The first holds counts
+ * only, so one answer is right for everybody and may be kept. The second lists people, is never kept, and is masked here for every
+ * viewer who is not an owner. Guarded like Audience, `analytics:read` with an all-cities grant: most numbers that write belong to no
+ * account and so to no city.
+ */
+const whatsappRoute = createRoute({
+  method: 'get',
+  path: '/admin/analytics/whatsapp',
+  tags: ['admin'],
+  summary:
+    'WhatsApp messages sent and received in an IST date range (default the last 30 days, at most 180): counts only',
+  security: [{ bearerAuth: [] }],
+  request: { query: WhatsappQuerySchema },
+  responses: { 200: json(WhatsappReportDto, 'WhatsApp'), ...errorResponses },
+});
+
+const whatsappPeopleRoute = createRoute({
+  method: 'get',
+  path: '/admin/analytics/whatsapp/people',
+  tags: ['admin'],
+  summary: 'One row per WhatsApp number of the range, newest first; masked without customers:read_pii',
+  security: [{ bearerAuth: [] }],
+  request: { query: WhatsappPeopleQuerySchema },
+  responses: { 200: json(WhatsappPeopleDto, 'People'), ...errorResponses },
+});
+
 const overviewRoute = createRoute({
   method: 'get',
   path: '/admin/overview',
@@ -243,6 +279,7 @@ export function adminAnalyticsRoutes(deps: AppDeps, cache: SessionCache) {
   const growth = new TtlCache<Growth>(GROWTH_TTL_MS, 100);
   const audience = new TtlCache<Audience>(CACHE_TTL_MS, 20);
   const links = new TtlCache<LinksReport>(CACHE_TTL_MS, 20);
+  const whatsapp = new TtlCache<WhatsappReport>(CACHE_TTL_MS, 20);
   for (const path of ['/admin/analytics/*', '/admin/overview', '/admin/overview/feed']) {
     app.use(path, authenticate(deps, cache));
     app.use(
@@ -254,6 +291,11 @@ export function adminAnalyticsRoutes(deps: AppDeps, cache: SessionCache) {
   app.use('/admin/analytics/*', requirePermission('analytics:read'));
   app.use('/admin/analytics/growth', requirePermission('analytics:growth'));
   app.use('/admin/analytics/links', requirePermission('analytics:growth'));
+  // The one answer here that is never kept, and personal: the limit of the admin searches on top of the general one.
+  app.use(
+    '/admin/analytics/whatsapp/people',
+    rateLimit(deps.rateLimiter, RATE_RULES.adminSearch, (c) => c.get('auth').user.id),
+  );
 
   return app
     .openapi(recoFunnelRoute, async (c) => {
@@ -345,6 +387,36 @@ export function adminAnalyticsRoutes(deps: AppDeps, cache: SessionCache) {
       );
       c.header('Cache-Control', CACHE_HEADER);
       return c.json(data, 200);
+    })
+    .openapi(whatsappRoute, async (c) => {
+      if (!cityScopeFrom(c.get('auth').grants, 'analytics:read').all)
+        throw Forbidden('ALL_CITIES_REQUIRED', 'WhatsApp figures cover every city');
+      const now = new Date();
+      const range = rangeOrThrow(c.req.valid('query'), now);
+      const data = await whatsapp.getOrLoad(
+        JSON.stringify([range.fromDate, range.toDate, istDateString(now)]),
+        () => whatsappReport(deps.db, { range, now }),
+      );
+      c.header('Cache-Control', CACHE_HEADER);
+      return c.json(data, 200);
+    })
+    .openapi(whatsappPeopleRoute, async (c) => {
+      const { user, grants } = c.get('auth');
+      if (!cityScopeFrom(grants, 'analytics:read').all)
+        throw Forbidden('ALL_CITIES_REQUIRED', 'WhatsApp figures cover every city');
+      const { from, to, filter, cursor, limit } = c.req.valid('query');
+      // Personal data: kept neither here nor in the browser.
+      c.header('Cache-Control', 'no-store');
+      const page = await whatsappPeople(deps.db, {
+        range: rangeOrThrow({ from, to }, new Date()),
+        filter,
+        cursor: cursor ?? null,
+        limit,
+        viewerId: user.id,
+        // Founder 2026-12-25: numbers in full and names for the owners only. They alone hold this permission (`rbac.ts`).
+        full: cityScopeFrom(grants, 'customers:read_pii').all,
+      });
+      return c.json(page, 200);
     })
     .openapi(workshopsRoute, async (c) => {
       const q = c.req.valid('query');

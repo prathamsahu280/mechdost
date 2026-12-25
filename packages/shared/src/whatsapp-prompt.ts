@@ -25,7 +25,7 @@ export const WHATSAPP_PROMPT_STOP_RESPECT_DAYS = 90;
  * Version of the wording the sign-up checkbox and the offers card show next to the consent they record (DPDP). Bump it when
  * either wording changes. The Account switch keeps `MARKETING_NOTICE_VERSION`.
  */
-export const WHATSAPP_OFFERS_NOTICE_VERSION = '2026-12-20';
+export const WHATSAPP_OFFERS_NOTICE_VERSION = '2026-12-25';
 
 export const WhatsAppPromptViewDto = z
   .object({ prompt: z.object({ kind: z.enum(WHATSAPP_PROMPT_KINDS) }).nullable() })

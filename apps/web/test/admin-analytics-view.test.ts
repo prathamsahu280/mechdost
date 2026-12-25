@@ -140,7 +140,12 @@ describe('admin analytics view helpers', () => {
 describe('the tabs of Admin → Analytics', () => {
   it('only Overview and Workshops need the dashboard: a new date on Links or Growth does not load it unseen', () => {
     expect(ANALYTICS_TABS.filter((t) => TAB_SHOWS[t].dashboard)).toEqual(['overview', 'workshops']);
-    expect(ANALYTICS_TABS.filter((t) => TAB_SHOWS[t].range)).toEqual(['overview', 'workshops', 'links']);
+    expect(ANALYTICS_TABS.filter((t) => TAB_SHOWS[t].range)).toEqual([
+      'overview',
+      'workshops',
+      'links',
+      'whatsapp',
+    ]);
     expect(ANALYTICS_TABS.filter((t) => TAB_SHOWS[t].city)).toEqual(['overview', 'workshops']);
   });
 
@@ -148,7 +153,7 @@ describe('the tabs of Admin → Analytics', () => {
     expect(audienceViewed('overview', true, 7)).toEqual({ range: '7d', from: 'analytics' });
     expect(audienceViewed('overview', true, 90)).toEqual({ range: 'custom', from: 'analytics' });
     expect(audienceViewed('overview', false, 7)).toBeNull();
-    for (const tab of ['workshops', 'growth', 'links'] as const)
+    for (const tab of ['workshops', 'growth', 'links', 'whatsapp'] as const)
       expect(audienceViewed(tab, true, 7), tab).toBeNull();
   });
 });

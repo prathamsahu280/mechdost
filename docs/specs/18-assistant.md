@@ -266,7 +266,8 @@ per number: `last_inbound_at`, `paused_until`, `pause_reason`, `lease_until`, ve
 row per routed message, `event_id` unique = dedupe: kind text|media|handoff_ack, status
 pending|working|sending|sent|skipped|failed, outcome code, style, Meta reply id, attempts; the customer's text and the
 reply are cleared after 2 days, rows deleted after `assistant.log_retention_days`); `assistant_questions.channel`
-(web|whatsapp). RLS on, no grants (worker only).
+(web|whatsapp). RLS on, no grants (worker only). Since 2026-12-25 Admin → Analytics → WhatsApp reads both tables: counts for analytics
+staff, numbers in full for owners only, never a text (spec 12 "WhatsApp report").
 
 **Admin** (Admin → Settings → Support, en + hi): `whatsapp.ai_autoreply` (switch, default off; turning it on asks for
 confirmation), `whatsapp.ai_autoreply_test_numbers` (new setting kind `phones`: up to 10 numbers in +91… form; while

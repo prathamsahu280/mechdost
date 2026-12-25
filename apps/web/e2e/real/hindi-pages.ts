@@ -453,6 +453,13 @@ const ADMIN: readonly HindiPage[] = [
   ),
   admin('analytics', 'API-ADM-ANALYTICS', '₹5,28,900', { analytics: 'full' }),
   admin('analytics', 'API-ADM-LINKS', 'पोस्टर 1: बैटरी', { links: 'full' }, { ...REACH, as: 'links' }),
+  admin(
+    'analytics',
+    'API-ADM-WHATSAPP',
+    'पूरे नंबर और नाम सिर्फ़ सुपर एडमिन देखते हैं',
+    { whatsapp: 'full', people: 'masked' },
+    { ...REACH, as: 'whatsapp' },
+  ),
   admin('orders', 'API-ADM-QUEUE', 'दुकान 3 को भेजें', { queue: 'both' }, REACH),
   admin(
     'refunds',

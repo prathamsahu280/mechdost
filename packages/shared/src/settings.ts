@@ -498,6 +498,11 @@ export const OPERATIONAL_SETTINGS = {
   // Off (founder 2026-12-07): no WhatsApp support tickets; the assistant answers every message and, when it cannot
   // help, gives the support phone number instead of promising a reply in the chat.
   'whatsapp.ai_tickets': { kind: 'boolean', default: true, globalOnly: true },
+  /**
+   * The list of people in Admin → Analytics → WhatsApp (founder 2026-12-25): who got a message from us and who wrote. On: owners see
+   * numbers and names, other staff masked numbers. Off: nobody gets the list, the counts and charts stay.
+   */
+  'whatsapp.people_list': { kind: 'boolean', default: true, globalOnly: true },
   // Sales mode (founder 2026-12-14): after answering, the assistant suggests products and invites unknown numbers to sign
   // up once. Off = answers only. The wording of the sign-up line is in the locale files; extra promotion wording goes in
   // Admin → Chatbot → Notes.

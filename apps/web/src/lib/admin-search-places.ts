@@ -303,6 +303,25 @@ export const ADMIN_TAB_PLACES: readonly AdminTabPlace[] = [
     isScreen: true,
   },
   tab('layout', 'search', 'adminShell.part_searchPages', ['search pages', 'search shortcuts']),
+  // WhatsApp has two places with one name. "whatsapp" alone means the numbers and the people (founder 2026-12-25), so this
+  // tab of Analytics stands before the texts under Notifications.
+  tab(
+    'analytics',
+    'whatsapp',
+    'workshopAnalytics.admin_tab_whatsapp',
+    [
+      'whatsapp report',
+      'whatsapp analytics',
+      'who wrote on whatsapp',
+      'who got a whatsapp message',
+      'whatsapp kisko gaya',
+      'whatsapp kisne likha',
+      'whatsapp numbers',
+      'व्हाट्सऐप रिपोर्ट',
+      'व्हाट्सऐप किसने लिखा',
+    ],
+    { section: 'analytics', panel: 'whatsapp' },
+  ),
   // Notifications
   tab('notifications', 'whatsapp', 'adminEmails.tab_whatsapp', [
     'whatsapp',

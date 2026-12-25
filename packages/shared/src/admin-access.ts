@@ -46,6 +46,9 @@ export const ADMIN_PANEL_ACCESS = {
     // Growth and Links (2026-12-24) are site-wide too: `GET /admin/analytics/growth|links` refuse a city-scoped grant.
     growth: [r(['analytics:growth'], true)],
     links: [r(['analytics:growth'], true)],
+    // WhatsApp (2026-12-25): most numbers that write belong to no account, so to no city: an all-cities grant. Numbers in full are for
+    // `customers:read_pii` only (the owners); the API masks them for everybody else.
+    whatsapp: [r(['analytics:read'], true)],
   },
   customers: {
     // Customers have no home city yet: an all-cities grant only (Q65, admin-customers.ts `globalOnly`).

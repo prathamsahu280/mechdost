@@ -1,7 +1,14 @@
 import { getApps, initializeApp } from '@firebase/app';
 import { deleteToken, getMessaging, getToken, isSupported } from '@firebase/messaging';
 import { registerPushDevice, removePushDevice } from '../notices-api';
-import { PUSH_SENDER_ID, PUSH_VAPID_KEY, savedPushDeviceId, savePushDeviceId } from './push-state';
+import { resumeStop } from './leftover';
+import {
+  PUSH_SENDER_ID,
+  PUSH_VAPID_KEY,
+  pausePushStop,
+  savedPushDeviceId,
+  savePushDeviceId,
+} from './push-state';
 
 /**
  * Turning web push on and off (spec 10, design 2026-11-15). THE ONLY file that imports the Firebase messaging
@@ -27,6 +34,14 @@ function firebaseApp() {
 }
 
 export async function enablePush(locale: string): Promise<EnableResult> {
+  // A stop of an earlier push may still wait for the browser's push service: it must not hit the subscription made now.
+  pausePushStop();
+  const result = await turnOn(locale);
+  if (!result.ok) resumeStop();
+  return result;
+}
+
+async function turnOn(locale: string): Promise<EnableResult> {
   if (PUSH_VAPID_KEY === '' || PUSH_SENDER_ID === '') return { ok: false, reason: 'unsupported' };
   try {
     if (!(await isSupported())) return { ok: false, reason: 'unsupported' };

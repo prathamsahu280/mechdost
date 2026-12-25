@@ -1,5 +1,6 @@
 import { removePushDevice } from '../notices-api';
-import { savedPushDeviceId, savePushDeviceId } from './push-state';
+import { dropPushSubscription } from './drop-subscription';
+import { savedPushDeviceId } from './push-state';
 
 /**
  * On sign-out the push device of this browser stops being this person's (design 2026-11-15: "remove on sign-out").
@@ -14,13 +15,5 @@ import { savedPushDeviceId, savePushDeviceId } from './push-state';
 export async function forgetPushDevice(locale: string): Promise<void> {
   const id = savedPushDeviceId();
   if (id) await removePushDevice(locale, id).catch(() => undefined);
-  savePushDeviceId(null);
-  await unsubscribeBrowser().catch(() => undefined);
-}
-
-async function unsubscribeBrowser(): Promise<void> {
-  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
-  const registration = await navigator.serviceWorker.getRegistration('/');
-  const subscription = await registration?.pushManager.getSubscription();
-  await subscription?.unsubscribe();
+  await dropPushSubscription(() => true).catch(() => undefined);
 }
