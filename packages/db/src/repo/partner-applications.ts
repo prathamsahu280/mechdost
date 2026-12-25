@@ -1,5 +1,5 @@
 import { stockTracked, UNTRACKED_ON_HAND } from './stock-mode';
-import { and, desc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { publicCode } from '@mechdost/shared/ids';
 import {
