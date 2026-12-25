@@ -55,6 +55,8 @@ export default async function WorkshopsPage({ params }: Props) {
   const serviceNames = Object.fromEntries((serviceTypes?.services ?? []).map((s) => [s.key, s.name]));
   return (
     <Container className="py-10 tab:py-14 short:pt-8">
+      {/* The round "Ask MechDost" button instead of the pill from 640 px: the pill rested on the sixth tile of the picker. */}
+      <div data-launcher-compact hidden />
       <PageIntro
         eyebrow={t('eyebrow')}
         line1={t('titleLine1')}

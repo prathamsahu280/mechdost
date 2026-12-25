@@ -396,8 +396,8 @@ Founder, with a screenshot at his laptop's size: "see again, these two are repet
 - **Every service has one tile in the page** (`servicePicker` in `apps/web/src/lib/service-picker.ts`); a chip only hides the others (CSS, `data-group`). Popular services come first in the page, so first in their group too, and reading order equals tab order.
 - **Tiles have one size.** Two in a row on phones, three from 760 px, six from 1024 px. No group has more than six for one vehicle class, so on a computer every choice is one row and nothing below moves. On phones a shorter group lets the page settle; nothing above the tiles moves.
 - **The chosen chip stands in the address** (`?group=fix`; none for the first chip), so a link and Back keep it; pressing chips adds no history entries. A chip that has nothing for the chosen vehicle disappears, and the choice falls back to the first chip.
-- **Keyboard and screen readers:** a tab list with one stop, arrow keys, Home and End. The selected chip is the navy fill, never a tick.
-- **Fits his screen:** at 1280 x 575 the heading, the switch, the chips and the first row of tiles need no scrolling (measured in `e2e/real/service-picker.api.ts`).
+- **Keyboard and screen readers:** a tab list with one stop, arrow keys, Home and End. The selected chip has the theme's ink as its fill, never a tick.
+- **Fits his screen:** at 1280 x 575 the heading, the switch, the chips and the first row of tiles need no scrolling (measured in `e2e/real/service-picker.api.ts`). From 640 px the page shows the round "Ask MechDost" button (`data-launcher-compact`, like the home, shop and product pages): the wide one rested on the sixth tile's name.
 - **Fixed on the way:** `?open=<key>` of a car-only service while "Bike" was on opened its sheet unseen and blocked the page; the switch now follows the service.
 
 ## Bookable workshops: what stands between approval and customers (2026-12-25)
