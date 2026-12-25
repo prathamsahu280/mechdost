@@ -847,8 +847,17 @@ Read from the tables the messages already stand in; no new table, event or store
 
 **Event:** `admin_analytics_tab {tab: whatsapp}`. Click ids `admin_analytics_tab_whatsapp`, `admin_whatsapp_people_all|sent|received|both`, `admin_whatsapp_types_all`, `admin_whatsapp_widen`, `admin_whatsapp_retry`.
 
-**Reads** (no index added): `outbox_whatsapp_sent_idx`, `outbox_failed_created_idx`, `whatsapp_ai_replies_created_idx`, and by key `whatsapp_ai_replies_event_uq`, `ticket_messages_external_uq`, `webhook_events_pkey`, `users_phone_active_uq`. One part is not bounded by the range alone: `ticket_messages` has no index on channel and time, so the messages that went straight to support are found by their channel (`ticket_messages_external_uq`), all of them ever, and then cut to the days. With support requests from WhatsApp switched off there are hardly any; an index on (`channel`, `created_at`) is due when support by WhatsApp becomes common. Measured on the test database (PGlite) with 40,000 outbox rows (a third WhatsApp), 20,000 incoming messages, 2,000 WhatsApp messages in support requests, 80,000 webhook rows and 5,000 accounts: 30 days 160 ms, 180 days 240 ms; a page of people 110 and 210 ms.
+**Reads** (no index added): `outbox_whatsapp_sent_idx`, `outbox_failed_created_idx`, `whatsapp_ai_replies_created_idx`, and by key `whatsapp_ai_replies_event_uq`, `ticket_messages_external_uq`, `webhook_events_pkey`, `users_phone_active_uq`. One part is not bounded by the range alone: `ticket_messages` has no index on channel and time, so the messages that went straight to support are found by their channel (`ticket_messages_external_uq`), all of them ever, and then cut to the days. With support requests from WhatsApp switched off there are hardly any; an index on (`channel`, `created_at`) is planned with the next migration that is made anyway. Measured on the test database (PGlite) with 40,000 outbox rows (a third WhatsApp), 20,000 incoming messages, 2,000 WhatsApp messages in support requests, 80,000 webhook rows and 5,000 accounts: 30 days 160 ms, 180 days 240 ms; a page of people 110 and 210 ms.
 
 **The day of an incoming message** is the day our worker took it up (`created_at`), a second or two after it came. After an outage that can be later than when it was written (`inbound_at`).
+
+**Good to know when two numbers do not match:**
+
+- **Days before `receivedSince` can show small numbers.** The assistant's rows of those days are gone, the messages in support requests are not: they then count as if they had gone straight to support.
+- **A message in a support request stands under the number its author has now,** not the one it came from, when the author changed it since (`ticket_messages` keeps no number).
+- **"Our own team" depends on the days chosen:** a number without a staff account belongs to it only in a range in which it got a staff alert.
+- **A bare "STOP" counts under "Asked us to stop updates"** although it changes nothing: we answer it with how to stop the updates (spec 10).
+- **The counts can be two minutes older than the list of people,** because only the counts are kept.
+- **Numbers of deleted accounts stand in the list,** without a name: `notification_outbox.recipient` is never cleared (Q-WA-KEEP-1).
 
 **While somebody pages through the people,** who writes in that moment moves to the top: nobody is listed twice, but somebody not yet listed can be missed until the list is opened again.
