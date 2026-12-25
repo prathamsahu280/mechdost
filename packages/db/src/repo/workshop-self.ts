@@ -237,7 +237,7 @@ export async function requestWorkshopChange(
       cityId: w.cityId,
       entityId: row.id,
       version: 1,
-      params: (locale) => ({ workshop: locale === 'hi' && w.nameHi ? w.nameHi : w.name }),
+      params: (locale) => ({ workshop: locale === 'hi' && w.nameHi ? w.nameHi : w.name, changeId: row.id }),
     });
     if (c.kind === 'location') await settleListingNotices(tx, w.id);
     return row;

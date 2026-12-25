@@ -625,6 +625,13 @@ describe('admin overview queues', () => {
         prices: null,
         refunds: null,
         roadside: null,
+        cod: null,
+        quotes: null,
+        workshopChanges: null,
+        verifications: null,
+        networkReports: null,
+        recordFlags: null,
+        signups: null,
         analytics: { all: false, cityIds: [f.raipur] },
       },
     });
@@ -638,12 +645,19 @@ describe('admin overview queues', () => {
       reviewsPending: null,
       applicationsPending: null,
       priceRequestsPending: null,
-      workshopChangesPending: null,
       refundsWaiting: null,
       refundsNeedChecking: null,
       roadsideNeedDispatch: null,
+      codRequestsPending: null,
+      quotesWaiting: null,
+      workshopChangesPending: null,
+      verificationsPending: null,
+      networkReportsOpen: null,
+      recordFlagsOpen: null,
+      signupsUnfinished: null,
       ordersToday: 0,
       gmvTodayPaise: 0,
+      homeToday: true,
     });
   });
 });
@@ -658,6 +672,13 @@ describe('admin Home feed', () => {
     prices: null,
     refunds: null,
     roadside: null,
+    cod: null,
+    quotes: null,
+    workshopChanges: null,
+    verifications: null,
+    networkReports: null,
+    recordFlags: null,
+    signups: null,
     analytics: null,
   };
 
@@ -673,6 +694,7 @@ describe('admin Home feed', () => {
     expect(feed.applications).toBeNull();
     expect(feed.roadside).toBeNull();
     expect(feed.refunds).toBeNull();
+    expect(feed.workshopChanges).toBeNull();
   });
 
   it('never returns more than the limit and runs every queue query for an all-cities scope', async () => {
@@ -686,10 +708,18 @@ describe('admin Home feed', () => {
         applications: all,
         refunds: all,
         roadside: all,
+        workshopChanges: all,
       },
       limit: 1,
     });
-    for (const q of [feed.orders, feed.tickets, feed.applications, feed.roadside, feed.refunds])
+    for (const q of [
+      feed.orders,
+      feed.tickets,
+      feed.applications,
+      feed.roadside,
+      feed.refunds,
+      feed.workshopChanges,
+    ])
       expect((q ?? []).length).toBeLessThanOrEqual(1);
   });
 });

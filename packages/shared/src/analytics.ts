@@ -1819,6 +1819,11 @@ export const CLIENT_EVENT_SCHEMAS = {
     })
     .strict(),
   admin_growth_export: z.object({ rows: z.number().int().min(0).max(1000) }).strict(),
+  // The search of the admin (founder 2026-12-25): the code of the place opened (`orders`, `customers.tab.cod`) and the
+  // list it stood in. What was typed is neither kept nor sent.
+  admin_palette_go: z.object({ dest: id, from: z.enum(['recent', 'screens', 'results']) }).strict(),
+  // Admin Home, the Today strip (founder 2026-12-25): which figure was opened.
+  admin_home_today_open: z.object({ figure: z.enum(['orders', 'value', 'accounts', 'visitors']) }).strict(),
   // Visitors and sign-ins section (2026-12-03): the range chosen (Analytics) or the Overview strip opened it.
   admin_audience_view: z
     .object({

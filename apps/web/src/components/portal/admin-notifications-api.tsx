@@ -44,6 +44,8 @@ import {
 } from './notify-labels';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { adminCard } from './admin-ui';
+import { NOTIFICATION_TABS } from './admin-ia/section-parts';
+import { useTabParam } from './admin-ia/sub-sections';
 
 /** The Emails tab (spec 10, design 2026-11-15) is loaded on demand: its template catalogue and preview code stay out of the WhatsApp tab. */
 const NoticesPanel = dynamic(() => import('./admin-notices-api').then((m) => m.NoticesPanel), { ssr: false });
@@ -66,7 +68,7 @@ export function NotificationsApi({ defaults }: { defaults: NotifyDefaults }) {
   const locale = useLocale();
   const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState<CommonErrorKey | null>(null);
-  const [tab, setTab] = useState<'whatsapp' | 'emails' | 'notices'>('whatsapp');
+  const [tab, setTab] = useTabParam(NOTIFICATION_TABS);
   const tabs = useTranslations('adminEmails');
   const notices = useTranslations('adminNotices');
 
@@ -105,7 +107,7 @@ export function NotificationsApi({ defaults }: { defaults: NotifyDefaults }) {
   return (
     <section aria-labelledby="admin-page-title" className="space-y-5">
       <div role="tablist" aria-label={tabs('tabs_label')} className="flex flex-wrap gap-2">
-        {(['whatsapp', 'emails', 'notices'] as const).map((id) => (
+        {NOTIFICATION_TABS.map((id) => (
           <button
             key={id}
             type="button"

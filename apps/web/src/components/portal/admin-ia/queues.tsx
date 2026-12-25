@@ -27,19 +27,13 @@ const QueuesContext = createContext<QueuesValue>(INITIAL_QUEUES);
 
 export const useQueues = () => useContext(QueuesContext);
 
-/** Badge per side tree item: the attention queues, plus applications, reviews and quotes (they are waiting work too). */
+/** Badge per side tree item: everything that waits for a person, the same rule as Home's "Needs attention". */
 export function useBadges(): Partial<Record<AdminSection, number>> {
   const { queues } = useQueues();
   return useMemo(() => {
     const out: Partial<Record<AdminSection, number>> = {};
-    for (const q of queues) {
-      const waiting =
-        q.kind === 'attention' ||
-        q.section === 'applications' ||
-        q.section === 'reviews' ||
-        q.section === 'quotes';
-      if (waiting && q.count > 0) out[q.section] = (out[q.section] ?? 0) + q.count;
-    }
+    for (const q of queues)
+      if (q.kind === 'attention' && q.count > 0) out[q.section] = (out[q.section] ?? 0) + q.count;
     return out;
   }, [queues]);
 }
@@ -138,18 +132,20 @@ function DemoQueues({ children }: { children: ReactNode }) {
           'awaiting',
         ),
         q('orders', 'kpi_confirmed', confirmed.length, 'progress', null, 'done'),
-        q('quotes', 'kpi_quotes', quotes.length, 'progress', oldest(quotes.map((x) => t(x.createdAt)))),
+        q('quotes', 'kpi_quotes', quotes.length, 'attention', oldest(quotes.map((x) => t(x.createdAt)))),
         q(
           'applications',
           'kpi_applications',
           applications.length,
-          'progress',
+          'attention',
           oldest(applications.map((a) => t(a.createdAt))),
         ),
-        q('reviews', 'kpi_reviews', reviews.length, 'progress', null),
+        q('reviews', 'kpi_reviews', reviews.length, 'attention', null),
       ],
       feed: [],
       valuePaise: orders.filter((o) => !o.rejection && !o.cancellation).reduce((n, o) => n + o.totalPaise, 0),
+      // The demo has no API to ask for the days before: it keeps the Home it had.
+      homeToday: false,
     };
   }, [toRoute, support, prices, services, awaiting, confirmed, quotes, applications, reviews, orders]);
   return <QueuesContext.Provider value={value}>{children}</QueuesContext.Provider>;

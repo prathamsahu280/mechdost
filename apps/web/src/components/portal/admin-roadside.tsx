@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
 import { MoreMenu } from './admin-ia/more-menu';
+import { RecordMissing, useNamedRecord, useOpenRecord } from './admin-ia/open-record';
 import { SidePanel } from './admin-ia/side-panel';
 import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
 import { AdminHeaderActions } from './admin-page-header';
@@ -32,8 +33,6 @@ import {
   type RoadsideSuggestion,
 } from '@/lib/roadside';
 import { CityPicker } from './admin-city-picker';
-import { adminAnchor } from '@/lib/admin-anchors';
-import { useHashTab } from '@/lib/admin-hash-target';
 import { useAdminPanels } from '@/lib/use-admin-permissions';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { adminCard } from './admin-ui';
@@ -59,11 +58,9 @@ export function AdminRoadside() {
   const tabs = useAdminPanels('roadside');
   // The queue and the settings are the section's declared parts (`?tab=queue|settings`).
   useSectionParts(tabs.map((k) => ({ id: k, label: t(`admin_${k}` as 'admin_queue') })));
-  const { active, select } = useSubSections();
+  const { active } = useSubSections();
   const tab =
     active !== null && tabs.some((k) => k === active) ? (active as 'queue' | 'settings') : (tabs[0] ?? null);
-  // The header search opens a tab directly (`#admin-roadside-tab-settings`, founder 2026-12-06).
-  useHashTab(adminAnchor.roadsideTab, tabs, select);
   const [city, setCity] = useState('');
   if (tab === null) return <div className="skeleton h-64 rounded-card" aria-hidden="true" />;
   return (
@@ -115,7 +112,8 @@ function Queue() {
   const locale = useLocale();
   const demo = useDemoRoadside();
   const [items, setItems] = useState<RoadsideQueueItem[]>([]);
-  const [open, setOpen] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(DEMO);
+  const { open, show, close } = useOpenRecord();
   const [error, setError] = useState<string | null>(null);
   const filterDefs = useMemo<FlagFilter[]>(
     () => ROADSIDE_FLAGS.map((id) => ({ id, label: t(`filter_${id}`) })),
@@ -125,8 +123,10 @@ function Queue() {
   const load = useCallback(async () => {
     if (DEMO) return;
     const res = await roadsideCall<RoadsideQueueItem[]>(locale, '/admin/roadside/queue?view=needs_dispatch');
-    if (res.ok) setItems(res.data);
-    else setError(res.code);
+    if (res.ok) {
+      setItems(res.data);
+      setLoaded(true);
+    } else setError(res.code);
   }, [locale]);
   useEffect(() => {
     void load();
@@ -143,10 +143,20 @@ function Queue() {
       roadsideMatches(r, filters.state.flags) &&
       rowMatches(`${r.code} ${r.pincode} ${r.vehicleType} ${r.workshopName ?? ''}`, filters.state),
   );
-  const current = rows.find((r) => r.code === open) ?? null;
+  // The chips filter what is loaded, so none of them can take the request away. The API has no answer for one request alone.
+  const { record, missing, acted } = useNamedRecord<RoadsideQueueItem>({
+    open,
+    close,
+    inList: rows.find((r) => r.code === open) ?? null,
+    settled: loaded,
+  });
+  const done = async () => {
+    await load();
+    acted();
+  };
   const manage = (code: string, id: string) => {
     track('click', { id, path: window.location.pathname });
-    setOpen(code);
+    show(code);
   };
   return (
     <section aria-labelledby="rsa-queue" className="space-y-4">
@@ -192,6 +202,7 @@ function Queue() {
           {t(roadsideErrorKey(error) as 'err_generic')}
         </p>
       ) : null}
+      <RecordMissing missing={missing} />
       {rows.length === 0 ? <p className="text-sm text-muted">{t('admin_queueEmpty')}</p> : null}
       <p role="status" className="sr-only">
         {t('admin_queueCount', { count: rows.length })}
@@ -204,13 +215,7 @@ function Queue() {
           }}
         />
       ) : null}
-      <DispatchPanel
-        item={current}
-        onClose={() => {
-          setOpen(null);
-        }}
-        onDone={() => void load()}
-      />
+      <DispatchPanel item={record} onClose={close} onDone={() => void done()} />
     </section>
   );
 }

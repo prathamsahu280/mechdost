@@ -96,6 +96,13 @@ export function forgetAccountKeys(): void {
   } catch {
     // Storage blocked: no filters were kept.
   }
+  // The admin screens opened last (`ADMIN_RECENT_KEY` in lib/admin-recent.ts, inline for the same reason, pinned by the
+  // same test) belong to the person who signed out.
+  try {
+    localStorage.removeItem('md-admin-recent');
+  } catch {
+    // Storage blocked: nothing was kept.
+  }
 }
 
 /**

@@ -9,7 +9,7 @@ import {
   type NavRole,
 } from '@mechdost/shared/site-nav';
 import { applySearchNavOverrides, type SearchNavOverrides } from '@mechdost/shared/site-nav-overrides';
-import { ADMIN_PANEL_ACCESS, type AdminRules } from '@mechdost/shared/admin-access';
+import { ADMIN_PANEL_ACCESS, meets, type AdminRules } from '@mechdost/shared/admin-access';
 import type { SearchPage } from '@/components/site/search-data';
 import type { AdminSubItem } from './admin-search-index';
 import { SECTION_ACCESS } from './admin-nav-permissions';
@@ -29,6 +29,8 @@ import { SECTION_ACCESS } from './admin-nav-permissions';
 export interface NavViewer {
   role: NavRole | null;
   permissions: readonly string[] | 'all' | null;
+  /** The permissions held for every city; left out by an older API (then each one counts, and the API refuses). */
+  allCities?: readonly string[] | undefined;
 }
 
 export interface BuiltCandidate extends NavCandidate {
@@ -40,12 +42,16 @@ export interface BuiltCandidate extends NavCandidate {
 
 const BY_ID = new Map(SITE_DESTINATIONS.map((d) => [d.id, d]));
 
-function sectionAllowed(section: string, permissions: NavViewer['permissions']): boolean {
-  if (!(section in SECTION_ACCESS)) return false;
-  // The one shared table (audit batch B): a section opens when any of its rules lists a permission the person holds.
-  const rules = SECTION_ACCESS[section as keyof typeof SECTION_ACCESS];
+/** The shared table's rules for this person, "every city" included: a tab they may not open would show another one. */
+function allowed(rules: AdminRules, { permissions, allCities }: NavViewer): boolean {
   if (rules === null || permissions === 'all') return true;
-  return permissions !== null && rules.some((rule) => rule.any.some((p) => permissions.includes(p)));
+  return permissions !== null && meets(rules, { permissions, allCities: allCities ?? permissions });
+}
+
+function sectionAllowed(section: string, viewer: NavViewer): boolean {
+  if (!(section in SECTION_ACCESS)) return false;
+  // The one shared table (audit batch B): a section opens when any of its rules is met.
+  return allowed(SECTION_ACCESS[section as keyof typeof SECTION_ACCESS], viewer);
 }
 
 export function buildNavCandidates(
@@ -72,7 +78,7 @@ export function buildNavCandidates(
     const section = adminSectionOf(c.href);
     let viaSignIn = false;
     if (section !== null) {
-      if (viewer.role !== 'admin' || !sectionAllowed(section, viewer.permissions)) return [];
+      if (viewer.role !== 'admin' || !sectionAllowed(section, viewer)) return [];
     } else if (!canSeeDestination(c.href, viewer.role)) {
       if (viewer.role !== null || destinationAudience(c.href) !== 'signedIn') return [];
       viaSignIn = true;
@@ -92,14 +98,10 @@ export interface SubCandidate extends NavCandidate {
   sub: string;
 }
 
-function panelAllowed(panel: AdminSubItem['panel'], permissions: NavViewer['permissions']): boolean {
-  if (!panel || permissions === 'all') return true;
+function panelAllowed(panel: AdminSubItem['panel'], viewer: NavViewer): boolean {
+  if (!panel) return true;
   const rules = (ADMIN_PANEL_ACCESS[panel.section] as Record<string, AdminRules | undefined>)[panel.panel];
-  if (rules === undefined) return false;
-  return (
-    rules === null ||
-    (permissions !== null && rules.some((rule) => rule.any.some((p) => permissions.includes(p))))
-  );
+  return viewer.permissions === 'all' || (rules !== undefined && allowed(rules, viewer));
 }
 
 /**
@@ -121,7 +123,7 @@ export function buildSubCandidates(
   );
   return items.flatMap((item): SubCandidate[] => {
     const parent = parents.get(item.section);
-    if (!parent || !panelAllowed(item.panel, viewer.permissions)) return [];
+    if (!parent || !panelAllowed(item.panel, viewer)) return [];
     return [
       {
         id: `sub:${item.id}`,

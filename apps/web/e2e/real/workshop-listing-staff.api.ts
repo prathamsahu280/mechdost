@@ -3,8 +3,11 @@
  * and whose turn it is; looking at the place, saying it is right and showing it to customers are three presses.
  */
 import type { Page } from '@playwright/test';
+import { AdminFeedDto } from '@mechdost/shared/admin-analytics-api';
+import en from '../../../../packages/shared/src/i18n/en.json' with { type: 'json' };
 import { axe } from '../helpers/axe.ts';
-import { listingJob } from './listing-job.ts';
+import type { Mock } from '../state-audit/api-mode/mock-api.ts';
+import { CHANGE_ID, listingJob } from './listing-job.ts';
 import { expect, test } from './open.ts';
 
 const ROW = 'API-ADM-SHOPS';
@@ -65,6 +68,53 @@ test('from the place sent on WhatsApp to live: look, approve, checked, shown', a
     { step: 'checked', body: { version: 2, locationVerified: true } },
     { step: 'show', body: { version: 3, published: true } },
   ]);
+});
+
+test('a row on Home opens the request itself; decided, it leaves the address; later it is said to be gone', async ({
+  page,
+  open,
+}) => {
+  const j = listingJob({ addressMissing: false, pinWaiting: true });
+  j.after('decide', { pinWaiting: false, pinAtPinCentre: false });
+  const feed: Mock = {
+    method: 'GET',
+    path: /^\/admin\/overview\/feed$/,
+    schema: AdminFeedDto,
+    reply: () => ({
+      body: {
+        orders: null,
+        tickets: null,
+        applications: null,
+        roadside: null,
+        refunds: null,
+        workshopChanges: [
+          { code: CHANGE_ID, at: '2026-12-25T08:00:00.000Z', kind: 'Sahu Auto Works', amountPaise: null },
+        ],
+      },
+    }),
+  };
+  await open({
+    role: 'admin',
+    path: '/admin',
+    row: 'API-ADM-HOME',
+    state: { staffrole: 'super_admin', home: 'busy' },
+    own: [feed, ...j.mocks],
+  });
+  // The request has no code, so the row says whose it is.
+  const row = page.locator('[data-home-feed]').getByRole('link', { name: /Sahu Auto Works/ });
+  await expect(row).toContainText(en.adminShell.part_changes);
+  await row.click();
+  await expect(page).toHaveURL(new RegExp(`/admin/partners\\?tab=changes&open=${CHANGE_ID}$`));
+  const card = page.locator(`#wchange-${CHANGE_ID}`);
+  await expect(card).toBeFocused();
+  await expect(card.getByText('Sahu Auto Works')).toBeInViewport();
+  await card.getByRole('button', { name: 'Approve' }).click();
+  await expect(card).toHaveCount(0);
+  await expect(page.locator('#admin-wchanges-title')).toBeFocused();
+  await expect(page).toHaveURL(/\/admin\/partners\?tab=changes$/);
+  // The notice of a colleague still names it.
+  await page.goto(`/admin/partners?tab=changes&open=${CHANGE_ID}`);
+  await expect(page.getByText(en.adminShell.recordGone)).toBeVisible();
 });
 
 test('in Hindi, and axe in both themes', async ({ page, open }) => {

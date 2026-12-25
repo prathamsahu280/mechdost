@@ -15,7 +15,10 @@ vi.mock('../src/demo/session', () => ({
   signOut: () => {
     events.push('session-cleared');
   },
+  sessionSnapshot: () => ({ id: 'a1', email: 'staff@example.com' }),
+  accountsSnapshot: () => [],
 }));
+vi.mock('../src/lib/push/leftover', () => ({ stopPush: () => undefined }));
 vi.mock('../src/demo/store', () => ({
   clearCart: () => {
     events.push('cart-cleared');
@@ -49,6 +52,7 @@ beforeEach(() => {
     ['mechdost-ustaad-draft:dm:t1', 'unsent message'],
     ['md-admin-filters:support', '{"flags":["late"]}'],
     ['md-admin-filters:coins', '{"query":"Asha Verma","flags":[]}'],
+    ['md-admin-recent', '{"v":1,"ids":["refunds"]}'],
   ]);
   vi.stubGlobal('localStorage', {
     get length() {
@@ -146,6 +150,25 @@ describe('sign-out leaves nothing of the account on screen', () => {
     expect(events).toContain('ls-removed:md-admin-filters:support');
     expect(events).toContain('ls-removed:md-admin-filters:coins');
     expect(events).not.toContain('ls-removed:mechdost-theme');
+  });
+
+  it('forgets the admin screens opened last, by sign-out and when the session ended elsewhere', async () => {
+    const { ADMIN_RECENT_KEY } = await import('../src/lib/admin-recent');
+    const { signOutEverywhere } = await import('../src/lib/auth/sign-out');
+    await signOutEverywhere('/hi/admin');
+    expect(events).toContain(`ls-removed:${ADMIN_RECENT_KEY}`);
+
+    // The other way out: Firebase says "nobody" while the site still says "signed in" (`session-ended.ts`, the real one).
+    events.length = 0;
+    localStorage.setItem(ADMIN_RECENT_KEY, '{"v":1,"ids":["refunds"]}');
+    vi.stubGlobal('CustomEvent', vi.fn());
+    vi.stubGlobal('window', {
+      dispatchEvent: () => true,
+      sessionStorage: { getItem: () => null, setItem: () => undefined, removeItem: () => undefined },
+    });
+    const { noteFirebaseUser } = await import('../src/lib/auth/session-ended');
+    noteFirebaseUser(null);
+    expect(events).toContain(`ls-removed:${ADMIN_RECENT_KEY}`);
   });
 
   it('the inline admin filter prefix matches the list filter store', async () => {

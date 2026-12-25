@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { AdminOverview } from '@mechdost/shared/admin-analytics-api';
-import { homeMode, INITIAL_QUEUES, nextQueuesState } from '../src/components/portal/admin-ia/queues-state';
+import {
+  feedFromApi,
+  homeMode,
+  INITIAL_QUEUES,
+  nextQueuesState,
+  recordHref,
+  recordName,
+} from '../src/components/portal/admin-ia/queues-state';
 import { queuesFromOverview } from '../src/components/portal/admin-ia/queues';
 
 /**
@@ -21,6 +28,14 @@ const overview = (over: Partial<AdminOverview> = {}): AdminOverview => ({
   priceRequestsPending: 1,
   refundsWaiting: 3,
   refundsNeedChecking: 1,
+  codRequestsPending: 0,
+  quotesWaiting: 0,
+  workshopChangesPending: 0,
+  verificationsPending: 0,
+  networkReportsOpen: 0,
+  recordFlagsOpen: 0,
+  signupsUnfinished: 0,
+  homeToday: true,
   ...over,
 });
 
@@ -28,6 +43,15 @@ describe('queue state', () => {
   it('starts loading, with no rows', () => {
     expect(INITIAL_QUEUES.status).toBe('loading');
     expect(INITIAL_QUEUES.queues).toEqual([]);
+  });
+
+  it('which Home the switch asks for is not known before the first answer, nor when that one failed', () => {
+    expect(INITIAL_QUEUES.homeToday).toBeNull();
+    expect(nextQueuesState(INITIAL_QUEUES, { overview: null, feed: [] }).homeToday).toBeNull();
+    const off = nextQueuesState(INITIAL_QUEUES, { overview: overview({ homeToday: false }), feed: [] });
+    expect(off.homeToday).toBe(false);
+    // A refresh that fails later changes nothing.
+    expect(nextQueuesState(off, { overview: null, feed: [] }).homeToday).toBe(false);
   });
 
   it('a first-load failure is failed, never ok and empty', () => {
@@ -90,9 +114,40 @@ describe('what the Home shows', () => {
       priceRequestsPending: 0,
       refundsWaiting: 0,
       refundsNeedChecking: 0,
+      applicationsPending: 0,
+      reviewsPending: 0,
     });
     expect(homeMode(zero, all)).toBe('all-clear');
     expect(homeMode(ok({}), all)).toBe('rows');
+  });
+
+  it.each([
+    'applicationsPending',
+    'reviewsPending',
+    'codRequestsPending',
+    'quotesWaiting',
+    'workshopChangesPending',
+    'verificationsPending',
+    'networkReportsOpen',
+    'recordFlagsOpen',
+  ] as const)('is never "all clear" while something waits for a person: %s', (field) => {
+    const s = ok({
+      ordersNeedRouting: 0,
+      servicesNeedRouting: 0,
+      ticketsOpen: 0,
+      priceRequestsPending: 0,
+      refundsWaiting: 0,
+      refundsNeedChecking: 0,
+      applicationsPending: 0,
+      reviewsPending: 0,
+      [field]: 1,
+    });
+    expect(homeMode(s, [...all, 'customers', 'quotes', 'ustaad', 'garage'])).toBe('rows');
+  });
+
+  it('a role that reads only numbers to know (today’s orders) is not told that everything is clear', () => {
+    const marketing = ok({});
+    expect(homeMode(marketing, ['analytics'])).toBe('no-queues');
   });
 
   it('a role that reads no queue gets its workspaces, not "all clear" and not a zero', () => {
@@ -111,6 +166,13 @@ describe('what the Home shows', () => {
         priceRequestsPending: null,
         refundsWaiting: null,
         refundsNeedChecking: null,
+        codRequestsPending: null,
+        quotesWaiting: null,
+        workshopChangesPending: null,
+        verificationsPending: null,
+        networkReportsOpen: null,
+        recordFlagsOpen: null,
+        signupsUnfinished: null,
       }),
       feed: [],
     });
@@ -152,5 +214,60 @@ describe('nothing the old Overview tiles showed is lost', () => {
     );
     expect(labels).not.toContain('analytics_api_today_orders');
     expect(labels).not.toContain('kpi_support');
+  });
+});
+
+describe('a row of "Waiting for you" opens the record itself (founder 2026-12-25)', () => {
+  it.each([
+    [
+      { section: 'orders', tab: 'needs', code: 'MD-RPR-2026-ABC123-1' },
+      '/admin/orders?tab=needs&open=MD-RPR-2026-ABC123-1',
+    ],
+    [{ section: 'support', code: 'REQ-RPR-2026-ABC123' }, '/admin/support?open=REQ-RPR-2026-ABC123'],
+    [
+      { section: 'roadside', tab: 'queue', code: 'RSA-RPR-2026-ABC123' },
+      '/admin/roadside?tab=queue&open=RSA-RPR-2026-ABC123',
+    ],
+    [
+      { section: 'refunds', tab: 'waiting', code: '0193a000-0000-7000-8000-000000000301' },
+      '/admin/refunds?tab=waiting&open=0193a000-0000-7000-8000-000000000301',
+    ],
+    [
+      { section: 'partners', tab: 'changes', code: '0193a000-0000-7000-8000-000000000501' },
+      '/admin/partners?tab=changes&open=0193a000-0000-7000-8000-000000000501',
+    ],
+    [
+      { section: 'applications', code: 'PA-RPR-2026-ABC123' },
+      '/admin/applications#application-PA-RPR-2026-ABC123',
+    ],
+  ] as const)('%o', (entry, href) => {
+    expect(recordHref('', entry)).toBe(href);
+    expect(recordHref('/hi', entry)).toBe(`/hi${href}`);
+  });
+
+  it('a record without a code of its own is called by what staff know it as, never by its id', () => {
+    const item = (kind: string | null) => [
+      {
+        code: '0193a000-0000-7000-8000-000000000501',
+        at: '2026-12-25T06:30:00.000Z',
+        kind,
+        amountPaise: null,
+      },
+    ];
+    const rows = feedFromApi({
+      orders: null,
+      tickets: null,
+      applications: null,
+      roadside: null,
+      refunds: item('MD-RPR-2026-ABC123'),
+      workshopChanges: item('Sahu Auto Works'),
+    });
+    expect(rows.map((r) => [r.section, r.tab, recordName(r)])).toEqual([
+      ['refunds', 'waiting', 'MD-RPR-2026-ABC123'],
+      ['partners', 'changes', 'Sahu Auto Works'],
+    ]);
+    expect(recordName({ section: 'orders', code: 'MD-RPR-2026-ABC123-1', kind: '492001' })).toBe(
+      'MD-RPR-2026-ABC123-1',
+    );
   });
 });

@@ -20,10 +20,12 @@ import {
 } from '@mechdost/shared/partner-codes';
 import { adminApi, type ResponseSchema } from '@/lib/admin-api';
 import { downloadExportFile, saveBlob } from '@/lib/admin-exports-api';
+import { land } from '@/lib/admin-hash-target';
 import { track } from '@/lib/analytics';
 import { formatDate, formatPrice } from '@/lib/format';
 import { useAdminCan } from '@/lib/use-admin-permissions';
 import { useDisclosureFocus } from '@/lib/use-disclosure-focus';
+import { RecordMissing, useNamedRecord, useOpenRecord } from './admin-ia/open-record';
 import { MechanicRoadsideLine, type AdminMechanicRsaProfile } from './admin-mechanic-roadside';
 import { EmptyState, StatusBadge, adminCard } from './admin-ui';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
@@ -311,6 +313,20 @@ export function AdminWorkshopChangesApi() {
   const { data: page, failed, load } = useList('/admin/workshop-changes', AdminWorkshopChangeList);
   const data = page?.changes ?? null;
   const [said, setSaid] = useState('');
+  // A row on Home and the staff notice name one request (`?open=<id>`): its card comes into view, or the page says it is gone.
+  const { open, close } = useOpenRecord();
+  const named = data?.find((c) => c.id === open) ?? null;
+  const { missing, acted } = useNamedRecord({
+    open,
+    close,
+    inList: named,
+    settled: data !== null && !failed,
+  });
+  const namedId = named?.id ?? null;
+  useEffect(() => {
+    const card = namedId === null ? null : document.getElementById(`wchange-${namedId}`);
+    return card ? land(card) : undefined;
+  }, [namedId]);
   // A decided row leaves the list: say what happened and put focus on the heading (WCAG 2.4.3, 4.1.3).
   const decided = (message: string) => {
     setSaid(message);
@@ -325,6 +341,7 @@ export function AdminWorkshopChangesApi() {
       <p role="status" className="mt-2 min-h-5 text-sm font-bold text-ink">
         {said}
       </p>
+      <RecordMissing missing={missing} />
       <div className="mt-1" aria-busy={data === null && !failed ? true : undefined}>
         {failed ? (
           <LoadFailed onRetry={() => void load()} />
@@ -335,7 +352,15 @@ export function AdminWorkshopChangesApi() {
         ) : (
           <ul className="space-y-3">
             {data.map((c) => (
-              <WorkshopChangeRow key={c.id} change={c} onDecided={load} onDone={decided} />
+              <WorkshopChangeRow
+                key={c.id}
+                change={c}
+                onDecided={async () => {
+                  await load();
+                  if (c.id === open) acted();
+                }}
+                onDone={decided}
+              />
             ))}
           </ul>
         )}
@@ -412,7 +437,7 @@ export function WorkshopChangeRow({
   }
 
   return (
-    <li className="rounded-tile border border-line-card p-4">
+    <li id={id} className="rounded-tile border border-line-card p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p id={`${id}-name`} data-user-content className="font-heading text-base font-extrabold text-ink">
@@ -433,7 +458,7 @@ export function WorkshopChangeRow({
               : ` ${t('wsl_accuracy', { meters: num(c.payload.accuracyM) ?? 0 })}`}
             {pin ? ` ${t('wsl_newPincode', { pin })}` : ''}
           </p>
-          <Suspense fallback={<div className="skeleton h-64 rounded-card" aria-hidden="true" />}>
+          <Suspense fallback={<div className="skeleton h-64 rounded-card tab:h-80" aria-hidden="true" />}>
             <AdminPlaceMap place={{ lat, lng }} before={c.current ?? null} />
           </Suspense>
         </div>

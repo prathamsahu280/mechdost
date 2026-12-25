@@ -3,6 +3,7 @@
 import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { ADMIN_PAGE_TITLE_ID } from '../admin-page-header';
 
 /**
  * Row detail in a side panel (page anatomy part 4): a native `<dialog>` docked to the right (full width on phones) with
@@ -41,7 +42,12 @@ export function SidePanel({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      onClose={onClose}
+      onClose={() => {
+        onClose();
+        // Opened from an address, or its row has left the list: nothing took the focus back, so it goes to the title.
+        if (document.activeElement === document.body)
+          document.getElementById(ADMIN_PAGE_TITLE_ID)?.focus({ preventScroll: true });
+      }}
       onCancel={(e) => {
         if (onEscape?.()) e.preventDefault();
       }}

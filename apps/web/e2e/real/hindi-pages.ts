@@ -441,8 +441,36 @@ const admin = (
 ) => page('admin', row, section === '' ? '/admin' : `/admin/${section}`, shows, { state, ...more });
 /** The state is behind a row, a tab or a search. */
 const REACH = { reach: true } as const;
+/** Home's seven days as a table, and the search of the admin with its results. */
+const openDays = (page: Page) => page.locator('[data-track="admin_home_today_table"]').click();
+const searchAdmin = async (page: Page) => {
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox').fill('refund');
+  await page.locator('[data-place="refunds.tab.waiting"]').waitFor({ state: 'visible' });
+};
 const ADMIN: readonly HindiPage[] = [
   admin('', 'API-ADM-HOME', 'मंज़ूर करने वाले रिफ़ंड', { home: 'busy', staffrole: 'super_admin' }),
+  admin(
+    '',
+    'API-ADM-HOME',
+    '₹45,899',
+    { home: 'busy', staffrole: 'super_admin' },
+    { as: 'the seven days as a table', act: openDays },
+  ),
+  admin(
+    '',
+    'API-ADM-HOME',
+    'मंज़ूरी का इंतज़ार',
+    { home: 'busy', staffrole: 'super_admin' },
+    { as: 'the search with its results', act: searchAdmin },
+  ),
+  admin(
+    '',
+    'API-ADM-HOME',
+    'जाँच के लिए आवेदन',
+    { home: 'before', staffrole: 'super_admin' },
+    { as: 'the Home before, switched off' },
+  ),
   admin('analytics', 'API-ADM-ANALYTICS', '₹5,28,900', { analytics: 'full' }),
   admin('analytics', 'API-ADM-LINKS', 'पोस्टर 1: बैटरी', { links: 'full' }, { ...REACH, as: 'links' }),
   admin(

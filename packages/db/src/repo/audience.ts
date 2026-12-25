@@ -82,9 +82,11 @@ async function audienceIn(
   const lookback = ts(istStartOfDay(addDays(w.from, -NEW_VISITOR_LOOKBACK_DAYS)));
   const staffLookback = ts(istStartOfDay(addDays(w.from, -90)));
   const hourly = w.days === 1;
-  const bucket = hourly
-    ? sql`extract(hour from e.occurred_at at time zone ${IST})::int::text`
-    : sql`to_char(e.occurred_at at time zone ${IST}, 'YYYY-MM-DD')`;
+  const bucketOf = (column: 'e.occurred_at' | 'u.created_at') =>
+    hourly
+      ? sql`extract(hour from ${sql.raw(column)} at time zone ${IST})::int::text`
+      : sql`to_char(${sql.raw(column)} at time zone ${IST}, 'YYYY-MM-DD')`;
+  const bucket = bucketOf('e.occurred_at');
   const staffAnon = staffDevices(staffLookback, s1);
   const staffUsers = STAFF_USERS;
   const pv = sql`pv as (
@@ -134,12 +136,14 @@ async function audienceIn(
       from x group by 1`),
   );
 
-  const [su] = rowsOf<Record<string, unknown>>(
+  // One row per hour or day of the range (`users (created_at, id)` where not deleted); the total is their sum.
+  const signUpSeries = rowsOf<{ k: string; n: unknown }>(
     await db.execute(sql`
       with ${staffUsers}
-      select count(*)::int as n from users u
+      select ${bucketOf('u.created_at')} as k, count(*)::int as n from users u
       where u.deleted_at is null and u.created_at >= ${s0} and u.created_at < ${s1}
-        and not exists (select 1 from staff_users s where s.user_id = u.id)`),
+        and not exists (select 1 from staff_users s where s.user_id = u.id)
+      group by 1`),
   );
 
   let activeUsers: number | null;
@@ -206,6 +210,7 @@ async function audienceIn(
 
   const vMap = new Map(visitorSeries.map((r) => [r.k, num(r.n)]));
   const sMap = new Map(signInSeries.map((r) => [r.k, num(r.n)]));
+  const uMap = new Map(signUpSeries.map((r) => [r.k, num(r.n)]));
   const keys = hourly
     ? Array.from({ length: 24 }, (_, h) => String(h))
     : Array.from({ length: w.days }, (_, i) => addDays(w.from, i));
@@ -223,14 +228,19 @@ async function audienceIn(
       returningVisitors: Math.max(0, visitors - newVisitors),
       signIns: num(si?.n ?? 0),
       signedInUsers: num(si?.users ?? 0),
-      signUps: num(su?.n ?? 0),
+      signUps: [...uMap.values()].reduce((sum, n) => sum + n, 0),
       activeUsers,
     },
     signInsByRole: AUDIENCE_ROLES.map((role) => {
       const r = roleMap.get(role);
       return { role, signIns: num(r?.n ?? 0), users: num(r?.users ?? 0) };
     }),
-    series: keys.map((key) => ({ key, visitors: vMap.get(key) ?? 0, signIns: sMap.get(key) ?? 0 })),
+    series: keys.map((key) => ({
+      key,
+      visitors: vMap.get(key) ?? 0,
+      signIns: sMap.get(key) ?? 0,
+      signUps: uMap.get(key) ?? 0,
+    })),
     topPages: pages.map((p) => ({ path: p.path, views: num(p.views), visitors: num(p.visitors) })),
     sources: sources.flatMap((r) => {
       const group = TRAFFIC_GROUPS.find((g) => g === r.grp);

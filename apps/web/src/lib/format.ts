@@ -29,6 +29,15 @@ export function formatDateTimeIst(iso: string, locale: string): string {
   }).format(new Date(iso));
 }
 
+/** Time of day in IST, e.g. "9:41 am". */
+export function formatTimeIst(at: number, locale: string): string {
+  return new Intl.DateTimeFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'Asia/Kolkata',
+  }).format(at);
+}
+
 /** Date in IST for display, e.g. "1 Nov 2026". */
 export function formatDate(iso: string, locale: string): string {
   return new Intl.DateTimeFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', {

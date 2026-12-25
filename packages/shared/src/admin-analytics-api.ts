@@ -139,16 +139,33 @@ export const AdminOverviewDto = z.object({
   reviewsPending: Count.nullable(),
   applicationsPending: Count.nullable(),
   priceRequestsPending: Count.nullable(),
-  /** Pins and GSTINs workshops asked to change (`partners:approve`); absent from an API older than 2026-12-25. */
-  workshopChangesPending: Count.nullable().optional(),
   /** Refunds waiting for approval, and refunds that need checking at Razorpay (needs `refunds:read`). */
   refundsWaiting: Count.nullable(),
   refundsNeedChecking: Count.nullable(),
   /** Roadside requests waiting for staff to send a responder (`roadside:read`), for the admin side bar badge. */
   roadsideNeedDispatch: Count.nullable(),
+  /** Founder 2026-12-25: more of what waits for a person. Cash-on-delivery requests (`customers:cod_approve`). */
+  codRequestsPending: Count.nullable(),
+  /** Bulk quotes that wait for our reply (`quotes:negotiate`). */
+  quotesWaiting: Count.nullable(),
+  /** Workshops' pin and GSTIN changes (`partners:approve`). */
+  workshopChangesPending: Count.nullable(),
+  /** Mechanic Network verification requests whose proofs are complete, for a reviewer to decide (`ustaad:verify`). */
+  verificationsPending: Count.nullable(),
+  /** Reports of the Mechanic Network to decide, held posts among them; each has a due time (`ustaad:moderate`). */
+  networkReportsOpen: Count.nullable(),
+  /** Wrong entries customers flagged on their vehicle records (`garage:review`, every city). */
+  recordFlagsOpen: Count.nullable(),
+  /** Numbers whose sign-up did not finish and nobody has marked as sorted (`signups:follow_up`, every city): a count only. */
+  signupsUnfinished: Count.nullable(),
   /** Today (IST): orders placed and their value; null without `analytics:read`. */
   ordersToday: Count.nullable(),
   gmvTodayPaise: Paise.nullable(),
+  /**
+   * The admin setting `ui.admin_home_today`: the Home of 2026-12-25, or the one before. It travels here because only staff
+   * can read this answer, and because Home, the badges and the header chips then change together.
+   */
+  homeToday: z.boolean(),
 });
 export type AdminOverview = z.infer<typeof AdminOverviewDto>;
 
@@ -158,11 +175,11 @@ export type AdminOverview = z.infer<typeof AdminOverviewDto>;
  */
 export const FEED_LIMIT = 5;
 const FeedItem = z.object({
-  /** Public code where the entity has one (order, ticket, application, roadside); the refund id otherwise. */
+  /** Public code where the entity has one (order, ticket, application, roadside); otherwise the id of the refund or the request. */
   code: z.string(),
   /** When it started waiting (ISO). */
   at: z.string(),
-  /** Short facts for the row: kind code, PIN or amount, never contact details. */
+  /** Short facts for the row: kind code, PIN, the order's code for a refund, the workshop's name for its change; never contact details. */
   kind: z.string().nullable(),
   amountPaise: Paise.nullable(),
 });
@@ -172,5 +189,7 @@ export const AdminFeedDto = z.object({
   applications: z.array(FeedItem).nullable(),
   roadside: z.array(FeedItem).nullable(),
   refunds: z.array(FeedItem).nullable(),
+  /** Pins and GSTINs workshops asked to change: the records behind `workshopChangesPending`. */
+  workshopChanges: z.array(FeedItem).nullable(),
 });
 export type AdminFeed = z.infer<typeof AdminFeedDto>;

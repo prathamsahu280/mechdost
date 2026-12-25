@@ -137,6 +137,32 @@ describe('routing', () => {
     });
   });
 
+  it('answers one order by its code, in whatever queue it stands, and a checkout by its first order', async () => {
+    const code = await place('routing-key-by-code-1');
+    const one = (c: string, scope = raipur) =>
+      listRoutingQueue(t(), scope, { view: 'needs_routing', locale: 'en', code: c });
+    expect((await one(code)).items.map((i) => i.code)).toEqual([code]);
+    expect((await one(code.replace(/-1$/, ''))).items.map((i) => i.code)).toEqual([code]);
+    // Another queue than the one asked for: Home or a notice may name an order that moved on.
+    await rejectOrder(t(), {
+      scope: raipur,
+      code,
+      expectedVersion: await version(code),
+      staffUserId: staff,
+      reasonCode: 'no_stock_nearby',
+      message: 'No shop near you has this oil today.',
+    });
+    expect((await one(code)).items).toMatchObject([{ code, status: 'rejected' }]);
+    expect((await one(code, { all: false, cityIds: [] })).items).toEqual([]);
+    expect((await one('MD-RPR-2026-ZZZZZZ')).items).toEqual([]);
+    const plan = await db.transaction(async (tx) => {
+      await tx.execute(sql`set local enable_seqscan = off`);
+      return (await tx.execute(sql`explain select 1 from orders o where o.code in (${code}, ${`${code}-1`})`))
+        .rows;
+    });
+    expect(JSON.stringify(plan)).toMatch(/orders_code/);
+  });
+
   it('routing moves the reservation; the timer expires it; the same shop is never offered again', async () => {
     const code = (await listRoutingQueue(t(), raipur, { view: 'needs_routing', locale: 'en' })).items[0]!
       .code;

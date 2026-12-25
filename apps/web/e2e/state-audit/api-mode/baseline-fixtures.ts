@@ -25,6 +25,7 @@ import { mocksFor } from './fixtures.ts';
 import { roadsideQuietMocks } from './roadside-fixtures.ts';
 import { navQuietMocks } from './nav-fixtures.ts';
 import { lateQuietMocks } from './late-fixtures.ts';
+import { adminTabMocks } from './tab-fixtures.ts';
 import { vehicleQuietMocks } from './vehicle-fixtures.ts';
 
 type Dto<S extends { parse(value: unknown): unknown }> = ReturnType<S['parse']>;
@@ -164,6 +165,8 @@ export function baselineMocks(c: AuditCase): Mock[] {
     // the partner lists, payouts, the search-destinations setting, the staff WhatsApp switch. Calm answers; the
     // analytics audience and ops health answer 403, which both panels treat as "leave it out".
     ...adminShellQuietMocks(),
+    // Tabs of the admin that got an address on 2026-12-25.
+    ...adminTabMocks(),
     // Vehicle picker lists, saved vehicles and the admin Vehicles panel (founder 2026-12-01): calm answers.
     ...vehicleQuietMocks(c),
   ];
@@ -237,8 +240,16 @@ export function adminShellQuietMocks(): Mock[] {
       refundsWaiting: null,
       refundsNeedChecking: null,
       roadsideNeedDispatch: null,
+      codRequestsPending: null,
+      quotesWaiting: null,
+      workshopChangesPending: null,
+      verificationsPending: null,
+      networkReportsOpen: null,
+      recordFlagsOpen: null,
+      signupsUnfinished: null,
       ordersToday: null,
       gmvTodayPaise: null,
+      homeToday: true,
     }),
     empty(/^\/admin\/overview\/feed$/, {
       orders: null,
@@ -246,6 +257,7 @@ export function adminShellQuietMocks(): Mock[] {
       applications: null,
       roadside: null,
       refunds: null,
+      workshopChanges: null,
     }),
     forbidden(/^\/admin\/analytics\/audience$/),
     forbidden(/^\/admin\/ops-health$/),

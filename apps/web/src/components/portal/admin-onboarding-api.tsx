@@ -30,10 +30,13 @@ import { InviteSchema } from '@mechdost/shared/partners';
 import { OPERATIONAL_SETTINGS } from '@mechdost/shared/settings';
 import { adminApi, type ResponseSchema } from '@/lib/admin-api';
 import { commonErrorKey } from '@/lib/api-error-key';
+import { adminAnchor, applicationOf } from '@/lib/admin-anchors';
+import { useHashId } from '@/lib/admin-hash-target';
 import { track } from '@/lib/analytics';
 import { formatDate, formatMrp, formatPrice } from '@/lib/format';
 import { parseCoverage } from '@/lib/partner-onboarding-view';
 import { AdminApplicationProducts } from './admin-application-products';
+import { RecordMissing, useNamedRecord } from './admin-ia/open-record';
 import { GenuineClauseButton } from './genuine-clause';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { StatusBadge, adminCard } from './admin-ui';
@@ -99,7 +102,16 @@ export function usePaged<T>(path: string, schema: ResponseSchema<{ items: T[]; n
   useEffect(() => {
     void load(null);
   }, [load]);
-  return { items, next, loading, error, reload: () => void load(null), more: () => void load(next) };
+  return {
+    items,
+    next,
+    loading,
+    error,
+    reload: () => void load(null),
+    /** The same, for a caller that goes on when the answer is there. */
+    reloaded: () => load(null),
+    more: () => void load(next),
+  };
 }
 
 export function ListState({
@@ -158,12 +170,46 @@ export function MoreButton({
 
 /* ───────────────────────────── Applications ───────────────────────────── */
 
+/** The card has no panel to shut. */
+const nothing = () => undefined;
+
 export function ApplicationsApi() {
   const t = useTranslations('portal');
+  const locale = useLocale();
   const list = usePaged<ApplicationRowDto>('/admin/partner-applications', ApplicationPage);
+  // A row on Home names an application (`#application-<code>`). The newest stand first here, so an old one that still waits is
+  // often on a later page: it is asked for by itself and stands above the list.
+  const named = applicationOf(useHashId()?.id ?? null);
+  const inList = list.items.find((a) => a.code === named) ?? null;
+  const { record, missing, acted } = useNamedRecord<ApplicationRowDto>({
+    open: named,
+    close: nothing,
+    // A decided application stays in this list and keeps its card: it is read again, so its badge says what was decided.
+    staysOpen: () => true,
+    inList,
+    settled: !list.loading && list.error === null,
+    fetchOne: async (code) => {
+      const res = await adminApi(
+        locale,
+        `/admin/partner-applications/${encodeURIComponent(code)}`,
+        ApplicationDetail,
+      );
+      return res.ok && res.data.kind !== undefined ? { ...res.data, kind: res.data.kind } : null;
+    },
+  });
+  const changed = async () => {
+    await list.reloaded();
+    acted();
+  };
   return (
     <section aria-labelledby="admin-page-title">
       <UstaadMechanicNotice />
+      <RecordMissing missing={missing} />
+      {record !== null && inList === null ? (
+        <ul className="mt-3 grid gap-3 xl:grid-cols-2">
+          <ApplicationCard key={record.code} row={record} onChanged={() => void changed()} />
+        </ul>
+      ) : null}
       <ListState
         loading={list.loading}
         error={list.error}
@@ -266,7 +312,8 @@ function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChan
 
   const title = a.shopName ?? a.name;
   return (
-    <li className={adminCard}>
+    // The id is the address of the card: a row on Home leads here.
+    <li id={adminAnchor.application(a.code)} className={`${adminCard} scroll-mt-28`}>
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <p
           data-user-content

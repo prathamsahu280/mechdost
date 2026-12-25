@@ -90,8 +90,3 @@ export function accessAfterRefresh(
   if (denied) return ACCESS_LOADING;
   return prev.status === 'ready' ? prev : ACCESS_UNKNOWN;
 }
-
-/** The `permissions` array of a live `/v1/me` answer; anything else is "not known". */
-export function permissionsOf(me: unknown): string[] | null {
-  return accessOf(me)?.permissions.slice() ?? null;
-}

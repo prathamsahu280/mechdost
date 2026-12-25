@@ -41,13 +41,14 @@ export function matchesFilter(text: string, query: string): boolean {
 
 /**
  * The outermost list rows of the section (cards, table rows, templates), not the rows inside a card. Nothing inside
- * `data-list-whole`: a report whose rows and notes are read together, where cutting after eight would hide numbers.
+ * `data-list-whole`: a report whose rows and notes are read together, where cutting after eight would hide numbers. Nothing in a
+ * `hidden` box either: the Mechanic Network keeps its settings mounted there, and their rows are not on the page.
  */
 export function listRows(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>('li')].filter(
     (li) =>
       !li.parentElement?.closest('li') &&
-      !li.closest('nav, header, dialog, [role=tablist], [role=listbox], [data-list-whole]') &&
+      !li.closest('nav, header, dialog, [role=tablist], [role=listbox], [data-list-whole], [hidden]') &&
       !hiddenByPanel(li),
   );
 }
@@ -76,4 +77,32 @@ export function hasOwnListFilters(section: string, signedIn: boolean, part: stri
   if (section === 'coins') return signedIn;
   if (section === 'customers') return signedIn && part !== 'cod';
   return false;
+}
+
+/**
+ * Screens that show a report, a form or an editor: nothing there is a list a person would filter by "name, code or
+ * phone", and cutting after eight rows hid numbers, settings and the sections of a page (founder 2026-12-25; the Mechanic
+ * Network's settings said "Show all (16)", and a meter the search jumped to was not on the page). `true` = the whole
+ * screen, otherwise its parts. They keep only the "Details" switch, and only while a long text is folded away.
+ */
+const NO_LIST: Readonly<Partial<Record<string, true | readonly string[]>>> = {
+  analytics: true,
+  usage: true,
+  ai_cost: true,
+  exports: true,
+  account: true,
+  layout: ['home'],
+  content: ['policies'],
+  partners: ['agreement'],
+  roadside: ['settings'],
+};
+
+/** The Mechanic Network's console: its places are cards, forms and figures, but for two plain lists. */
+const NETWORK_LISTS: readonly (string | null)[] = ['names', 'audit'];
+
+/** `part` is the open tab; in the Mechanic Network the place of its console (`?section=`). */
+export function hasListToFilter(section: string, part: string | null): boolean {
+  if (section === 'ustaad') return NETWORK_LISTS.includes(part);
+  const none = NO_LIST[section];
+  return none === undefined || (none !== true && (part === null || !none.includes(part)));
 }

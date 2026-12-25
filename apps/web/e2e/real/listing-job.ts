@@ -21,7 +21,7 @@ import type { WorkshopListing } from '@mechdost/shared/workshop-listing';
 import type { Mock, MockCtx } from '../state-audit/api-mode/mock-api.ts';
 
 const ID = '00000000-0000-4000-8000-0000000000e1';
-const CHANGE_ID = '00000000-0000-4000-8000-0000000000e2';
+export const CHANGE_ID = '00000000-0000-4000-8000-0000000000e2';
 const HOURS = { open: '09:00', close: '19:00', days: [1, 2, 3, 4, 5, 6] };
 export const NEW_PIN = { lat: 21.2335, lng: 81.6612 };
 

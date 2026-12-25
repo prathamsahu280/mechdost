@@ -136,13 +136,16 @@ test('on the founder’s laptop the heading, the switch, the chips and the first
   await page.setViewportSize({ width: 1280, height: 575 });
   for (const locale of ['en', 'hi'] as const) {
     await open({ role: 'out', path: '/workshops', row: ROW, locale });
+    // The letters of another computer are a little wider: a name on two lines is forced, and 16 px stay free below.
     const bottom = await picker(page).evaluate((root) => {
-      const first = [...root.querySelectorAll<HTMLElement>('[data-service-open]')].find(
+      const shown = [...root.querySelectorAll<HTMLElement>('[data-service-open]')].filter(
         (x) => x.offsetParent,
       );
-      return first?.getBoundingClientRect().bottom ?? Number.POSITIVE_INFINITY;
+      const name = shown[0]?.querySelector<HTMLElement>('span:last-child');
+      if (name) name.innerHTML = `${name.textContent}<br>${name.textContent}`;
+      return Math.max(...shown.map((x) => x.getBoundingClientRect().bottom));
     });
-    expect(bottom, locale).toBeLessThanOrEqual(575);
+    expect(bottom, locale).toBeLessThanOrEqual(575 - 16);
     // All six popular tiles stand in that one row.
     const rows = await picker(page).evaluate(
       (root) =>

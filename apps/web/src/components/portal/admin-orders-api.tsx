@@ -37,6 +37,7 @@ import { useNow } from './use-now';
 import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
 import { MoreMenu } from './admin-ia/more-menu';
+import { RecordMissing, useNamedRecord, useOpenRecord } from './admin-ia/open-record';
 import { SidePanel } from './admin-ia/side-panel';
 import { Part, useSectionParts } from './admin-ia/sub-sections';
 import { AdminHeaderActions } from './admin-page-header';
@@ -93,6 +94,11 @@ export function orderMatches(i: RoutingQueueItemDto, flags: readonly string[]): 
   return true;
 }
 
+/** The order an address names. A notice about a new checkout names the checkout; its first order is meant. */
+export function orderNamed(items: readonly RoutingQueueItemDto[], code: string): RoutingQueueItemDto | null {
+  return items.find((i) => i.code === code) ?? items.find((i) => i.code.startsWith(`${code}-`)) ?? null;
+}
+
 export function OrderRoutingApi() {
   const t = useTranslations('portal');
   const locale = useLocale();
@@ -118,7 +124,7 @@ export function OrderRoutingApi() {
   const awaiting = useApiList(awaitingPage, POLL_MS);
   const progress = useApiList(progressPage);
   const closed = useApiList(closedPage);
-  const [open, setOpen] = useState<string | null>(null);
+  const { open, show, close } = useOpenRecord();
   const refresh = useCallback(async () => {
     await Promise.all([needs.reload(), awaiting.reload(), progress.reload(), closed.reload()]);
   }, [needs, awaiting, progress, closed]);
@@ -145,10 +151,30 @@ export function OrderRoutingApi() {
     })),
   ];
   const everything = [...needs.items, ...awaiting.items, ...progress.items, ...closed.items];
-  const current = everything.find((i) => i.code === open) ?? null;
+  const { record, missing, acted } = useNamedRecord<RoutingQueueItemDto>({
+    open,
+    close,
+    inList: open === null ? null : orderNamed(everything, open),
+    settled: [needs, awaiting, progress, closed].every((l) => !l.loading && !l.error),
+    // Each queue loads fifty orders: one further down is asked for by its code.
+    fetchOne: async (code) => {
+      const q = new URLSearchParams({ code, locale: locale === 'hi' ? 'hi' : 'en' });
+      const res = await adminApi(locale, `/admin/orders?${q.toString()}`, RoutingQueue);
+      return res.ok ? orderNamed(res.data.items, code) : null;
+    },
+    // A checkout can have several orders: the panel is bound to the one it opened.
+    idOf: (o) => o.code,
+    show,
+    // Whatever was done to it, an order stays on this screen: in another queue.
+    staysOpen: () => true,
+  });
+  const changed = async () => {
+    await refresh();
+    acted();
+  };
   const openOrder = (code: string, id: string) => {
     track('click', { id, path: window.location.pathname });
-    setOpen(code);
+    show(code);
   };
 
   // The queues are the section's parts (tabs); the address `?tab=<queue>` opens one, else the first with work.
@@ -197,6 +223,7 @@ export function OrderRoutingApi() {
         shown={groups.reduce((n, g) => n + g.items.length, 0)}
         total={groups.reduce((n, g) => n + g.list.items.length, 0)}
       />
+      <RecordMissing missing={missing} />
       {groups.map(({ key, list, items }) => (
         <Part key={key} id={key}>
           <section aria-labelledby={`queue-${key}`} className="space-y-3">
@@ -226,13 +253,7 @@ export function OrderRoutingApi() {
           </section>
         </Part>
       ))}
-      <OrderPanel
-        item={current}
-        onClose={() => {
-          setOpen(null);
-        }}
-        onChanged={refresh}
-      />
+      <OrderPanel item={record} onClose={close} onChanged={changed} />
     </div>
   );
 }

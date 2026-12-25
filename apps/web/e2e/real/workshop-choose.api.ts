@@ -78,6 +78,12 @@ test('nothing found: one offer, and it opens over the page with the PIN filled i
   await expect(page).toHaveURL(/\/workshops\?choose=1$/);
   await expect(dialog(page).getByRole('heading', { name: 'Let MechDost choose' })).toBeFocused();
   await expect(dialog(page).getByLabel('PIN code where the vehicle is')).toHaveValue('492001');
+  // The three vehicle types stand on one line.
+  const tops = await dialog(page)
+    .locator('label:has(input[type="radio"])')
+    .evaluateAll((all) => all.map((x) => Math.round(x.getBoundingClientRect().top)));
+  expect(tops).toHaveLength(3);
+  expect(new Set(tops).size).toBe(1);
   // The button is there without scrolling, and the page behind stands still.
   await expect(dialog(page).getByRole('button', { name: 'Send request' })).toBeInViewport({ ratio: 1 });
   await page.mouse.move(4, 4);

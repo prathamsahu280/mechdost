@@ -15,14 +15,17 @@ export interface AdminGroup {
 
 export const ADMIN_TREE: readonly AdminGroup[] = [
   { id: 'b_home', sections: ['overview'] },
-  { id: 'b_operate', sections: ['orders', 'delivery', 'services', 'roadside', 'quotes', 'support'] },
+  {
+    id: 'b_operate',
+    sections: ['orders', 'delivery', 'services', 'roadside', 'quotes', 'support', 'refunds'],
+  },
   {
     id: 'b_people',
     sections: ['applications', 'partners', 'ustaad', 'customers', 'reviews', 'garage', 'staff'],
   },
   { id: 'b_catalogue', sections: ['catalogue', 'coupons', 'coins'] },
   { id: 'b_storefront', sections: ['content', 'layout', 'notifications', 'chatbot'] },
-  { id: 'b_money', sections: ['refunds', 'exports', 'analytics', 'ai_cost'] },
+  { id: 'b_money', sections: ['exports', 'analytics', 'ai_cost'] },
   { id: 'b_system', sections: ['settings', 'audit', 'errors', 'usage', 'account'] },
 ];
 

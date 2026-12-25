@@ -6,7 +6,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { and, asc, eq, inArray, like } from 'drizzle-orm';
 import {
-  adminOverviewCounts,
   approveWorkshopApplication,
   decideWorkshopChange,
   getAdminWorkshop,
@@ -42,17 +41,6 @@ const DAY = 86_400_000;
 const NOON = new Date('2026-12-25T06:30:00Z');
 const later = (days: number) => new Date(NOON.getTime() + days * DAY);
 const PLACE = { lat: 21.2335, lng: 81.6612 };
-const NO_QUEUES = {
-  orders: null,
-  service: null,
-  tickets: null,
-  reviews: null,
-  applications: null,
-  prices: null,
-  refunds: null,
-  roadside: null,
-  analytics: null,
-};
 let n = 0;
 
 async function person(language: 'en' | 'hi' = 'en') {
@@ -336,17 +324,12 @@ describe('the owner sends the place, staff decide', () => {
     expect((await view(w.workshopId)).listing?.hoursConfirmed).toBe(true);
     // Staff heard of it, with the old pin beside the new one.
     expect(await bells(f.staff, 'staff.workshop_change')).toContainEqual(
-      expect.objectContaining({ entityId: id, resolvedAt: null, link: '/admin/partners?tab=changes' }),
+      expect.objectContaining({
+        entityId: id,
+        resolvedAt: null,
+        link: `/admin/partners?tab=changes&open=${id}`,
+      }),
     );
-    // Home counts it for whoever may decide it, in their own cities.
-    const home = async (workshopChanges: CityScope | null) =>
-      (await adminOverviewCounts(t(), { scopes: { ...NO_QUEUES, workshopChanges }, now: NOON }))
-        .workshopChangesPending;
-    const all = (await listWorkshopChanges(t(), ALL)).length;
-    expect(await home(ALL)).toBe(all);
-    expect(await home({ all: false, cityIds: [f.raipur] })).toBe(all);
-    expect(await home({ all: false, cityIds: [f.bhilai] })).toBe(0);
-    expect(await home(null)).toBeNull();
     const waiting = (await listWorkshopChanges(t(), ALL)).find((c) => c.id === id)!;
     expect(waiting.payload).toMatchObject({ ...PLACE, accuracyM: 8, source: 'gps' });
     expect(waiting.current.lat).toBeCloseTo(21.2514, 4);

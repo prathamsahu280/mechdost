@@ -70,7 +70,7 @@ import { SUGGEST_MAX, SUGGEST_QUERY_MIN, type SuggestItemDto } from '@mechdost/s
 import { NAV_STRONG, matchDestinations, normalizeNavText, type NavIcon } from '@mechdost/shared/site-nav';
 import type { CategoryKey } from '@/demo/categories';
 import { useSession } from '@/demo/session-state';
-import { permissionsOf } from '@/lib/admin-nav-permissions';
+import { accessOf } from '@/lib/admin-nav-permissions';
 import { loginHref } from '@/lib/record-links';
 import { HASH_TARGET_EVENT } from '@/lib/admin-hash-target';
 import { readAdminPages, readAdminSubItems, type AdminSubItemDto } from '@/lib/admin-search-items';
@@ -327,15 +327,15 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
   // The pages this person may open: the build's list with the admin's changes; portals only for their own role.
   const role = session?.role ?? null;
   // Staff: the admin sections their permissions open (the same table the admin nav and the API use); null until known.
-  const [permissions, setPermissions] = useState<string[] | null>(null);
+  const [access, setAccess] = useState<ReturnType<typeof accessOf>>(null);
   useEffect(() => {
     if (role !== 'admin' || !api) return undefined;
     let live = true;
     void import('@/lib/admin-api').then(async ({ adminApi }) => {
       const res = await adminApi(locale, '/me', {
-        safeParse: (v: unknown) => ({ success: true as const, data: permissionsOf(v) }),
+        safeParse: (v: unknown) => ({ success: true as const, data: accessOf(v) }),
       });
-      if (live && res.ok) setPermissions(res.data);
+      if (live && res.ok) setAccess(res.data);
     });
     return () => {
       live = false;
@@ -364,8 +364,12 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
 
   // Who may open what (guests, signed in, partner portals, staff by permission): `lib/site-nav-candidates.ts`.
   const viewer = useMemo(
-    () => ({ role, permissions: api ? permissions : ('all' as const) }),
-    [role, api, permissions],
+    () => ({
+      role,
+      permissions: api ? (access?.permissions ?? null) : ('all' as const),
+      allCities: access?.allCities,
+    }),
+    [role, api, access],
   );
   const built = useMemo(
     () =>

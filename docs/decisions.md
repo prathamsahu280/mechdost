@@ -1236,6 +1236,16 @@ Three founder answers of the evening after a customer was lost at sign-up:
 - **After the independent review (same night, `fix/code-attempts-followups`).** (a) Only failure codes on our own list are kept, the rest is `auth/other`, and staff read our sentences, never a code: the reviewer had put `auth/call-…-for-your-refund` beside a number. (b) An account counts as finished as soon as anything says its owner was ever signed in (a session, an attempt whose number was cleared), not only when the email is there; an account too old for the 30-day rows to tell is masked. (c) 200 reports an hour for everybody instead of 2,000, 15 for one address or IPv6 line instead of 60, a proven number counted in neither the limit for everybody nor the one per number, and an ops alert every six hours while they are used up. Rejected: a monitor on System health, because its codes stand in database CHECKs and need a migration. (d) Limit keys of a number, and of the address in the reset email, are made with the keyring.
 - **Not built:** a WhatsApp message to staff when a sign-up fails. Follow-up.
 
+## 2026-12-24 – Firebase SMS toll-fraud threshold: raised, then rolled back the same evening (lead)
+
+Net change: none. The exact settings are not written here: this repository is public.
+
+- **Why it was touched:** a customer did not get a code. With the founder's yes to "switch off SMS toll fraud protection", the lead tried to switch it off on 2026-12-24 at about 19:05 IST.
+- **Google refused to switch it off** beside the settings around it, so the block threshold was raised instead.
+- **Put back to its earlier value at 19:50.** At 19:41 the founder's own first SMS send failed and "Send again" worked. The version live then did not record the failure code, so the cause is not proven.
+- **Rule:** this setting is not changed again without a tested plan: a second number to try with, the exact rollback command at hand, and the failure codes of `auth_code_failed` watched. Never during a sign-in incident.
+- **Found later (2026-12-25):** Google's "Error code: 39" on a send means too many attempts on one number, or trouble at the carrier. The site does not repeat such a send (entry "A failed SMS send is tried once more by the site itself").
+
 ## 2026-12-25 – Links section: the report ships, the list of links comes later, own short links most probably never (founder)
 
 Founder, about 02:30 IST: "u can ship A" and "we can do B later and C most probably we wont do". This answers Q-LINKS-1. The sizes: A = the report (Admin → Analytics → Links), B = staff create named links in the admin and download the QR, C = own short links `mechdost.com/go/<code>`.
@@ -1290,6 +1300,28 @@ Founder: "can u make a whatsapp analytics section too? which like tells me which
 - **The list of people can be switched off** (`whatsapp.people_list`, on): the privacy page says nothing yet about staff seeing the number of somebody who writes to us (Q-WA-PRIVACY-1).
 - **Short first (B):** six message types and ten people, the rest on a press. With every type open the tab was 22,000 px high on a phone, and the founder wants figures and charts, not tables.
 - **Rupees are not shown (B):** Meta reports the price group and whether a message is billed, not the amount.
+
+## 2026-12-25 – Admin: names, search, Home (founder; stage 1 of the usability work)
+
+Founder, on a laptop: "current one is ok but its not good, im still not able to easily access it, u need to increase its visualization and accessibility ... each and every section and data its just not so usable man". Asked what is hard, he picked: finding things, reading the numbers (charts and big figures), too many clicks for daily jobs. He approved all three names. Built on `feat/admin-usability-1`; details in spec 08 "Admin usability, stage 1".
+
+- **Names:** "Community and settings" is **Mechanic Network**, the admin's "My Vehicles" is **Customers' vehicles**, **Refunds** moves to Operate after Support. Addresses and permission codes stay (links in notices, WhatsApp messages and bookmarks keep working). (Founder)
+- **One index for both searches.** The rich index built on 2026-12-06 fed only the shop header's search, which the admin hides. Ctrl+K now reads the same answer. Rejected: a second, own list for the admin (two lists drift apart, which is how "whatsapp" and "payout" came to find nothing). B
+- **A tab keeps its own row on the page and gets an address.** Rejected: turning the tab rows of Delivery, Quotes, Reviews, Customers' vehicles, Notifications, Chatbot and Analytics into shell parts: on a laptop they would leave the page for the side tree, a change of seven screens nobody asked for. B
+- **Tab rules live in the shared access table**, so the search offers no tab the API would refuse. Staff of one city are not offered numbers of every city. B
+- **"Payout" finds the shops' payouts first**, then the delivery agents'; "mechanic" finds the Mechanic Network. "WhatsApp" finds the new tab of Analytics first and the texts under Notifications second: the numbers and the people are what he asked for that night. B
+- **New accounts per day come from the visitors report, not from the overview:** the overview is asked every minute by every open admin page, the report is kept two minutes and read once per visit. B
+- **Today is compared with the whole of yesterday, and says so** ("3 fewer so far than yesterday"). A plain "down" would be wrong every morning; behind is grey, not red, for the same reason. B
+- **Unfinished sign-ups are a number under "In progress", not "Needs attention":** the list also keeps people already called, so Home would never be clear. B
+- **Mechanics to verify counts requests in review**, the list the console opens with. A request that still waits for the member's proofs is not our work yet; staff get a notice about it all the same. B
+- **The switch travels in the staff-only overview answer**, not in `GET /v1/me`: customers load that one on every page, and with the counts the badges and Home change together. Off brings the Home of 2026-12-13 back. B
+- **Order by urgency, not by size** (independent review): ninety reviews may not push one report with a due time down. B
+- **A count under "Needs attention" needs the permission to act,** not only to read (quotes, workshops' changes). The older counts keep their rule: support still sees orders to route, because a customer asks about them. B
+- **A record is asked for by itself when the list does not have it.** Rejected: asking for everybody's list while a panel is open (the list under the panel would load twice and still end after fifty). B
+- **The panel is bound to one record by its own id** (second review): approving one refund brought the next one of the same checkout under the same button. Rejected: a confirm step before every approval, one press more for each of them. B
+- **"gstin" means our own company first,** a workshop's second. "support number" and "phone number" lead to Settings, Store and company, where the number is typed, and not to the support settings, which hold the hours. "commission", "referral" and "maintenance" find nothing: the admin has none of them. B
+- **Kept from the two rejected rounds of November:** nothing invented, no copied look, existing tokens only.
+- **Left for later stages:** records in the search; codes in the notice "new application"; the remaining screens that still use the interim filter bar.
 
 ## 2026-12-25 – Workshops page: the form is a pop-up and is offered once; one service picker (founder)
 

@@ -159,6 +159,9 @@ describe('audienceReport', () => {
     expect(at(23)?.visitors).toBe(1); // A at 23:59 IST
     expect(at(13)?.visitors).toBe(1); // C at 13:30 IST
     expect(at(9)?.signIns).toBe(1); // customer 04:00 UTC = 09:30 IST
+    // New accounts per hour (Home's figures, 2026-12-25): the bars add up to the total, staff left out in both.
+    expect(r.series.reduce((sum, x) => sum + x.signUps, 0)).toBe(r.totals.signUps);
+    expect(r.totals.signUps).toBe(2);
   });
 
   it('top pages and named sources need three visitors', async () => {
@@ -179,6 +182,9 @@ describe('audienceReport', () => {
     expect(r.from).toBe('2026-11-14');
     expect(r.bucket).toBe('day');
     expect(r.series).toHaveLength(7);
+    expect(r.series.at(-1)?.key).toBe('2026-11-20');
+    expect(r.series.at(-1)?.signUps).toBe(2);
+    expect(r.series.reduce((sum, x) => sum + x.signUps, 0)).toBe(r.totals.signUps);
     expect(r.totals.visitors).toBe(5); // A, B, C, E, F
     expect(r.totals.newVisitors).toBe(4); // B was seen on the 13th
     expect(r.totals.activeUsers).toBe(5);

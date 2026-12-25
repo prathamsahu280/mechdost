@@ -168,7 +168,7 @@ export function WorkshopListingNote({
             </button>
           </div>
           {looking ? (
-            <Suspense fallback={<div className="skeleton h-64 rounded-card" aria-hidden="true" />}>
+            <Suspense fallback={<div className="skeleton h-64 rounded-card tab:h-80" aria-hidden="true" />}>
               <AdminPlaceMap place={{ lat: w.lat, lng: w.lng }} before={null} />
             </Suspense>
           ) : null}

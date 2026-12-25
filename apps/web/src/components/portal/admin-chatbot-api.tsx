@@ -40,14 +40,15 @@ import {
 } from '@/lib/admin-ai-view';
 import type { BadgeTone } from '@/lib/admin-status-tone';
 import { ApiError } from './api-list-state';
+import { CHATBOT_TABS } from './admin-ia/section-parts';
+import { useTabParam } from './admin-ia/sub-sections';
 import { AdminHeaderActions } from './admin-page-header';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { AdminSkeleton, EmptyState, StatusBadge, adminCard } from './admin-ui';
 
 type State =
   { kind: 'loading' } | { kind: 'failed'; code: string } | { kind: 'ready'; data: AdminChatbotView };
-type Tab = 'suggestions' | 'answers' | 'notes';
-const TABS: readonly Tab[] = ['suggestions', 'answers', 'notes'];
+type Tab = (typeof CHATBOT_TABS)[number];
 type Edit =
   | { kind: 'suggestion'; id: string }
   | { kind: 'faq'; id: string }
@@ -85,7 +86,8 @@ export function AdminChatbotApi() {
   const tp = useTranslations('portal');
   const locale = useLocale();
   const [state, setState] = useState<State>({ kind: 'loading' });
-  const [tab, setTab] = useState<Tab>('suggestions');
+  const [chosen, setTab] = useTabParam(CHATBOT_TABS);
+  const tab: Tab = chosen ?? 'suggestions';
   const [edit, setEdit] = useState<Edit>(null);
   const [notice, setNotice] = useState<Notice>(null);
   // After an editor closes its controls are gone: focus moves to the message that says what happened (WCAG 2.4.3).
@@ -103,6 +105,10 @@ export function AdminChatbotApi() {
   useEffect(() => {
     void load();
   }, [load]);
+  // Another tab, by a click or by the address (the search): an editor of the tab before closes.
+  useEffect(() => {
+    setEdit(null);
+  }, [tab]);
 
   /** One write: reloads the list on success and on a stale version; returns the error text, or null when done. */
   const write = useCallback(
@@ -138,17 +144,16 @@ export function AdminChatbotApi() {
   );
 
   const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const i = TABS.indexOf(tab);
+    const i = CHATBOT_TABS.indexOf(tab);
     const next =
       e.key === 'ArrowRight'
-        ? TABS[(i + 1) % TABS.length]
+        ? CHATBOT_TABS[(i + 1) % CHATBOT_TABS.length]
         : e.key === 'ArrowLeft'
-          ? TABS[(i + TABS.length - 1) % TABS.length]
+          ? CHATBOT_TABS[(i + CHATBOT_TABS.length - 1) % CHATBOT_TABS.length]
           : null;
     if (!next) return;
     e.preventDefault();
     setTab(next);
-    setEdit(null);
     tabRefs.current[next]?.focus();
   };
 
@@ -222,7 +227,7 @@ export function AdminChatbotApi() {
       ) : null}
 
       <div role="tablist" aria-label={t('tabs_label')} onKeyDown={onTabKey} className="flex flex-wrap gap-2">
-        {TABS.map((k) => (
+        {CHATBOT_TABS.map((k) => (
           <button
             key={k}
             ref={(el) => {
@@ -237,7 +242,6 @@ export function AdminChatbotApi() {
             data-track="admin_chatbot_tab"
             onClick={() => {
               setTab(k);
-              setEdit(null);
             }}
             className={`${portalQuiet} aria-selected:border-accent-button aria-selected:bg-accent-soft aria-selected:text-accent-soft-text`}
           >

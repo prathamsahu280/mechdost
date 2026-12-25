@@ -11,6 +11,7 @@ import { bellCopyOf } from '@/components/notices/bell-copy';
 import { BrandMark } from '@/components/site/header';
 import { track } from '@/lib/analytics';
 import { toggleTheme, useTheme } from '@/lib/theme-client';
+import { rememberScreen } from '@/lib/admin-recent';
 import type { AdminSection } from '@/lib/sections';
 import { SECTION_ICON } from '../admin-console';
 import { PortalSignOut } from '../portal-guard';
@@ -75,6 +76,12 @@ function ShellBody({
       window.removeEventListener('keydown', onKey);
     };
   }, []);
+
+  // The search offers the screens opened last on this device (codes only, `lib/admin-recent.ts`).
+  const mayOpen = allowed.includes(section);
+  useEffect(() => {
+    if (mayOpen) rememberScreen(section);
+  }, [section, mayOpen]);
 
   const openPalette = () => {
     track('click', { id: 'admin_palette_open', path: window.location.pathname });
@@ -160,6 +167,7 @@ function ShellBody({
           setPalette(false);
         }}
         sections={allowed}
+        current={section}
       />
     </div>
   );
