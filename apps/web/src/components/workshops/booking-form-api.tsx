@@ -137,7 +137,8 @@ export function BookingFormApi({
   const [vehicleType, setVehicleType] = useState<VehicleType>(
     draft?.vehicleType ?? defaultVehicleType ?? types[0] ?? '2W',
   );
-  const [concern, setConcern] = useState(draft?.concern ? draft.concern : defaultConcern);
+  const typed = draft?.concern ?? '';
+  const [concern, setConcern] = useState(typed === '' ? defaultConcern : typed); // a draft without words takes the service's name
   // A service tile sends `?service=<key>` with the workshop link: that menu line starts ticked (kept only when the menu has it).
   const serviceFromLink = query.get('service');
   const [selected, setSelected] = useState<string[]>(serviceFromLink ? [serviceFromLink] : []);

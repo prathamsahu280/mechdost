@@ -62,7 +62,8 @@ export default function AdminPlaceMap({ place, before }: { place: PlacePin; befo
           if (map) m.addTo(map);
         };
         if (v.before) {
-          pin(v.before, getComputedStyle(document.documentElement).getPropertyValue('--color-ink'), v.was);
+          const ink = getComputedStyle(document.documentElement).getPropertyValue('--color-ink').trim();
+          pin(v.before, ink, v.was);
           map.fitBounds(new maplibre.LngLatBounds().extend(v.place).extend(v.before), {
             padding: 60,
             maxZoom: 16,

@@ -122,7 +122,7 @@ export function WorkshopListingNote({
         <p className="text-sm text-ink">
           <span className="font-bold">{t('appAddress')}:</span>{' '}
           <span data-user-content>
-            {(locale === 'hi' && w.addressLineHi) || w.addressLine}, {w.pincode}
+            {(locale === 'hi' ? w.addressLineHi : null) ?? w.addressLine}, {w.pincode}
           </span>
         </p>
       ) : null}
