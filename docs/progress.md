@@ -1,3 +1,20 @@
+## 2026-12-25, afternoon - feat/workshop-choose-dialog (builder; IN PROGRESS, not pushed; no migration)
+
+Founder, 2026-12-25, about the Workshops page and the two approved workshops nobody can see. Items A to F of the lead's brief.
+
+| Item                                                                                               | State                                                                                                                 |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Template `workshop_add_location` and `wa:templates --only`                                         | committed (`c7a36eb61`, `29aaa11d6`), dry run green; the lead submits it                                              |
+| A pop-up for "Let MechDost choose", B offered once, C loaded on demand                             | code committed (`6302d1324`); unit tests green; **not yet seen in a browser, no typecheck, lint, build or JS figure** |
+| D one service picker with chips (`?group=`)                                                        | code committed (`6302d1324`); unit tests green; **the height at 1280x575 is not measured, the hero not changed**      |
+| Security points on the draft (owner, sign-out in another tab)                                      | committed (`1ac9c206f`)                                                                                               |
+| E workshops give address and map place when they apply; approval copies them                       | code written; **its db, api and web tests have not run yet** (memory)                                                 |
+| E2 staff see what is missing; F portal block, notices, worker job, WhatsApp location, staff notice | to do                                                                                                                 |
+
+**Heavy checks (typecheck, lint, whole suites, build, browser) wait for the lead's "go".** Still to write: `e2e/real` specs (pop-up from each entry, picker per chip, workshop application with address and place, owner path, staff path), audit rows, checklist, specs 06 07 08 10 12 18, decisions, design-system, runbook "publish a workshop", now.md, test catalogue. `e2e/workshop-services.spec.ts` and `e2e/workshop-apply-api.spec.ts` still describe the old screens.
+
+**Decided on the way:** approving an owner's pin no longer marks the location as checked by itself (the lead wants two explicit steps); a workshop that is already checked stays checked. Hours are not asked in the application (no column for them); the owner sets them in the portal. A WhatsApp address in words is not taken; the reply sends the link.
+
 ## 2026-12-25, early morning - feat/whatsapp-analytics (builder; not pushed; no migration)
 
 Founder: "can u make a whatsapp analytics section too? which like tells me which all users the whatsapp sent a message to, and how many users communicated or texted it". **Admin → Analytics → WhatsApp**: figures of what we sent and what people wrote, our own team apart, two day charts, every message type by its name, what became of the messages we received, and the people behind them. Numbers in full and names for super admins only, `••••••4321` for other analytics staff, masked by the API (decision 2026-12-25 "WhatsApp in Analytics", specs 08, 12, 13).

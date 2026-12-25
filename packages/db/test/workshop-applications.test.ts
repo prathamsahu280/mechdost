@@ -8,6 +8,7 @@ import { and, eq } from 'drizzle-orm';
 import {
   approveMechanicApplication,
   approveWorkshopApplication,
+  getAdminWorkshop,
   getApplication,
   grantRole,
   myWorkshopApplication,
@@ -17,6 +18,7 @@ import {
   syncRbacCatalogue,
   workshopFleetOf,
   workshopSlugOf,
+  type CityScope,
   type SubmitWorkshopInput,
   type Tx,
 } from '../src/repo';
@@ -57,6 +59,9 @@ const form = (over: Partial<SubmitWorkshopInput> = {}): Omit<SubmitWorkshopInput
   name: 'Raju Sahu',
   business: 'Sahu Auto Works',
   pincode: '492004',
+  addressLine: 'Shop 7, Pachpedi Naka Road, Tikrapara',
+  landmark: 'Opposite the petrol pump',
+  location: { lat: 21.2335, lng: 81.6612, accuracyM: 12, source: 'gps' },
   applicantRole: 'owner',
   vehicles: ['2W', 'EV'],
   details: 'Two-wheeler service and repair, twelve years in Raipur.',
@@ -68,6 +73,19 @@ const submit = async (over: Partial<SubmitWorkshopInput> = {}, userId?: string) 
   submitWorkshopApplication(t(), { userId: userId ?? (await user()), ...form(), ...over });
 const rowOf = async (code: string) =>
   (await db.select().from(s.partnerApplications).where(eq(s.partnerApplications.code, code)))[0]!;
+/** An application from before 2026-12-25, when the form did not ask where the workshop is. */
+const forgetPlace = (code: string) =>
+  db
+    .update(s.partnerApplications)
+    .set({ addressLine: null, landmark: null, location: null, locationAccuracyM: null, locationSource: null })
+    .where(eq(s.partnerApplications.code, code));
+const approve = async (code: string, scope: CityScope = ALL) =>
+  approveWorkshopApplication(t(), {
+    scope,
+    code,
+    expectedVersion: await versionOf(code),
+    staffUserId: f.staff,
+  });
 const versionOf = async (code: string) => (await rowOf(code)).version;
 
 beforeAll(async () => {
@@ -207,6 +225,64 @@ describe('submitWorkshopApplication', () => {
   });
 });
 
+/** Founder 2026-12-25: "is their real location not there?" */
+describe('the place of a workshop, from its application to the workshop', () => {
+  it('is kept with the application: address, landmark, pin, accuracy and how the pin was set', async () => {
+    const r = await submit();
+    expect(await rowOf(r.code)).toMatchObject({
+      addressLine: 'Shop 7, Pachpedi Naka Road, Tikrapara',
+      landmark: 'Opposite the petrol pump',
+      locationAccuracyM: 12,
+      locationSource: 'gps',
+    });
+    const seen = await getApplication(t(), ALL, r.code, keyring);
+    expect(seen.location).toEqual({ lat: 21.2335, lng: 81.6612, accuracyM: 12, source: 'gps' });
+  });
+
+  it('a place outside Chhattisgarh is refused, also with a Chhattisgarh PIN (swapped numbers, another city)', async () => {
+    for (const at of [
+      { lat: 28.61, lng: 77.2 },
+      { lat: 19.07, lng: 72.87 },
+    ])
+      await expect(submit({ location: { ...at, accuracyM: 20, source: 'pin' } })).rejects.toMatchObject({
+        code: 'LOCATION_OUTSIDE_REGION',
+      });
+  });
+
+  it('approval puts the workshop at that address and pin, still unpublished and not checked', async () => {
+    const r = await submit();
+    const { workshopId } = await approve(r.code);
+    const w = await getAdminWorkshop(t(), ALL, workshopId);
+    expect(w).toMatchObject({
+      addressLine: 'Shop 7, Pachpedi Naka Road, Tikrapara, Opposite the petrol pump',
+      pincode: '492004',
+      published: false,
+      locationVerified: false,
+      listing: { addressMissing: false, pinAtPinCentre: false, pinWaiting: false, hoursConfirmed: false },
+    });
+    expect(w.lat).toBeCloseTo(21.2335, 5);
+    expect(w.lng).toBeCloseTo(81.6612, 5);
+  });
+
+  it('a PIN without a map centre is no obstacle once the application says where the workshop is', async () => {
+    const { workshopId } = await approve((await submit({ pincode: '492009' })).code);
+    expect((await getAdminWorkshop(t(), ALL, workshopId)).lat).toBeCloseTo(21.2335, 5);
+  });
+
+  it('an older application without a place starts at the PIN centre and says so', async () => {
+    const r = await submit();
+    await forgetPlace(r.code);
+    const w = await getAdminWorkshop(t(), ALL, (await approve(r.code)).workshopId);
+    expect(w).toMatchObject({
+      addressLine: 'PIN 492004',
+      published: false,
+      locationVerified: false,
+      listing: { addressMissing: true, pinAtPinCentre: true, pinWaiting: false, hoursConfirmed: false },
+    });
+    expect(w.lat).toBeCloseTo(21.2621, 5);
+  });
+});
+
 describe('approveWorkshopApplication', () => {
   it('creates exactly one unpublished workshop and makes the applicant its owner', async () => {
     const userId = await user();
@@ -307,8 +383,9 @@ describe('approveWorkshopApplication', () => {
     ).rejects.toMatchObject({ code: 'NOT_A_WORKSHOP' });
   });
 
-  it('a PIN without a map centre is refused and nothing is created', async () => {
+  it('an older application on a PIN without a map centre is refused and nothing is created', async () => {
     const r = await submit({ pincode: '492009' });
+    await forgetPlace(r.code);
     const before = (await db.select().from(s.workshops)).length;
     await expect(
       approveWorkshopApplication(t(), {

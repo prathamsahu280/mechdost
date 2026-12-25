@@ -153,6 +153,7 @@
     "./cart-limits": "./src/cart-limits.ts",
     "./wishlist-api": "./src/wishlist-api.ts",
     "./workshop-ranking": "./src/workshop-ranking.ts",
+    "./workshop-listing": "./src/workshop-listing.ts",
     "./service-requests": "./src/service-requests.ts",
     "./service-types": "./src/service-types.ts",
     "./service-types-core": "./src/service-types-core.ts",

@@ -1,5 +1,5 @@
 import type { WorkshopApplicantRole, WorkshopApplicationVehicle } from '@mechdost/shared/partner-codes';
-import type { WorkshopApplication } from '@mechdost/shared/partners';
+import type { Location, WorkshopApplication } from '@mechdost/shared/partners';
 import { mechanicSubmitError, type MechanicSubmitError } from './mechanic-apply';
 
 /**
@@ -17,6 +17,10 @@ export interface WorkshopFormValues {
   details: string;
   /** Ticked the labour promise (only asked while the admin has the promise on). */
   labourPromise: boolean;
+  /** Where the workshop is (founder 2026-12-25). */
+  addressLine: string;
+  landmark: string;
+  location: Location;
 }
 
 /** `POST /v1/me/workshop-application`: the account's phone is used, so none is sent. Call after the form validated. */
@@ -25,6 +29,9 @@ export function workshopApplicationBody(v: WorkshopFormValues): WorkshopApplicat
     name: v.name.trim(),
     business: v.business.trim(),
     pincode: v.pincode,
+    addressLine: v.addressLine.trim(),
+    ...(v.landmark.trim().length >= 2 ? { landmark: v.landmark.trim() } : {}),
+    location: v.location,
     ...(v.servicePincodes && v.servicePincodes.length > 0
       ? { servicePincodes: [...new Set(v.servicePincodes)] }
       : {}),
@@ -36,7 +43,8 @@ export function workshopApplicationBody(v: WorkshopFormValues): WorkshopApplicat
   };
 }
 
-export type WorkshopSubmitError = MechanicSubmitError | { key: 'labourPromiseRequired'; values?: undefined };
+export type WorkshopSubmitError =
+  MechanicSubmitError | { key: 'labourPromiseRequired' | 'wsErrLocationOutside'; values?: undefined };
 
 /** The message for a failed submit: a locale key plus its values (codes come from the API, never its text). */
 export function workshopSubmitError(failure: {
@@ -45,6 +53,7 @@ export function workshopSubmitError(failure: {
   retryAfterSeconds?: number;
 }): WorkshopSubmitError {
   if (failure.code === 'LABOUR_PROMISE_REQUIRED') return { key: 'labourPromiseRequired' };
+  if (failure.code === 'LOCATION_OUTSIDE_REGION') return { key: 'wsErrLocationOutside' };
   if (failure.code === 'APPLICATION_INVALID') return { key: 'mechErrInvalid' };
   return mechanicSubmitError(failure);
 }

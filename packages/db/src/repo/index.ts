@@ -102,6 +102,7 @@ export * from './service-jobs';
 export * from './service-timeouts';
 export * from './workshop-slots';
 export * from './workshop-self';
+export * from './workshop-listing';
 export * from './labour-promise';
 export * from './service-routing';
 export * from './home-service';

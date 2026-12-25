@@ -7,6 +7,7 @@ import type {
 } from '@mechdost/shared/service-requests';
 import { shownRating } from '@mechdost/shared/reviews';
 import type { VehicleType } from '@mechdost/shared/vehicles';
+import type { WorkshopListingFacts } from '@mechdost/shared/workshop-listing';
 import { auditLog, partnerStatusEvents, pincodes, workshops, workshopServices } from '../schema';
 import { ConflictError, ForbiddenError, mapPgError, NotFoundError, pgCode, ValidationError } from './errors';
 import { recordServerEvent } from './events';
@@ -26,6 +27,7 @@ import { findPasswordAccount } from './users';
  * not busy — near a point or a PIN centroid (PostGIS `ST_DWithin`, nearest first by KNN on the GIST index).
  */
 import type { ServiceLocale } from './service-requests';
+import { workshopListingFacts } from './workshop-listing';
 
 /** Workshops in the caller's grants holding `permission` (workshop-scoped grants only). */
 export function workshopIdsFrom(
@@ -326,6 +328,8 @@ export interface AdminWorkshop {
   /** Customer-visible English fields without Hindi (hard rule 10: flagged in the editor). */
   missingHindi: string[];
   menu: AdminMenuItem[];
+  /** What stands between the workshop and the customers (`@mechdost/shared/workshop-listing`). */
+  listing?: WorkshopListingFacts;
 }
 
 export interface AdminMenuItem {
@@ -729,7 +733,11 @@ async function adminMenus(db: Tx, ids: readonly string[]) {
   return out;
 }
 
-function toAdmin(r: AdminRow, menu: AdminWorkshop['menu']): AdminWorkshop {
+function toAdmin(
+  r: AdminRow,
+  menu: AdminWorkshop['menu'],
+  listing: WorkshopListingFacts | undefined,
+): AdminWorkshop {
   return {
     id: r.id,
     cityId: r.city_id,
@@ -761,6 +769,7 @@ function toAdmin(r: AdminRow, menu: AdminWorkshop['menu']): AdminWorkshop {
     version: num(r.version),
     missingHindi: missingHindiOf(r, menu),
     menu,
+    ...(listing && { listing }),
   };
 }
 
@@ -770,11 +779,10 @@ export async function listAdminWorkshops(db: Tx, scope: CityScope): Promise<Admi
     await db.execute(sql`select ${WORKSHOP_COLUMNS}, ${ADMIN_COLUMNS} from workshops w
       where ${inCities(scope, 'w.city_id')} order by w.name, w.id limit 500`),
   );
-  const menus = await adminMenus(
-    db,
-    rows.map((r) => r.id),
-  );
-  return rows.map((r) => toAdmin(r, menus.get(r.id) ?? []));
+  const ids = rows.map((r) => r.id);
+  const menus = await adminMenus(db, ids);
+  const listing = await workshopListingFacts(db, ids);
+  return rows.map((r) => toAdmin(r, menus.get(r.id) ?? [], listing.get(r.id)));
 }
 
 export async function getAdminWorkshop(db: Tx, scope: CityScope, workshopId: string): Promise<AdminWorkshop> {
@@ -784,5 +792,6 @@ export async function getAdminWorkshop(db: Tx, scope: CityScope, workshopId: str
   );
   if (!row) throw new NotFoundError('Workshop not found');
   const menus = await adminMenus(db, [row.id]);
-  return toAdmin(row, menus.get(row.id) ?? []);
+  const listing = await workshopListingFacts(db, [row.id]);
+  return toAdmin(row, menus.get(row.id) ?? [], listing.get(row.id));
 }

@@ -246,6 +246,14 @@ export const WorkshopSlotsDto = z.object({
   ),
 });
 
+/** What an approved workshop still needs before customers see it (`workshop-listing.ts`). */
+const ListingFacts = z.object({
+  addressMissing: z.boolean(),
+  pinAtPinCentre: z.boolean(),
+  pinWaiting: z.boolean(),
+  hoursConfirmed: z.boolean(),
+});
+
 /** `GET /v1/workshop/profile`: "My workshop" (workshops tier 1). */
 export const WorkshopProfilesDto = z.object({
   workshops: z.array(
@@ -392,6 +400,8 @@ export const AdminWorkshopDto = z.object({
   version: z.number().int(),
   missingHindi: z.array(z.string()),
   menu: z.array(AdminMenuItemDto),
+  /** Absent from an API older than 2026-12-25: the screen then says nothing about it. */
+  listing: ListingFacts.optional(),
 });
 export type AdminWorkshop = z.infer<typeof AdminWorkshopDto>;
 
