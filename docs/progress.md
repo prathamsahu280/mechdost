@@ -31,6 +31,10 @@ Founder: "check each and everything in the admin section", "each and every filte
 
 **26 December, 01:30: main with the workshops release merged in (0c13e6e99).** Kept from both sides: the hint after "Approve" stands on the card that stays in "Waiting"; the Home has sixteen queues; `?open=` names a partner. Two reds of main fixed on the way: the keyboard button of the PIN field stood on the field's border in Hindi (the input stood on a text line; its box is a flex box now), and the tile "Waiting for the customer" was measured against "Needs you" of its neighbour (the label is named with `data-row` now). **Next:** the heavy round in one script (build, chunks, JS gate, browser specs, audit rows, lint, unit suites); nothing of it has run on this head.
 
+## 2026-12-26 - fix/dead-site-settings (builder; not pushed; no migration)
+
+The four `hero.*` texts (Admin → Site content) and the workshop map's first view (Admin → Home layout) now work on the real site (spec 08, `plans/dead-settings.md`). Checked: unit tests, web types, eslint of the touched files. **Not run:** the browser test `e2e/published-home.api.ts`, the build, the JS gate, full lint and suites. Also on the branch: the minutes and units inside public texts now follow Admin → Settings (two new optional fields of `GET /v1/site/social-proof`; spec 08). Release in either order: old and new web and API work together.
+
 ## 2026-12-25, night - fix/announcement-strip-live (builder; not pushed; no migration)
 
 The launch offer was published for the strip at the top and never showed: the strip read the demo's browser store. It now shows the published text, read on the server, in English and Hindi, at one height for up to 80 letters (decision 2026-12-25 "The strip at the top", spec 08 "Content API"). Same fault, **not fixed yet:** the four `hero.*` texts and the map's first view (`docs/plans/dead-settings.md`).

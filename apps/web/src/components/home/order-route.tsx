@@ -4,12 +4,12 @@ import type { ReactNode } from 'react';
 import { ButtonLink } from '../ui/button-link';
 import { LocalLink } from '../ui/local-link';
 import { Container } from '../ui/page-intro';
-import { SettingValue } from '../site/setting-value';
+import { PublishedSetting } from '../site/published-setting';
 import { QUOTES_AVAILABLE } from '@/lib/data-mode';
 
-/** Rich-text tags for admin settings inside copy: the server prints the default, the island the live value. */
-const liveMinutes = (chunks: ReactNode) => <SettingValue setting="acceptMinutes" fallback={chunks} />;
-const liveUnits = (chunks: ReactNode) => <SettingValue setting="bulkMinUnits" fallback={chunks} />;
+/** Rich-text tags for admin settings inside copy: the server prints the saved value (the demo: its island fills it in). */
+const liveMinutes = (chunks: ReactNode) => <PublishedSetting setting="acceptMinutes" fallback={chunks} />;
+const liveUnits = (chunks: ReactNode) => <PublishedSetting setting="bulkMinUnits" fallback={chunks} />;
 
 const STOPS = [
   { n: 1, Icon: ShoppingCart },

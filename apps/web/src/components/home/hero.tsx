@@ -7,7 +7,9 @@ import { SiteText } from '../site/site-overrides';
 import { TrustLine } from '../site/trust-line';
 import { OrdersDeliveredLine } from './orders-delivered-line';
 import { ButtonLink } from '../ui/button-link';
+import { DATA_MODE } from '@/lib/data-mode';
 import { localePath } from '@/lib/locale-path';
+import type { PublishedHero } from '@/lib/published-content';
 
 const HERO_BULLET = "before:mr-2 before:font-bold before:text-accent-light before:content-['•']";
 
@@ -16,32 +18,31 @@ const HERO_BULLET = "before:mr-2 before:font-bold before:text-accent-light befor
  * a rotated motorcycle inset on the right. Static imports give width/height + blur placeholders (no CLS, LQIP);
  * only the main photo is preloaded (LCP). The search form is a plain GET to /shop, so it works before JS loads.
  */
-export function Hero({ region }: { region: string }) {
+export function Hero({ region, published = {} }: { region: string; published?: PublishedHero }) {
   const t = useTranslations('home.hero');
   const trust = useTranslations('trust');
   const locale = useLocale();
   const shopPath = localePath('/shop', locale);
+  /** What staff published in Admin -> Site content, as plain text from the server, else the locale file's. The demo has no API: its texts are in this browser. */
+  const text = (k: keyof PublishedHero, own: string) =>
+    DATA_MODE === 'api' ? (published[k] ?? own) : <SiteText k={k} locale={locale} fallback={own} />;
 
   return (
     <section aria-labelledby="hero-title" className="px-[3%] pt-5 tab:pt-6">
       <div className="mx-auto grid max-w-[1600px] overflow-hidden rounded-[18px] bg-navy text-white tab:rounded-hero nav:grid-cols-2">
-        <div className="px-[7%] py-12 tab:py-14 nav:px-[6%] nav:py-16">
-          {/* Admin-editable text (demo: /admin/content); the defaults come from the locale files. */}
-          <p className="eyebrow text-accent-light">
-            <SiteText k="hero.eyebrow" locale={locale} fallback={t('eyebrow')} />
-          </p>
+        {/* `min-w-0` + `break-words`: a long word staff type wraps instead of widening the panel. */}
+        <div className="min-w-0 px-[7%] py-12 break-words tab:py-14 nav:px-[6%] nav:py-16">
+          <p className="eyebrow text-accent-light">{text('hero.eyebrow', t('eyebrow'))}</p>
           <h1
             id="hero-title"
             className="mt-5 font-heading text-[40px] tab:text-[48px] nav:text-[60px] leading-[1.02] font-extrabold tracking-[-0.045em]"
           >
-            <SiteText k="hero.titleLine1" locale={locale} fallback={t('titleLine1')} />
+            {text('hero.titleLine1', t('titleLine1'))}
             <br />
-            <em className="text-accent-light not-italic">
-              <SiteText k="hero.titleLine2" locale={locale} fallback={t('titleLine2')} />
-            </em>
+            <em className="text-accent-light not-italic">{text('hero.titleLine2', t('titleLine2'))}</em>
           </h1>
           <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-hero-copy tab:text-base">
-            <SiteText k="hero.lead" locale={locale} fallback={t('lead', { region })} />
+            {text('hero.lead', t('lead', { region }))}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <ButtonLink href="/shop" data-track="hero_explore_products" className="min-h-12 px-6">

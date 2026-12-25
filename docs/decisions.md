@@ -1446,3 +1446,8 @@ and "And this page has too much in one man". Spec 08 "Admin usability, stage 2: 
 - **One button folds the side menu to a rail of icons** (from 1024 px), kept per person, Ctrl+B. B: the parts of a section are named in its header while folded.
 - **Settings without a category is only the list of categories;** one category shows its rows with one sentence each, and the facts behind "More". A default is not
   announced; a changed value is, in one line. B: "Advanced" groups stay folded; reset exists only for a city's own value, as before.
+
+## 2026-12-26 – The hero texts and the map's first view reach the real site (founder's rule "make them work")
+
+- **From the server, no new client code (B):** the hero is the largest paint. The four texts are plain HTML; the map view is an attribute the server page writes, so no prop passes through the client components.
+- **The two numbers inside public texts travel with the home page's public count (B):** `GET /v1/site/social-proof` already is what that page asks for in the city; `acceptMinutes` and `bulkMinUnits` are optional fields of it, so either side may be older. No other setting is in the answer.

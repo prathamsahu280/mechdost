@@ -96,6 +96,14 @@ export function localizeLabels(style: StyleSpecification, locale: string): Style
 }
 
 /**
+ * The first view staff published (Admin -> Home layout), which the server wrote as `data-map-default` on the page around the map
+ * (no prop through the client components: no first-load JS). Missing or unknown: satellite, the default.
+ */
+export function publishedMapMode(el: Element | null): MapMode {
+  return el?.closest('[data-map-default]')?.getAttribute('data-map-default') === 'map' ? 'map' : 'satellite';
+}
+
+/**
  * The viewer's own choice on this device wins; otherwise the admin's default (site settings, satellite unless
  * changed — user 2026-11-02).
  */

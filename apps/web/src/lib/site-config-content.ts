@@ -1,4 +1,5 @@
 import 'server-only';
+import { cache } from 'react';
 import { readCompany, type CompanyDetails, EMPTY_COMPANY } from '@mechdost/shared/company';
 import { cleanPolicy, type PolicyDoc, type PolicyKey } from '@mechdost/shared/policy';
 import { DEFAULT_HOME_LAYOUT, readHomeLayout, type HomeLayout } from '@mechdost/shared/site-layout';
@@ -101,15 +102,36 @@ export async function publishedSupportHours(): Promise<SupportHours> {
 }
 
 /**
+ * The public numbers of the launch city (`/v1/site/social-proof`), one request per page render. Follows the `catalogue` tag, which
+ * every delivery, cancelled order and saved setting refreshes.
+ */
+const socialProof = cache(async (locale: string) => {
+  const parsed = SocialProofDto.safeParse(
+    await readJson(
+      '/v1/site/social-proof',
+      { city: CITY, locale: locale === 'hi' ? 'hi' : 'en' },
+      'catalogue',
+    ),
+  );
+  return parsed.success ? parsed.data : null;
+});
+
+/**
  * Orders delivered in the launch city this month (growth item 10; spec 02 "Honest counts"), or null: below the admin minimum, switched
- * off, the browser demo (its orders are not real), a failed or a malformed answer. Follows the `catalogue` tag, which every delivery,
- * cancelled order and saved setting refreshes.
+ * off, the browser demo (its orders are not real), a failed or a malformed answer.
  */
 export async function publishedOrdersDelivered(locale: 'en' | 'hi'): Promise<SocialProof['ordersThisMonth']> {
-  const parsed = SocialProofDto.safeParse(
-    await readJson('/v1/site/social-proof', { city: CITY, locale }, 'catalogue'),
-  );
-  return parsed.success ? parsed.data.ordersThisMonth : null;
+  return (await socialProof(locale))?.ordersThisMonth ?? null;
+}
+
+export type PromiseSetting = 'acceptMinutes' | 'bulkMinUnits';
+
+/**
+ * A number public texts quote (the shop's time to accept, the smallest bulk quote), as set in Admin -> Settings for the launch
+ * city. Null (an older API, a failed or malformed answer): the text keeps the number written in it.
+ */
+export async function publishedPromise(setting: PromiseSetting, locale: string): Promise<number | null> {
+  return (await socialProof(locale))?.[setting] ?? null;
 }
 
 /**
