@@ -130,12 +130,16 @@ function Queue() {
   }, [locale]);
   useEffect(() => {
     void load();
-    // A tab nobody looks at asks for nothing (the other queues of the admin do the same).
-    const id = window.setInterval(() => {
+    // A tab nobody looks at asks for nothing (the other queues of the admin do the same). One that is looked at again asks at once:
+    // somebody may have waited at the roadside since.
+    const look = () => {
       if (document.visibilityState === 'visible') void load();
-    }, POLL_MS);
+    };
+    const id = window.setInterval(look, POLL_MS);
+    document.addEventListener('visibilitychange', look);
     return () => {
       window.clearInterval(id);
+      document.removeEventListener('visibilitychange', look);
     };
   }, [load]);
   const rows = DEMO

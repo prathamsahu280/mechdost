@@ -28,6 +28,7 @@ import {
   INITIAL_QUEUES,
   nextQueuesState,
   type QueueCount,
+  withoutFeed,
   type QueuesValue,
 } from './queues-state';
 
@@ -77,7 +78,7 @@ function ApiQueues({ children, feed: withFeed }: { children: ReactNode; feed: bo
     c.onmessage = (e: MessageEvent<{ account: string | null; overview: AdminOverview }>) => {
       if (e.data.account === null || e.data.account !== account) return;
       readAt.current = Date.now();
-      setValue((prev) => nextQueuesState(prev, { overview: e.data.overview, feed: prev.feed }));
+      setValue((prev) => nextQueuesState(prev, { overview: e.data.overview }));
     };
     return () => {
       c.close();
@@ -100,13 +101,19 @@ function ApiQueues({ children, feed: withFeed }: { children: ReactNode; feed: bo
       setValue((prev) =>
         nextQueuesState(prev, {
           overview: res.ok ? res.data : null,
-          feed: feed === null ? prev.feed : feed.ok ? feedFromApi(feed.data) : null,
+          ...(feed === null ? {} : { feed: feed.ok ? feedFromApi(feed.data) : null }),
         }),
       );
       return res.ok;
     },
     [locale, withFeed, account],
   );
+  useEffect(() => {
+    if (!withFeed) return;
+    return () => {
+      setValue(withoutFeed);
+    };
+  }, [withFeed]);
   const load = useCallback(() => ask(true), [ask]);
   useEffect(() => {
     // Moving from screen to screen keeps the counts that are there; only Home needs its list at once.
@@ -157,6 +164,7 @@ function DemoQueues({ children }: { children: ReactNode }) {
       status: 'ok',
       stale: false,
       feedFailed: false,
+      feedPending: false,
       queues: [
         q(
           'orders',
