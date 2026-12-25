@@ -18,6 +18,8 @@ Founder: "check each and everything in the admin section", "each and every filte
 
 **Two crashes that only the late type check found, both fixed the same night:** the merge with the launch offer had lost an import in `routes/coupons.ts` (the API would not have started), and the import clean-up of review 1 had taken `asc` out of `partner-applications.ts` (the Waiting tab would have failed). The tests of both had run before the change that broke them. **Checkout first load is 179.8 KB of 180** (main 178.8): the same code in nine chunks instead of eight, nothing of the admin in it; the next few hundred bytes anywhere near it stop a release.
 
+**26 December, 01:30: main with the workshops release merged in (0c13e6e99).** Kept from both sides: the hint after "Approve" stands on the card that stays in "Waiting"; the Home has sixteen queues; `?open=` names a partner. Two reds of main fixed on the way: the keyboard button of the PIN field stood on the field's border in Hindi (the input stood on a text line; its box is a flex box now), and the tile "Waiting for the customer" was measured against "Needs you" of its neighbour (the label is named with `data-row` now). **Next:** the heavy round in one script (build, chunks, JS gate, browser specs, audit rows, lint, unit suites); nothing of it has run on this head.
+
 ## 2026-12-25, afternoon - feat/workshop-choose-dialog (builder; not pushed; no migration)
 
 Founder, 2026-12-25, about the Workshops page and the two approved workshops nobody can see. Items A to F of the lead's brief; decisions of the same date, specs 06, 07, 08, 10, 12, 18, runbook `workshop-listing.md`.

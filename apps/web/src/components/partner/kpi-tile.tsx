@@ -90,7 +90,10 @@ export function KpiTile({
               {icon}
             </span>
           </span>
-          <span className="text-sm leading-snug font-bold text-ink">{label}</span>
+          {/* Named for the audit's row rule: the first text long enough was "Needs you" in one tile and the label in the next. */}
+          <span data-row="body" className="text-sm leading-snug font-bold text-ink">
+            {label}
+          </span>
           {showNeeds ? (
             <span className={`w-fit rounded-pill px-2 py-0.5 text-xs font-extrabold ${style.chip}`}>
               {t('needs_you')}
