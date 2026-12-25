@@ -12,7 +12,7 @@ import hi from '../../../packages/shared/src/i18n/hi.json' with { type: 'json' }
 import { latinOffenders } from '../test/hindi-allowlist';
 import { answered, lastMinute, turn } from './helpers/offer-page.ts';
 import { LONG_NAME } from './helpers/offer-server.ts';
-import { PASSWORD, realSignInWorld, type Person } from './helpers/real-sign-in.ts';
+import { PASSWORD, profile, realSignInWorld, signedIn, type Person } from './helpers/real-sign-in.ts';
 import { AUDIT_API_ORIGIN } from './state-audit/api-mode/session.ts';
 
 // One coupon on one server, switched by these tests: one after the other.
@@ -161,6 +161,15 @@ test.describe('the shop pages', () => {
         }));
         expect(box, `${path} ${String(width)}`).toMatchObject({ cut: false, wide: 0, onTheTitle: false });
         expect(box.height).toBeGreaterThanOrEqual(44);
+        // Hidden for an account that ordered before, the title block is as if there were no offer.
+        await page.evaluate(() => {
+          document.documentElement.setAttribute('data-ordered', '');
+        });
+        await expect(band(page)).toBeHidden();
+        expect(Math.abs((await searchTop(page)) - without), `${path} ${String(width)}`).toBeLessThan(0.5);
+        await page.evaluate(() => {
+          document.documentElement.removeAttribute('data-ordered');
+        });
       }
       expect((await new AxeBuilder({ page }).include('#shop-offer').analyze()).violations).toEqual([]);
       if (locale === 'hi') expect(latinOffenders(await band(page).innerText())).toEqual([]);
@@ -228,27 +237,31 @@ test.describe('the shop pages', () => {
       }
   });
 
-  test('who cannot use it does not see it, nor anybody after the end', async ({ page, request, baseURL }) => {
-    await answered(page);
+  test('who cannot use it does not see it, before anything is drawn', async ({ page, request, baseURL }) => {
     await turn(request, runs);
+    await answered(page);
+    // Without the page's scripts: nobody is really signed in here, and they would take the marks back.
+    await page.route('**/_next/static/**/*.js*', (route) => route.abort());
     for (const [name, value] of [
       ['md-ordered', '1'],
       ['md-partner', 'shop'],
-    ] as const)
+    ] as const) {
+      await page.context().clearCookies();
+      await page.context().addCookies([
+        { name: 'md-signed-in', value: '1', url: baseURL ?? '' },
+        { name, value, url: baseURL ?? '' },
+      ]);
       for (const path of ['/shop', '/shop/audit-product-0']) {
-        // For every page anew: nobody is really signed in here, so the page itself takes the hint back (`syncSignedInHint`), and one
-        // that is still open would do it to the next one's. So it is closed first.
-        await page.goto('about:blank');
-        await page.context().clearCookies();
-        await page.context().addCookies([
-          { name: 'md-signed-in', value: '1', url: baseURL ?? '' },
-          { name, value, url: baseURL ?? '' },
-        ]);
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         await expect(band(page).or(page.locator('[data-offer-line]'))).toBeHidden();
       }
-    await page.context().clearCookies();
+    }
+  });
+
+  test('a copy of the page made before the end does not show it after the end', async ({ page, request }) => {
+    await turn(request, runs);
+    await answered(page);
     await page.clock.setFixedTime(new Date(Date.parse(runs.endsAt) + 1));
     for (const path of ['/shop', '/shop/audit-product-0']) {
       await page.goto(path);
@@ -259,9 +272,14 @@ test.describe('the shop pages', () => {
 });
 
 /** A real sign-in that comes back to `path`; the API answers whether the next order is the first. Returns how often it was asked. */
-async function signedInAt(page: Page, path: string, open: boolean) {
+async function signedInAt(page: Page, path: string, open: boolean, ofShop = false) {
   let asked = 0;
-  await realSignInWorld(page, asha, (_method, call) => {
+  const shop = {
+    roles: [{ role: 'seller', shopId: '0198c0de-0000-7000-8000-000000000001', workshopId: null }],
+  };
+  await realSignInWorld(page, asha, (method, call) => {
+    if (ofShop && call === '/auth/password') return signedIn(profile(asha, 'seller', shop));
+    if (ofShop && call === '/me' && method === 'GET') return { json: profile(asha, 'seller', shop) };
     if (call !== '/me/first-order') return undefined;
     asked += 1;
     return { json: { open } };
@@ -273,6 +291,10 @@ async function signedInAt(page: Page, path: string, open: boolean) {
       await page.locator('#login-identifier').fill(asha.phone);
       await page.locator('#login-password').fill(PASSWORD);
       await page.locator('#login-password').press('Enter');
+      if (ofShop)
+        return expect
+          .poll(async () => (await page.context().cookies()).find((c) => c.name === 'md-partner')?.value)
+          .toBe('shop');
       await expect(page).toHaveURL(new RegExp(`${path}$`));
       await expect.poll(() => asked).toBe(1);
     },
@@ -294,6 +316,19 @@ test('somebody who ordered before opens a product first: that page asks too, and
     await expect(band(page).or(page.locator('[data-offer-line]'))).toBeHidden();
   }
   expect(asked()).toBe(1);
+});
+
+test('a shop account does not see it, also once its session is there', async ({ page, request }) => {
+  await turn(request, runs);
+  const { signIn } = await signedInAt(page, '/shop', true, true);
+  await signIn();
+  for (const path of ['/shop', '/shop/audit-product-0']) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('html')).toHaveAttribute('data-partner', 'shop');
+    await expect(band(page).or(page.locator('[data-offer-line]'))).toBeHidden();
+  }
 });
 
 test('a real session whose next order is its first: the cart takes the offer off its total', async ({

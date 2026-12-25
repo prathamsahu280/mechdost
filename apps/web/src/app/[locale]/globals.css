@@ -1718,6 +1718,10 @@ html[data-first-order]:not(
   .offer-beside > header {
     display: contents;
   }
+  /* Named, so the title stays where it is when the offer is hidden (ended, ordered before, a shop account). */
+  .offer-beside > header > * {
+    grid-column: 1;
+  }
   .offer-beside > header > :last-child {
     grid-column: 1 / -1;
   }
