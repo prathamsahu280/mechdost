@@ -1195,7 +1195,10 @@ Orders, Services, Roadside, Refunds, Support, Bulk quotes, Reviews and Delivery 
 The last one came in on 12 Nov 2026" with the way to the earlier ones, or "There has been none yet. 19 people signed up in the last 30 days" with "See who". Filters, counters
 of zero and the primary button come back with the first row. "Mine" and "Not assigned" in Support are answered by the API, so with one of them on the filters stay.
 
-`GET /v1/admin/overview/quiet?queue=<queue>` → `{queue, lastAt, newAccounts}`, asked only by an empty screen. Permission: the one that reads the queue; `lastAt` in the person's cities;
+The way leads to the tab the last one **stands in now**, never to a fixed "Closed" that may be empty as well; without such a tab there is no step.
+
+`GET /v1/admin/overview/quiet?queue=<queue>` → `{queue, lastAt, lastTab, newAccounts}`, asked only by an empty screen. Permission: the one that reads the queue; `lastAt` in the person's
+cities; `lastTab` is the `?tab=` code, decided by the very rules the list uses (`SERVICE_VIEW_SQL`, `REFUND_VIEW_SQL`, `QUOTE_VIEW_SQL`, `JOB_VIEW_STATUSES`), null for Orders and Roadside;
 `newAccounts` null without `customers:read` for every city. Read newest first by primary key (uuid v7), in a read-only report with a time limit.
 
 ### Customers

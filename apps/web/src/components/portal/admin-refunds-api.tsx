@@ -227,9 +227,11 @@ export function RefundQueueApi() {
         view === 'waiting' ? (
           <QuietQueue
             queue="refunds"
-            history={{
-              name: t('view_closed'),
-              href: partHref(locale === 'hi' ? '/hi' : '', 'refunds', 'closed'),
+            history={(tab) => {
+              const to = ADMIN_REFUND_VIEWS.find((v) => v === tab && v !== view);
+              return to
+                ? { name: t(`view_${to}`), href: partHref(locale === 'hi' ? '/hi' : '', 'refunds', to) }
+                : null;
             }}
           />
         ) : (

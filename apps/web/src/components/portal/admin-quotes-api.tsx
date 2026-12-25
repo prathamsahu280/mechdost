@@ -138,11 +138,16 @@ export function QuoteDeskApi() {
             {view === 'waiting' ? (
               <QuietQueue
                 queue="quotes"
-                history={{
-                  name: q('api_admin_view_closed'),
-                  onSelect: () => {
-                    setView('closed');
-                  },
+                history={(tab) => {
+                  const to = ADMIN_QUOTE_VIEWS.find((v) => v === tab && v !== view);
+                  return to
+                    ? {
+                        name: q(`api_admin_view_${to}`),
+                        onSelect: () => {
+                          setView(to);
+                        },
+                      }
+                    : null;
                 }}
               />
             ) : (

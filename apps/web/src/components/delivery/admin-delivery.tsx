@@ -254,11 +254,16 @@ function JobsTab({ client }: { client: AdminDeliveryClient }) {
         view === 'needs_agent' ? (
           <QuietQueue
             queue="delivery"
-            history={{
-              name: t('view_done'),
-              onSelect: () => {
-                setView('done');
-              },
+            history={(code) => {
+              const to = VIEWS.find((v) => v === code && v !== view);
+              return to
+                ? {
+                    name: t(`view_${to}`),
+                    onSelect: () => {
+                      setView(to);
+                    },
+                  }
+                : null;
             }}
           />
         ) : (

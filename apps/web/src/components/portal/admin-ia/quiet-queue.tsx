@@ -15,12 +15,32 @@ import { partHref } from './sub-sections';
 export type QuietHistory = { name: string } & ({ href: string } | { onSelect: () => void });
 
 /**
+ * The tab that has rows: the one the API says the last one stands in, or one the screen has itself seen rows in (Orders). A fixed
+ * tab is not enough: "open Closed" while the only quote is still being negotiated ended on an empty list (review 2026-12-25).
+ */
+export function pastTab(
+  known: Pick<Quiet, 'lastAt' | 'lastTab'> | null,
+  history: QuietHistory | ((tab: string) => QuietHistory | null) | undefined,
+): QuietHistory | null {
+  if (!known?.lastAt || !history) return null;
+  if (typeof history !== 'function') return history;
+  return known.lastTab === null ? null : history(known.lastTab);
+}
+
+/**
  * An empty work queue (founder 2026-12-25: eight screens said "Nothing here right now" under a row of filters). One calm block: the
  * truth in a sentence, when the last one came in, and the one next step the data gives: the earlier ones when there are some,
  * otherwise the people who signed up lately, by their number. The facts are asked for by this block only, never by the poll; when they do not
  * come the sentence stands alone.
  */
-export function QuietQueue({ queue, history }: { queue: QuietQueueId; history?: QuietHistory }) {
+export function QuietQueue({
+  queue,
+  history,
+}: {
+  queue: QuietQueueId;
+  /** The way to a tab, by the code the API gives; null for a tab this screen does not have. */
+  history?: QuietHistory | ((tab: string) => QuietHistory | null);
+}) {
   const s = useTranslations('adminQuiet');
   const locale = useLocale();
   const prefix = locale === 'hi' ? '/hi' : '';
@@ -44,7 +64,7 @@ export function QuietQueue({ queue, history }: { queue: QuietQueueId; history?: 
     lines.push(
       known.lastAt === null ? s('never') : s('last', { when: formatDateTimeIst(known.lastAt, locale) }),
     );
-  const past = known?.lastAt && history ? history : null;
+  const past = pastTab(known, history);
   const people = !past && known?.newAccounts ? known.newAccounts : null;
   if (people !== null) lines.push(s('accounts', { count: people, n: formatCount(people, locale) }));
   const action = past ? (

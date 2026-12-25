@@ -13,8 +13,11 @@ const get = (path: RegExp, body: unknown, schema?: Mock['schema']): Mock => ({
   reply: () => ({ body }),
 });
 
-/** `last` = the queues that had something once, with its time. */
-export const quietAdmin = (last: Partial<Record<QuietQueueId, string>> = {}): Mock[] => [
+/** `last` = the queues that had something once, with its time; `tab` = the tab that one stands in now. */
+export const quietAdmin = (
+  last: Partial<Record<QuietQueueId, string>> = {},
+  tab: Partial<Record<QuietQueueId, string>> = {},
+): Mock[] => [
   get(/^\/admin\/orders$/, { items: [], nextCursor: null }),
   get(/^\/admin\/service-requests$/, { items: [], nextCursor: null, canCancel: true }),
   get(
@@ -32,7 +35,9 @@ export const quietAdmin = (last: Partial<Record<QuietQueueId, string>> = {}): Mo
     schema: QuietQueueDto,
     reply: ({ query }) => {
       const queue = query.get('queue') as QuietQueueId;
-      return { body: { queue, lastAt: last[queue] ?? null, newAccounts: 19 } };
+      return {
+        body: { queue, lastAt: last[queue] ?? null, lastTab: tab[queue] ?? null, newAccounts: 19 },
+      };
     },
   },
 ];

@@ -162,9 +162,14 @@ function ServiceQueue() {
             view === 'needs_routing' ? (
               <QuietQueue
                 queue="services"
-                history={{
-                  name: t('ws_api_view_closed'),
-                  href: partHref(locale === 'hi' ? '/hi' : '', 'services', 'closed'),
+                history={(tab) => {
+                  const to = VIEWS.find((v) => v === tab && v !== view);
+                  return to
+                    ? {
+                        name: t(`ws_api_view_${to}`),
+                        href: partHref(locale === 'hi' ? '/hi' : '', 'services', to),
+                      }
+                    : null;
                 }}
               />
             ) : (

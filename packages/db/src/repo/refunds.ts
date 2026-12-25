@@ -1819,7 +1819,8 @@ export async function settleUnsureRefund(db: Tx, input: SettleRefundInput): Prom
   });
 }
 
-const VIEW_WHERE: Record<AdminRefundView, SQL> = {
+/** Which refunds stand in which tab (`r` = the refund); also tells an empty tab where the last one is (`quiet-queue.ts`). */
+export const REFUND_VIEW_SQL: Record<AdminRefundView, SQL> = {
   waiting: sql`r.status = 'requested'`,
   overdue: sql`r.status = 'requested' and r.created_at < now() - make_interval(hours => ${slaHours})`,
   in_progress: sql`r.status in ('approved', 'initiated')`,
@@ -1849,7 +1850,7 @@ export async function listAdminRefunds(
     : sql``;
   const rows = rowsOf<RefundRow>(
     await db.execute(sql`${SELECT}
-      where ${VIEW_WHERE[input.view]} and ${scopeSql(scope)} ${keyset}
+      where ${REFUND_VIEW_SQL[input.view]} and ${scopeSql(scope)} ${keyset}
       order by r.created_at ${oldestFirst ? sql`asc` : sql`desc`}, r.id ${oldestFirst ? sql`asc` : sql`desc`}
       limit ${limit + 1}`),
   );

@@ -1258,7 +1258,8 @@ export type { AdminQuoteView };
 export const QUOTE_WAITS_FOR_US = sql`q.status in ('open','negotiating')
   and (q.status = 'open' or q.last_message_by = 'customer')`;
 
-const VIEW_FILTER: Record<AdminQuoteView, SQL> = {
+/** Which quotes stand in which tab (`q` = the quote, `o` its offer); also tells an empty tab where the last one is. */
+export const QUOTE_VIEW_SQL: Record<AdminQuoteView, SQL> = {
   waiting: QUOTE_WAITS_FOR_US,
   active: sql`q.status in ('open','negotiating','offered')`,
   offered: sql`q.status = 'offered'`,
@@ -1274,7 +1275,7 @@ export function listAdminQuotes(
   page: { cursor: string | null; limit?: number },
   _locale: QuoteLocale,
 ) {
-  return summaries(db, sql`${scopeSql(scope)} and ${VIEW_FILTER[view]}`, page);
+  return summaries(db, sql`${scopeSql(scope)} and ${QUOTE_VIEW_SQL[view]}`, page);
 }
 
 export function getAdminQuote(db: Tx, scope: CityScope, code: string, locale: QuoteLocale) {

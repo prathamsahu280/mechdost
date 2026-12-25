@@ -99,11 +99,16 @@ export function AdminReviewsApi() {
         tab === 'pending' ? (
           <QuietQueue
             queue="reviews"
-            history={{
-              name: t('api_admin_tab_approved'),
-              onSelect: () => {
-                setTab('approved');
-              },
+            history={(code) => {
+              const to = REVIEW_STATES.find((v) => v === code && v !== tab);
+              return to
+                ? {
+                    name: t(`api_admin_tab_${to}`),
+                    onSelect: () => {
+                      setTab(to);
+                    },
+                  }
+                : null;
             }}
           />
         ) : (

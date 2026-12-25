@@ -232,10 +232,14 @@ export function AdminSupportApi() {
         filter === 'active' && assignee === 'all' ? (
           <QuietQueue
             queue="support"
-            history={{
-              name: t('filter_done'),
-              href: partHref(locale === 'hi' ? '/hi' : '', 'support', 'done'),
-            }}
+            history={(tab) =>
+              tab === 'done'
+                ? {
+                    name: t('filter_done'),
+                    href: partHref(locale === 'hi' ? '/hi' : '', 'support', 'done'),
+                  }
+                : null
+            }
           />
         ) : (
           <EmptyState title={t('inboxEmpty')} />

@@ -215,6 +215,8 @@ export const QuietQueueDto = z.object({
   queue: z.enum(QUIET_QUEUES),
   /** When the last one came in, in the staff member's cities; null = there has been none. */
   lastAt: z.string().nullable(),
+  /** The tab (`?tab=` code) that last one stands in now; null where the screen has none for it. */
+  lastTab: z.string().nullable(),
   /** Accounts opened in the last 30 days; null for staff who may not open the list of customers. */
   newAccounts: Count.nullable(),
 });

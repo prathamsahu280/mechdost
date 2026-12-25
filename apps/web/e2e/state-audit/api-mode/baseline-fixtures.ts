@@ -266,7 +266,7 @@ export function adminShellQuietMocks(): Mock[] {
       path: /^\/admin\/overview\/quiet$/,
       schema: QuietQueueDto,
       reply: ({ query }): Reply => ({
-        body: { queue: query.get('queue'), lastAt: null, newAccounts: 19 },
+        body: { queue: query.get('queue'), lastAt: null, lastTab: null, newAccounts: 19 },
       }),
     },
     empty(/^\/admin\/customers$/, { items: [], nextCursor: null }),

@@ -282,11 +282,12 @@ test.describe('a quiet day', () => {
       path: '/admin/refunds',
       row: 'API-ADM-REFUNDQ',
       state: { view: 'waiting', refund: 'requested', detail: 'closed' },
-      own: quietAdmin({ refunds: '2026-11-12T08:30:00.000Z' }),
+      own: quietAdmin({ refunds: '2026-11-12T08:30:00.000Z' }, { refunds: 'in_progress' }),
     });
     const block = page.locator('[data-quiet-queue="refunds"]');
     await expect(block).toContainText('12 Nov 2026');
-    await expect(block.getByRole('link')).toHaveAttribute('href', '/admin/refunds?tab=closed');
+    // The tab that has it, not a fixed "Closed" that would be empty too.
+    await expect(block.getByRole('link')).toHaveAttribute('href', '/admin/refunds?tab=in_progress');
     await expect(block).not.toContainText('19');
   });
 

@@ -12,6 +12,7 @@ import { seedRaipurDemo, type DemoFixture } from '../src/demo-seed';
 import {
   countNewCustomers,
   customerView,
+  listAdminServiceRequests,
   newestCustomers,
   newestCustomersQuery,
   placeCodOrder,
@@ -19,6 +20,7 @@ import {
   quoteCheckout,
   searchCustomers,
   syncRbacCatalogue,
+  type AdminServiceView,
   type Tx,
 } from '../src/repo';
 import * as s from '../src/schema';
@@ -364,6 +366,55 @@ describe('quietQueue: what an empty queue says about itself', () => {
       expect((await ask(queue, here)).lastAt, queue).not.toBeNull();
     }
     expect((await ask('orders', { scope: { all: false, cityIds: [] } })).lastAt).toBeNull();
+  });
+
+  it('names the tab the last one stands in, and that tab has rows in the list itself', async () => {
+    // The step on an empty queue opened "Closed" while the only one was still in work: an empty tab again (review 2026-12-25).
+    await db.insert(s.workshops).values({
+      cityId,
+      slug: 'quiet-garage',
+      name: 'Quiet Garage',
+      addressLine: 'GE Road',
+      area: 'Shankar Nagar',
+      pincode: '492004',
+      location: { lng: 81.6612, lat: 21.2621 },
+      vehicleTypes: ['2W'],
+      hours: { open: '09:00', close: '19:00', days: [1] },
+    });
+    for (const status of ['needs_routing', 'proposed', 'in_progress', 'cancelled'] as const) {
+      await db.execute(sql`update service_requests set status = ${status}, odometer_km = 100,
+        workshop_id = (select id from workshops order by id limit 1),
+        status_reason_code = ${status === 'cancelled' ? 'changed_mind' : null} where code = ${serviceCode}`);
+      const { lastTab } = await ask('services');
+      expect(lastTab, status).toBe(
+        { needs_routing: 'needs_routing', proposed: 'awaiting', in_progress: 'active', cancelled: 'closed' }[
+          status
+        ],
+      );
+      const rows = await listAdminServiceRequests(t(), { all: true }, lastTab as AdminServiceView, {}, 'en');
+      expect(rows.items.length, status).toBe(1);
+    }
+    expect((await ask('refunds')).lastTab).toBe('waiting');
+    expect((await ask('support')).lastTab).toBe('active');
+    await db.execute(sql`update support_tickets set status = 'resolved' where code = ${ticketCode}`);
+    expect((await ask('support')).lastTab).toBe('done');
+    // No tab to name: orders are split by the screen itself, a queue without rows has none.
+    expect((await ask('orders')).lastTab).toBeNull();
+    expect((await ask('quotes')).lastTab).toBeNull();
+  });
+
+  it('a quote we answered stands under "In progress", not under "Closed"', async () => {
+    const insert = (n: number, status: string, by: string | null) =>
+      db.execute(sql`insert into quote_requests
+        (id, code, user_id, city_id, status, shipping_address, pincode, units, last_message_by,
+         expires_at, idempotency_key, request_hash)
+        values (${`019b0000-0000-7000-8000-00000000000${String(n)}`}, ${`QT-RPR-2026-00000${String(n)}`}, ${asha}, ${cityId},
+          ${status}, '{}'::jsonb, '492004', 1, ${by}, now() + interval '7 days',
+          ${`cs-quote-idem-000${String(n)}`}, 'h')`);
+    await insert(1, 'negotiating', 'staff');
+    expect((await ask('quotes')).lastTab).toBe('active');
+    await insert(2, 'negotiating', 'customer');
+    expect((await ask('quotes')).lastTab).toBe('waiting');
   });
 
   it('does not count accounts for somebody who may not open them', async () => {
