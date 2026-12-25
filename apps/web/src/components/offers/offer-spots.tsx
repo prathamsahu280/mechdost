@@ -1,0 +1,100 @@
+import { useLocale, useTranslations } from 'next-intl';
+import { ChevronRight } from 'lucide-react';
+import { FirstOrderOfferWatch } from '../home/first-order-offer-watch';
+import { UstaadTagSmall } from '../home/ustaad-tag';
+import { OfferEndGuard } from '../site/offer-end-guard';
+import { LocalLink } from '../ui/local-link';
+import { offerEnd, offerUntilKey, type FirstOrderOffer } from '@/lib/first-order-offer';
+import { formatPrice } from '@/lib/format';
+
+const BAND_ID = 'shop-offer';
+
+/**
+ * The first order offer on the shop, category and search pages (founder 2026-12-25; research/offer-merchandising.md). It stands with the
+ * page's title: beside it from 1024 px, under it on a phone, with the search and the filters between it and the products, because a
+ * picture right above a list reads as the list's heading (Baymard). One link, to the offers page with its conditions. A Server
+ * Component; gone like the home block (`OfferEndGuard`, globals.css `.first-offer`).
+ */
+export function OfferBand({
+  offer,
+  readAt,
+  className = '',
+}: {
+  offer: FirstOrderOffer;
+  /** When the API answered with it (ms), or null. */
+  readAt: number | null;
+  className?: string;
+}) {
+  const t = useTranslations('home.firstOrder');
+  const s = useTranslations('offerSpots');
+  const locale = useLocale();
+  const end = offer.endsAt === null ? null : offerEnd(offer.endsAt, locale);
+  const facts = [
+    offer.minimumPaise > 0 ? s('minimum', { minimum: formatPrice(offer.minimumPaise) }) : null,
+    end ? t(offerUntilKey(end), { day: end.day, time: end.time ?? '' }) : null,
+  ].filter(Boolean);
+  return (
+    <div className={`first-offer ${className}`}>
+      <OfferEndGuard endsAt={offer.endsAt} />
+      <LocalLink
+        id={BAND_ID}
+        href="/offers"
+        data-track="shop_offer_band"
+        className="offer-panel group flex min-h-14 items-center gap-2.5 px-2.5 py-1 text-white tab:gap-4 tab:px-4 tab:py-2.5"
+      >
+        <UstaadTagSmall
+          amountPaise={offer.amountPaise}
+          off={t('tagOff')}
+          hindi={locale === 'hi'}
+          className="h-auto w-[88px] shrink-0 tab:w-[136px]"
+        />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-heading text-xs leading-4 font-extrabold text-campaign tab:text-sm tab:leading-5">
+            {offer.title}
+          </span>
+          <span className="block font-heading text-sm leading-[18px] font-extrabold tab:text-lg tab:leading-6">
+            {t('headline', { amount: formatPrice(offer.amountPaise) })}
+            <ChevronRight aria-hidden="true" className="-mt-0.5 ml-0.5 inline size-4 tab:hidden" />
+          </span>
+          <span className="block text-[11px] leading-4 text-hero-copy tab:text-[13px] tab:leading-5">
+            {facts.join(' · ')}
+          </span>
+          <span className="sr-only tab:not-sr-only">
+            <span className="mt-0.5 inline-block text-[13px] font-bold underline underline-offset-4">
+              {s('terms')}
+            </span>
+          </span>
+        </span>
+      </LocalLink>
+      <FirstOrderOfferWatch
+        id={BAND_ID}
+        surface="shop"
+        offerId={offer.id}
+        readAt={readAt}
+        endsAt={offer.endsAt}
+        lastDay={end?.today === true}
+        locale={locale}
+      />
+    </div>
+  );
+}
+
+/**
+ * One quiet line near the price of a product: 27 % of shoppers in Baymard's test missed an offer that stood in a banner only. Text and
+ * the end guard, no script. "Add to cart" stays the page's one action.
+ */
+export function OfferLine({ offer, className = '' }: { offer: FirstOrderOffer; className?: string }) {
+  const s = useTranslations('offerSpots');
+  const amount = formatPrice(offer.amountPaise);
+  return (
+    <div className={`first-offer ${className}`} data-offer-line>
+      <OfferEndGuard endsAt={offer.endsAt} />
+      <p className="text-sm leading-relaxed text-ink">
+        <span className="offer-chip mr-1.5">{offer.title}</span>
+        {offer.minimumPaise > 0
+          ? s('line', { amount, minimum: formatPrice(offer.minimumPaise) })
+          : s('lineAll', { amount })}
+      </p>
+    </div>
+  );
+}

@@ -12,6 +12,7 @@ import { can } from '@mechdost/shared/rbac';
 import { isMechanicModeKey } from '@mechdost/shared/mechanic-mode';
 import { isSupportHoursKey } from '@mechdost/shared/support-sla';
 import { isMotionSwitchKey } from '@mechdost/shared/motion-switches';
+import { isOfferSpotKey } from '@mechdost/shared/offer-spots';
 import { isCoinSettingKey, SETTING_KEYS } from '@mechdost/shared/settings';
 import { Forbidden } from '../errors';
 import type { SessionCache } from '../auth/session-cache';
@@ -170,6 +171,8 @@ export function adminSettingsRoutes(deps: AppDeps, cache: SessionCache) {
       const saved = c.req.valid('param').key;
       if (isMotionSwitchKey(saved) || isMechanicModeKey(saved) || isSupportHoursKey(saved))
         await revalidateWeb(deps, ['site-layout']);
+      // The offers list carries the places of the offer: shop, product and cart pages follow at once.
+      if (isOfferSpotKey(saved)) await revalidateWeb(deps, ['catalogue']);
       return c.json(r, 200);
     })
     .openapi(clear, async (c) => {

@@ -1,6 +1,9 @@
 import 'server-only';
 import { PublicOffersDto, type PublicOffer } from '@mechdost/shared/coupon-api';
+import { ALL_OFFER_SPOTS, type OfferSpot, type OfferSpots } from '@mechdost/shared/offer-spots';
 import type { Locale } from '@/i18n/routing';
+import { DATA_MODE } from '@/lib/data-mode';
+import { firstOrderOffer, type FirstOrderOffer } from '@/lib/first-order-offer';
 import { ssrFetch } from '@/lib/ssr-api';
 
 /**
@@ -19,7 +22,7 @@ export async function fetchOffers(locale: Locale): Promise<PublicOffer[] | null>
 /** The list and when the API answered with it (ms; null = unknown): a stored answer keeps its own time, however new the page is. */
 export async function readOffers(
   locale: Locale,
-): Promise<{ offers: PublicOffer[]; readAt: number | null } | null> {
+): Promise<{ offers: PublicOffer[]; spots: OfferSpots; readAt: number | null } | null> {
   const base = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '');
   if (!base) return null;
   const url = new URL(`${base}/v1/offers`);
@@ -36,8 +39,22 @@ export async function readOffers(
     const parsed = PublicOffersDto.safeParse(await res.json());
     if (!parsed.success) return null;
     const readAt = Date.parse(res.headers.get('date') ?? '');
-    return { offers: parsed.data.offers, readAt: Number.isNaN(readAt) ? null : readAt };
+    return {
+      offers: parsed.data.offers,
+      spots: parsed.data.spots ?? ALL_OFFER_SPOTS,
+      readAt: Number.isNaN(readAt) ? null : readAt,
+    };
   } catch {
     return null;
   }
+}
+
+/** The running first order offer for one place, or null: none runs, staff switched the place off, or the list could not be read. */
+export async function offerForSpot(
+  spot: OfferSpot,
+  locale: Locale,
+): Promise<{ offer: FirstOrderOffer; readAt: number | null } | null> {
+  const list = DATA_MODE === 'api' ? await readOffers(locale) : null;
+  const offer = list?.spots[spot] ? firstOrderOffer(list.offers) : null;
+  return list && offer ? { offer, readAt: list.readAt } : null;
 }

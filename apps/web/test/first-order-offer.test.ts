@@ -12,7 +12,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CouponInputSchema, type AdminCoupon, type PublicOffer } from '@mechdost/shared/coupon-api';
 import en from '../../../packages/shared/src/i18n/en.json';
 import hi from '../../../packages/shared/src/i18n/hi.json';
-import { CartOfferHint, offerMissingPaise } from '@/components/commerce/cart-offer-hint';
+import {
+  CartOfferCard,
+  offerMissingPaise,
+  offerProgressPercent,
+  type CartOffer,
+} from '@/components/commerce/cart-offer-card';
+import { OfferBand, OfferLine } from '@/components/offers/offer-spots';
+import { UstaadTagSmall } from '@/components/home/ustaad-tag';
 import { FirstOrderOfferBand } from '@/components/home/first-order-offer';
 import { RaipurOffer } from '@/components/raipur/raipur-offer';
 import { couponEnd, couponStatus, formEndsAt, formFromCoupon, inputFromForm } from '@/lib/coupon-view';
@@ -250,23 +257,26 @@ describe('the block on the home page', () => {
   });
 });
 
-const hint = (subtotalPaise: number) =>
-  render(
-    'en',
-    createElement(CartOfferHint, {
-      locale: 'en',
-      subtotalPaise,
-      offer: {
-        title: 'Launch offer',
-        minimumPaise: 200_000,
-        endsAt: null,
-        below: 'Add {more} more to get ₹100 off your first order.',
-        reached: '₹100 off your first order. It comes off at checkout.',
-      },
-    }),
-  );
+const cartOffer = (over: Partial<CartOffer> = {}): CartOffer => ({
+  id: running.id,
+  title: 'Launch offer',
+  amountPaise: 10_000,
+  minimumPaise: 200_000,
+  endsAt: null,
+  readAt: null,
+  until: 'Till 5 January',
+  below: 'Add {more} more to get ₹100 off',
+  reached: '₹100 off your first order',
+  progress: '{have} of ₹2,000 in products',
+  taken: 'It comes off by itself at checkout.',
+  empty: '',
+  art: createElement(UstaadTagSmall, { amountPaise: 10_000, off: 'OFF', hindi: false }),
+  ...over,
+});
+const card = (subtotalPaise: number, over: Partial<CartOffer> = {}) =>
+  render('en', createElement(CartOfferCard, { locale: 'en', subtotalPaise, offer: cartOffer(over) }));
 
-describe('the line in the cart', () => {
+describe('the card in the cart', () => {
   it('counts what is missing to the minimum, to the paisa', () => {
     expect(offerMissingPaise(200_000, 164_950)).toBe(35_050);
     expect(offerMissingPaise(200_000, 199_999)).toBe(1);
@@ -275,11 +285,71 @@ describe('the line in the cart', () => {
     expect(offerMissingPaise(0, 100)).toBe(0);
   });
 
-  it('says it, and from the minimum on that the money comes off at the checkout', () => {
-    expect(hint(164_950)).toContain('Add ₹350.50 more to get ₹100 off your first order.');
-    expect(hint(164_950)).toContain('data-cart-offer="below_minimum"');
-    expect(hint(200_000)).toContain('It comes off at checkout.');
-    expect(hint(200_000)).not.toContain('Add ');
+  it('the bar is never full before the minimum and never empty with something in the cart', () => {
+    expect(offerProgressPercent(200_000, 100)).toBe(3);
+    expect(offerProgressPercent(200_000, 100_000)).toBe(50);
+    expect(offerProgressPercent(200_000, 199_999)).toBe(98);
+    expect(offerProgressPercent(200_000, 200_000)).toBe(100);
+    expect(offerProgressPercent(200_000, 900_000)).toBe(100);
+    expect(offerProgressPercent(0, 100)).toBe(100);
+  });
+
+  it('says the missing sum and how far it is in words; the bar is only for the eye', () => {
+    const below = card(164_950);
+    expect(words(below)).toContain('Add ₹350.50 more to get ₹100 off');
+    expect(words(below)).toContain('₹1,649.50 of ₹2,000 in products');
+    expect(words(below)).toContain('Till 5 January');
+    expect(below).toContain('data-cart-offer="below_minimum"');
+    expect(below).toMatch(/<span aria-hidden="true" class="offer-bar[^"]*"><span style="width:82%">/);
+  });
+
+  it('from the minimum on it says that the offer comes off', () => {
+    const reached = words(card(200_000));
+    expect(reached).toContain('₹100 off your first order');
+    expect(reached).toContain('It comes off by itself at checkout.');
+    expect(reached).not.toMatch(/Add |Till /);
+  });
+
+  it('an offer without a minimum has no bar', () => {
+    expect(card(100, { minimumPaise: 0 })).not.toContain('offer-bar');
+  });
+});
+
+describe('the offer on the shop and product pages', () => {
+  const band = (locale: 'en' | 'hi', over: Partial<FirstOrderOffer> = {}) =>
+    render(locale, createElement(OfferBand, { offer: offerOf(over), readAt: null }));
+
+  it('one link to the conditions, with the coupon’s own name, numbers and end', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-26T10:00:00+05:30'), toFake: ['Date'] });
+    try {
+      const en = band('en', { amountPaise: 15_000, minimumPaise: 250_000, endsAt: END });
+      expect(en.match(/<a /g)).toHaveLength(1);
+      expect(en).toContain('href="/offers"');
+      expect(words(en)).toMatch(
+        /Launch offer .*₹150 off your first order.*₹2,500\+ of products · Till 5 January.*Offer conditions/,
+      );
+      const hindi = band('hi', { title: 'लॉन्च ऑफ़र', endsAt: END });
+      expect(hindi).toContain('href="/hi/offers"');
+      expect(words(hindi)).toMatch(/पहले ऑर्डर पर ₹100 की छूट.*₹2,000\+ के सामान पर · 5 जनवरी तक/);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('carries its own end and goes with the other marks', () => {
+    expect(band('en', { endsAt: END })).toContain(`<script>${offerOverScript(END)}</script>`);
+    expect(band('en')).toMatch(/^<div class="first-offer /);
+  });
+
+  it('the product page has one line of text and no link', () => {
+    const line = render('en', createElement(OfferLine, { offer: offerOf() }));
+    expect(words(line)).toContain(
+      'Launch offer ₹100 off your first order, on products worth ₹2,000 or more.',
+    );
+    expect(line).not.toContain('<a ');
+    expect(
+      words(render('en', createElement(OfferLine, { offer: offerOf({ minimumPaise: 0 }) }))),
+    ).not.toContain('worth');
   });
 });
 

@@ -1,6 +1,7 @@
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import type { Context, MiddlewareHandler } from 'hono';
 import {
+  globalFlagSetting,
   cityIdByCode,
   cityScopeFrom,
   couponUsageReport,
@@ -30,6 +31,7 @@ import {
   ShopOffersDto,
 } from '@mechdost/shared/coupon-api';
 import { FirstOrderDto } from '@mechdost/shared/checkout-api';
+import { OFFER_SPOTS } from '@mechdost/shared/offer-spots';
 import type { SessionCache } from '../auth/session-cache';
 import { Forbidden } from '../errors';
 import {
@@ -329,13 +331,16 @@ export function couponRoutes(deps: AppDeps, cache: SessionCache) {
     })
     .openapi(publicOffers, async (c) => {
       const q = c.req.valid('query');
-      const offers = await listPublicOffers(deps.db, {
-        cityId: await cityIdByCode(deps.db, q.city),
-        locale: q.locale,
-      });
+      const [offers, shop, cart] = await Promise.all([
+        cityIdByCode(deps.db, q.city).then((cityId) =>
+          listPublicOffers(deps.db, { cityId, locale: q.locale }),
+        ),
+        globalFlagSetting(deps.db, OFFER_SPOTS.shop),
+        globalFlagSetting(deps.db, OFFER_SPOTS.cart),
+      ]);
       // Short shared cache: an offer ending or a pause shows within a minute; never personal data.
       c.header('Cache-Control', 'public, max-age=30, s-maxage=60');
-      return c.json({ offers }, 200);
+      return c.json({ offers, spots: { shop: shop !== false, cart: cart !== false } }, 200);
     })
     .openapi(myFirstOrder, async (c) =>
       c.json({ open: await nextOrderIsFirst(deps.db, c.get('auth').user.id) }, 200),

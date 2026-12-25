@@ -19,6 +19,11 @@ const TIMER_MAX_MS = 2_147_483_647;
  * keeps its place and only says that it has ended (`[data-over]`), so nothing jumps under a finger; the next page has no block.
  */
 function takeBack(el: Element): void {
+  // The cart's total has the offer as a line: card, line and total change together, each in its place.
+  if (el.matches('.first-offer-cart')) {
+    document.documentElement.setAttribute('data-offer-ended', '');
+    return;
+  }
   if (el.getBoundingClientRect().top < window.innerHeight) el.setAttribute('data-over', '');
   else document.documentElement.setAttribute(OFFER_OVER_ATTR, '');
 }
@@ -96,5 +101,7 @@ export async function askFirstOrder(locale: string, el: Element): Promise<void> 
   const ordered = !res.data.open;
   if (known === ordered) return;
   writeOrderedHint(ordered);
-  if (el.getBoundingClientRect().top < window.innerHeight) markOrdered(known);
+  if (el.matches('.first-offer-cart')) {
+    if (ordered) takeBack(el);
+  } else if (el.getBoundingClientRect().top < window.innerHeight) markOrdered(known);
 }

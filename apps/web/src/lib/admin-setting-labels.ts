@@ -167,6 +167,8 @@ export const SETTING_LABEL = {
   'catalogue.proof_bought_enabled': 'api_set_catalogue_proof_bought_enabled',
   'catalogue.proof_bought_min': 'api_set_catalogue_proof_bought_min',
   'cart.count_animation': 'api_set_cart_count_animation',
+  'catalogue.offer_on_shop_pages': 'api_set_catalogue_offer_on_shop_pages',
+  'catalogue.offer_in_cart': 'api_set_catalogue_offer_in_cart',
   'ui.save_tick_animation': 'api_set_ui_save_tick_animation',
   'garage.vehicle_added_animation': 'api_set_garage_vehicle_added_animation',
   'catalogue.wishlist_heart_animation': 'api_set_catalogue_wishlist_heart_animation',

@@ -25,7 +25,7 @@ import { track } from '@/lib/analytics';
 import { cartUnitCount } from '@/lib/cart-count';
 import { savingsSplitText } from '@/lib/savings-split';
 import { CartLinePhoto } from './cart-line-photo';
-import { CartOfferHint, type CartOffer } from './cart-offer-hint';
+import { CartOfferCard, offerMissingPaise, type CartOffer } from './cart-offer-card';
 import { KindTile } from '../ui/kind-tile';
 import { CATEGORY_KEY_KIND } from '@/lib/picture-frame';
 import { productNameFor } from '@/demo/i18n/product-name';
@@ -113,6 +113,15 @@ export function CartView({
         <KindTile kind="cart" size="xl" appear className="mx-auto" />
         <h2 className="mt-5 font-heading text-2xl font-extrabold text-ink">{t('empty')}</h2>
         <p className="mx-auto mt-2 max-w-md text-[15px] text-muted">{t('emptyBody')}</p>
+        {offer && !seller ? (
+          <p
+            data-cart-offer="empty"
+            className="first-offer first-offer-cart mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-ink"
+          >
+            <span className="offer-chip mr-1.5">{offer.title}</span>
+            {offer.empty}
+          </p>
+        ) : null}
         <Link
           href={`${base}/shop`}
           data-track="cart_empty_shop"
@@ -139,6 +148,12 @@ export function CartView({
     );
   }
 
+  const showOffer = offer !== null && !seller && priced.length > 0;
+  // A line of the total only once the products reach the minimum; the checkout asks the API again and has the last word.
+  const offerPaise =
+    showOffer && offerMissingPaise(offer.minimumPaise, subtotalPaise) === 0
+      ? Math.min(offer.amountPaise, subtotalPaise)
+      : 0;
   return (
     <div
       className="grid gap-6 nav:grid-cols-[1fr_360px] nav:items-start"
@@ -272,106 +287,125 @@ export function CartView({
         ))}
       </ul>
 
-      <aside
-        aria-labelledby="summary"
-        className="rounded-card border border-line-card bg-surface p-6 shadow-card sticky-aside"
-      >
-        <h2 id="summary" className="font-heading text-lg font-extrabold text-ink">
-          {t('summary')}
-        </h2>
-        {delivery && !seller ? (
-          <div className="mt-3 border-b border-line pb-3">
-            <DeliveryCheck
-              surface="cart"
-              labels={delivery}
-              locale={locale}
-              lines={lines.flatMap((l) => (l.sku ? [{ sku: l.sku, qty: l.qty }] : []))}
-            />
-          </div>
-        ) : null}
-        <dl className="mt-4 space-y-2 text-sm">
-          <div className="flex justify-between">
-            <dt className="text-muted">{t('subtotal')}</dt>
-            <dd className="font-bold text-ink">{formatPrice(subtotalPaise)}</dd>
-          </div>
-          <div className="flex justify-between">
-            <dt className="text-muted">{t('delivery')}</dt>
-            <dd className="font-bold text-ink">
-              {deliveryPaise === 0 ? t('free') : formatPrice(deliveryPaise)}
-            </dd>
-          </div>
-          <div className="flex justify-between border-t border-line pt-3 text-base">
-            <dt className="font-bold text-ink">{t('total')}</dt>
-            <dd className="font-heading text-xl font-extrabold text-ink">{formatPrice(totalPaise)}</dd>
-          </div>
-          {savings && saving > 0 ? (
-            <div className="flex justify-between gap-3 rounded-tile bg-success-bg px-3 py-2">
-              <dt className="text-ink">{savings.label}</dt>
-              <dd className="font-bold text-success tabular-nums">{formatPrice(saving)}</dd>
+      <div className="sticky-aside space-y-4">
+        {showOffer ? <CartOfferCard offer={offer} subtotalPaise={subtotalPaise} locale={locale} /> : null}
+        <aside
+          aria-labelledby="summary"
+          className="rounded-card border border-line-card bg-surface p-6 shadow-card"
+        >
+          <h2 id="summary" className="font-heading text-lg font-extrabold text-ink">
+            {t('summary')}
+          </h2>
+          {delivery && !seller ? (
+            <div className="mt-3 border-b border-line pb-3">
+              <DeliveryCheck
+                surface="cart"
+                labels={delivery}
+                locale={locale}
+                lines={lines.flatMap((l) => (l.sku ? [{ sku: l.sku, qty: l.qty }] : []))}
+              />
             </div>
           ) : null}
-        </dl>
-        {savings && saving > 0 ? (
-          <p className="mt-1.5 text-xs text-muted">
-            {[savingsSplitText(savings.split, pricing.savings, formatPrice), savings.note]
-              .filter(Boolean)
-              .join(' ')}
-          </p>
-        ) : null}
-        {offer && !seller && priced.length > 0 ? (
-          <CartOfferHint offer={offer} subtotalPaise={subtotalPaise} locale={locale} />
-        ) : null}
-        {deliveryPaise > 0 ? <p className="mt-3 text-xs text-muted">{t('freeDeliveryHint')}</p> : null}
-        {seller ? (
-          // Shop accounts never buy (user 2026-11-22): the note instead of checkout; "Continue shopping" stays below.
-          <p
-            role="note"
-            className="mt-5 rounded-card border border-warning-line bg-warning-bg p-4 text-sm font-bold text-warning"
-          >
-            {t('sellerCannotOrder')}
-          </p>
-        ) : issues.length > 0 ? (
-          // Checkout waits until every line can be delivered (the order would be refused anyway).
-          <>
-            <button
-              type="button"
-              aria-disabled="true"
-              aria-describedby="cart-fix-note"
-              className="mt-5 inline-flex min-h-12 w-full cursor-not-allowed items-center justify-center rounded-button bg-accent-button px-5 text-sm font-bold text-white opacity-50"
+          <dl className="mt-4 space-y-2 text-sm">
+            <div className="flex justify-between">
+              <dt className="text-muted">{t('subtotal')}</dt>
+              <dd className="font-bold text-ink">{formatPrice(subtotalPaise)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-muted">{t('delivery')}</dt>
+              <dd className="font-bold text-ink">
+                {deliveryPaise === 0 ? t('free') : formatPrice(deliveryPaise)}
+              </dd>
+            </div>
+            {offer && offerPaise > 0 ? (
+              <div data-cart-offer-line className="first-offer first-offer-cart flex justify-between gap-3">
+                <dt>
+                  <span className="offer-chip">{offer.title}</span>
+                </dt>
+                <dd className="font-bold text-success">−{formatPrice(offerPaise)}</dd>
+              </div>
+            ) : null}
+            <div className="flex justify-between border-t border-line pt-3 text-base">
+              <dt className="font-bold text-ink">{t('total')}</dt>
+              <dd className="font-heading text-xl font-extrabold text-ink">
+                {offerPaise > 0 ? (
+                  <>
+                    <span className="first-offer first-offer-cart first-offer-total">
+                      {formatPrice(totalPaise - offerPaise)}
+                    </span>
+                    <span className="first-offer-none">{formatPrice(totalPaise)}</span>
+                  </>
+                ) : (
+                  formatPrice(totalPaise)
+                )}
+              </dd>
+            </div>
+            {savings && saving > 0 ? (
+              <div className="flex justify-between gap-3 rounded-tile bg-success-bg px-3 py-2">
+                <dt className="text-ink">{savings.label}</dt>
+                <dd className="font-bold text-success tabular-nums">{formatPrice(saving)}</dd>
+              </div>
+            ) : null}
+          </dl>
+          {savings && saving > 0 ? (
+            <p className="mt-1.5 text-xs text-muted">
+              {[savingsSplitText(savings.split, pricing.savings, formatPrice), savings.note]
+                .filter(Boolean)
+                .join(' ')}
+            </p>
+          ) : null}
+          {deliveryPaise > 0 ? <p className="mt-3 text-xs text-muted">{t('freeDeliveryHint')}</p> : null}
+          {seller ? (
+            // Shop accounts never buy (user 2026-11-22): the note instead of checkout; "Continue shopping" stays below.
+            <p
+              role="note"
+              className="mt-5 rounded-card border border-warning-line bg-warning-bg p-4 text-sm font-bold text-warning"
+            >
+              {t('sellerCannotOrder')}
+            </p>
+          ) : issues.length > 0 ? (
+            // Checkout waits until every line can be delivered (the order would be refused anyway).
+            <>
+              <button
+                type="button"
+                aria-disabled="true"
+                aria-describedby="cart-fix-note"
+                className="mt-5 inline-flex min-h-12 w-full cursor-not-allowed items-center justify-center rounded-button bg-accent-button px-5 text-sm font-bold text-white opacity-50"
+              >
+                {t('checkout')}
+              </button>
+              <p id="cart-fix-note" className="mt-2 text-xs font-bold text-warning">
+                {t('fixToCheckout')}
+              </p>
+            </>
+          ) : (
+            <Link
+              href={`${base}/checkout`}
+              onClick={() => {
+                track('begin_checkout', { items: priced.length, valuePaise: totalPaise });
+              }}
+              className="press mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover"
             >
               {t('checkout')}
-            </button>
-            <p id="cart-fix-note" className="mt-2 text-xs font-bold text-warning">
-              {t('fixToCheckout')}
-            </p>
-          </>
-        ) : (
+            </Link>
+          )}
           <Link
-            href={`${base}/checkout`}
-            onClick={() => {
-              track('begin_checkout', { items: priced.length, valuePaise: totalPaise });
-            }}
-            className="press mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover"
+            href={`${base}/shop`}
+            className="mt-3 inline-flex min-h-11 w-full items-center justify-center text-sm font-bold text-ink underline-offset-4 hover:underline"
           >
-            {t('checkout')}
+            {t('continue')}
           </Link>
-        )}
-        <Link
-          href={`${base}/shop`}
-          className="mt-3 inline-flex min-h-11 w-full items-center justify-center text-sm font-bold text-ink underline-offset-4 hover:underline"
-        >
-          {t('continue')}
-        </Link>
-        {QUOTES_AVAILABLE && !seller ? (
-          <Link
-            href={`${base}/quotes/new?from=cart`}
-            data-track="cart_bulk_quote"
-            className="mt-1 inline-flex min-h-11 w-full items-center justify-center rounded-button border border-dashed border-input-border px-4 text-center text-sm font-bold text-accent-soft-text hover:bg-pill"
-          >
-            {q('cartBulk')}
-          </Link>
-        ) : null}
-      </aside>
+          {QUOTES_AVAILABLE && !seller ? (
+            <Link
+              href={`${base}/quotes/new?from=cart`}
+              data-track="cart_bulk_quote"
+              className="mt-1 inline-flex min-h-11 w-full items-center justify-center rounded-button border border-dashed border-input-border px-4 text-center text-sm font-bold text-accent-soft-text hover:bg-pill"
+            >
+              {q('cartBulk')}
+            </Link>
+          ) : null}
+        </aside>
+      </div>
     </div>
   );
 }

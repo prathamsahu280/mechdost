@@ -1671,8 +1671,62 @@ html[data-partner~='mechanic'] .first-offer-cart {
   display: none;
 }
 /* Ended while the cart was open and the line in view: it keeps its place, so the button under it does not move. */
-.first-offer-cart[data-over] {
+html[data-offer-ended] .first-offer-cart,
+#shop-offer[data-over] {
   visibility: hidden;
+}
+/* The cart's total is there twice: with the offer's line taken off, and without. The marks above choose, before anything is drawn. */
+.first-offer-none {
+  display: none;
+}
+html:is(
+    [data-offer-over],
+    [data-offer-ended],
+    [data-ordered],
+    [data-partner~='shop'],
+    [data-partner~='mechanic']
+  )
+  .first-offer-none {
+  display: inline;
+}
+html[data-offer-ended] .first-offer-total {
+  display: none;
+}
+
+/* The campaign look in small places (docs/design-system.md "Campaign look"): the navy sticker with its thick yellow edge, the name on
+   a yellow chip, the bar to the minimum. Navy words on yellow stay navy in the dark theme. */
+.offer-panel {
+  margin-bottom: 5px;
+  border-radius: var(--radius-tile);
+  background: var(--color-navy);
+  box-shadow: 0 5px 0 var(--color-campaign);
+}
+.offer-chip {
+  display: inline-block;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--color-campaign);
+  color: #101f34;
+  font-weight: 800;
+}
+.offer-bar {
+  display: block;
+  height: 12px;
+  overflow: hidden;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.16);
+}
+.offer-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-campaign);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .offer-bar > span {
+    transition: width 300ms ease-out;
+  }
 }
 /* "Your partner space" (founder 2026-12-01): a signed-in partner sees their space where everyone else sees the
    "Become a partner" pitch, and the footer swaps each held kind's "Apply as …" for that kind's dashboard.

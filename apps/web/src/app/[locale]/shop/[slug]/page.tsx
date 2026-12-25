@@ -38,6 +38,8 @@ import { ReviewsSection } from '@/components/reviews/reviews-section';
 import { StarRating } from '@/components/reviews/star-rating';
 import { SettingValue } from '@/components/site/setting-value';
 import { TrustLine } from '@/components/site/trust-line';
+import { OfferLine } from '@/components/offers/offer-spots';
+import { offerForSpot } from '@/lib/offers-source';
 import { LocalLink } from '@/components/ui/local-link';
 import { Container } from '@/components/ui/page-intro';
 import { DEMO_PRODUCTS, findProduct } from '@/demo/catalogue';
@@ -168,6 +170,7 @@ export default async function ProductPage({ params }: Props) {
     historyInitial,
     historyLabels,
     deliveryTexts,
+    offer,
   ] = await Promise.all([
     recentLabels(),
     getTranslations('catalogue'),
@@ -184,6 +187,8 @@ export default async function ProductPage({ params }: Props) {
       : Promise.resolve({ kind: 'ok', data: null } as const),
     historyOn ? priceHistoryLabels() : Promise.resolve(null),
     deliveryLabelsIfOn(),
+    // The running first order offer: one line near the price (founder 2026-12-25), not for a product nobody can order.
+    offerForSpot('shop', locale),
   ]);
   const history =
     historyLabels && (historyInitial.kind === 'failed' || (historyInitial.data?.days.length ?? 0) > 0)
@@ -452,11 +457,14 @@ export default async function ProductPage({ params }: Props) {
               history={history}
               alert={alertLinks}
               trust={
-                <TrustLine
-                  placement="product"
-                  brand={product.brand}
-                  className="mt-3 text-sm font-bold text-ink before:mr-2 before:text-success before:content-['•']"
-                />
+                <>
+                  {offer ? <OfferLine offer={offer.offer} className="mt-3" /> : null}
+                  <TrustLine
+                    placement="product"
+                    brand={product.brand}
+                    className="mt-3 text-sm font-bold text-ink before:mr-2 before:text-success before:content-['•']"
+                  />
+                </>
               }
               extras={extras}
               delivery={deliveryTexts ? { labels: deliveryTexts, productName: fullName } : undefined}
@@ -510,11 +518,14 @@ export default async function ProductPage({ params }: Props) {
               {/* Only when a verified shop actually offers it (live check 2026-11-22: "from a verified shop" showed on
               imported products no shop stocks yet). */}
               {onRequest ? null : (
-                <TrustLine
-                  placement="product"
-                  brand={product.brand}
-                  className="mt-3 text-sm font-bold text-ink before:mr-2 before:text-success before:content-['•']"
-                />
+                <>
+                  {offer && price ? <OfferLine offer={offer.offer} className="mt-3" /> : null}
+                  <TrustLine
+                    placement="product"
+                    brand={product.brand}
+                    className="mt-3 text-sm font-bold text-ink before:mr-2 before:text-success before:content-['•']"
+                  />
+                </>
               )}
 
               <ul className="mt-5 space-y-2 text-sm">
