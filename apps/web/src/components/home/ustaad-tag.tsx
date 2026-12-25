@@ -123,7 +123,8 @@ const STRINGS = ['M671 311Q704 338 733 331', 'M729 321Q752 344 781 325'] as cons
 /** The widest the amount may be on the tag, and how wide its signs are, in parts of the letter size (Manrope 800). */
 const AMOUNT_WIDTH = 500;
 const amountSize = (text: string): number => {
-  const ems = [...text].reduce((sum, sign) => sum + (/[.,]/.test(sign) ? 0.28 : 0.6), 0);
+  const narrow = text.match(/[.,]/g)?.length ?? 0;
+  const ems = (text.length - narrow) * 0.6 + narrow * 0.28;
   return Math.min(224, Math.round(AMOUNT_WIDTH / ems));
 };
 

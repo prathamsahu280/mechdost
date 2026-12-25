@@ -10,18 +10,19 @@ import { AUDIT_API_ORIGIN } from './session.ts';
 import { serverReply } from './server-mock.ts';
 
 /**
- * The home page as it was built has no offer (no API answered during the build), and a page kept for a minute gives its
- * first visitor the stored copy: ask until the new copy is served (a stored copy
- * lives a minute), or the first rows look at a page without the block.
+ * The home page as it was built has no offer (no API answered during the build), and a page kept for a minute gives its next
+ * visitor the stored copy. Playwright's own "is the server up?" visit comes before this API and may even start a copy without the
+ * offer that is stored a moment later. So: ask until the offer is there and still there some seconds on, or the first rows look at a
+ * page without the block.
  */
 async function freshHome(base: string): Promise<void> {
   for (const path of ['/', '/hi'])
-    for (let i = 0; i < 150; i += 1) {
+    for (let there = 0, tries = 0; there < 2 && tries < 150; tries += 1) {
       const html = await fetch(base + path)
         .then((res) => res.text())
         .catch(() => '');
-      if (html.includes('id="first-order-offer"')) break;
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      there = html.includes('id="first-order-offer"') ? there + 1 : 0;
+      if (there < 2) await new Promise((resolve) => setTimeout(resolve, there === 1 ? 4000 : 500));
     }
 }
 
