@@ -85,13 +85,14 @@ describe('workshop applicant role (founder 2026-12-06)', () => {
 });
 
 describe('WorkshopApplicationSchema (founder 2026-12-17: the workshop applies on the page)', () => {
+  const PLACE = { lat: 21.2335, lng: 81.6612, accuracyM: 12, source: 'gps' };
   const ok = {
     name: 'Raju Sahu',
     business: 'Sahu Auto Works',
     pincode: '492004',
     addressLine: 'Shop 7, Pachpedi Naka Road, Tikrapara',
     landmark: 'Opposite the petrol pump',
-    location: { lat: 21.2335, lng: 81.6612, accuracyM: 12, source: 'gps' },
+    location: PLACE,
     applicantRole: 'owner',
     vehicles: ['2W', 'EV'],
     details: 'Two-wheeler service and repair, 12 years in Raipur.',
@@ -103,12 +104,17 @@ describe('WorkshopApplicationSchema (founder 2026-12-17: the workshop applies on
     const { labourPromise: _l, ...without } = ok;
     expect(WorkshopApplicationSchema.safeParse(without).success).toBe(true);
   });
+  it('accepts the form of a page from before 2026-12-25, without an address and a place (the API is deployed first)', () => {
+    const { addressLine: _a, landmark: _l, location: _p, ...old } = ok;
+    expect(WorkshopApplicationSchema.safeParse(old).success).toBe(true);
+  });
   it.each([
     ['short name', { name: 'R' }],
     ['no business', { business: '' }],
-    ['no address', { addressLine: undefined }],
     ['an address of three letters', { addressLine: 'Rd.' }],
-    ['no place on the map', { location: undefined }],
+    ['latitude and longitude the wrong way round', { location: { ...PLACE, lat: 81.6612, lng: 21.2335 } }],
+    ['a field that would publish it', { published: true }],
+    ['a status of its own', { status: 'approved' }],
     ['a place outside India', { location: { lat: 51.5, lng: -0.1, accuracyM: 5, source: 'pin' } }],
     [
       'an unknown way of placing the pin',
