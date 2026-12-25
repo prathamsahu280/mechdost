@@ -60,12 +60,12 @@ function HomeUnknown() {
       </div>
     );
   return (
-    <div role="status" className="space-y-5">
+    <div role="status" className="space-y-4">
       <span className="sr-only">{s('homeLoading')}</span>
       <div className="skeleton h-48 rounded-card" aria-hidden="true" />
       <div className="grid gap-2 nav:grid-cols-2">
         {[0, 1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="skeleton h-13 rounded-tile" aria-hidden="true" />
+          <div key={i} className="skeleton h-12 rounded-tile" aria-hidden="true" />
         ))}
       </div>
     </div>
@@ -92,7 +92,7 @@ function HomeNow({ allowed }: { allowed: readonly AdminSection[] }) {
   const feedGone = state.feedFailed && state.status === 'ok';
   const feed = state.feed.filter((f) => allowed.includes(f.section)).slice(0, FEED_ROWS);
   return (
-    <section aria-labelledby="admin-page-title" className="space-y-5">
+    <section aria-labelledby="admin-page-title" className="space-y-4">
       {allowed.includes('analytics') ? <TodayStrip /> : null}
       <Attention allowed={allowed} queues={visible.filter((q) => q.kind === 'attention' && q.count > 0)} />
       <p role="status" className={feedGone ? 'text-sm text-muted' : 'sr-only'}>
@@ -157,7 +157,7 @@ function Attention({ allowed, queues }: { allowed: readonly AdminSection[]; queu
               <li key={q.labelKey} data-queue={q.labelKey} className="min-w-0">
                 <Link
                   href={partHref(prefix, q.section, q.tab)}
-                  className="press flex h-full min-h-13 items-center gap-3 rounded-tile border border-warning-line bg-warning-bg px-3 py-1.5 hover:shadow-card-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="press flex h-full min-h-12 items-center gap-3 rounded-tile border border-warning-line bg-warning-bg px-3 py-1.5 hover:shadow-card-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <Icon aria-hidden="true" className="size-5 shrink-0 text-warning" />
                   <span className="min-w-0 flex-1 text-[15px] leading-snug font-bold text-ink [overflow-wrap:anywhere]">
@@ -245,7 +245,7 @@ function Progress({ queues }: { queues: readonly QueueCount[] }) {
           <li key={q.labelKey} className="min-w-0">
             <Link
               href={partHref(prefix, q.section, q.tab)}
-              className="press flex h-full min-h-13 items-center gap-3 rounded-card border border-line-card bg-surface px-3 py-1 hover:shadow-card-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="press flex h-full min-h-12 items-center gap-3 rounded-card border border-line-card bg-surface px-3 py-1 hover:shadow-card-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <span className="min-w-8 font-heading text-xl font-extrabold text-ink tabular-nums">
                 {q.count}
