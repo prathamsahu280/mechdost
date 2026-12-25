@@ -9,6 +9,7 @@ import hi from '../../../../packages/shared/src/i18n/hi.json' with { type: 'json
 import { refundVariant } from '../state-audit/api-mode/fixtures.ts';
 import type { Mock } from '../state-audit/api-mode/mock-api.ts';
 import { roadsideQueue } from './hindi-answers.ts';
+import { quietAdmin } from './admin-quiet.ts';
 import type { Opening } from './open.ts';
 import { expect, test } from './open.ts';
 
@@ -816,7 +817,8 @@ test.describe('the search of the admin', () => {
     page,
     open,
   }) => {
-    await open(home({ home: 'busy' }));
+    // It ends on Refunds, which asks for its list at once.
+    await open(home({ home: 'busy' }, { own: quietAdmin() }));
     const seen = await events(page);
     await openSearch(page);
     await box(page).pressSequentially('paisa wapas');
@@ -950,7 +952,8 @@ test.describe('the search of the admin', () => {
       await held;
       await route.fulfill({ response: answer }).catch(() => undefined);
     });
-    await open(home({ home: 'busy' }));
+    // It ends on Refunds, which asks for its list at once.
+    await open(home({ home: 'busy' }, { own: quietAdmin() }));
     await openSearch(page);
     await page.keyboard.press('Enter');
     await box(page).fill('refund');
