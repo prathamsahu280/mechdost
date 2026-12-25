@@ -54,6 +54,7 @@ export const EVENT_LABEL = {
   'service.closed': 'notify_ev_service_closed',
   'partner.order_cancelled': 'notify_ev_partner_order_cancelled',
   'partner.new_service_request': 'notify_ev_partner_new_service_request',
+  'workshop.listing_incomplete': 'notify_ev_workshop_listing_incomplete',
   'staff.roadside_to_route': 'notify_ev_staff_roadside_to_route',
   'staff.ustaad_held_post': 'notify_ev_staff_ustaad_held_post',
   // Never listed on its own: it follows the held-post switch (`switchedBy`); here for the type only.

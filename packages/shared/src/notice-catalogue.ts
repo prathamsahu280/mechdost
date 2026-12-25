@@ -40,6 +40,8 @@ const roadside = (p: Record<string, string>) => `/roadside/${enc(p.requestCode ?
 const quote = (p: Record<string, string>) => `/quotes/${enc(p.quoteCode ?? '')}`;
 const ticket = (p: Record<string, string>) => `/account/support?ticket=${enc(p.ticketCode ?? '')}`;
 const at = (path: string) => () => path;
+/** The portal home with its "Finish your listing" block; the WhatsApp template carries the same address. */
+const LISTING_PATH = '/partner/workshop?listing=finish';
 /** A staff notice opens the record it is about (`?open=`, the screen's side panel); without a code, its queue. */
 const adminRecord = (path: string, param: string) => (p: Record<string, string>) =>
   p[param] ? `${path}${path.includes('?') ? '&' : '?'}open=${enc(p[param])}` : path;
@@ -457,6 +459,33 @@ export const NOTICE_CATALOGUE = {
     text: ['orderCode', 'minutes'],
     link: at('/partner/shop'),
   }),
+  /**
+   * An approved workshop customers cannot see, because its address or its place on the map is missing (founder 2026-12-25). To
+   * its owners; opens the "Finish your listing" block. `entity` stays `application`: the listing is the end of joining.
+   */
+  'workshop.listing_incomplete': def({
+    category: T,
+    entity: 'application',
+    audience: 'partner',
+    text: ['workshop'],
+    link: at(LISTING_PATH),
+  }),
+  // Staff looked at the place the owner sent and could not use it; the block says why and takes a new one.
+  'workshop.place_declined': def({
+    category: T,
+    entity: 'application',
+    audience: 'partner',
+    text: ['workshop'],
+    link: at(LISTING_PATH),
+  }),
+  // Checked and shown: the end of "You will hear from us".
+  'workshop.listed': def({
+    category: T,
+    entity: 'application',
+    audience: 'partner',
+    text: ['workshop'],
+    link: at('/partner/workshop'),
+  }),
   // The applicant's own application was approved (founder 2026-12-10): opens the dashboard of the kind (`kindCode`).
   'partner.application_approved': def({
     category: T,
@@ -544,6 +573,14 @@ export const NOTICE_CATALOGUE = {
     audience: 'staff',
     text: [],
     link: at('/admin/applications'),
+  }),
+  // A workshop's owner asks to move its pin or change its GSTIN: nothing changes until staff decide (spec 07).
+  'staff.workshop_change': def({
+    category: T,
+    entity: 'application',
+    audience: 'staff',
+    text: ['workshop'],
+    link: adminRecord('/admin/partners?tab=changes', 'changeId'),
   }),
   'staff.new_ticket': def({
     category: T,
@@ -1032,6 +1069,9 @@ export const NOTICE_FOR_EMAIL: Partial<Record<EmailTemplateKey, NoticeKind>> = {
   shop_order_routed: 'shop.order_routed',
   shop_order_cancelled: 'shop.order_cancelled',
   workshop_booking_cancelled: 'workshop.booking_cancelled',
+  workshop_listing_incomplete: 'workshop.listing_incomplete',
+  workshop_place_declined: 'workshop.place_declined',
+  workshop_listed: 'workshop.listed',
   delivery_job_withdrawn: 'delivery.job_withdrawn',
   partner_warning_issued: 'partner.warning',
   cod_approved: 'account.cod_approved',

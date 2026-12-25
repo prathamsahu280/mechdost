@@ -1359,3 +1359,30 @@ Founder: "Can u make the offer properly branded on the shop or the cart page too
 - **The cart's total shows the offer once the minimum is reached (B):** a card that says "₹100 off" above a total without it does not add up. Who is known not to have a first order sees the plain total. A visitor who ordered before without signing in sees the lower total until the checkout asks who they are; the card says "your first order".
 - **Rejected:** a countdown, a sticky bar, a pop-up, a bar that starts part full, "₹100 off" on every card.
 - **Two switches, in Settings and not in Home layout (B):** Home layout orders the sections of the home page; these are other pages.
+
+## 2026-12-25 – Workshops page: the form is a pop-up and is offered once; one service picker (founder)
+
+Founder, with screenshots of /workshops: "cant we like make it a pop up or something instead of opening a new form below, that looks bland and doesnt give off a good impression"; "and also why is this there twice"; and about the six tiles above "All services": "see again, these two are repetitive and right next to each other". Details: spec 06 "Let MechDost choose is a pop-up" and "One service picker".
+
+- **One offer per state.** With nothing found, only the empty state offers "Let MechDost choose"; otherwise the card does, where the ruling of 2026-12-20 put it. Its button opens the pop-up.
+- **The address is the state (B):** Back closes it, a link opens it. Rejected: a pop-up kept in the page's memory; Back would then leave the page.
+- **The half-filled form belongs to one person (B, after a security review the same day):** the checkout draft's rules and code. Rejected: keeping it only while the page is open; the sign-in in the middle would lose everything.
+- **"Popular" is the first chip, not "All" (B):** 11 or 13 tiles would be the long page again, and each service is behind exactly one group chip.
+- **Each service is in the page once (B);** a chip hides the others. That changes the layout of option E (2026-12-20), not what he chose in it: the big tiles, the vehicle switch and the navy bar stay.
+- **"Describe the problem" stays where the visitor is (B)** and no longer narrows the finder to "Inspection and diagnosis".
+
+## 2026-12-25 – Workshops give their place, and are told when customers cannot see them (founder)
+
+Founder: "is their real location not there?"; "we need to somehow notify those workshop owners on whatsapp or email or also on the website to like add their real location"; "no it will go from the mechdost whatsapp itself"; "we can take their location from whatsapp or on our website too , make that option aswell and give them that link in the message too". He approved the text of `workshop_add_location` and its submission the same day. Specs 07, 10 and 18; steps for staff in `runbooks/workshop-listing.md`.
+
+- **The application asks for the address and the place on the map,** and the approval uses them. Older applications keep the placeholder. Publishing and checking stay with staff.
+- **Look, checked, shown are three presses (lead).** Approving a pin no longer marks the location as checked; before, one press did both. A checked workshop that moves its pin stays checked and live.
+- **Nothing goes out by a deploy (standing rule; review 2026-12-25).** The switch for bell and email starts off. It is switched on together with the WhatsApp event, after the founder approved the texts (Q-WSLIST-1) and Meta the template.
+- **Three notices at most on each channel: at once, after 3 days, after 10 days (lead).** The steps stand in the audit log instead of a new table (B): it is never changed, it is indexed by workshop, and this needs no migration.
+- **"You will hear from us" is kept (B):** the owner is told when a place was turned down, with the reason, and when customers can see the workshop.
+- **Whose workshop a location in the chat belongs to comes only from the sender's own confirmed number,** and only when they own exactly one workshop that is not checked. In every other case nothing is written: a location for somebody whom staff are helping goes to their ticket as before, everybody else gets a plain answer.
+- **Approved, then forgotten, must not happen again (review 2026-12-25):** Home counts workshops that wait to be checked or shown, and every approval on the way says what is still to do.
+- **The API takes an application without a place (B; review 2026-12-25),** because it is deployed before the website; the form asks for it.
+- **An address sent as chat text is not taken (B):** it would have to be guessed from ordinary text and could end up on a public page. The answer sends the link.
+- **Opening hours are not in the application (B):** there is no column for them. The owner confirms them in the portal; they never hold a workshop back.
+- **Follow-ups with the next migration:** a CHECK that a new garage application has an address and a place, as `not valid` or from a date on, because older rows have none; a column for the hours if the application should ask for them. The Garage Malik fast track asks for neither yet.

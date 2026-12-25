@@ -75,6 +75,7 @@ export const SETTING_LABEL = {
   'notifications.price_alert_expiry_days': 'api_set_notifications_price_alert_expiry_days',
   'notifications.price_alert_max_per_person': 'api_set_notifications_price_alert_max_per_person',
   'notifications.review_request_bell_enabled': 'api_set_notifications_review_request_bell_enabled',
+  'notifications.workshop_listing_enabled': 'api_set_notifications_workshop_listing_enabled',
   'notifications.review_request_email_enabled': 'api_set_notifications_review_request_email_enabled',
   'notifications.review_request_bell_days': 'api_set_notifications_review_request_bell_days',
   'notifications.review_request_email_days': 'api_set_notifications_review_request_email_days',

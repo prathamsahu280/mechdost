@@ -447,6 +447,17 @@ export const WHATSAPP_TEMPLATES = {
     params: ['requestCode'],
     audience: 'partner',
   },
+  /**
+   * An approved workshop customers cannot see yet, because its address and map place are missing (founder 2026-12-25). To its
+   * owners, about their own application: the reference code only, never the workshop's name. The owner answers with a location
+   * in the chat or opens the portal. The two reminders (3 and 10 days) use the same template.
+   */
+  'workshop.listing_incomplete': {
+    name: 'workshop_add_location',
+    category: 'utility',
+    params: ['code'],
+    audience: 'partner',
+  },
   // A roadside request waits for the dispatcher (Q-RSA-MECH-4). A staff alert without a quick reply: it only opens the page.
   'staff.roadside_to_route': {
     name: 'staff_roadside_to_route',

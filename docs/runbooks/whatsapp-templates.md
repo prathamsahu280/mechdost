@@ -358,3 +358,17 @@ Founder: "make a nice lil template on WhatsApp, which is really eye catchy ... i
 - **Send nothing before `feat/wa-outreach` is live.** Until then a bare "STOP" only ends sales talk in the chat; that branch makes it switch marketing off for the number, which is what the footer promises (founder's ruling, 2026-12-25). "STOP NOTIFICATIONS" goes on ending every WhatsApp message.
 - **It is a campaign, not an event** (`campaign: true`): no switch in Admin → Notifications, and `wa-enable-all` leaves it out. Nothing in the site sends it. The sender sends it with its own picture and no other (`campaign.image` in the catalogue; a row that names another one is refused, `bad_image`), and only in a language it exists in (`template_language`). The pictures must be live on mechdost.com first (Meta fetches them by address).
 - Plain Cloud API sends of marketing templates end on 13 October 2027 (`docs/research/whatsapp.md`); the sender is fine until then.
+
+## Workshop without its location (founder 2026-12-25, wording and submission approved)
+
+| Event key                     | Meta name               | Category | Placeholders     | Button                                                                                                                                                            |
+| ----------------------------- | ----------------------- | -------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workshop.listing_incomplete` | `workshop_add_location` | UTILITY  | application code | static URL "Add on website" / "वेबसाइट पर जोड़ें" `https://mechdost.com/partner/workshop?listing=finish` (hi: `/hi/partner/workshop?listing=finish`), through sign-in |
+
+English: "Your MechDost workshop application {{1}} is approved, but customers cannot see your workshop yet because its location is missing. Stand at your workshop and send your location in this chat, or tap below to add it on the website."
+
+Hindi: "आपका MechDost वर्कशॉप आवेदन {{1}} मंज़ूर हो गया है, लेकिन ग्राहक अभी आपका वर्कशॉप नहीं देख सकते, क्योंकि उसकी लोकेशन नहीं है। वर्कशॉप पर खड़े होकर इसी चैट में अपनी लोकेशन भेजें, या वेबसाइट पर जोड़ने के लिए नीचे दबाएँ।"
+
+No header, no footer. Sample: PA-RPR-2026-7K3QWX. The value is the application's reference code, never the workshop's name. The first notice and the two reminders (after 3 and 10 days) use this one template. The founder said yes to these words and to the submission on 2026-12-25; the words are pinned in `packages/shared/test/workshop-add-location-template.test.ts`.
+
+**Order:** the message promises that a location sent in the chat is taken, and the button opens the "Finish your listing" block. So: submit now with `pnpm wa:templates --submit --yes --only workshop_add_location` (Meta only reviews), but switch the event on in Admin → Notifications only after the release that carries both is live and `--status --save` says approved.

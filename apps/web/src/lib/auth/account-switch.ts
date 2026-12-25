@@ -140,10 +140,11 @@ export function noteRoute(pathname: string): void {
 
 function accountSwitched(): void {
   switched = true;
-  // What the earlier account typed into the checkout in this tab (`lib/checkout-draft.ts`; its key inline, pinned by
-  // checkout-draft.test.ts, because this runs on every page).
+  // What the earlier account typed into the checkout or "Let MechDost choose" in this tab (`lib/checkout-draft.ts`,
+  // `lib/choose-draft.ts`; the keys inline, pinned by their tests, because this runs on every page).
   try {
     sessionStorage.removeItem('mechdost-checkout-draft');
+    sessionStorage.removeItem('mechdost-choose-draft');
   } catch {
     // Storage blocked: nothing was kept.
   }

@@ -66,6 +66,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
               'reviews',
               // The bell's push card on the admin home (spec 10, 2026-11-15).
               'bell',
+              // Admin → Partners: the map a workshop's place is checked on (2026-12-25).
+              'map',
               // Admin → Notifications → Messages: the bell and push texts (spec 10).
               'adminNotices',
               // Admin → Content trust lines, the agreement clause and the labour promise (design 2026-11-15).

@@ -247,6 +247,7 @@ const SETTING_HELP = {
   'notifications.price_alert_expiry_days': 'help_notifications_price_alert_expiry_days',
   'notifications.price_alert_max_per_person': 'help_notifications_price_alert_max_per_person',
   'notifications.review_request_bell_enabled': 'help_notifications_review_request_bell_enabled',
+  'notifications.workshop_listing_enabled': 'help_notifications_workshop_listing_enabled',
   'notifications.review_request_email_enabled': 'help_notifications_review_request_email_enabled',
   'notifications.review_request_bell_days': 'help_notifications_review_request_bell_days',
   'notifications.review_request_email_days': 'help_notifications_review_request_email_days',

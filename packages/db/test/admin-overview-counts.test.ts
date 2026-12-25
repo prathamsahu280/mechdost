@@ -7,11 +7,14 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { listingStage } from '@mechdost/shared/workshop-listing';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { seedRaipurDemo, type DemoFixture } from '../src/demo-seed';
 import {
   adminOverviewCounts,
+  adminQueueFeed,
+  listAdminWorkshops,
   listAdminQuotes,
   listCodRequests,
   listFlags,
@@ -167,6 +170,32 @@ beforeAll(async () => {
       hours: { open: '09:00', close: '19:00', days: [1] },
     })
     .returning();
+  const pausedBy = await user();
+  // Its owner is done, customers do not see it: staff check the pin, then show it. The one of the other city waits there.
+  await db.insert(s.workshops).values(
+    [
+      { slug: 'ovc-check', name: 'Check Garage', cityId: raipur },
+      { slug: 'ovc-show', name: 'Show Garage', cityId: raipur, locationVerified: true },
+      {
+        slug: 'ovc-paused',
+        name: 'Paused Garage',
+        cityId: raipur,
+        status: 'paused' as const,
+        statusReason: 'Closed for repairs',
+        statusChangedBy: pausedBy,
+      },
+      { slug: 'ovc-owner', name: 'Owner Garage', cityId: raipur, addressLine: 'PIN 492001' },
+      { slug: 'ovc-bhilai', name: 'Bhilai Garage', cityId: bhilai },
+    ].map((x) => ({
+      addressLine: 'GE Road',
+      area: 'Shankar Nagar',
+      pincode: '492004',
+      location: { lng: 81.67, lat: 21.27 },
+      vehicleTypes: ['2W'],
+      hours: { open: '09:00', close: '19:00', days: [1] },
+      ...x,
+    })),
+  );
   await db.insert(s.workshopChangeRequests).values([
     { workshopId: w!.id, kind: 'gstin', payload: { gstin: null } },
     { workshopId: w!.id, kind: 'location', payload: { lat: 21.2, lng: 81.6 } },
@@ -240,6 +269,7 @@ describe('the counts of 2026-12-25', () => {
       codRequestsPending: null,
       quotesWaiting: null,
       workshopChangesPending: null,
+      workshopsToFinish: null,
       verificationsPending: null,
       networkReportsOpen: null,
       recordFlagsOpen: null,
@@ -252,6 +282,7 @@ describe('the counts of 2026-12-25', () => {
       codRequestsPending: 2,
       quotesWaiting: 3,
       workshopChangesPending: 2,
+      workshopsToFinish: 3,
       verificationsPending: 2,
       networkReportsOpen: 3,
       recordFlagsOpen: 1,
@@ -264,6 +295,7 @@ describe('the counts of 2026-12-25', () => {
       codRequestsPending: 1,
       quotesWaiting: 1,
       workshopChangesPending: 0,
+      workshopsToFinish: 1,
       verificationsPending: 1,
       networkReportsOpen: 1,
       recordFlagsOpen: null,
@@ -284,7 +316,18 @@ describe('the counts of 2026-12-25', () => {
     expect((await listAdminQuotes(t(), scope, 'waiting', { cursor: null }, 'en')).items).toHaveLength(
       c.quotesWaiting!,
     );
-    expect(await listWorkshopChanges(t(), scope)).toHaveLength(c.workshopChangesPending!);
+    const changes = await listWorkshopChanges(t(), scope);
+    expect(changes).toHaveLength(c.workshopChangesPending!);
+    // Home lists the same requests one by one, each by its id and with the name of its workshop.
+    const feed = await adminQueueFeed(t(), { scopes: only(scope), limit: 5 });
+    expect(feed.workshopChanges?.map((x) => [x.code, x.kind])).toEqual(
+      changes.map((x) => [x.id, x.workshopName]),
+    );
+    const finish = (await listAdminWorkshops(t(), scope)).filter((w) =>
+      ['check', 'publish'].includes(listingStage({ ...w, ...w.listing! })),
+    );
+    expect(finish).toHaveLength(c.workshopsToFinish!);
+    expect(feed.workshopsToFinish?.map((x) => x.code).sort()).toEqual(finish.map((w) => w.id).sort());
     expect((await listUstaadVerifications(t(), { status: 'in_review', cityIds })).items).toHaveLength(
       c.verificationsPending!,
     );

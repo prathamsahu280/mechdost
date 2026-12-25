@@ -16,7 +16,7 @@ import { signedInForBooking, visitFeeGstPaise } from '@/lib/home-service-views';
 import { mapUi } from '@/lib/map-ui';
 import type { NearbyQuery } from '@/lib/service-api';
 import { fromPaise, serviceErrorKey } from '@/lib/service-views';
-import { BookingFormApi } from './booking-form-api';
+import { chooseCard, chooseIsOpen, openChoose } from '@/lib/workshop-choose';
 import { HomeAddressPicker, ServiceModeSwitch, useHomeAddresses } from './home-mode-fields';
 import { lookupPincode, PincodeChoices, type PinChoice } from './pincode-choices';
 import { KindTile } from '../ui/kind-tile';
@@ -24,20 +24,25 @@ import { PinAreaInput } from '../ui/pin-area-input';
 import type { MapPoint } from './workshop-map';
 
 const WorkshopMap = lazy(() => import('./workshop-map').then((m) => ({ default: m.WorkshopMap })));
+/** The pop-up and its form load when it opens, a moment earlier when the pointer or the focus reaches a button (spec 16). */
+const ChooseDialog = lazy(() => import('./choose-dialog'));
+const loadChoose = () => void import('./choose-dialog');
 const MAP_SIZE = 'h-[340px] tab:h-[420px] nav:h-[calc(100vh-9rem)] nav:max-h-[700px]';
 
 type VehicleFilter = 'any' | VehicleType;
 type Origin = { lat: number; lng: number; source: 'gps' | 'pin'; pin?: string } | null;
+interface Found {
+  kind: 'ok';
+  workshops: PublicWorkshop[];
+}
+/** While it asks again (another PIN, a filter) `last` stays on the page, so nothing below jumps away and back. */
 type Results =
-  | { kind: 'idle' }
-  | { kind: 'loading' }
-  | { kind: 'error'; code: string }
-  | { kind: 'ok'; workshops: PublicWorkshop[] };
+  { kind: 'idle' } | { kind: 'loading'; last: Found | null } | { kind: 'error'; code: string } | Found;
 
 /**
  * Location-first workshop finder on the API (real data mode; spec 06, Stream E): PIN code or device location →
  * `GET /v1/workshops` (bookable only, PostGIS, nearest first) filtered by vehicle type and EV in the API; list +
- * map; "Let MechDost choose" below the results books without picking a workshop (admin routes it).
+ * map; "Let MechDost choose" books without picking a workshop (admin routes it), in a pop-up (`choose-dialog.tsx`).
  */
 export function WorkshopFinderApi({
   emptyPreview,
@@ -76,11 +81,14 @@ export function WorkshopFinderApi({
   const [locationError, setLocationError] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [results, setResults] = useState<Results>({ kind: 'idle' });
-  // "Not sure what is wrong?" arrives with `?describe=1`: the describe form is open at once.
-  const [choosing, setChoosing] = useState(params.get('describe') === '1');
+  const choosing = chooseIsOpen(params);
+  const describing = params.get('describe') === '1';
+  const [chosen, setChosen] = useState(choosing);
+  if (choosing && !chosen) setChosen(true);
   const [mode, setMode] = useState<ServiceMode>('workshop');
   const [addressId, setAddressId] = useState('');
-  const signedIn = signedInForBooking(useSession()?.role);
+  const session = useSession();
+  const signedIn = signedInForBooking(session?.role);
   const home = mode === 'home';
   const addresses = useHomeAddresses(home && signedIn && AUTH_MODE === 'firebase');
   const homeAddress =
@@ -108,7 +116,10 @@ export function WorkshopFinderApi({
   const search = useCallback(
     async (q: NearbyQuery) => {
       const mine = ++seq.current;
-      setResults({ kind: 'loading' });
+      setResults((r) => ({
+        kind: 'loading',
+        last: r.kind === 'ok' ? r : r.kind === 'loading' ? r.last : null,
+      }));
       const { fetchNearbyWorkshops } = await import('@/lib/service-api');
       const res = await fetchNearbyWorkshops(locale, q);
       if (mine !== seq.current) return;
@@ -176,7 +187,8 @@ export function WorkshopFinderApi({
     : /^[1-9]\d{5}$/.test(pin)
       ? `?pin=${pin}`
       : '';
-  const list = results.kind === 'ok' ? results.workshops : [];
+  const found = results.kind === 'ok' ? results : results.kind === 'loading' ? results.last : null;
+  const list = found?.workshops ?? [];
   const points: MapPoint[] = useMemo(
     () =>
       list.map((ws) => ({
@@ -192,7 +204,7 @@ export function WorkshopFinderApi({
   );
   const pinUnknown =
     results.kind === 'error' && (results.code === 'PINCODE_UNKNOWN' || results.code === 'VALIDATION');
-  const noneFound = results.kind === 'ok' && list.length === 0;
+  const noneFound = found !== null && list.length === 0;
   const switchMode = (next: ServiceMode) => {
     setMode(next);
     setSelected(null);
@@ -200,58 +212,39 @@ export function WorkshopFinderApi({
     track('service_mode_selected', { mode: next });
   };
 
-  // "Let MechDost choose" sits on top once a service is picked (founder 2026-12-20), else below the results as before.
-  const chooseBlock = home ? (
-    <p className="mt-8 rounded-card border border-line-card bg-surface p-5 text-sm text-muted">
-      {h('homeLetMechdost')}
-    </p>
-  ) : (
-    <section
-      aria-labelledby="choose-title"
-      className="mt-8 rounded-card border border-line-card bg-surface p-5 shadow-card tab:p-6"
-    >
-      <h2 id="choose-title" className="font-heading text-lg font-extrabold text-ink">
-        {w('api_chooseTitle')}
-      </h2>
-      <p className="mt-1 text-sm text-muted">{w('api_chooseIntro')}</p>
-      {choosing ? (
-        <div className="mt-5 max-w-xl">
-          <BookingFormApi
-            key={pin}
-            workshop={null}
-            pincode={/^[1-9]\d{5}$/.test(pin) ? pin : ''}
-            origin={gps}
-            defaultConcern={
-              service && params.get('describe') !== '1' ? (serviceNames[service] ?? undefined) : undefined
-            }
-          />
-          <button
-            type="button"
-            data-panel-cancel="finder-choose"
-            data-track="finder_let_mechdost_choose_cancel"
-            onClick={() => {
-              setChoosing(false);
-            }}
-            className="press mt-3 inline-flex min-h-11 items-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill"
-          >
-            {w('api_chooseCancel')}
-          </button>
-        </div>
-      ) : noneFound ? null : (
+  // One offer, never two (founder 2026-12-25): on top once a service is picked (2026-12-20), else below the results, and
+  // not at all while the empty state makes it.
+  const card = chooseCard({ home, noneFound, service: service !== null });
+  const chooseBlock =
+    card === 'home_note' ? (
+      <p className="mt-8 rounded-card border border-line-card bg-surface p-5 text-sm text-muted">
+        {h('homeLetMechdost')}
+      </p>
+    ) : card === 'none' ? null : (
+      <section
+        aria-labelledby="choose-title"
+        className="mt-8 rounded-card border border-line-card bg-surface p-5 shadow-card tab:p-6"
+      >
+        <h2 id="choose-title" className="font-heading text-lg font-extrabold text-ink">
+          {w('api_chooseTitle')}
+        </h2>
+        <p className="mt-1 text-sm text-muted">{w('api_chooseIntro')}</p>
         <button
           type="button"
+          aria-haspopup="dialog"
           data-track="finder_let_mechdost_choose"
-          data-disclosure-trigger="finder-choose"
-          onClick={() => {
-            setChoosing(true);
+          onPointerEnter={loadChoose}
+          onFocus={loadChoose}
+          onClick={(e) => {
+            e.currentTarget.focus(); // Safari does not focus a pressed button, and the focus has to come back here
+            openChoose('card');
           }}
           className="press mt-4 inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover btn-shine"
         >
           {w('api_chooseOpen')}
         </button>
-      )}
-    </section>
-  );
+      </section>
+    );
 
   return (
     <div>
@@ -259,7 +252,12 @@ export function WorkshopFinderApi({
         aria-labelledby="finder-title"
         className="rounded-card border border-line-card bg-surface p-5 shadow-card tab:p-6"
       >
-        <h2 id="finder-title" className="font-heading text-lg font-extrabold text-ink">
+        <h2
+          id="finder-title"
+          tabIndex={-1}
+          data-dialog-title
+          className="font-heading text-lg font-extrabold text-ink"
+        >
           {t('title')}
         </h2>
         <div className="mt-4">
@@ -386,7 +384,7 @@ export function WorkshopFinderApi({
         </p>
       ) : null}
 
-      {service ? chooseBlock : null}
+      {card === 'top' ? chooseBlock : null}
 
       <div className="mt-6" aria-live="polite">
         {results.kind === 'idle' ? (
@@ -394,7 +392,7 @@ export function WorkshopFinderApi({
             {home ? h('homeFinderStart') : w('api_finderStart')}
           </p>
         ) : null}
-        {results.kind === 'loading' ? (
+        {results.kind === 'loading' && found === null ? (
           <p role="status" className="rounded-card border border-line-card bg-surface p-6 text-muted">
             {home ? h('homeFinderLoading') : w('api_finderLoading')}
           </p>
@@ -415,13 +413,17 @@ export function WorkshopFinderApi({
             ) : null}
           </div>
         ) : null}
-        {results.kind === 'ok' ? (
+        {found !== null ? (
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p role="status" className="text-sm font-bold text-ink">
-              {t('results', { count: list.length })}
+              {results.kind === 'loading'
+                ? home
+                  ? h('homeFinderLoading')
+                  : w('api_finderLoading')
+                : t('results', { count: list.length })}
             </p>
             {/* No sort line over an empty result (audit 2026-12-02): there is nothing to sort. */}
-            {origin && list.length > 0 ? (
+            {results.kind === 'ok' && origin && list.length > 0 ? (
               <p className="text-xs text-muted">
                 {origin.source === 'pin'
                   ? t('sortedByPin', { pin: origin.pin ?? '' })
@@ -451,17 +453,18 @@ export function WorkshopFinderApi({
           <button
             type="button"
             data-track={home ? 'finder_empty_book_at_workshop' : 'finder_empty_let_mechdost_choose'}
-            onClick={() => {
+            onClick={(e) => {
+              e.currentTarget.focus();
               if (home) {
                 switchMode('workshop');
                 return;
               }
-              setChoosing(true);
-              window.requestAnimationFrame(() => {
-                document.getElementById('choose-title')?.scrollIntoView({ block: 'start' });
-              });
+              openChoose('empty');
             }}
-            className={`press mt-4 inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover${choosing ? '' : ' btn-shine'}`}
+            aria-haspopup={home ? undefined : 'dialog'}
+            onPointerEnter={home ? undefined : loadChoose}
+            onFocus={home ? undefined : loadChoose}
+            className="press mt-4 inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover btn-shine"
           >
             {home ? h('bookAtWorkshop') : w('api_chooseSubmit')}
           </button>
@@ -526,7 +529,23 @@ export function WorkshopFinderApi({
         </div>
       ) : null}
 
-      {service ? null : chooseBlock}
+      {card === 'top' ? null : chooseBlock}
+
+      {chosen ? (
+        <Suspense fallback={null}>
+          {/* Another person, or nobody any more, on the same phone: a new form that reads their own draft, never the first one's words. */}
+          <ChooseDialog
+            key={session?.id ?? 'signed-out'}
+            owner={session?.id ?? null}
+            open={choosing}
+            describe={describing}
+            pincode={/^[1-9]\d{5}$/.test(pin) ? pin : ''}
+            origin={gps}
+            vehicleType={vehicle === 'any' ? undefined : vehicle}
+            concern={service && !describing ? (serviceNames[service] ?? '') : ''}
+          />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

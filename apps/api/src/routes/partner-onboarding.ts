@@ -428,6 +428,7 @@ export function partnerAdminRoutes(deps: AppDeps, cache: SessionCache) {
         expectedVersion: b.version,
         staffUserId: c.get('auth').user.id,
         note: b.note ?? null,
+        chatLink: (await deps.chatLink?.()) ?? null,
       });
       return c.json(r, 200);
     },

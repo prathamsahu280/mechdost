@@ -9,12 +9,19 @@ import { type PartnerKind } from '@/demo/store';
 import { useSiteSettings } from '@/demo/site-settings';
 import { VEHICLE_LABEL_KEY } from '@mechdost/shared/vehicles';
 import { WORKSHOP_APPLICANT_ROLES, isWorkshopApplicantRole } from '@mechdost/shared/partner-codes';
+import { addressPartErrors, composeAddressLine } from '@mechdost/shared/address-parts';
+import type { Location } from '@mechdost/shared/partners';
+import { AddressFields } from '../ui/address-fields';
+import { LocationPicker } from './location-picker';
 
 type Field =
   | 'name'
   | 'phone'
   | 'business'
+  | 'house'
+  | 'street'
   | 'pincode'
+  | 'location'
   | 'applicantRole'
   | 'vehicles'
   | 'details'
@@ -33,12 +40,16 @@ export interface ApplicationValues {
   details: string;
   applicantRole: string;
   labourPromise: boolean;
+  /** Where the workshop is, on the form that asks it (`asksPlace`); empty and null on the others. */
+  addressLine: string;
+  landmark: string;
+  location: Location | null;
 }
 
 /** A failed submit: the message, and the field it belongs to when there is one (a PIN the city does not serve). */
 export interface FormFailure {
   message: string;
-  field?: 'pincode';
+  field?: 'pincode' | 'location';
 }
 
 /**
@@ -50,6 +61,7 @@ export function ApplicationFields({
   kind,
   showPhone,
   labourPromiseOn,
+  asksPlace = false,
   onValid,
 }: {
   kind: PartnerKind;
@@ -57,17 +69,21 @@ export function ApplicationFields({
   showPhone: boolean;
   /** Real mode: the admin's labour promise is on (from the API). Left out in the demo, which reads its own setting. */
   labourPromiseOn?: boolean;
+  /** The real workshop application: address, landmark and the pin on the map (founder 2026-12-25). */
+  asksPlace?: boolean;
   /** Called with the validated answers; resolves to a failure to show, or null when it went through. */
   onValid: (values: ApplicationValues) => Promise<FormFailure | null>;
 }) {
   const t = useTranslations('apply');
   const trust = useTranslations('trust');
+  const addr = useTranslations('addressForm');
   // A workshop accepts the labour promise when it applies, while the admin has the promise on (Q105, 2026-11-15).
   const labourPromiseDays = useSiteSettings().labourPromiseDays;
   const needsLabourPromise = kind === 'garage' && (labourPromiseOn ?? labourPromiseDays > 0);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [submitting, setSubmitting] = useState(false);
   const [pin, setPin] = useState('');
+  const [place, setPlace] = useState<Location | null>(null);
   const [servicePins, setServicePins] = useState<string[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
   const needsVehicles = kind !== 'seller';
@@ -91,8 +107,18 @@ export function ApplicationFields({
     if (value('name').length < 2) next.name = t('errName');
     if (showPhone && !/^[6-9]\d{9}$/.test(phone)) next.phone = t('errPhone');
     if (businessRequired && value('business').length < 2) next.business = t('errBusiness');
+    if (asksPlace) {
+      const wrong = addressPartErrors({
+        house: value('house'),
+        street: value('street'),
+        pincode: value('pincode'),
+      });
+      if (wrong.includes('house')) next.house = addr('errHouse');
+      if (wrong.includes('street')) next.street = addr('errStreet');
+    }
     if (!/^[1-9]\d{5}$/.test(value('pincode'))) next.pincode = t('errPincode');
     else if (!isChhattisgarhPin(value('pincode'))) next.pincode = t('mechErrPincodeOutside');
+    if (asksPlace && !place) Object.assign(next, { location: t('wsErrLocation') });
     if (asksApplicantRole && !isWorkshopApplicantRole(applicantRole))
       next.applicantRole = t('errApplicantRole');
     if (needsVehicles && vehicles.length === 0) next.vehicles = t('errVehicles');
@@ -118,6 +144,9 @@ export function ApplicationFields({
       details: value('details'),
       applicantRole: typeof applicantRole === 'string' ? applicantRole : '',
       labourPromise: data.get('labourPromise') === 'on',
+      addressLine: asksPlace ? composeAddressLine(value('house'), value('street')) : '',
+      landmark: asksPlace ? value('landmark') : '',
+      location: place,
     });
     if (!failure) return;
     setSubmitting(false);
@@ -191,22 +220,56 @@ export function ApplicationFields({
           />
           {err('business')}
         </div>
-        <div>
-          <label htmlFor="apply-pincode" className="text-sm font-bold text-ink">
-            {t('pincode')}
-          </label>
-          <PinAreaInput
-            {...aria('pincode')}
-            aria-required="true"
-            autoComplete="postal-code"
-            value={pin}
-            onPinChange={setPin}
-            className={input}
-          />
-          <input type="hidden" name="pincode" value={pin} />
-          {err('pincode')}
-        </div>
+        {asksPlace ? null : (
+          <div>
+            <label htmlFor="apply-pincode" className="text-sm font-bold text-ink">
+              {t('pincode')}
+            </label>
+            <PinAreaInput
+              {...aria('pincode')}
+              aria-required="true"
+              autoComplete="postal-code"
+              value={pin}
+              onPinChange={setPin}
+              className={input}
+            />
+            <input type="hidden" name="pincode" value={pin} />
+            {err('pincode')}
+          </div>
+        )}
       </div>
+
+      {asksPlace ? (
+        <>
+          <fieldset>
+            <legend className="mb-2 text-sm font-bold text-ink">{t('wsAddress')}</legend>
+            <AddressFields
+              idPrefix="apply"
+              errors={{ house: errors.house, street: errors.street, pincode: errors.pincode }}
+              onEdit={(k) => {
+                if (k !== 'landmark' && errors[k]) setErrors(({ [k]: _cleared, ...rest }) => rest);
+              }}
+            />
+          </fieldset>
+          <div id="apply-location" tabIndex={-1}>
+            <p className="text-sm font-bold text-ink">{t('wsLocationLabel')}</p>
+            <p className="mt-1 text-xs text-muted">{t('wsLocationHelp')}</p>
+            <div className="mt-2">
+              <LocationPicker
+                place="workshop"
+                value={place}
+                onChange={(next) => {
+                  setPlace(next);
+                  setErrors(({ location: _cleared, ...rest }) => rest);
+                }}
+                invalid={Boolean(errors.location)}
+                describedBy={errors.location ? 'apply-location-error' : undefined}
+              />
+            </div>
+            {err('location')}
+          </div>
+        </>
+      ) : null}
 
       {kind === 'garage' ? (
         <ServicePincodesField value={servicePins} onChange={setServicePins} idPrefix="apply-areas" />
