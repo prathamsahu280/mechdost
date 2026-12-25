@@ -159,7 +159,7 @@ export function CartView({
       className="grid gap-6 nav:grid-cols-[1fr_360px] nav:items-start"
       data-cart-units={cartUnitCount([...priced, ...issues])}
     >
-      <div className="space-y-3">
+      <div className="min-w-0 space-y-3">
         {/* Above the products, never on top of the summary: on a low screen that one scrolls, and the checkout button would leave it. */}
         {showOffer ? <CartOfferCard offer={offer} subtotalPaise={subtotalPaise} locale={locale} /> : null}
         <ul className="space-y-3">
