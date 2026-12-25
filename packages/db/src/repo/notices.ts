@@ -293,6 +293,8 @@ export async function queueStaffNotice(
     version: number | string;
     /** A function gets each person's language (localized phrases such as a metric's name). */
     params?: NoticeParams | ((locale: Locale) => NoticeParams);
+    /** What the link needs when that is not in the words: a refund's id beside the code of its order. */
+    linkParams?: NoticeParams;
   },
 ): Promise<number> {
   let written = 0;
@@ -304,6 +306,7 @@ export async function queueStaffNotice(
         entityId: input.entityId,
         version: input.version,
         params: input.params ?? {},
+        ...(input.linkParams ? { linkParams: input.linkParams } : {}),
       })
     )
       written += 1;
@@ -824,6 +827,7 @@ export async function queueRefundOverdueAlerts(tx: Tx, slaHours: number): Promis
       entityId: r.id,
       version: 1,
       params: { orderCode: r.code },
+      linkParams: { refundId: r.id },
     });
   return sent;
 }

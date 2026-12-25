@@ -21,7 +21,8 @@ export function useOpenRecord(): { open: string | null; show: (code: string) => 
 }
 
 interface Kept<T> {
-  code: string;
+  /** What the address said and, when that named something else (its order, its checkout), the record's own name. */
+  codes: readonly string[];
   item: T;
 }
 
@@ -30,6 +31,10 @@ interface Kept<T> {
  * page that is not loaded or another tab leaves it out while it still waits. So a record that is not in the list is asked for by
  * itself, and an open panel never closes because a list changed under it. It closes when the person closes it, or when their own
  * action finished the record (`acted`, called after the lists have loaded again).
+ *
+ * A code can name more than one record: a checkout's code its orders, an order's code its refunds. The first one found is then
+ * written into the address by its own name (`idOf`, `show`), so the panel stays bound to that one. Without it, approving one refund
+ * would bring the next one of the same checkout under the same button, unread (review N1, 2026-12-25).
  */
 export function useNamedRecord<T>({
   open,
@@ -38,6 +43,8 @@ export function useNamedRecord<T>({
   settled,
   fetchOne,
   staysOpen,
+  idOf,
+  show,
 }: {
   open: string | null;
   close: () => void;
@@ -49,20 +56,23 @@ export function useNamedRecord<T>({
   fetchOne?: (code: string) => Promise<T | null>;
   /** After the person's own action: does this record still belong on the screen? Without it, a record that left is done. */
   staysOpen?: (item: T) => boolean;
+  /** The record's own name in the address, with `show` to write it there: for screens a wider code can lead to. */
+  idOf?: (item: T) => string;
+  show?: (code: string) => void;
 }): { record: T | null; missing: boolean; acted: () => void } {
   const [kept, setKept] = useState<Kept<T> | null>(null);
   const [missed, setMissed] = useState<string | null>(null);
   const [action, setAction] = useState(0);
   const now = useRef({ open, inList, fetchOne, staysOpen, close });
   now.current = { open, inList, fetchOne, staysOpen, close };
-  const known = kept?.code === open;
+  const known = kept !== null && open !== null && kept.codes.includes(open);
 
   useEffect(() => {
     if (open === null) {
       setKept(null);
       setMissed(null);
     } else if (inList !== null) {
-      setKept({ code: open, item: inList });
+      setKept({ codes: [open], item: inList });
       setMissed(null);
     }
   }, [open, inList]);
@@ -74,12 +84,21 @@ export function useNamedRecord<T>({
     void (ask ? ask(open) : Promise.resolve(null)).then((item) => {
       if (!live) return;
       if (item === null) setMissed(open);
-      else setKept({ code: open, item });
+      else setKept({ codes: [open], item });
     });
     return () => {
       live = false;
     };
   }, [open, inList, known, settled, missed]);
+
+  const record = open === null ? null : (inList ?? (known ? kept.item : null));
+  const own = record !== null && idOf ? idOf(record) : null;
+  useEffect(() => {
+    if (open === null || record === null || own === null || own === open || !show) return;
+    // Both names lead to it while the address changes, so the panel does not close and open again.
+    setKept({ codes: [open, own], item: record });
+    show(own);
+  }, [open, record, own, show]);
 
   // The person did something to the record and the lists are loaded again.
   useEffect(() => {
@@ -92,7 +111,7 @@ export function useNamedRecord<T>({
     let live = true;
     void ask(code).then((item) => {
       if (!live || now.current.open !== code) return;
-      if (item !== null && stays(item)) setKept({ code, item });
+      if (item !== null && stays(item)) setKept({ codes: [code], item });
       else now.current.close();
     });
     return () => {
@@ -103,7 +122,6 @@ export function useNamedRecord<T>({
   const acted = useCallback(() => {
     setAction((n) => n + 1);
   }, []);
-  const record = open === null ? null : (inList ?? (known ? kept.item : null));
   return { record, missing: open !== null && record === null && missed === open, acted };
 }
 

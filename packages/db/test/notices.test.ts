@@ -447,24 +447,38 @@ describe('staff notices', () => {
 
   it('a refund waiting past the SLA alerts finance staff once (and not before)', async () => {
     const { group, order } = await placedOrder(F.city!, 'MD-RPR-2026-NREFND');
-    await db.insert(s.refunds).values({
-      groupId: group.id,
-      orderId: order.id,
-      amountPaise: 1000,
-      mode: 'bank_upi',
-      idemKey: 'notice-refund-idem-key-1',
-      status: 'requested',
-      source: 'order_rejected',
-      reasonCode: 'order_rejected',
-      destinationEnc: encryptField('acct-1234', ring, 'refunds.destination_enc'),
-    });
+    const refund = async (n: number) =>
+      (
+        await db
+          .insert(s.refunds)
+          .values({
+            groupId: group.id,
+            orderId: order.id,
+            amountPaise: 1000 * n,
+            mode: 'bank_upi',
+            idemKey: `notice-refund-idem-key-${String(n)}`,
+            status: 'requested',
+            source: 'order_rejected',
+            reasonCode: 'order_rejected',
+            destinationEnc: encryptField('acct-1234', ring, 'refunds.destination_enc'),
+          })
+          .returning()
+      )[0]!.id;
+    // One checkout, two closed orders, two refunds: both notices name the same order code.
+    const waiting = [await refund(1), await refund(2)];
     F.finance = (await db.insert(s.users).values({ firebaseUid: 'fb-n-finance' }).returning())[0]!.id;
     await grantRole(t(), { userId: F.finance, role: 'finance', grantedBy: null });
     expect(await queueRefundOverdueAlerts(t(), 24)).toBe(0); // not yet past its time limit
     await db.execute(sql`update refunds set created_at = now() - interval '2 days'`);
-    expect(await queueRefundOverdueAlerts(t(), 24)).toBe(1);
+    expect(await queueRefundOverdueAlerts(t(), 24)).toBe(2);
     expect(await queueRefundOverdueAlerts(t(), 24)).toBe(0); // once per refund
-    expect((await rows(F.finance)).map((r) => r.kind)).toEqual(['staff.refund_overdue']);
+    const told = await rows(F.finance);
+    expect(told.map((r) => r.kind)).toEqual(['staff.refund_overdue', 'staff.refund_overdue']);
+    // Each notice opens its own refund, not the first one of that order (review N1, 2026-12-25).
+    expect(told.map((r) => r.link).sort()).toEqual(
+      waiting.map((id) => `/admin/refunds?tab=waiting&open=${id}`).sort(),
+    );
+    for (const r of told) expect(`${r.title} ${r.body}`).toContain(group.code);
   });
 
   const T = { confirmed: 4, packed: 24, out_for_delivery: 48 } as const;

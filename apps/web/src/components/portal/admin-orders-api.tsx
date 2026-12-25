@@ -162,6 +162,9 @@ export function OrderRoutingApi() {
       const res = await adminApi(locale, `/admin/orders?${q.toString()}`, RoutingQueue);
       return res.ok ? orderNamed(res.data.items, code) : null;
     },
+    // A checkout can have several orders: the panel is bound to the one it opened.
+    idOf: (o) => o.code,
+    show,
     // Whatever was done to it, an order stays on this screen: in another queue.
     staysOpen: () => true,
   });

@@ -43,6 +43,9 @@ const at = (path: string) => () => path;
 /** A staff notice opens the record it is about (`?open=`, the screen's side panel); without a code, its queue. */
 const adminRecord = (path: string, param: string) => (p: Record<string, string>) =>
   p[param] ? `${path}${path.includes('?') ? '&' : '?'}open=${enc(p[param])}` : path;
+/** One checkout can have several refunds, so a refund's notice names the refund; one written before 2026-12-25 its order. */
+const adminRefund = (path: string) => (p: Record<string, string>) =>
+  adminRecord(path, p.refundId ? 'refundId' : 'orderCode')(p);
 const ustaadQuestion = (p: Record<string, string>) => `/ustaad/q/${enc(p.questionCode ?? '')}`;
 /** The member's standing page (SIM-P19): reason, what is limited and until when, and the one Appeal action. */
 const ustaadStanding = () => '/ustaad/me/standing';
@@ -526,14 +529,14 @@ export const NOTICE_CATALOGUE = {
     entity: 'refund',
     audience: 'staff',
     text: ['orderCode'],
-    link: adminRecord('/admin/refunds?tab=waiting', 'orderCode'),
+    link: adminRefund('/admin/refunds?tab=waiting'),
   }),
   'staff.refund_alert': def({
     category: T,
     entity: 'refund',
     audience: 'staff',
     text: ['orderCode'],
-    link: adminRecord('/admin/refunds?tab=attention', 'orderCode'),
+    link: adminRefund('/admin/refunds?tab=attention'),
   }),
   'staff.new_application': def({
     category: T,

@@ -128,6 +128,9 @@ export function RefundQueueApi() {
           all.find((i) => i.groupCode === selected || i.orderCode === selected) ??
           null),
     settled: list.kind === 'ok',
+    // A checkout can have several refunds: the panel is bound to the one it opened.
+    idOf: (r) => r.id,
+    show,
     fetchOne: async (id) => {
       if (!REFUND_ID.test(id)) return null;
       const { fetchRefund } = await import('@/lib/refunds-api');

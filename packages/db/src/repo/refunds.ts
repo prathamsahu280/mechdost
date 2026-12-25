@@ -1075,6 +1075,7 @@ async function alertFinance(tx: Tx, refundId: string, action: string): Promise<v
     entityId: refundId,
     version: action,
     params: { orderCode: row.code ?? '' },
+    linkParams: { refundId },
   });
 }
 
