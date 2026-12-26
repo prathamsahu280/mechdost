@@ -523,7 +523,7 @@ get a clear answer), stores nothing and queues nothing. Gone with it: Turnstile 
 the byte-identical anonymous answer (DC-F1, DC-P2 no longer apply: nothing anonymous can probe a phone), the signed-out email
 of the reference and the shared `DeliveryAgentApplySubmit` schema. The repository function `submitAgentApplication` stays only
 to create the unowned rows that applications made before 2026-11-29 look like (the claim rule below keeps its tests). Analytics:
-`delivery_apply_submitted` (typed) on success; the sign-in link is a generic click, `delivery_apply_signin`. Tests:
+`delivery_apply_submitted` (typed) on success; the signed-out buttons are generic clicks, `apply_create_account` and `apply_sign_in`. Tests:
 `apps/api/test/delivery.test.ts` ("public apply is retired"), `apps/api/test/delivery-application-reference.test.ts`
 (signed-out route 401, nothing mailed; signed-in reference, role-leak, per-address limit), `apps/web/test/delivery-application-reference.test.ts`,
 `apps/web/test/delivery-dc-batch.test.ts`.

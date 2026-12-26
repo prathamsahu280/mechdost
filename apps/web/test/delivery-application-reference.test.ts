@@ -13,12 +13,10 @@ type Bag = Record<string, string | Record<string, string>>;
 const ns = (l: unknown, k: string) => (l as Record<string, Bag>)[k]!;
 
 describe('apply form', () => {
-  it('signed out shows only a sign-in prompt that returns to the form; no public endpoint, no Turnstile, no typed phone', () => {
+  it('signed out shows only the two buttons that return to the form; no public endpoint, no Turnstile, no typed phone', () => {
     const f = form();
-    expect(f).toContain('/login?next=');
-    expect(f).toContain("t('signIn')");
-    expect(f).toContain("t('signInCta')");
-    expect(f).toContain('/partners/apply/delivery_agent');
+    // "Create account" first, "Sign in" second (2026-12-26); the link back to the form is checked in apply-prep.test.ts.
+    expect(f).toContain('<ApplyStart path="/partners/apply/delivery_agent" />');
     expect(f).not.toContain('/v1/delivery-agent-applications');
     expect(f).not.toMatch(/turnstile/i);
     expect(f).not.toContain('sendToApi');
@@ -36,8 +34,11 @@ describe('apply form', () => {
 
   it('has the sign-in copy and the optional email copy in English and Hindi', () => {
     for (const l of [en, hi]) {
+      const start = ns(l, 'applyStart');
+      for (const k of ['lead', 'create', 'have', 'signIn'])
+        expect(typeof start[k] === 'string' && start[k].length > 0, k).toBe(true);
       const a = ns(l, 'deliveryApply');
-      for (const k of ['signIn', 'signInCta', 'email', 'emailHint', 'errEmail', 'trackLink', 'yourPhone'])
+      for (const k of ['email', 'emailHint', 'errEmail', 'trackLink', 'yourPhone'])
         expect(typeof a[k] === 'string' && a[k].length > 0, k).toBe(true);
     }
     expect(ns(en, 'deliveryApply').receivedTitle).toBe('Application received');
