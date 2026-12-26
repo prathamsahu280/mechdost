@@ -22,8 +22,9 @@ describe('the policy line about invitations', () => {
     ] as const) {
       expect(texts.terms.messagesBody).toContain(line);
       expect(texts.privacy.purposeBody).toContain(`${line} ${nothingElse}`);
+      // The date of this change or a later one: a page that changes again gets a newer date.
       for (const page of [texts.terms, texts.privacy])
-        expect(page.updated).toMatch(/25 (December|दिसंबर) 2026/);
+        expect(page.updated).toMatch(/(2[5-9]|3[01]) (December|दिसंबर) 2026|20(2[7-9]|[3-9]\d)/);
     }
   });
 
