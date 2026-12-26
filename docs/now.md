@@ -14,10 +14,10 @@ State on 2026-12-24, 14:00 IST. **Rewritten at every release, never appended to,
 - Demo removal stage 2 (`chore/demo-removal-2`): reviewed, fixes under way; CI before the merge, then part (a).
 - Links report ("Links" tab in Admin, Analytics): on `main`, **to be shipped** (founder, 25 December). Staff-made links later.
 - WhatsApp report, beside it: on `main` too.
-- Admin usability 1: on `main`. 2 (`feat/admin-usability-2`): in review.
-- Launch offer: the coupon is **live** until 5 January; its home block is on `main` (`runbooks/launch-offer.md`).
-- WhatsApp campaigns (`feat/wa-outreach`): ships next, migration 0183 first.
-- QR designs (`docs/design/brand-kit-2026-12-24`, not committed): nothing is printed before a phone test.
+- Admin usability 1 and 2 (menu folds, calm Settings): on `main`. 3 (`feat/admin-usability-3`: records in the search, a price in two steps): pictures to the founder first.
+- Launch offer: the coupon is **live** until 5 January; home block, shop and cart on `main` (`runbooks/launch-offer.md`).
+- WhatsApp campaigns: on `main`; the templates wait for Meta, nothing is sent before the founder's go.
+- QR designs (`docs/design/brand-kit-2026-12-24`, not committed): phone test before printing.
 - Next for checkout: two double-order cases, two-tab sign-in.
 
 ## Waits on the founder

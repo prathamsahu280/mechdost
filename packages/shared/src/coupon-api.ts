@@ -232,7 +232,11 @@ export const PublicOfferDto = z.object({
   shopName: z.string().nullable(),
 });
 export type PublicOffer = z.infer<typeof PublicOfferDto>;
-export const PublicOffersDto = z.object({ offers: z.array(PublicOfferDto) });
+export const PublicOffersDto = z.object({
+  offers: z.array(PublicOfferDto),
+  /** Where staff show the first order offer (`offer-spots.ts`); absent from an older API = everywhere. */
+  spots: z.object({ shop: z.boolean(), cart: z.boolean() }).optional(),
+});
 
 /** The category picker of the coupon form reads the public `/catalogue/categories` answer: only what it shows. */
 export const CouponCategoryListDto = z.object({

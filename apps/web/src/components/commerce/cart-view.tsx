@@ -25,7 +25,7 @@ import { track } from '@/lib/analytics';
 import { cartUnitCount } from '@/lib/cart-count';
 import { savingsSplitText } from '@/lib/savings-split';
 import { CartLinePhoto } from './cart-line-photo';
-import { CartOfferHint, type CartOffer } from './cart-offer-hint';
+import { CartOfferCard, offerMissingPaise, type CartOffer } from './cart-offer-card';
 import { KindTile } from '../ui/kind-tile';
 import { CATEGORY_KEY_KIND } from '@/lib/picture-frame';
 import { productNameFor } from '@/demo/i18n/product-name';
@@ -98,12 +98,15 @@ export function CartView({
     return <div className="skeleton h-80 rounded-card" aria-hidden="true" />;
   if (DATA_MODE === 'api' && priced.length === 0 && lines.length > 0 && pricing.status !== 'ready')
     return (
-      <p
-        role={pricing.status === 'error' ? 'alert' : 'status'}
-        className="rounded-card border border-line-card bg-surface p-6 text-sm font-bold text-ink shadow-card"
-      >
-        {pricing.status === 'error' ? checkoutT('pricesError') : checkoutT('pricesLoading')}
-      </p>
+      // As tall as a cart: with one line here the footer came up into the view and left it again (layout shift 0.1).
+      <div className="min-h-[75dvh]">
+        <p
+          role={pricing.status === 'error' ? 'alert' : 'status'}
+          className="rounded-card border border-line-card bg-surface p-6 text-sm font-bold text-ink shadow-card"
+        >
+          {pricing.status === 'error' ? checkoutT('pricesError') : checkoutT('pricesLoading')}
+        </p>
+      </div>
     );
   // "Empty" only for a cart with no lines at all: a line the quote could not price is listed with what is wrong (bug 2026-12-09).
   if (priced.length === 0 && issues.length === 0) {
@@ -113,6 +116,15 @@ export function CartView({
         <KindTile kind="cart" size="xl" appear className="mx-auto" />
         <h2 className="mt-5 font-heading text-2xl font-extrabold text-ink">{t('empty')}</h2>
         <p className="mx-auto mt-2 max-w-md text-[15px] text-muted">{t('emptyBody')}</p>
+        {offer && !seller ? (
+          <p
+            data-cart-offer="empty"
+            className="first-offer first-offer-cart mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-ink"
+          >
+            <span className="offer-chip mr-1.5">{offer.title}</span>
+            {offer.empty}
+          </p>
+        ) : null}
         <Link
           href={`${base}/shop`}
           data-track="cart_empty_shop"
@@ -139,139 +151,148 @@ export function CartView({
     );
   }
 
+  const showOffer = offer !== null && !seller && priced.length > 0;
+  // Only once the products reach the minimum. Who sees the total with it taken off: globals.css `.offer-known`.
+  const offerPaise =
+    showOffer && offerMissingPaise(offer.minimumPaise, subtotalPaise) === 0
+      ? Math.min(offer.amountPaise, subtotalPaise)
+      : 0;
   return (
     <div
       className="grid gap-6 nav:grid-cols-[1fr_360px] nav:items-start"
       data-cart-units={cartUnitCount([...priced, ...issues])}
     >
-      <ul className="space-y-3">
-        {issues.map((line) => (
-          <li
-            key={line.sku}
-            data-cart-issue={line.issue}
-            className="grid grid-cols-[72px_1fr] gap-4 rounded-card border border-warning-line bg-warning-bg p-4 shadow-card min-[480px]:grid-cols-[96px_1fr]"
-          >
-            <CartLinePhoto photo={line.photo} kind="part" />
-            <div className="min-w-0">
-              <Link
-                href={`${base}/shop/${line.slug}`}
-                className="font-heading font-bold text-ink hover:underline"
-              >
-                {productNameFor(line.slug, line.name, locale)}
-              </Link>
-              <p role="status" className="mt-1 text-sm font-bold text-warning">
-                {line.issue === 'insufficient_stock'
-                  ? t('onlyAvailable', { n: line.available })
-                  : t('noLongerAvailable')}
-              </p>
-              <div className="mt-3 flex flex-wrap items-center gap-3">
-                {line.issue === 'insufficient_stock' ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setQuantity(line.sku, line.available);
-                      track('click', { id: 'cart_issue_reduce', path: window.location.pathname });
-                    }}
-                    className="press inline-flex min-h-11 items-center rounded-button bg-accent-button px-4 text-sm font-bold text-white hover:bg-accent-button-hover"
-                  >
-                    {t('reduceTo', { n: line.available })}
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  onClick={() => {
-                    removeFromCart(line.sku);
-                    track('remove_from_cart', { slug: line.slug });
-                  }}
-                  className="press inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-bold text-ink hover:text-error"
+      <div className="flex min-w-0 flex-col gap-3">
+        {/* Above the products, never on top of the summary: on a low screen that one scrolls, and the checkout button would leave it. */}
+        {showOffer ? <CartOfferCard offer={offer} subtotalPaise={subtotalPaise} locale={locale} /> : null}
+        <ul className="space-y-3">
+          {issues.map((line) => (
+            <li
+              key={line.sku}
+              data-cart-issue={line.issue}
+              className="grid grid-cols-[72px_1fr] gap-4 rounded-card border border-warning-line bg-warning-bg p-4 shadow-card min-[480px]:grid-cols-[96px_1fr]"
+            >
+              <CartLinePhoto photo={line.photo} kind="part" />
+              <div className="min-w-0">
+                <Link
+                  href={`${base}/shop/${line.slug}`}
+                  className="font-heading font-bold text-ink hover:underline"
                 >
-                  <Trash2 aria-hidden="true" className="size-4 shrink-0" />
-                  {t('remove')}
-                </button>
-              </div>
-            </div>
-          </li>
-        ))}
-        {priced.map(({ product, qty, linePaise, sizeLabel }) => (
-          <li
-            key={product.sku}
-            className="grid grid-cols-[72px_1fr] gap-4 rounded-card border border-line-card bg-surface p-4 shadow-card min-[480px]:grid-cols-[96px_1fr]"
-          >
-            <CartLinePhoto
-              photo={product.photo}
-              kind={product.category ? CATEGORY_KEY_KIND[product.category] : 'part'}
-            />
-            <div className="min-w-0">
-              {product.brand ? (
-                <p className="text-[11px] font-bold text-muted uppercase">{product.brand}</p>
-              ) : null}
-              <Link
-                href={`${base}/shop/${product.slug}`}
-                className="font-heading font-bold text-ink hover:underline"
-              >
-                {productNameFor(product.slug, product.name, locale)}
-              </Link>
-              {sizeLabel ? (
-                <p className="text-sm font-bold text-ink" data-slot="cart-size">
-                  <span className="sr-only">{t('size')}: </span>
-                  {sizeLabel}
+                  {productNameFor(line.slug, line.name, locale)}
+                </Link>
+                <p role="status" className="mt-1 text-sm font-bold text-warning">
+                  {line.issue === 'insufficient_stock'
+                    ? t('onlyAvailable', { n: line.available })
+                    : t('noLongerAvailable')}
                 </p>
-              ) : null}
-              <p className="text-xs text-muted">{t('each', { price: formatPrice(product.pricePaise) })}</p>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                <div
-                  className="inline-flex items-center rounded-button border border-input-border"
-                  role="group"
-                  aria-label={c('quantity')}
-                >
-                  <button
-                    type="button"
-                    aria-label={c('decrease')}
-                    disabled={qty <= 1}
-                    onClick={() => {
-                      setQuantity(product.sku, qty - 1);
-                    }}
-                    className="press inline-flex size-10 items-center justify-center text-ink disabled:opacity-40"
-                  >
-                    <Minus aria-hidden="true" className="size-4 shrink-0" />
-                  </button>
-                  <span className="min-w-8 text-center text-sm font-bold tabular-nums" aria-live="polite">
-                    {qty}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={c('increase')}
-                    disabled={qty >= MAX_QTY}
-                    onClick={() => {
-                      setQuantity(product.sku, qty + 1);
-                    }}
-                    className="press inline-flex size-10 items-center justify-center text-ink disabled:opacity-40"
-                  >
-                    <Plus aria-hidden="true" className="size-4 shrink-0" />
-                  </button>
-                </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="font-heading text-lg font-extrabold text-ink">
-                    {formatPrice(linePaise)}
-                  </span>
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  {line.issue === 'insufficient_stock' ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuantity(line.sku, line.available);
+                        track('click', { id: 'cart_issue_reduce', path: window.location.pathname });
+                      }}
+                      className="press inline-flex min-h-11 items-center rounded-button bg-accent-button px-4 text-sm font-bold text-white hover:bg-accent-button-hover"
+                    >
+                      {t('reduceTo', { n: line.available })}
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     onClick={() => {
-                      removeFromCart(product.sku);
-                      track('remove_from_cart', { slug: product.slug });
+                      removeFromCart(line.sku);
+                      track('remove_from_cart', { slug: line.slug });
                     }}
-                    className="press inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs font-bold text-muted hover:text-error"
+                    className="press inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-bold text-ink hover:text-error"
                   >
                     <Trash2 aria-hidden="true" className="size-4 shrink-0" />
                     {t('remove')}
                   </button>
                 </div>
               </div>
-            </div>
-          </li>
-        ))}
-      </ul>
-
+            </li>
+          ))}
+          {priced.map(({ product, qty, linePaise, sizeLabel }) => (
+            <li
+              key={product.sku}
+              className="grid grid-cols-[72px_1fr] gap-4 rounded-card border border-line-card bg-surface p-4 shadow-card min-[480px]:grid-cols-[96px_1fr]"
+            >
+              <CartLinePhoto
+                photo={product.photo}
+                kind={product.category ? CATEGORY_KEY_KIND[product.category] : 'part'}
+              />
+              <div className="min-w-0">
+                {product.brand ? (
+                  <p className="text-[11px] font-bold text-muted uppercase">{product.brand}</p>
+                ) : null}
+                <Link
+                  href={`${base}/shop/${product.slug}`}
+                  className="font-heading font-bold text-ink hover:underline"
+                >
+                  {productNameFor(product.slug, product.name, locale)}
+                </Link>
+                {sizeLabel ? (
+                  <p className="text-sm font-bold text-ink" data-slot="cart-size">
+                    <span className="sr-only">{t('size')}: </span>
+                    {sizeLabel}
+                  </p>
+                ) : null}
+                <p className="text-xs text-muted">{t('each', { price: formatPrice(product.pricePaise) })}</p>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                  <div
+                    className="inline-flex items-center rounded-button border border-input-border"
+                    role="group"
+                    aria-label={c('quantity')}
+                  >
+                    <button
+                      type="button"
+                      aria-label={c('decrease')}
+                      disabled={qty <= 1}
+                      onClick={() => {
+                        setQuantity(product.sku, qty - 1);
+                      }}
+                      className="press inline-flex size-10 items-center justify-center text-ink disabled:opacity-40"
+                    >
+                      <Minus aria-hidden="true" className="size-4 shrink-0" />
+                    </button>
+                    <span className="min-w-8 text-center text-sm font-bold tabular-nums" aria-live="polite">
+                      {qty}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={c('increase')}
+                      disabled={qty >= MAX_QTY}
+                      onClick={() => {
+                        setQuantity(product.sku, qty + 1);
+                      }}
+                      className="press inline-flex size-10 items-center justify-center text-ink disabled:opacity-40"
+                    >
+                      <Plus aria-hidden="true" className="size-4 shrink-0" />
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="font-heading text-lg font-extrabold text-ink">
+                      {formatPrice(linePaise)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        removeFromCart(product.sku);
+                        track('remove_from_cart', { slug: product.slug });
+                      }}
+                      className="press inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs font-bold text-muted hover:text-error"
+                    >
+                      <Trash2 aria-hidden="true" className="size-4 shrink-0" />
+                      {t('remove')}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
       <aside
         aria-labelledby="summary"
         className="rounded-card border border-line-card bg-surface p-6 shadow-card sticky-aside"
@@ -300,9 +321,29 @@ export function CartView({
               {deliveryPaise === 0 ? t('free') : formatPrice(deliveryPaise)}
             </dd>
           </div>
+          {offer && offerPaise > 0 ? (
+            <div data-cart-offer-line className="first-offer first-offer-cart flex justify-between gap-3">
+              <dt>
+                <span className="offer-chip">{offer.title}</span>
+              </dt>
+              <dd className="offer-both justify-items-end text-right font-bold text-success">
+                <span className="offer-unknown">{offer.lineLater}</span>
+                <span className="offer-known">−{formatPrice(offerPaise)}</span>
+              </dd>
+            </div>
+          ) : null}
           <div className="flex justify-between border-t border-line pt-3 text-base">
             <dt className="font-bold text-ink">{t('total')}</dt>
-            <dd className="font-heading text-xl font-extrabold text-ink">{formatPrice(totalPaise)}</dd>
+            <dd className="font-heading text-xl font-extrabold text-ink">
+              {offerPaise > 0 ? (
+                <span className="offer-both justify-items-end">
+                  <span className="offer-unknown">{formatPrice(totalPaise)}</span>
+                  <span className="offer-known">{formatPrice(totalPaise - offerPaise)}</span>
+                </span>
+              ) : (
+                formatPrice(totalPaise)
+              )}
+            </dd>
           </div>
           {savings && saving > 0 ? (
             <div className="flex justify-between gap-3 rounded-tile bg-success-bg px-3 py-2">
@@ -317,9 +358,6 @@ export function CartView({
               .filter(Boolean)
               .join(' ')}
           </p>
-        ) : null}
-        {offer && !seller && priced.length > 0 ? (
-          <CartOfferHint offer={offer} subtotalPaise={subtotalPaise} locale={locale} />
         ) : null}
         {deliveryPaise > 0 ? <p className="mt-3 text-xs text-muted">{t('freeDeliveryHint')}</p> : null}
         {seller ? (

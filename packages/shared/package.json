@@ -62,6 +62,7 @@
     "./price-history-api": "./src/price-history-api.ts",
     "./rsa-area": "./src/rsa-area.ts",
     "./motion-switches": "./src/motion-switches.ts",
+    "./offer-spots": "./src/offer-spots.ts",
     "./mechanic-mode": "./src/mechanic-mode.ts",
     "./devices": "./src/devices.ts",
     "./staff-account": "./src/staff-account.ts",

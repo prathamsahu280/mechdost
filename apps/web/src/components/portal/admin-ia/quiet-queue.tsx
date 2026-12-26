@@ -47,14 +47,14 @@ export function QuietQueue({
   const [facts, setFacts] = useState<Quiet | 'loading' | null>(AUTH_MODE === 'firebase' ? 'loading' : null);
   useEffect(() => {
     if (AUTH_MODE !== 'firebase') return;
-    let live = true;
+    const gone = new AbortController();
     void (async () => {
       const { fetchQuietQueue } = await import('@/lib/admin-analytics-api');
       const res = await fetchQuietQueue(locale, queue);
-      if (live) setFacts(res.ok ? res.data : null);
+      if (!gone.signal.aborted) setFacts(res.ok ? res.data : null);
     })();
     return () => {
-      live = false;
+      gone.abort();
     };
   }, [locale, queue]);
 

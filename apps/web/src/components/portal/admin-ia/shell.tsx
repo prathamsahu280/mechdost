@@ -20,6 +20,8 @@ import { PortalNavLink } from '../portal-nav-link';
 import { useCalmMarks, useDensityMark } from './calm';
 import { DialogSheet } from './dialog-sheet';
 import { Palette } from './palette';
+import { useFoldToggle, useFolded } from './side-fold';
+import { FoldButton, SideRail } from './side-rail';
 import { QueuesProvider, useBadges } from './queues';
 import { SubSectionsProvider, partHref, useSubSections } from './sub-sections';
 import { ADMIN_TREE, groupOf } from './trees';
@@ -65,6 +67,8 @@ function ShellBody({
   bindAdminPerson(usePortalAccount()?.id ?? null);
   useCalmMarks(scope);
   useDensityMark();
+  const folded = useFolded();
+  const toggleFold = useFoldToggle();
   const [drawer, setDrawer] = useState(false);
   const [palette, setPalette] = useState(false);
 
@@ -121,12 +125,32 @@ function ShellBody({
         onSearch={openPalette}
       />
       <SubSectionsProvider section={section}>
-        <div className="mx-auto grid w-full max-w-[1680px] flex-1 content-start gap-6 px-3 py-4 tab:px-5 tab:py-6 nav:pt-1 nav:grid-cols-[264px_minmax(0,1fr)] nav:items-start">
+        <div
+          className={`mx-auto grid w-full max-w-[1680px] flex-1 content-start gap-6 px-3 py-4 tab:px-5 tab:py-6 nav:pt-1 nav:items-start ${
+            folded ? 'nav:grid-cols-[44px_minmax(0,1fr)]' : 'nav:grid-cols-[264px_minmax(0,1fr)]'
+          }`}
+        >
+          {/* Folded it does not scroll: its eight icons stand in any window, and the names beside them are not cut off. */}
           <aside
-            className="hidden nav:sticky nav:top-[3.75rem] nav:block nav:max-h-[calc(100dvh-4.25rem)] nav:overflow-y-auto"
+            className={`hidden nav:sticky nav:top-[3.75rem] nav:z-[25] nav:block ${
+              folded ? '' : 'nav:max-h-[calc(100dvh-4.25rem)] nav:overflow-y-auto'
+            }`}
             data-scroll="sidebar"
           >
-            <TreeNav allowed={allowed} current={section} />
+            <div className="relative">
+              <FoldButton folded={folded} controls={SIDE_MENU_ID} onToggle={toggleFold} />
+              <div
+                id={SIDE_MENU_ID}
+                // The button stands at the right end of the first row, so it costs no height.
+                className={folded ? undefined : '[&>nav>ul>li:first-child>:first-child]:mr-10'}
+              >
+                {folded ? (
+                  <RailNav allowed={allowed} current={section} />
+                ) : (
+                  <TreeNav allowed={allowed} current={section} />
+                )}
+              </div>
+            </div>
           </aside>
           <div ref={scope} className="min-w-0">
             {children}
@@ -174,6 +198,38 @@ function ShellBody({
         current={section}
       />
     </div>
+  );
+}
+
+const SIDE_MENU_ID = 'admin-side-menu';
+
+/** The tree as a rail: the same groups, counts and entries, one icon per group. */
+function RailNav({ allowed, current }: { allowed: readonly AdminSection[]; current: AdminSection }) {
+  const s = useTranslations('adminShell');
+  const prefix = useLocale() === 'hi' ? '/hi' : '';
+  const badges = useBadges();
+  return (
+    <SideRail
+      home={
+        allowed.includes('overview')
+          ? { href: partHref(prefix, 'overview'), current: current === 'overview' }
+          : null
+      }
+      groups={ADMIN_TREE.filter((g) => g.id !== 'b_home').flatMap((g) => {
+        const secs = g.sections.filter((x) => allowed.includes(x));
+        if (secs.length === 0) return [];
+        return {
+          id: g.id,
+          label: s(`group_${g.id}`),
+          count: secs.reduce((sum, x) => sum + (badges[x] ?? 0), 0),
+          current: secs.includes(current),
+          // Sections only: with the seven parts of Order routing the panel grew over the header (audit 2026-12-26).
+          entries: secs.map((x) => (
+            <SectionLink key={x} section={x} current={current} badge={badges[x]} parts={false} />
+          )),
+        };
+      })}
+    />
   );
 }
 
@@ -225,11 +281,14 @@ function SectionLink({
   current,
   badge,
   onNavigate,
+  parts = true,
 }: {
   section: AdminSection;
   current: AdminSection;
   badge: number | undefined;
   onNavigate?: () => void;
+  /** The open section's parts under it: in the tree, not in the rail's panel (its header names them there). */
+  parts?: boolean;
 }) {
   const t = useTranslations('portal');
   const prefix = useLocale() === 'hi' ? '/hi' : '';
@@ -250,7 +309,7 @@ function SectionLink({
         <span className="min-w-0">{t(`nav_${section}`)}</span>
         <Badge n={badge} />
       </PortalNavLink>
-      {on ? <PartList /> : null}
+      {on && parts ? <PartList /> : null}
     </li>
   );
 }

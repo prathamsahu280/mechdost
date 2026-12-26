@@ -540,6 +540,8 @@ export async function auditDom(opts: DomAuditOptions): Promise<Finding[]> {
       if (!field) continue;
       const r = el.getBoundingClientRect();
       const f = field.getBoundingClientRect();
+      // Not drawn (the PIN field while "At my home" is chosen): both boxes are 0 x 0, which is no touching border.
+      if (r.width === 0 || f.width === 0) continue;
       const over = Math.max(f.left - r.left, r.right - f.right, f.top - r.top, r.bottom - f.bottom);
       if (over > -1)
         add({

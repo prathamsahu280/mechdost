@@ -44,6 +44,16 @@ export function firstOrderOffer(
     : null;
 }
 
+/** The words for an end: the day, the day and the hour, or "today" (locale files, `home.firstOrder`). */
+export const offerUntilKey = (end: { time: string | null; today: boolean }) =>
+  end.today
+    ? end.time === null
+      ? ('endsToday' as const)
+      : ('endsTodayAt' as const)
+    : end.time === null
+      ? ('until' as const)
+      : ('untilTime' as const);
+
 const DAY_MS = 86_400_000;
 /** Closer than this, the day and the month say which one is meant ("till 5 January"). */
 const YEAR_NEEDED_MS = 300 * DAY_MS;

@@ -521,7 +521,7 @@ function ApplicationCard({
               {t('api_on_loading')}
             </p>
           ) : null}
-          {detail ? <ApplicationDetails app={detail} kind={a.kind} /> : null}
+          {detail ? <ApplicationDetails app={detail} kind={a.kind} title={title} /> : null}
           {detail && !decided ? (
             mode === 'approve' ? (
               <CoverageForm
@@ -628,7 +628,16 @@ function Chips({ label, items }: { label: string; items: readonly string[] }) {
 }
 
 /** What the applicant told us, by kind: a mechanic never shows shop fields (founder 2026-12-01). */
-function ApplicationDetails({ app: a, kind }: { app: ApplicationDetailDto; kind: string }) {
+function ApplicationDetails({
+  app: a,
+  kind,
+  title,
+}: {
+  app: ApplicationDetailDto;
+  kind: string;
+  /** The card's heading: a business of the same name is not written a second time. */
+  title: string;
+}) {
   const t = useTranslations('portal');
   const tj = useTranslations('ustaad.join');
   const source = a.location?.source;
@@ -666,7 +675,7 @@ function ApplicationDetails({ app: a, kind }: { app: ApplicationDetailDto; kind:
         </dl>
       ) : (
         <>
-          {a.businessName ? (
+          {a.businessName && a.businessName !== title ? (
             <p data-user-content className="text-sm font-bold text-ink">
               {a.businessName}
             </p>

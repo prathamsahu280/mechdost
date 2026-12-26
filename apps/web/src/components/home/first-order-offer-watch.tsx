@@ -9,6 +9,7 @@ import { OFFER_OVER_ATTR } from '@/lib/offer-over';
  */
 export function FirstOrderOfferWatch({
   id,
+  surface = 'home',
   offerId,
   readAt,
   endsAt,
@@ -17,6 +18,7 @@ export function FirstOrderOfferWatch({
 }: {
   /** The block's element id. */
   id: string;
+  surface?: 'home' | 'shop' | 'product';
   offerId: string;
   /** When the list behind this page was read (ms), or null. */
   readAt: number | null;
@@ -31,10 +33,7 @@ export function FirstOrderOfferWatch({
     void import('@/lib/first-order-runtime').then((m) => {
       const el = document.getElementById(id);
       if (!stop || !el) return;
-      stop = [
-        m.endOnTime(endsAt, el),
-        m.seenOnce(el, { surface: 'home', state: lastDay ? 'last_day' : 'running' }),
-      ];
+      stop = [m.endOnTime(endsAt, el), m.seenOnce(el, { surface, state: lastDay ? 'last_day' : 'running' })];
       void m.askFirstOrder(locale, el);
       void m.askStillRuns(locale, el, { id: offerId, readAt });
     });
@@ -44,6 +43,6 @@ export function FirstOrderOfferWatch({
       });
       stop = null;
     };
-  }, [id, offerId, readAt, endsAt, lastDay, locale]);
+  }, [id, surface, offerId, readAt, endsAt, lastDay, locale]);
   return null;
 }

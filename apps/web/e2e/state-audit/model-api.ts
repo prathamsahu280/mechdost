@@ -1189,6 +1189,22 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     realApi: true,
   },
 
+  {
+    code: 'API-SHOP-OFFER',
+    page: 'Shop (/shop), real data, the first order offer runs',
+    component:
+      'Offer band with the page title (beside it from 1024 px, under it on a phone): the Ustaad with the tag, name, saving, minimum and last day, one link to the offers page',
+    path: '/shop',
+    scope: '#shop-offer',
+    strategy: 'pairwise',
+    params: [...env, authOutIn],
+    checks: [...BASE_CHECKS, 'axe'],
+    note:
+      API_NOTE +
+      ' Its other states, the cart card (below, reached, empty, over) and the product line are driven in e2e/offer-shop-cart.api.ts.',
+    realApi: true,
+  },
+
   // ─────────────── Home welcome for a new account (founder 2026-12-02, Q-LAND-1) ───────────────
   {
     code: 'API-HOME-WELCOME',
@@ -1695,10 +1711,43 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     realApi: true,
   },
   {
+    code: 'API-ADM-SIDE',
+    page: 'Admin frame → the side menu open, folded to a rail, and a group’s panel (founder 2026-12-26)',
+    component:
+      'The fold button at the top of the side menu; folded: a rail of icons with counts, the open page’s group by colour, the panel beside it, the open part named in the header',
+    path: '/admin/orders',
+    // The side menu (its panel stands in it) and the header, where the open part is named while the menu is folded. What
+    // each state has to show is waited for by `prepare`, so an absent rail or panel cannot pass for a judged one.
+    scope: '[data-scroll="sidebar"], [data-admin-header]',
+    strategy: 'pairwise',
+    params: [
+      { name: 'width', values: [1024, 1280, 1440, 1920] },
+      theme,
+      locale,
+      { name: 'auth', values: ['admin'] },
+      { name: 'side', values: ['open', 'folded', 'panel'] },
+    ],
+    sweep: 8,
+    note: API_NOTE,
+    realApi: true,
+  },
+  {
+    code: 'API-ADM-SETTINGS-HOME',
+    page: 'Admin → Settings without a category: the list of categories, real sign-in',
+    component: 'The categories under their four areas in two columns (one on phones), and the search box',
+    path: '/admin/settings',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [...env, { name: 'auth', values: ['admin'] }],
+    sweep: 6,
+    note: API_NOTE,
+    realApi: true,
+  },
+  {
     code: 'API-ADM-SETTINGS',
     page: 'Admin → Settings, categories, search and the save bar, real sign-in',
     component:
-      'Settings grouped by category (select on phones, tabs, side list), the search box with results or none, an unsaved edit with the sticky save bar, an invalid value, the confirm step for a risky change (cash on delivery off)',
+      'One category at a time (its name opens the others), the search box with results or none, an unsaved edit with the sticky save bar, an invalid value, the confirm step for a risky change (cash on delivery off)',
     path: '/admin/settings?cat=orders',
     scope: 'main',
     strategy: 'pairwise',
@@ -1713,10 +1762,26 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     realApi: true,
   },
   {
+    code: 'API-ADM-SETTINGS-CITY',
+    page: 'Admin → Settings → a category that can differ by city, real sign-in',
+    component:
+      '"Applies to" (all cities, inherited, overridden with its reset) on the rows of Orders and delivery',
+    path: '/admin/settings?cat=orders',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['admin'] },
+      { name: 'city', values: ['all', 'inherited', 'overridden'] },
+    ],
+    sweep: 8,
+    note: API_NOTE,
+    realApi: true,
+  },
+  {
     code: 'API-ADM-COMPANY',
     page: 'Admin → Settings → City values and company details, real sign-in',
-    component:
-      'Settings city picker (all cities, inherited, overridden with reset to inherited) and the company details form (empty, filled, long text, load error)',
+    component: 'The company details form (empty, filled, long text, load error)',
     // Company details are in the "Store and company" category (design 2026-11-24).
     path: '/admin/settings?cat=store',
     scope: 'main',
@@ -1725,7 +1790,6 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       ...env,
       { name: 'auth', values: ['admin'] },
       { name: 'company', values: ['empty', 'filled', 'long', 'error'] },
-      { name: 'city', values: ['all', 'inherited', 'overridden'] },
     ],
     sweep: 12,
     note: API_NOTE,

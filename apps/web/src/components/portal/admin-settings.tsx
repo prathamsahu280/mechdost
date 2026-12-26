@@ -122,7 +122,7 @@ function DemoSettings({ actor }: { actor: string }) {
       : t('settings_err', { min: num(min), max: num(max) });
   };
 
-  const items: SettingItem[] = [
+  const all: SettingItem[] = [
     ...SETTING_FIELDS.map((f): SettingItem => {
       const [min, max] = bounds(f);
       const changed = draft[f.key] !== savedDraft[f.key];
@@ -199,6 +199,16 @@ function DemoSettings({ actor }: { actor: string }) {
       risk: null,
     })),
   ];
+  // As on the real screen: one line only where the saved value is not the default.
+  const items = all.map((item): SettingItem => {
+    const field = SETTING_FIELDS.find((f) => `setting-${f.key}` === item.id);
+    const fallback = field
+      ? String(scaled(field) ? DEFAULT_SETTINGS[field.key] / 100 : DEFAULT_SETTINGS[field.key])
+      : String(item.id !== RULE_ID);
+    if (item.saved === fallback) return item;
+    const value = field ? num(Number(fallback)) : t(fallback === 'true' ? 'notify_on' : 'notify_off');
+    return { ...item, note: help('changedDefault', { value }) };
+  });
 
   function onChange(id: string, value: string) {
     setStatus(null);

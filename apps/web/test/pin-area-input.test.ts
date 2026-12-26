@@ -150,7 +150,7 @@ describe('the keyboard (T) button stays inside the field (founder 2026-12-21: "g
     'utf8',
   );
   it('the button is centred on a box that holds only the input and itself, not the area line below', () => {
-    const box = src.indexOf('<div className="relative">\n        <input');
+    const box = src.indexOf('<div className="relative flex">\n        <input');
     const button = src.indexOf('<Type aria-hidden');
     const close = src.indexOf('</div>', button);
     const areaLine = src.indexOf('data-pin-area');

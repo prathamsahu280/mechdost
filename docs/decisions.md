@@ -1411,6 +1411,17 @@ The founder wanted the launch offer in the strip; it was published and the site 
 - **One height (B):** two lines on phones, one from 760 px, for any text of up to 80 letters. Rejected: a line that scrolls by itself (motion nobody asked for, and half of an offer at any moment) and a cut after one line on phones (it cuts the date off).
 - **Long texts are sentences (B):** over 36 letters no small capitals. Our name leaves the strip on phones, where the logo is right under it: with it, the English default took three lines at 320 px.
 
+## 2026-12-25 – The launch offer on the shop pages and in the cart (founder)
+
+Founder: "Can u make the offer properly branded on the shop or the cart page too, u can research on how popular and successful ecommerce websites do it". Research `docs/research/offer-merchandising.md`, spec 03 "The launch offer on the shop and in the cart".
+
+- **The band stands with the page's title, not above the products (B):** a graphic right above a list is read as its heading or as a filter (Baymard, 43 % of large shops do it wrong). Beside the title it costs no height on a computer.
+- **The offer is named again near the price (B):** 27 % missed an offer that stood in a banner only. One line of text; no badge on the product cards, where "₹100 off" would be untrue for a cheap product.
+- **Whose total has the offer taken off (founder, 2026-12-26):** "the cart shows the full total with ₹100 off at checkout for people who aren't signed in". So: signed in and known to have no order yet = the line "Launch offer −₹100" and the lower total; not signed in, still loading or no answer = the full total and "₹100 off at checkout", in the card and in the summary alike; ordered before = nothing. Before his answer the build showed everybody the lower total.
+- **The look is approved** (founder, 2026-12-26, on the pictures: "the shop and cart pictures look good u can ship that").
+- **Rejected:** a countdown, a sticky bar, a pop-up, a bar that starts part full, "₹100 off" on every card.
+- **Two switches, in Settings and not in Home layout (B):** Home layout orders the sections of the home page; these are other pages.
+
 ## 2026-12-25 – Workshops page: the form is a pop-up and is offered once; one service picker (founder)
 
 Founder, with screenshots of /workshops: "cant we like make it a pop up or something instead of opening a new form below, that looks bland and doesnt give off a good impression"; "and also why is this there twice"; and about the six tiles above "All services": "see again, these two are repetitive and right next to each other". Details: spec 06 "Let MechDost choose is a pop-up" and "One service picker".
@@ -1447,3 +1458,17 @@ Built on `feat/admin-usability-3`; spec 08 "Admin usability, stage 3".
 - **The end of a code means its whole last six characters.** Rejected: any shorter ending, which would read whole tables without a new index. B
 - **Shops and workshops are searched by name over the city index,** the name filtered: they are small tables. A name index waits until they grow. B
 - **A price is changed from the products list in two steps,** through the same component and write as the editor. B
+
+## 2026-12-26 – Admin: the menu folds, one thing at a time (founder)
+
+Founder, looking at Settings at 1280 x 575: "Ok the admin looks better but could still be improved and the sidebar could be like toggleable so we can get more space"
+and "And this page has too much in one man". Spec 08 "Admin usability, stage 2: the menu folds, Settings shows one thing at a time".
+
+- **One button folds the side menu to a rail of icons** (from 1024 px), kept per person, Ctrl+B. B: the parts of a section are named in its header while folded.
+- **Settings without a category is only the list of categories;** one category shows its rows with one sentence each, and the facts behind "More". A default is not
+  announced; a changed value is, in one line. B: "Advanced" groups stay folded; reset exists only for a city's own value, as before.
+
+## 2026-12-26 – The hero texts and the map's first view reach the real site (founder's rule "make them work")
+
+- **From the server, no new client code (B):** the hero is the largest paint. The four texts are plain HTML; the map view is an attribute the server page writes, so no prop passes through the client components.
+- **The two numbers inside public texts travel with the home page's public count (B):** `GET /v1/site/social-proof` already is what that page asks for in the city; `acceptMinutes` and `bulkMinUnits` are optional fields of it, so either side may be older. No other setting is in the answer.

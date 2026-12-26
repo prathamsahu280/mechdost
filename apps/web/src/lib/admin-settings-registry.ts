@@ -14,6 +14,7 @@ import {
   Wrench,
   type LucideIcon,
 } from 'lucide-react';
+import { SETTING_KEYS, isGlobalOnly } from '@mechdost/shared/settings';
 
 /**
  * The categories of Admin → Settings (spec 08 "Settings", design 2026-11-24). One registry: adding a category is one
@@ -139,6 +140,16 @@ export function categoryOfKey(key: string): SettingsCategoryId {
   for (const category of SETTINGS_CATEGORIES)
     if (category.prefixes.some((prefix) => key.startsWith(prefix))) return category.id;
   return 'other';
+}
+
+/** "Applies to" stands on a category only when one of its settings is read per city (founder 2026-12-26). */
+export function canDifferByCity(id: SettingsCategoryId): boolean {
+  return SETTING_KEYS.some((key) => categoryOfKey(key) === id && !isGlobalOnly(key));
+}
+
+/** The category an address opens (`?cat=`); none, or one that is not shown, is the list of categories. */
+export function categoryFor<T extends string>(cat: string | null, visible: readonly T[]): T | null {
+  return visible.find((id) => id === cat) ?? null;
 }
 
 /** Search match: every word of the query appears in the setting's text (case-insensitive, Devanagari-safe). */

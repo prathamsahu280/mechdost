@@ -157,3 +157,21 @@ describe('site motion switches', () => {
     expect(refreshed.length).toBe(before);
   });
 });
+
+describe('where the first order offer is shown (founder 2026-12-25; `@mechdost/shared/offer-spots`)', () => {
+  const spots = async () =>
+    ((await (await ctx.app.request('/v1/offers?city=RPR')).json()) as { spots: unknown }).spots;
+
+  it('travels with the public offers list: on by default, off with the switch, and the website hears of it', async () => {
+    expect(await spots()).toEqual({ shop: true, cart: true });
+    refreshed.length = 0;
+    const off = await ctx.app.request('/v1/admin/settings/catalogue.offer_in_cart', {
+      method: 'PUT',
+      headers: await admin(),
+      body: JSON.stringify({ city: null, value: false, version: null }),
+    });
+    expect(off.status).toBe(200);
+    expect(await spots()).toEqual({ shop: true, cart: false });
+    expect(refreshed).toContainEqual(['catalogue']);
+  });
+});

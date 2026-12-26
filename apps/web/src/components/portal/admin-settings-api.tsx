@@ -13,6 +13,7 @@ import { SETTING_KEYS, isGlobalOnly, isSettingKey, type SettingKey } from '@mech
 import { adminApi } from '@/lib/admin-api';
 import { useAdminCan } from '@/lib/use-admin-permissions';
 import {
+  changedFrom,
   fromInput,
   isNullable,
   settingBounds,
@@ -22,7 +23,7 @@ import {
   type SettingValue,
 } from '@/lib/admin-settings-view';
 import { SETTING_LABEL } from '@/lib/admin-setting-labels';
-import { categoryOfKey, riskOfChange } from '@/lib/admin-settings-registry';
+import { canDifferByCity, categoryOfKey, riskOfChange } from '@/lib/admin-settings-registry';
 import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
 import { track } from '@/lib/analytics';
 import { CityPicker, useScopeCities } from './admin-city-picker';
@@ -191,6 +192,8 @@ const SETTING_HELP = {
   'catalogue.proof_bought_enabled': 'help_catalogue_proof_bought_enabled',
   'catalogue.proof_bought_min': 'help_catalogue_proof_bought_min',
   'cart.count_animation': 'help_cart_count_animation',
+  'catalogue.offer_on_shop_pages': 'help_catalogue_offer_on_shop_pages',
+  'catalogue.offer_in_cart': 'help_catalogue_offer_in_cart',
   'ui.save_tick_animation': 'help_ui_save_tick_animation',
   'garage.vehicle_added_animation': 'help_garage_vehicle_added_animation',
   'catalogue.wishlist_heart_animation': 'help_catalogue_wishlist_heart_animation',
@@ -342,6 +345,12 @@ export function SettingsApi() {
   const known = rows ? knownRows(rows, city) : [];
   const dirtyCount = known.filter((r) => draft[r.key] !== toInput(r.key, scoped(r, city))).length;
 
+  // A city manager works in a city from the start; the picker that used to choose it is not on every view any more.
+  const ownCity = scope && !scope.all ? scope.cities[0]?.code : undefined;
+  useEffect(() => {
+    if (ownCity && city === '') setCity(ownCity);
+  }, [ownCity, city]);
+
   async function onReset(key: SettingKey, version: number) {
     setBusy(true);
     const res = await adminApi(locale, `/admin/settings/${key}/clear`, OkTrue, {
@@ -413,6 +422,7 @@ export function SettingsApi() {
     const parsed = parse(row);
     const dirty = value !== saved;
     const own = row.city;
+    const changed = changedFrom(key, scoped(row, city), row.default);
     const defaultText =
       unit === 'switch'
         ? t(row.default === true ? 'notify_on' : 'notify_off')
@@ -462,12 +472,11 @@ export function SettingsApi() {
             a(isGlobalOnly(key) ? 'badge_global' : 'badge_perCity'),
             a(row.global ? 'badge_custom' : 'badge_default'),
           ],
-      extra: city ? (
-        <p className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-          <span className={own ? 'font-bold text-ink' : 'text-muted'}>
-            {own ? c('set_overridden') : c('set_inherited')}
-          </span>
-          {own ? (
+      // One line, and only when there is something to say: the value is not the default, or this city has its own.
+      note:
+        city && own ? (
+          <>
+            <span>{a('cityDefault', { value: defaultText })}</span>
             <button
               type="button"
               disabled={busy}
@@ -478,9 +487,11 @@ export function SettingsApi() {
             >
               {c('set_resetRow')}
             </button>
-          ) : null}
-        </p>
-      ) : undefined,
+          </>
+        ) : changed ? (
+          a('changedDefault', { value: defaultText })
+        ) : undefined,
+      extra: city ? <p>{own ? c('set_overridden') : c('set_inherited')}</p> : undefined,
       risk: parsed.ok ? riskOfChange(key, scoped(row, city), parsed.value) : null,
     };
   });
@@ -541,6 +552,14 @@ export function SettingsApi() {
             </p>
           ) : null
         }
+        scopeFor={(category) => {
+          const chosen = city !== '' && scope?.all === true;
+          return category ? canDifferByCity(category) || chosen : chosen;
+        }}
+        onView={(category) => {
+          // "Applies to" is gone where nothing differs by city; with nothing unsaved the choice goes with it.
+          if (city && scope?.all && dirtyCount === 0 && !(category && canDifferByCity(category))) setCity('');
+        }}
         items={items}
         panels={panels}
         placeholder={

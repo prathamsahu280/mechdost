@@ -47,3 +47,9 @@ export const ANNOUNCEMENT_KEYS = CONTENT_KEYS.filter(
   (k): k is 'announcement.orders' | 'announcement.workshops' => k.startsWith('announcement.'),
 );
 export type PublishedAnnouncement = Partial<Record<(typeof ANNOUNCEMENT_KEYS)[number], string>>;
+
+/** The four texts of the top picture on the home page. */
+export const HERO_KEYS = CONTENT_KEYS.filter(
+  (k): k is 'hero.eyebrow' | 'hero.titleLine1' | 'hero.titleLine2' | 'hero.lead' => k.startsWith('hero.'),
+);
+export type PublishedHero = Partial<Record<(typeof HERO_KEYS)[number], string>>;

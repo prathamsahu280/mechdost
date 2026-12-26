@@ -12,7 +12,7 @@ import { ApplicationPage } from '@mechdost/shared/partner-api';
 import type { Mock } from '../state-audit/api-mode/mock-api.ts';
 import { LAPTOP } from '../state-audit/fit.ts';
 import { quietAdmin, QUIET_ROW } from './admin-quiet.ts';
-import { BOX_AT, measure, onLaptop, setTheme, shoot, SHOTS, TEXTS } from './admin-laptop.ts';
+import { BOX_AT, measure, onLaptop, setTheme, shoot, SHOTS, TEXTS, widerLetters } from './admin-laptop.ts';
 import type { Opening } from './open.ts';
 import { expect, test } from './open.ts';
 
@@ -426,15 +426,280 @@ test.describe('the header', () => {
     await expect(tab('emails')).not.toHaveAttribute('aria-current', 'true');
   });
 
-  test('Settings opens on its categories; who may open the network is asked in the network', async ({
+  test('who may open the network is asked in the network, not in Settings', async ({ page, open }) => {
+    await open({ role: 'admin', path: '/admin/settings', row: 'API-ADM-SETTINGS', state: { edit: 'clean' } });
+    await expect(page.locator('input[name="ustaad-access"]')).toHaveCount(0);
+  });
+});
+
+/** Founder 2026-12-26: "the sidebar could be like toggleable so we can get more space". */
+test.describe('the side menu folds', () => {
+  const home: Opening = { role: 'admin', path: '/admin', row: QUIET_ROW };
+  const fold = (page: Page) => page.locator('[data-side-fold]');
+  const content = async (page: Page) => {
+    const box = await page.locator('[data-portal-section]').boundingBox();
+    if (!box) throw new Error('no section');
+    return box;
+  };
+  const sideways = (page: Page) =>
+    page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
+  for (const locale of ['en', 'hi'] as const)
+    test(`/${locale}: one button folds it to a rail and opens it again; the content takes the width`, async ({
+      page,
+      open,
+    }) => {
+      test.skip(!onLaptop(), 'phones have no side menu');
+      await open({ ...home, own: quietAdmin(), locale });
+      const t = TEXTS[locale].adminShell;
+      await expect(fold(page)).toHaveAccessibleName(t.sideMenu);
+      await expect(fold(page)).toHaveAttribute('aria-expanded', 'true');
+      const wide = await content(page);
+      await fold(page).click();
+      await expect(fold(page)).toHaveAttribute('aria-expanded', 'false');
+      await expect(fold(page)).toBeFocused();
+      await expect(page.locator('[data-side-rail]')).toBeVisible();
+      const narrow = await content(page);
+      expect(narrow.width - wide.width).toBeGreaterThan(200);
+      expect((await page.locator('[data-scroll="sidebar"]').boundingBox())?.width).toBeLessThanOrEqual(64);
+      expect(await sideways(page)).toBeLessThanOrEqual(0);
+      const axe = await new AxeBuilder({ page }).include('[data-admin-shell]').analyze();
+      expect(axe.violations.map((v) => v.id)).toEqual([]);
+      await fold(page).click();
+      expect((await content(page)).width).toBe(wide.width);
+      expect(await sideways(page)).toBeLessThanOrEqual(0);
+    });
+
+  test('the choice stays, and nothing jumps on load', async ({ page, open }) => {
+    test.skip(!onLaptop(), 'phones have no side menu');
+    // Every width the side column ever has, from the frame it appears in.
+    await page.addInitScript(() => {
+      const seen: number[] = [];
+      Object.assign(window, { sideWidths: seen });
+      const look = () => {
+        const side = document.querySelector('[data-scroll="sidebar"]');
+        if (side) seen.push(Math.round(side.getBoundingClientRect().width));
+      };
+      new MutationObserver(look).observe(document, { childList: true, subtree: true, attributes: true });
+    });
+    await open({ ...home, own: quietAdmin() });
+    await page.keyboard.press('Control+b');
+    await expect(fold(page)).toHaveAttribute('aria-expanded', 'false');
+    await page.reload();
+    await expect(fold(page)).toHaveAttribute('aria-expanded', 'false');
+    const widths = await page.evaluate(() => (window as unknown as { sideWidths: number[] }).sideWidths);
+    expect(widths.length).toBeGreaterThan(0);
+    expect(Math.max(...widths)).toBeLessThanOrEqual(64);
+  });
+
+  test('a group opens a panel beside the rail: by keyboard, one at a time, Escape gives the focus back', async ({
     page,
     open,
   }) => {
+    test.skip(!onLaptop(), 'phones have no side menu');
+    await open({ ...home, own: quietAdmin() });
+    await page.keyboard.press('Control+b');
+    const group = (id: string) => page.locator(`[data-rail-group="${id}"] > span > button`);
+    const panel = page.locator('[data-rail-panel]');
+    await group('b_operate').focus();
+    await page.keyboard.press('Enter');
+    await expect(panel).toBeVisible();
+    await expect(group('b_operate')).toHaveAttribute('aria-expanded', 'true');
+    await expect(panel.getByRole('link').first()).toBeFocused();
+    const box = await panel.boundingBox();
+    expect((box?.y ?? 0) + (box?.height ?? 9_999)).toBeLessThanOrEqual(575);
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await expect(group('b_operate')).toBeFocused();
+    await group('b_operate').click();
+    await group('b_system').click();
+    await expect(panel).toHaveCount(1);
+    await page.locator('[data-admin-header] h2').click();
+    await expect(panel).toHaveCount(0);
+    await group('b_system').click();
+    await panel.locator('a[href="/admin/settings"]').click();
+    await expect(page).toHaveURL(/\/admin\/settings$/);
+    await expect(panel).toHaveCount(0);
+    // The open page's group is marked by colour.
+    await expect(group('b_system')).toHaveAttribute('data-current', 'true');
+  });
+
+  test('Ctrl+B is left alone while typing', async ({ page, open }) => {
+    test.skip(!onLaptop(), 'phones have no side menu');
     await open({ role: 'admin', path: '/admin/settings', row: 'API-ADM-SETTINGS', state: { edit: 'clean' } });
-    await expect(page.locator('input[name="ustaad-access"]')).toHaveCount(0);
-    if (!onLaptop()) return;
-    const nav = await page.getByRole('navigation', { name: en.adminSettings.nav_label }).boundingBox();
-    expect(nav?.y ?? 9_999).toBeLessThan(240);
+    await page.getByRole('searchbox').focus();
+    await page.keyboard.press('Control+b');
+    await expect(fold(page)).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('folded, the part of a section is named in its header and another one is a press away', async ({
+    page,
+    open,
+  }) => {
+    test.skip(!onLaptop(), 'phones have no side menu');
+    await open({ role: 'admin', path: '/admin/orders', row: 'API-ADM-QUEUE', state: { queue: 'both' } });
+    await fold(page).click();
+    const header = page.locator('[data-admin-header]');
+    // The rail's panel lists sections only; the parts are behind the name in the header.
+    await page.locator('[data-rail-group="b_operate"] button').click();
+    const parts = page.locator('[data-rail-panel]').getByRole('list', { name: en.adminShell.onThisPage });
+    await expect(page.locator('[data-rail-panel]')).toBeVisible();
+    await expect(parts).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await header.getByRole('button', { name: new RegExp(en.adminShell.onThisPage) }).click();
+    await expect(page.getByRole('menuitem').first()).toBeFocused();
+    await page.keyboard.press('Escape');
+    expect((await measure(page)).box).toBeLessThanOrEqual(BOX_AT);
+  });
+
+  test('folded at 1280 × 575, every part of Orders is one press away in the header', async ({
+    page,
+    open,
+  }) => {
+    test.skip(!onLaptop(), 'phones have no side menu');
+    await open({ role: 'admin', path: '/admin/orders', row: 'API-ADM-QUEUE', state: { queue: 'both' } });
+    await fold(page).click();
+    const header = page.locator('[data-admin-header]');
+    // The button's name is the open part and then what the choice is.
+    const switcher = header.getByRole('button', { name: new RegExp(en.adminShell.onThisPage) });
+    const openPart = async () =>
+      ((await switcher.getAttribute('aria-label')) ?? '').replace(`. ${en.adminShell.onThisPage}`, '');
+    const plain = (name: string) => name.replace(/ \(\d+\)$/, '');
+    const first = await openPart();
+    await switcher.click();
+    const others = (await page.getByRole('menuitem').allInnerTexts()).map((x) => plain(x.trim()));
+    await page.keyboard.press('Escape');
+    expect(others.length).toBeGreaterThanOrEqual(6);
+    for (const name of [...others, first]) {
+      await switcher.click();
+      await page.getByRole('menuitem', { name }).first().click();
+      await expect.poll(openPart, { message: name }).toBe(name);
+    }
+    process.stdout.write(
+      `[parts] ${String(others.length + 1)} of Orders reached: ${[first, ...others].join(' | ')}\n`,
+    );
+  });
+
+  for (const width of [1024, 1280])
+    test(`/hi at ${String(width)} × 575: every group's panel stands whole under the top bar`, async ({
+      page,
+      open,
+    }) => {
+      test.skip(!onLaptop(), 'phones have no side menu');
+      await page.setViewportSize({ width, height: 575 });
+      await open({
+        role: 'admin',
+        path: '/admin/orders',
+        row: 'API-ADM-QUEUE',
+        state: { queue: 'both' },
+        locale: 'hi',
+      });
+      await fold(page).click();
+      const groups = page.locator('[data-rail-group]');
+      const panel = page.locator('[data-rail-panel]');
+      const bar = await page.locator('header').first().boundingBox();
+      const count = await groups.count();
+      expect(count).toBeGreaterThan(1);
+      for (let i = 0; i < count; i += 1) {
+        await groups.nth(i).locator('button').first().click();
+        await expect(panel).toBeVisible();
+        const at = await panel.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          return { top: r.top, bottom: r.bottom, hidden: el.scrollHeight - el.clientHeight };
+        });
+        process.stdout.write(`[panel] hi ${String(width)} group ${String(i)}: ${JSON.stringify(at)}\n`);
+        expect(at.top).toBeGreaterThanOrEqual((bar?.y ?? 0) + (bar?.height ?? 0));
+        expect(at.bottom).toBeLessThanOrEqual(575);
+        expect(at.hidden).toBeLessThanOrEqual(0);
+        await page.keyboard.press('Escape');
+        await expect(panel).toBeHidden();
+      }
+    });
+});
+
+/** Founder 2026-12-26, of the Settings page: "this page has too much in one". */
+test.describe('Settings shows one thing at a time', () => {
+  const settings = (path: string, locale: 'en' | 'hi' = 'en'): Opening => ({
+    role: 'admin',
+    path,
+    row: 'API-ADM-SETTINGS',
+    state: { edit: 'clean' },
+    locale,
+  });
+  const rows = (page: Page) => page.locator('[data-setting-row]');
+  const top = async (page: Page) => (await rows(page).first().boundingBox())?.y ?? 9_999;
+
+  for (const locale of ['en', 'hi'] as const)
+    test(`/${locale}: the list of categories, then one category and back`, async ({ page, open }) => {
+      await open(settings('/admin/settings', locale));
+      const t = TEXTS[locale].adminSettings;
+      const list = page.getByRole('navigation', { name: t.nav_label });
+      await expect(list).toBeVisible();
+      await expect(rows(page)).toHaveCount(0);
+      await expect(page.locator('#settings-city')).toHaveCount(0);
+      if (onLaptop()) {
+        const box = await list.boundingBox();
+        expect((box?.y ?? 0) + (box?.height ?? 9_999)).toBeLessThanOrEqual(575);
+      }
+      await list.locator('[data-settings-category="store"]').click();
+      await expect(page).toHaveURL(/\?cat=store$/);
+      await expect(list).toHaveCount(0);
+      await expect(page.locator('[data-settings-switch] button')).toBeFocused();
+      await expect(page.locator('#settings-city')).toHaveCount(0);
+      // At the default nothing is said about the default.
+      await expect(rows(page).first()).toBeVisible();
+      await expect(rows(page).first().getByText(t.badge_default)).toBeHidden();
+      if (onLaptop()) {
+        expect(await top(page)).toBeLessThanOrEqual(178);
+        await widerLetters(page, true);
+        expect(await top(page)).toBeLessThanOrEqual(194);
+        await widerLetters(page, false);
+      }
+      await rows(page).first().getByRole('button', { name: t.more }).click();
+      await expect(rows(page).first().getByText(t.badge_default)).toBeVisible();
+      const axe = await new AxeBuilder({ page }).include('[data-admin-shell]').analyze();
+      expect(axe.violations.map((v) => v.id)).toEqual([]);
+      await page.locator('[data-settings-top] a').click();
+      await expect(list).toBeVisible();
+      await expect(list.locator('[data-settings-category="store"]')).toBeFocused();
+      await page.goBack();
+      await expect(page).toHaveURL(/\?cat=store$/);
+    });
+
+  test('the category’s name opens the others, and "Applies to" stands where a city can differ', async ({
+    page,
+    open,
+  }) => {
+    await open(settings('/admin/settings?cat=store'));
+    await page.locator('[data-settings-switch] button').click();
+    await page.getByRole('menuitem', { name: en.adminSettings.cat_orders }).click();
+    await expect(page).toHaveURL(/\?cat=orders$/);
+    await expect(page.locator('#settings-city')).toBeVisible();
+    if (onLaptop()) expect(await top(page)).toBeLessThanOrEqual(178);
+  });
+
+  test('a value of its own is one line with the default and the way back to it', async ({ page, open }) => {
+    await open({ ...settings('/admin/settings?cat=orders'), state: { edit: 'clean', city: 'overridden' } });
+    const line = (text: string) => rows(page).filter({ hasText: text.split('{value}')[0] ?? text });
+    await expect(line(en.adminSettings.cityDefault)).toHaveCount(0);
+    await page.locator('#settings-city').selectOption('RPR');
+    const own = line(en.adminSettings.cityDefault);
+    await expect(own.first()).toBeVisible();
+    await expect(own.first().getByRole('button', { name: en.adminTier2.set_resetRow })).toBeVisible();
+  });
+
+  test('a link to one setting opens its category, also inside a folded group', async ({ page, open }) => {
+    await open(settings('/admin/settings#api-setting-api.signed_in_per_minute'));
+    await expect(page).toHaveURL(/\?cat=limits#api-setting-api\.signed_in_per_minute$/);
+    await expect(page.locator('[id="api-setting-api.signed_in_per_minute"]')).toBeFocused();
+  });
+
+  test('searching from the list finds across the categories and names each', async ({ page, open }) => {
+    await open(settings('/admin/settings'));
+    await page.getByRole('searchbox').fill('delivery');
+    await expect(page.getByRole('heading', { name: en.adminSettings.cat_orders })).toBeVisible();
+    await expect(page.getByRole('heading', { name: en.adminSettings.cat_payments })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: en.adminSettings.nav_label })).toHaveCount(0);
   });
 });
 

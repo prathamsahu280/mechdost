@@ -123,7 +123,7 @@ const GUEST: readonly HindiPage[] = [
   guest('/partners/apply/garage', 'आप मालिक हैं या मैनेजर।'),
   guest('/partners/apply/mechanic', 'आपके अनुभव के साल और आप कितनी दूर तक जा सकते हैं (2, 5, 10 या 20 km)।'),
   guest('/partners/apply/delivery_agent', 'अभी कोई दस्तावेज़ नहीं।'),
-  guest('/partners/status', 'फ़ोन नंबर'),
+  guest('/partners/status', 'जिससे आपने आवेदन किया था'),
   guest('/partners/invite/not-a-real-invite', /लिंक/, { own: [answer.missing(/^\/partner-invites\//)] }),
   guest('/partners/delivery-invite/0000000000000000000000000000000000000000', /लिंक/, {
     own: [answer.missing(/^\/delivery-invites\//)],
@@ -592,6 +592,7 @@ const ADMIN: readonly HindiPage[] = [
   admin('coupons', 'API-ADM-COUPONS', 'AUDIT10', { coupons: 'few', form: 'closed', usage: 'closed' }),
   admin('content', 'API-ADM-CONTENT', 'होम पेज की हेडलाइन', { content: 'default' }),
   admin('layout', 'API-ADM-LAYOUT', 'आपका ऑर्डर आप तक कैसे पहुँचता है', { layout: 'custom' }),
+  admin('settings', 'API-ADM-SETTINGS-HOME', 'नई दुकानें, आमंत्रण'),
   admin('settings?cat=orders', 'API-ADM-SETTINGS', 'ऑर्डर और डिलीवरी', { edit: 'clean' }),
   admin('notifications', 'API-NAV-ADMIN', 'ऑर्डर पक्का हुआ'),
   admin('notifications', 'API-NAV-ADMIN', 'ऑर्डर पक्का हुआ', {}, { as: 'the menu open', act: openMenu }),

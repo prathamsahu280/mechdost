@@ -219,7 +219,7 @@ Every control that opens a WhatsApp chat with MechDost says what it is for: "Con
 
 ### Settings workbench (2026-11-24)
 
-Admin → Settings uses one pattern for any long settings page: a select (phones), pill tabs (tablet) or a side list (>= 1200 px) of categories; a search box; one white card per category holding divided rows (label 15 px bold, one-line help `text-sm text-muted`, range/default 12 px, small `bg-pill` tags, control on the right from 760 px and below the text on phones); a sticky save bar (card with `shadow-float`, above the mobile tab bar) with the unsaved count, Discard and the single primary button. Controls: number input in a bordered group with the unit inside it (min 44 px high), the shared `Switch` (`components/ui/switch.tsx`, the 2026-11-03 switch above), a native `<dialog>` for the one confirm step. No new colours, fonts or radii. New settings categories are registry entries, not new layout.
+Admin → Settings uses one pattern for any long settings page: a select (phones), pill tabs (tablet) or a side list (>= 1200 px) of categories; a search box; one white card per category holding divided rows (label 15 px bold, help `text-sm text-muted` of two lines at most with "More" for the rest, range/default 12 px, small `bg-pill` tags, control on the right from 760 px and below the text on phones); a sticky save bar (card with `shadow-float`, above the mobile tab bar) with the unsaved count, Discard and the single primary button. Controls: number input in a bordered group with the unit inside it (min 44 px high), the shared `Switch` (`components/ui/switch.tsx`, the 2026-11-03 switch above), a native `<dialog>` for the one confirm step. No new colours, fonts or radii. New settings categories are registry entries, not new layout.
 
 ### Roadside promotion (2026-11-24, user: "really hard to find")
 
@@ -690,6 +690,8 @@ Six 1200 x 628 PNG pictures (`apps/web/public/wa/welcome/`): `key` (customers), 
 
 The home block of the launch offer follows the WhatsApp designs the founder picked ("I like the A and D"): flat, thick, like a sticker. Navy ground with a thick yellow lower edge, the Ustaad with the price tag on his moustache, the coupon's name in yellow with a solid orange shade, the last day on a yellow sticker, a button on a darker edge. Its yellow, the yellow's shade and the burnt orange are the tokens `--color-campaign` `#ffc233`, `--color-campaign-shade` `#e09a10` and `--color-campaign-burnt` `#b8390f`: for a campaign only, no other screen uses them without a decision. Contrast: navy on yellow 10:1, burnt orange on yellow 3.6:1 (large bold letters only, 19 px and more).
 
+**In small places (2026-12-25, shop pages and cart):** `.offer-panel` (navy, 5 px yellow lower edge, tile corners), `.offer-chip` (the offer's name in navy on yellow, corners as an input, wherever its money is named), `.offer-bar` (the way to the minimum: yellow in a white 2 px frame; its width moves only when motion is allowed, never on load). The picture is `UstaadTagSmall`: the tag says the amount and "OFF" only, readable from 88 px. The shop's band is one slim row (58 px) under 1280 px and the taller one with the underlined conditions from there. In the slim row the picture is 72 px wide under 380 px and leaves under 340 px, so the words stay in three lines. The one button of the page keeps the accent colour; the offer never has a button of its own there.
+
 ## Form in a pop-up (2026-12-25: "Let MechDost choose")
 
 `components/workshops/choose-dialog.tsx` is the pattern for a customer form that opens over a page. Existing tokens only.
@@ -703,3 +705,9 @@ The home block of the launch offer follows the WhatsApp designs the founder pick
 **Chips that scroll sideways** (`.chip-row`): on phones the right edge fades over 40 px so the row reads as going on; the last chip clears the fade. From 760 px they wrap and nothing fades.
 
 **A checklist without ticks** ("Finish your listing"): numbered circles and a word. Done = `accent-soft` fill and "Done", next = `ink` fill with `surface` figures (so it shows in the dark theme) and bold text, with us = `warning-bg` and "With MechDost", later = outline and muted text, its word for screen readers only.
+
+**Folded side menu and calm Settings (2026-12-26, spec 08).** Rail: 44 px column, 44 px square icon buttons (20 px icons), count as a 10 px number on the warning
+tint at the top right, the open page's group in accent-soft fill (colour, never a tick); names in a small tooltip to the right. Panel: 256 px, surface, float shadow,
+fades in over 150 ms (not with reduced motion). A title that switches (category, page part) is the name with a chevron. Settings list: one card, four areas in two
+columns, rows of at least 44 px (name 14 px bold, sentence 13/18 muted). Setting row: 12 px above and below, name 15 px bold, one sentence 14 px muted with a "More"
+link (12 px, 24 px target), control on the right from 760 px. No new colour, font or radius.

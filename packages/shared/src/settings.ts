@@ -484,6 +484,9 @@ export const OPERATIONAL_SETTINGS = {
    * number changes at once, as before.
    */
   'cart.count_animation': { kind: 'boolean', default: true, globalOnly: true },
+  // Where the running first order offer is shown besides the home page (founder 2026-12-25; `offer-spots.ts`).
+  'catalogue.offer_on_shop_pages': { kind: 'boolean', default: true, globalOnly: true },
+  'catalogue.offer_in_cart': { kind: 'boolean', default: true, globalOnly: true },
   /*
    * Small touches 4A (founder pick 2026-12-04; also in `motion-switches.ts`): everyday Save buttons turn into a tick and
    * "Saved" for 2 s after a successful save. Off: the plain buttons as before.

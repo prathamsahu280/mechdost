@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { matchesRoadsideIntent } from '@mechdost/shared/roadside-intent';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { ProductCard } from '@/components/catalogue/product-card';
+import { OfferBand } from '@/components/offers/offer-spots';
 import { ShopBrowser, type DemoListing, type ServerListing } from '@/components/catalogue/shop-browser';
 import type { SegmentChip } from '@/components/catalogue/segment-chips';
 import { ClientMessages } from '@/components/ui/client-messages';
@@ -39,6 +40,7 @@ import { RoadsideCard } from '@/components/roadside/roadside-promo';
 import { RecentlyViewedLazy } from '@/components/personalisation/recently-viewed-lazy';
 import { recentLabels } from '@/lib/recent-labels';
 import { publishedRoadside } from '@/lib/site-config-content';
+import { offerForSpot } from '@/lib/offers-source';
 
 type Search = Promise<{
   q?: string | string[];
@@ -223,13 +225,17 @@ export default async function ShopPage({ searchParams }: Props) {
   const c = await getTranslations('catalogue');
   const roadside = await publishedRoadside();
   const recent = await recentLabels();
+  const offer = await offerForSpot('shop', locale === 'hi' ? 'hi' : 'en');
 
   return (
     // data-launcher-compact: from 640 px the "Ask MechDost" pill is the round 48 px button here, so it never rests on
     // the grid's last card at the first view (founder 2026-12-03, Q-LAUNCH-1 B; globals.css).
     <Container className="py-10 tab:py-14">
       <div data-launcher-compact hidden />
-      <PageIntro eyebrow={t('eyebrow')} line1={t('titleLine1')} line2={t('titleLine2')} lead={t('lead')} />
+      <div className={offer ? 'offer-beside' : undefined}>
+        <PageIntro eyebrow={t('eyebrow')} line1={t('titleLine1')} line2={t('titleLine2')} lead={t('lead')} />
+        {offer ? <OfferBand {...offer} className="mt-3 nav:mt-0" /> : null}
+      </div>
       <ClientMessages namespaces={['catalogue', 'categories', 'product', 'pages', 'segments']}>
         <ShopBrowser
           basePath={localePath('/shop', locale)}

@@ -1,20 +1,23 @@
 'use client';
 
-import { Search } from 'lucide-react';
+import { ChevronLeft, Search } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Switch } from '@/components/ui/switch';
 import { useHashId } from '@/lib/admin-hash-target';
+import { helpParts } from '@/lib/admin-settings-view';
 import { track } from '@/lib/analytics';
 import {
   SETTINGS_CATEGORIES,
+  categoryFor,
   matchesQuery,
   type RiskReason,
   type SettingsCategory,
   type SettingsCategoryId,
 } from '@/lib/admin-settings-registry';
 import { SettingsCards } from './admin-ia/settings-cards';
+import { TitleSwitch } from './admin-ia/title-switch';
 import { PortalNavLink } from './portal-nav-link';
 import { SETTINGS_AREAS } from './admin-ia/trees';
 import { portalPrimary, portalQuiet } from './portal-styles';
@@ -50,10 +53,12 @@ export interface SettingItem {
   error?: string;
   /** Shown in an empty number input (a setting that may be left empty). */
   placeholder?: string;
-  /** Small tag beside the hint: "Same in every city", "Custom value". */
+  /** Small tag beside the hint: "Same in every city", "Custom value". Behind "More". */
   badges?: readonly string[];
-  /** Extra row content (the city override line with its reset button). */
+  /** More of the same, behind "More" (where a city's value comes from). */
   extra?: ReactNode;
+  /** The one line under the help, only when the saved value is not the default ("Changed, default: Off"), with its reset. */
+  note?: ReactNode;
   /** Set when saving this edit needs a second look (computed by the editor from the typed value). */
   risk?: RiskReason | null;
 }
@@ -78,6 +83,10 @@ export interface WorkbenchProps {
   toolbar?: ReactNode;
   /** What the values apply to (all cities or one), beside the search. */
   scope?: ReactNode;
+  /** Whether the choice of `scope` stands on this view (null = the list of categories). */
+  scopeFor?: (category: SettingsCategoryId | null) => boolean;
+  /** The person went to another view themselves. */
+  onView?: (category: SettingsCategoryId | null) => void;
   headerActions?: ReactNode;
   items: readonly SettingItem[];
   panels: readonly SettingsPanel[];
@@ -100,7 +109,7 @@ export interface WorkbenchProps {
   readOnlyNote?: string;
 }
 
-type Via = 'list' | 'select' | 'search';
+type Via = 'list' | 'select';
 
 export function SettingsWorkbench(props: WorkbenchProps) {
   const { items, panels, onChange, onSave, onDiscard, busy, status, focusRequest } = props;
@@ -109,7 +118,6 @@ export function SettingsWorkbench(props: WorkbenchProps) {
   const locale = useLocale();
   const prefix = locale === 'hi' ? '/hi' : '';
   const baseId = useId();
-  const shell = useTranslations('adminShell');
 
   const visible = useMemo(
     () =>
@@ -118,24 +126,23 @@ export function SettingsWorkbench(props: WorkbenchProps) {
       ),
     [items, panels],
   );
-  const [chosen, setChosen] = useState<SettingsCategoryId | null>(null);
   const [query, setQuery] = useState('');
   const [pendingFocus, setPendingFocus] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const root = useRef<HTMLElement>(null);
 
-  // `?cat=orders` opens that category once it exists (the API's settings arrive after the first paint), and again when the
-  // search names another one while Settings is open.
-  const wantedCat = useSearchParams().get('cat');
-  const deepLink = useRef<string | null>(null);
+  // The address says where one is (`?cat=orders`; without it the list of categories): a link, the header search, Back and
+  // a refresh all land the same way.
+  const cat = useSearchParams().get('cat');
+  const loading = Boolean(props.placeholder);
+  const activeId = categoryFor(
+    cat,
+    (loading ? SETTINGS_CATEGORIES : visible).map((c) => c.id),
+  );
+  const active = SETTINGS_CATEGORIES.find((c) => c.id === activeId);
   useEffect(() => {
-    if (wantedCat === null || deepLink.current === wantedCat) return;
-    const found = visible.find((c) => c.id === wantedCat);
-    if (found) {
-      deepLink.current = wantedCat;
-      setQuery('');
-      setChosen(found.id);
-    }
-  }, [visible, wantedCat]);
+    setQuery('');
+  }, [cat]);
 
   // The header search links to one setting (`#api-setting-<key>`, founder 2026-12-06): open its category once the
   // settings have loaded; the admin frame then scrolls to it (`useHashTarget`).
@@ -146,18 +153,16 @@ export function SettingsWorkbench(props: WorkbenchProps) {
     const item = items.find((i) => i.id === wantedHash.id);
     if (!item) return;
     hashDone.current = wantedHash;
-    deepLink.current = item.category;
     setQuery('');
-    setChosen(item.category);
-  }, [wantedHash, items]);
+    if (item.category !== activeId) window.history.replaceState(null, '', `?cat=${item.category}#${item.id}`);
+  }, [wantedHash, items, activeId]);
 
-  const active = visible.find((c) => c.id === chosen)?.id ?? visible[0]?.id ?? null;
   const searching = query.trim() !== '';
 
   const matchItem = (i: SettingItem) => matchesQuery(`${i.label} ${i.help} ${i.hint} ${i.id}`, query);
   const matchPanel = (x: SettingsPanel) => matchesQuery(`${x.title} ${x.help}`, query);
-  const shownItems = searching ? items.filter(matchItem) : items.filter((i) => i.category === active);
-  const shownPanels = searching ? panels.filter(matchPanel) : panels.filter((x) => x.category === active);
+  const shownItems = searching ? items.filter(matchItem) : items.filter((i) => i.category === activeId);
+  const shownPanels = searching ? panels.filter(matchPanel) : panels.filter((x) => x.category === activeId);
   const resultCount = shownItems.length + shownPanels.length;
 
   const dirty = items.filter((i) => i.value !== i.saved);
@@ -182,9 +187,6 @@ export function SettingsWorkbench(props: WorkbenchProps) {
   const barOpen = !props.readOnly && (dirty.length > 0 || busy || flash);
   const risky = dirty.filter((i) => i.risk);
   const dirtyIn = (c: SettingsCategoryId) => dirty.filter((i) => i.category === c).length;
-  const hits = (c: SettingsCategoryId) =>
-    items.filter((i) => i.category === c && matchItem(i)).length +
-    panels.filter((x) => x.category === c && matchPanel(x)).length;
 
   // Search usage, counted once the person pauses typing (never the words).
   useEffect(() => {
@@ -216,7 +218,7 @@ export function SettingsWorkbench(props: WorkbenchProps) {
     const item = items.find((i) => i.id === focusRequest.id);
     if (!item) return;
     setQuery('');
-    setChosen(item.category);
+    if (item.category !== activeId) window.history.replaceState(null, '', `?cat=${item.category}`);
     setPendingFocus(item.id);
     // Only a new request moves focus, not every change of the items.
   }, [focusRequest]);
@@ -227,19 +229,30 @@ export function SettingsWorkbench(props: WorkbenchProps) {
       el.focus();
       setPendingFocus(null);
     }
-  }, [pendingFocus, active, query]);
+  }, [pendingFocus, activeId, query]);
 
-  function pick(id: SettingsCategoryId, via: Via) {
-    deepLink.current = id;
+  // Choosing is where the focus goes too: into the category, and back to its row in the list.
+  const landOn = useRef<string | null>(null);
+  useEffect(() => {
+    const selector = landOn.current;
+    if (!selector) return;
+    landOn.current = null;
+    root.current?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
+  }, [activeId]);
+
+  /**
+   * From the list a category is a step (Back returns to the list); between categories the address is replaced, so Back does
+   * not walk through every one that was looked at.
+   */
+  function go(id: SettingsCategoryId | null, how: 'push' | 'replace', via?: Via) {
     setQuery('');
-    setChosen(id);
-    // The address keeps the category (a refresh or a shared link opens it) without a navigation.
-    try {
-      window.history.replaceState(null, '', `?cat=${id}`);
-    } catch {
-      // The address bar is a convenience only.
-    }
-    track('admin_settings_nav', { category: id, via });
+    props.onView?.(id);
+    landOn.current = id ? '[data-settings-switch] button' : `[data-settings-category="${activeId ?? ''}"]`;
+    const url = id ? `?cat=${id}` : window.location.pathname;
+    if (how === 'push') window.history.pushState(null, '', url);
+    else window.history.replaceState(null, '', url);
+    window.scrollTo(0, 0);
+    if (id && via) track('admin_settings_nav', { category: id, via });
   }
 
   function requestSave() {
@@ -249,7 +262,7 @@ export function SettingsWorkbench(props: WorkbenchProps) {
   }
 
   return (
-    <section aria-labelledby={`${baseId}-title`} className="space-y-4">
+    <section ref={root} aria-labelledby={`${baseId}-title`} className="space-y-1">
       <div className="sr-only">
         <h2 id={`${baseId}-title`}>{props.title}</h2>
         <p>{props.lead}</p>
@@ -257,134 +270,94 @@ export function SettingsWorkbench(props: WorkbenchProps) {
       {props.headerActions}
       {props.toolbar}
 
-      <div className="grid gap-4">
-        <div className="min-w-0 space-y-3">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            {props.scope}
-            <label htmlFor={`${baseId}-search`} className="sr-only">
-              {t('search_label')}
-            </label>
-            <div className="relative min-w-0 flex-1 basis-56">
-              <Search
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted"
-              />
-              <input
-                id={`${baseId}-search`}
-                type="search"
-                value={query}
-                autoComplete="off"
-                spellCheck={false}
-                placeholder={t('search_placeholder')}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                }}
-                className="min-h-11 w-full rounded-input border border-input-border bg-surface pr-3 pl-10 text-[15px] text-ink placeholder:text-muted"
-              />
-            </div>
-          </div>
-
-          <div className="tab:hidden">
-            <label htmlFor={`${baseId}-cat`} className="sr-only">
-              {t('nav_select')}
-            </label>
-            <select
-              id={`${baseId}-cat`}
-              value={searching ? '' : (active ?? '')}
-              onChange={(e) => {
-                const id = visible.find((c) => c.id === e.target.value)?.id;
-                if (id) pick(id, 'select');
+      {/* One row: the way back, where one is, what it applies to and the search. */}
+      <div data-settings-top className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        {active ? (
+          <>
+            <a
+              href={`${prefix}/admin/settings`}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+                e.preventDefault();
+                go(null, 'push');
               }}
-              className="min-h-11 w-full rounded-input border border-input-border bg-surface px-3 text-[15px] font-bold text-ink"
+              className="press inline-flex min-h-11 items-center gap-1 rounded-button pr-2 text-sm font-bold text-accent-soft-text hover:underline focus-visible:outline-3 focus-visible:outline-focus"
             >
-              {searching ? <option value="">{t('search_results', { count: resultCount })}</option> : null}
-              {visible.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {t(`cat_${c.id}`)}
-                  {dirtyIn(c.id) > 0 ? ` (${String(dirtyIn(c.id))})` : ''}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <nav aria-label={t('nav_label')} className="hidden max-w-full min-w-0 tab:block">
-            {/* From 1200 px a row per area with its name in front, so the names stand under each other. */}
-            <div className="no-scrollbar relative flex gap-2 overflow-x-auto pb-1 min-[1200px]:grid min-[1200px]:grid-cols-[auto_minmax(0,1fr)] min-[1200px]:gap-x-3 min-[1200px]:gap-y-1 min-[1200px]:overflow-visible min-[1200px]:pb-0">
-              {SETTINGS_AREAS.map((area) => {
-                const inArea = visible.filter((c) => area.categories.includes(c.id));
-                if (inArea.length === 0) return null;
-                return (
-                  <Fragment key={area.id}>
-                    <span
-                      id={`${baseId}-area-${area.id}`}
-                      className="sr-only text-xs font-bold text-muted min-[1200px]:not-sr-only min-[1200px]:pt-3.5 min-[1200px]:pointer-fine:pt-2"
-                    >
-                      {shell(`area_${area.id}`)}
-                    </span>
-                    <ul
-                      aria-labelledby={`${baseId}-area-${area.id}`}
-                      className="flex shrink-0 gap-2 min-[1200px]:shrink min-[1200px]:flex-wrap min-[1200px]:gap-1"
-                    >
-                      {inArea.map((c) => (
-                        <li key={c.id} className="shrink-0">
-                          <button
-                            type="button"
-                            aria-current={!searching && c.id === active ? 'true' : undefined}
-                            onClick={() => {
-                              pick(c.id, 'list');
-                            }}
-                            className={`press flex min-h-11 items-center gap-2 rounded-button px-5 text-left text-sm font-bold whitespace-nowrap focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus min-[1200px]:px-3 min-[1200px]:pointer-fine:min-h-8 ${
-                              !searching && c.id === active
-                                ? 'bg-accent-soft text-accent-soft-text'
-                                : searching && hits(c.id) === 0
-                                  ? 'text-muted hover:bg-pill'
-                                  : 'text-ink hover:bg-pill'
-                            }`}
-                          >
-                            <c.icon aria-hidden="true" className="size-5 shrink-0" />
-                            <span className="min-w-0 flex-1">{t(`cat_${c.id}`)}</span>
-                            {searching && hits(c.id) > 0 ? (
-                              <StatusBadge tone="neutral">{hits(c.id)}</StatusBadge>
-                            ) : null}
-                            {dirtyIn(c.id) > 0 ? (
-                              <span
-                                className="rounded-pill bg-warning-bg px-2 text-xs text-warning"
-                                title={t('bar_dirty', { count: dirtyIn(c.id) })}
-                              >
-                                <span className="sr-only">{t('bar_dirty', { count: dirtyIn(c.id) })}</span>
-                                <span aria-hidden="true">{dirtyIn(c.id)}</span>
-                              </span>
-                            ) : null}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </Fragment>
-                );
-              })}
+              <ChevronLeft aria-hidden="true" className="size-4 shrink-0" />
+              {t('back_to_list')}
+            </a>
+            {/* A heading may not hold a menu’s box, so the role says it. */}
+            <div role="heading" aria-level={3} data-settings-switch className="min-w-0">
+              <TitleSwitch
+                heading
+                label={t('other_categories')}
+                current={t(`cat_${active.id}`)}
+                actions={visible
+                  .filter((c) => c.id !== active.id)
+                  .map((c) => ({
+                    id: c.id,
+                    label:
+                      dirtyIn(c.id) > 0 ? `${t(`cat_${c.id}`)} (${String(dirtyIn(c.id))})` : t(`cat_${c.id}`),
+                    onSelect: () => {
+                      go(c.id, 'replace', 'select');
+                    },
+                  }))}
+              />
             </div>
-          </nav>
+          </>
+        ) : null}
+        {props.scope && props.scopeFor?.(activeId) ? props.scope : null}
+        <label htmlFor={`${baseId}-search`} className="sr-only">
+          {t('search_label')}
+        </label>
+        <div className="relative min-w-0 flex-1 basis-48">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted"
+          />
+          <input
+            id={`${baseId}-search`}
+            type="search"
+            value={query}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={t('search_placeholder')}
+            onChange={(e) => {
+              setQuery(e.target.value);
+            }}
+            className="min-h-11 w-full rounded-input border border-input-border bg-surface pr-3 pl-10 text-[15px] text-ink placeholder:text-muted"
+          />
         </div>
+      </div>
 
-        <div className="min-w-0 space-y-4">
-          {props.placeholder}
-          {searching ? (
-            <p role="status" className="text-sm font-bold text-ink">
-              {resultCount === 0
-                ? t.rich('search_none', {
-                    query: query.trim(),
-                    q: (chunks) => <span data-user-content>{chunks}</span>,
-                  })
-                : t('search_results', { count: resultCount })}
-            </p>
-          ) : (
-            <CategoryHeading category={visible.find((c) => c.id === active)} prefix={prefix} />
-          )}
-          {props.readOnly && props.readOnlyNote ? (
-            <p role="note" className="rounded-tile bg-pill px-4 py-3 text-sm text-ink">
-              {props.readOnlyNote}
-            </p>
-          ) : null}
+      <div className="min-w-0 space-y-4">
+        {props.placeholder}
+        {searching ? (
+          <p role="status" className="text-sm font-bold text-ink">
+            {resultCount === 0
+              ? t.rich('search_none', {
+                  query: query.trim(),
+                  q: (chunks) => <span data-user-content>{chunks}</span>,
+                })
+              : t('search_results', { count: resultCount })}
+          </p>
+        ) : null}
+        {props.readOnly && props.readOnlyNote ? (
+          <p role="note" className="rounded-tile bg-pill px-4 py-3 text-sm text-ink">
+            {props.readOnlyNote}
+          </p>
+        ) : null}
+        {!searching && !active ? (
+          loading ? null : (
+            <CategoryList
+              categories={visible}
+              dirtyIn={dirtyIn}
+              onOpen={(id) => {
+                go(id, 'push', 'list');
+              }}
+            />
+          )
+        ) : loading ? null : (
           <fieldset disabled={props.readOnly === true} className="m-0 min-w-0 border-0 p-0">
             <Rows
               items={shownItems}
@@ -394,8 +367,16 @@ export function SettingsWorkbench(props: WorkbenchProps) {
               baseId={baseId}
             />
           </fieldset>
-          {props.footer}
-        </div>
+        )}
+        {!searching && active?.link ? (
+          <PortalNavLink
+            href={`${prefix}/admin/${active.link.section}`}
+            className="mr-4 inline-flex min-h-11 items-center text-sm font-bold text-accent-soft-text underline-offset-4 hover:underline"
+          >
+            {t(`link_${active.link.section}`)}
+          </PortalNavLink>
+        ) : null}
+        {props.footer}
       </div>
 
       <div
@@ -465,28 +446,62 @@ export function SettingsWorkbench(props: WorkbenchProps) {
   );
 }
 
-function CategoryHeading({ category, prefix }: { category: SettingsCategory | undefined; prefix: string }) {
+/** Settings without a category: only the categories, under their four areas, each with one sentence. */
+function CategoryList({
+  categories,
+  dirtyIn,
+  onOpen,
+}: {
+  categories: readonly SettingsCategory[];
+  dirtyIn: (id: SettingsCategoryId) => number;
+  onOpen: (id: SettingsCategoryId) => void;
+}) {
   const t = useTranslations('adminSettings');
-  if (!category) return null;
-  const link = category.link;
+  const shell = useTranslations('adminShell');
+  const baseId = useId();
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-      <div className="min-w-0">
-        <h3 className="flex items-center gap-2 font-heading text-lg font-extrabold text-ink">
-          <category.icon aria-hidden="true" className="size-5 shrink-0 text-accent-soft-text" />
-          {t(`cat_${category.id}`)}
-        </h3>
-        <p className="mt-0.5 max-w-prose text-sm text-muted">{t(`cat_${category.id}_help`)}</p>
+    <nav aria-label={t('nav_label')} className={`${adminCard} !mt-3 !p-2`}>
+      <div className="grid gap-x-6 gap-y-2 tab:grid-cols-2">
+        {SETTINGS_AREAS.map((area) => {
+          const inArea = categories.filter((c) => area.categories.includes(c.id));
+          if (inArea.length === 0) return null;
+          return (
+            <div key={area.id} className="min-w-0">
+              <h3 id={`${baseId}-${area.id}`} className="px-2 text-xs font-bold text-muted">
+                {shell(`area_${area.id}`)}
+              </h3>
+              <ul aria-labelledby={`${baseId}-${area.id}`}>
+                {inArea.map((c) => (
+                  <li key={c.id}>
+                    <a
+                      href={`?cat=${c.id}`}
+                      data-settings-category={c.id}
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+                        e.preventDefault();
+                        onOpen(c.id);
+                      }}
+                      className="press flex min-h-11 items-center gap-3 rounded-button px-2 hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus"
+                    >
+                      <c.icon aria-hidden="true" className="size-5 shrink-0 text-accent-soft-text" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-bold text-ink">{t(`cat_${c.id}`)}</span>
+                        <span className="block text-[13px] leading-[18px] text-muted">
+                          {t(`cat_${c.id}_help`)}
+                        </span>
+                      </span>
+                      {dirtyIn(c.id) > 0 ? (
+                        <StatusBadge tone="warning">{t('bar_dirty', { count: dirtyIn(c.id) })}</StatusBadge>
+                      ) : null}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
       </div>
-      {link ? (
-        <PortalNavLink
-          href={`${prefix}/admin/${link.section}`}
-          className="inline-flex min-h-11 items-center text-sm font-bold text-accent-soft-text underline-offset-4 hover:underline"
-        >
-          {t(`link_${link.section}`)}
-        </PortalNavLink>
-      ) : null}
-    </div>
+    </nav>
   );
 }
 
@@ -555,36 +570,75 @@ function Row({
   baseId: string;
 }) {
   const t = useTranslations('adminSettings');
-  const changed = item.value !== item.saved;
+  const unsaved = item.value !== item.saved;
+  const [more, setMore] = useState(false);
+  const labelId = `${baseId}-${item.id}-label`;
   const helpId = `${baseId}-${item.id}-help`;
+  const moreId = `${baseId}-${item.id}-more`;
   const errorId = `${baseId}-${item.id}-error`;
-  const describedBy = `${helpId}${item.error ? ` ${errorId}` : ''}`;
+  // A reader hears the folded facts too (range, default): a hidden element still describes.
+  const describedBy = `${helpId} ${moreId}${item.error ? ` ${errorId}` : ''}`;
+  const [sentence, rest] = helpParts(item.help);
   return (
-    <li className="grid gap-3 py-4 tab:grid-cols-[minmax(0,1fr)_auto] tab:items-start tab:gap-6">
+    <li
+      data-setting-row
+      className="grid gap-2 py-3 tab:grid-cols-[minmax(0,1fr)_auto] tab:items-center tab:gap-6"
+    >
       <div className="min-w-0">
-        <label htmlFor={item.id} className="text-[15px] font-bold text-ink">
+        <label id={labelId} htmlFor={item.id} className="text-[15px] font-bold text-ink">
           {item.label}
         </label>
-        <p id={helpId} className="mt-0.5 text-sm text-muted">
-          {item.help}
+        {/* Whole when it fits two lines; a longer one is cut after the second, shown whole by "More" and read out in full.
+            A long help therefore starts with a short sentence of its own, so no number is ever cut (audit 2026-12-26). */}
+        <p data-ia-keep className="flex items-end gap-1 text-sm text-muted">
+          <span id={helpId} className={more ? 'min-w-0' : 'line-clamp-2 min-w-0'}>
+            {sentence}
+          </span>
+          <button
+            type="button"
+            aria-expanded={more}
+            aria-controls={moreId}
+            aria-describedby={labelId}
+            onClick={() => {
+              setMore((v) => !v);
+            }}
+            // The settings are disabled for a reader without the right to save; reading more is not saving.
+            className="inline-flex min-h-6 shrink-0 items-center rounded-button px-1 text-xs font-bold text-accent-soft-text underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-focus"
+          >
+            {t(more ? 'less' : 'more')}
+          </button>
         </p>
-        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-          <span>{item.hint}</span>
-          {item.badges?.map((b) => (
-            <span key={b} className="rounded-pill bg-pill px-2 py-0.5 font-bold text-ink">
-              {b}
-            </span>
-          ))}
-          {changed ? <StatusBadge tone="warning">{t('changed')}</StatusBadge> : null}
-        </p>
-        {item.extra}
+        {item.note ? (
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-xs font-bold text-ink">{item.note}</p>
+        ) : null}
+        {unsaved ? (
+          <p className="mt-1">
+            <StatusBadge tone="warning">{t('unsaved')}</StatusBadge>
+          </p>
+        ) : null}
+        <div id={moreId} hidden={!more} className="mt-1 space-y-1 text-xs text-muted">
+          {rest ? (
+            <p data-ia-keep className="text-sm">
+              {rest}
+            </p>
+          ) : null}
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>{item.hint}</span>
+            {item.badges?.map((b) => (
+              <span key={b} className="rounded-pill bg-pill px-2 py-0.5 font-bold text-ink">
+                {b}
+              </span>
+            ))}
+          </p>
+          {item.extra}
+        </div>
         {item.error ? (
           <p id={errorId} className="mt-1 text-xs font-bold text-error">
             {item.error}
           </p>
         ) : null}
       </div>
-      <div className="tab:pt-0.5">
+      <div>
         {item.kind === 'switch' ? (
           <Switch
             id={item.id}

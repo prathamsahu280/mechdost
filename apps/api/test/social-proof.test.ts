@@ -8,7 +8,7 @@ import { buildApp } from './helpers';
 import { saveOperationalSetting } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
 import { SocialProofDto } from '@mechdost/shared/social-proof';
-import { readPolicyFor, writeTagsFor } from '../src/cache/public-cache-rules';
+import { readPolicyFor, webTagsFor, writeRuleFor, writeTagsFor } from '../src/cache/public-cache-rules';
 
 let ctx: Awaited<ReturnType<typeof buildApp>>;
 const F: Record<string, string> = {};
@@ -99,12 +99,12 @@ describe('GET /v1/site/social-proof', () => {
     for (let i = 0; i < 19; i += 1) await delivered();
     const below = await read();
     expect(below.status).toBe(200);
-    expect(below.text).toBe('{"ordersThisMonth":null}');
+    expect(JSON.parse(below.text)).toMatchObject({ ordersThisMonth: null });
     await delivered();
-    expect(SocialProofDto.parse(JSON.parse((await read()).text))).toEqual({
+    expect(SocialProofDto.parse(JSON.parse((await read()).text))).toMatchObject({
       ordersThisMonth: { count: 20, city: 'Raipur' },
     });
-    expect(JSON.parse((await read('city=RPR&locale=hi')).text)).toEqual({
+    expect(JSON.parse((await read('city=RPR&locale=hi')).text)).toMatchObject({
       ordersThisMonth: { count: 20, city: 'रायपुर' },
     });
     expect(JSON.parse((await read('city=BHI')).text)).toEqual({ ordersThisMonth: null });
@@ -130,6 +130,43 @@ describe('GET /v1/site/social-proof', () => {
       expectedVersion: null,
       staffUserId: F.staff!,
     });
-    expect((await read()).text).toBe('{"ordersThisMonth":null}');
+    expect(JSON.parse((await read()).text)).toMatchObject({ ordersThisMonth: null });
+  });
+});
+
+describe('the two numbers public texts quote (spec 08)', () => {
+  const answer = async (query?: string): Promise<unknown> => JSON.parse((await read(query)).text);
+  const save = (
+    key: 'orders.acceptance_timeout_min' | 'quotes.min_units',
+    value: number,
+    cityId: string | null,
+  ) => saveOperationalSetting(ctx.db, { key, cityId, value, expectedVersion: null, staffUserId: F.staff! });
+
+  it('are the defaults, then the global value, then the city value; nothing else of the settings is there', async () => {
+    expect(await answer()).toMatchObject({ acceptMinutes: 15, bulkMinUnits: 10 });
+    await save('orders.acceptance_timeout_min', 25, null);
+    await save('quotes.min_units', 40, null);
+    expect(await answer()).toMatchObject({ acceptMinutes: 25, bulkMinUnits: 40 });
+    await save('orders.acceptance_timeout_min', 45, F.city!);
+    await save('quotes.min_units', 6, F.city!);
+    expect(await answer()).toMatchObject({ acceptMinutes: 45, bulkMinUnits: 6 });
+    expect(Object.keys((await answer()) as object).sort()).toEqual([
+      'acceptMinutes',
+      'bulkMinUnits',
+      'ordersThisMonth',
+    ]);
+    // A city we do not know: no numbers, so the page keeps its own words.
+    expect(await answer('city=BHI')).toEqual({ ordersThisMonth: null });
+  });
+
+  it('saving or clearing either setting refreshes the pages that quote them', () => {
+    for (const path of [
+      '/v1/admin/settings/orders.acceptance_timeout_min',
+      '/v1/admin/settings/quotes.min_units/clear',
+    ]) {
+      const rule = writeRuleFor(path);
+      expect(rule?.tags, path).toContain('catalogue');
+      expect(webTagsFor(rule!), path).toContain('catalogue');
+    }
   });
 });

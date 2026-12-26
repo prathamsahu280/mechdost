@@ -125,3 +125,24 @@ export function fromInput(key: SettingKey, raw: string): InputResult {
   if (problem) return { ok: false, problem };
   return needsCoinGuard(key, value) ? { ok: false, problem: 'guard' } : { ok: true, value };
 }
+
+/** The saved value is not the registry's default: the row says so in one line ("Changed, default: Off"), else nothing. */
+export function changedFrom(key: SettingKey, saved: SettingValue, fallback: SettingValue): boolean {
+  return toInput(key, saved) !== toInput(key, fallback);
+}
+
+/** A sentence ends here unless the word before the stop is one of these. */
+const SHORTENED = /(?:^|[\s(])(?:e\.g|i\.e|approx|vs|no|Rs)\.$/i;
+
+/**
+ * A help text as [the one sentence on the row, the rest behind "More"] (founder 2026-12-26: "this page has too much in one").
+ * A full stop, question mark or danda followed by a space ends a sentence, so numbers such as ₹0.8631 stay whole.
+ */
+export function helpParts(help: string): [first: string, rest: string] {
+  const end = /[.!?।]\s+/g;
+  for (let hit = end.exec(help); hit; hit = end.exec(help)) {
+    const first = help.slice(0, hit.index + 1);
+    if (!SHORTENED.test(first)) return [first, help.slice(hit.index + hit[0].length).trim()];
+  }
+  return [help, ''];
+}

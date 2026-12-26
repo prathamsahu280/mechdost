@@ -1,16 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type SyntheticEvent,
-} from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import {
   AdminChatbotView,
   FAQ_TOPICS,
