@@ -58,6 +58,8 @@ export function OneScreenJoin({
   const consentId = useId();
   const [draft, setDraft] = useState(() => draftOf(facts));
   const [editing, setEditing] = useState(false);
+  /** What the summary said when "Change" was tapped; null when a mistake opened the fields (then there is no way back). */
+  const [before, setBefore] = useState<JoinDraft | null>(null);
   const [errors, setErrors] = useState<Partial<Record<string, JoinStepErrorKey>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -120,6 +122,18 @@ export function OneScreenJoin({
     setFormError(t(joinErrorKey(res.code)));
   }
 
+  /** "Change" taken back: the old values stand. The consent tick is not part of it and stays as it is now. */
+  function cancelChange() {
+    if (!before) return;
+    setDraft((d) => ({ ...before, consents: d.consents }));
+    setBefore(null);
+    setErrors({});
+    setEditing(false);
+    window.requestAnimationFrame(() => {
+      form.current?.querySelector<HTMLElement>('[data-disclosure-trigger]')?.focus();
+    });
+  }
+
   const trackGroup = (
     <Group id={`${consentId}-track`} legend={t('step_who')} error={msg('track')}>
       {(['apprentice', 'ustaad'] as const).map((v) => (
@@ -163,6 +177,12 @@ export function OneScreenJoin({
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
+      }}
+      onKeyDown={(e) => {
+        // Escape closes the fields first; without this the sheet around the form would close with them.
+        if (e.key !== 'Escape' || !editing || !before || e.nativeEvent.isComposing) return;
+        e.preventDefault();
+        cancelChange();
       }}
     >
       {formError ? (
@@ -227,6 +247,16 @@ export function OneScreenJoin({
               ))}
             </div>
           </Group>
+          {before ? (
+            <button
+              type="button"
+              data-panel-cancel="ustaad-one-join"
+              className="press inline-flex min-h-11 items-center justify-self-start rounded-button px-3 text-sm font-bold text-link underline underline-offset-2 focus-visible:outline-3 focus-visible:outline-focus"
+              onClick={cancelChange}
+            >
+              {t('cancel')}
+            </button>
+          ) : null}
         </div>
       ) : (
         <div className="flex items-start justify-between gap-3 rounded-card border border-line-card bg-surface-alt p-4">
@@ -248,8 +278,10 @@ export function OneScreenJoin({
           </p>
           <button
             type="button"
+            data-disclosure-trigger="ustaad-one-join"
             className="press inline-flex min-h-11 shrink-0 items-center rounded-button px-3 text-sm font-bold text-link underline underline-offset-2 focus-visible:outline-3 focus-visible:outline-focus"
             onClick={() => {
+              setBefore(draft);
               setEditing(true);
               // The button goes away: the keyboard moves on to the first field.
               window.requestAnimationFrame(() => {
