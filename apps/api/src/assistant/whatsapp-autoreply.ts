@@ -6,6 +6,7 @@ import {
   recordServerEvent,
   whatsAppRegisteredUserId,
   mediaPromptSentSince,
+  saveWhatsAppHeardWords,
   cannotOpenSent,
   unsupportedCodes,
   recoverStaleWhatsAppAiReplies,
@@ -26,7 +27,13 @@ import {
   WA_CANNOT_OPEN_DAY_MAX,
   WA_CANNOT_OPEN_GAP_MS,
   WA_CANNOT_OPEN_MEDIA_ID,
+  WA_INTERACTIVE_BODY_MAX,
+  WA_REPLY_MAX,
+  WA_VOICE_ECHO_MAX,
+  clipWaText,
   insideServiceWindow,
+  isWaVoiceJob,
+  wantsHumanAgent,
   parseWaPickId,
   type WaAiOutcome,
 } from '@mechdost/shared/whatsapp-autoreply';
@@ -39,6 +46,7 @@ import type { AssistantModel } from './provider';
 import type { AssistantRuntime } from './runtime';
 import { cannotOpenText } from './cannot-open';
 import { runPhotoLookup, type PhotoLookupDeps } from './photo-part';
+import { hearVoiceNote, type VoiceNoteDeps } from './voice-note';
 import { asksDelivery } from './delivery';
 import { resolvePin } from './customer-pin';
 import { finalizeOutgoing, type OutgoingContext } from './outgoing';
@@ -49,6 +57,7 @@ import {
   buildWhatsAppReply,
   formatWhatsAppPick,
   formatWhatsAppReply,
+  neutraliseLinkable,
   productListRows,
   waPhotoUrl,
 } from './whatsapp-format';
@@ -79,6 +88,11 @@ export interface WhatsAppAutoReplyDeps {
    * (no Anthropic key, or tests that do not need it) = a photo gets the old "please type" reply.
    */
   photo?: PhotoLookupDeps;
+  /**
+   * Voice notes (founder 2026-12-26; spec 18 "Voice notes"): downloads and transcribes. Absent (no Sarvam key, or tests that
+   * do not need it) = a voice note gets the "please type" reply.
+   */
+  voice?: VoiceNoteDeps;
   /** Public site origin for links (`WEB_BASE_URL`, e.g. https://mechdost.com). */
   siteOrigin: string;
   /** Public https address of the API (`PUBLIC_API_URL`): where WhatsApp fetches a product card's photo. Null = text header. */
@@ -156,6 +170,9 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     }
   };
 
+  /** The words of a voice note: quoted at the start of what is sent, so the person sees what was understood. */
+  let heard: string | null = null;
+
   // What the last outgoing check needs (`outgoing.ts`); filled in as the reply is built.
   // The saved address PIN of a registered number (set once the reply job knows the account).
   const saved: { pin: string | null } = { pin: null };
@@ -180,20 +197,31 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     step('answered');
     // The one place every message passes last: no PIN list, no stock claim, no denial of a missed part, no invite to a
     // registered customer (review 2026-12-15).
-    const checked = finalizeOutgoing(rawBody, {
+    const context = {
       style,
       oneDayPins: (await deps.runtime.settings()).oneDayPincodes,
       registered: userId !== null,
       // Only a real hand-off may say that a person replies in this chat.
       teamReply: outcome === 'handoff' || outcome === 'handoff_ack',
       ...outgoing,
-    });
+    };
+    const checked = finalizeOutgoing(rawBody, context);
     const body = checked.text;
+    // What we heard, quoted: left out when the checks would change it or it does not fit. Never part of the stored reply,
+    // so later turns do not read the person's own words as ours.
+    let wire = body;
+    if (heard !== null) {
+      const quoted = neutraliseLinkable(heard).replace(/\s+/gu, ' ');
+      const line = `🎤 "${clipWaText(quoted, WA_VOICE_ECHO_MAX)}"`;
+      const max = interactive ? WA_INTERACTIVE_BODY_MAX : WA_REPLY_MAX;
+      if (finalizeOutgoing(line, context).text === line && line.length + 1 + body.length <= max)
+        wire = `${line}\n${body}`;
+    }
     if (checked.fixes.length > 0)
       log('info', 'assistant_outgoing_fixed', { jobId: job.id, fixes: checked.fixes });
     if (!(await markWhatsAppAiSending(deps.db, job.id))) return false;
     try {
-      const { providerId } = await deps.send(job.phone, body, interactive, preview);
+      const { providerId } = await deps.send(job.phone, wire, interactive, preview);
       step('sent');
       await finish({ status: 'sent', outcome, reply: body, providerId, style, ...extra });
       await recordSales();
@@ -420,21 +448,95 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       return;
     }
 
-    if (job.kind === 'media' || job.kind === 'photo') {
+    /** One "we could not use that" reply per gap, so two bots can never send it to each other in a loop. */
+    const mediaPrompt = async (text: string) => {
       const since = new Date(now.getTime() - WA_MEDIA_PROMPT_GAP_MS);
       if (await mediaPromptSentSince(deps.db, job.threadId, since)) await skip('media_throttled', false);
-      else await send(fixedText(style, 'srv_wa_media'), 'media_prompt', { release: false });
-      return;
-    }
+      else await send(text, 'media_prompt', { release: false });
+    };
 
     let question = job.question?.trim() ?? '';
-    if (question === '') {
+    // A voice note (switch on, key on the server), or one already heard on an earlier try of this job.
+    const voiceOn = gate.voice !== null && deps.voice !== undefined;
+    const voiceJob = isWaVoiceJob(job) && (voiceOn || question !== '');
+    if (!voiceJob && (job.kind === 'media' || job.kind === 'photo')) {
+      const textKey = !voiceOn
+        ? 'srv_wa_media'
+        : gate.photo && deps.photo !== undefined
+          ? 'srv_wa_media_voice_photo'
+          : 'srv_wa_media_voice';
+      await mediaPrompt(fixedText(style, textKey));
+      return;
+    }
+    if (!voiceJob && question === '') {
       await skip('error');
       return;
     }
     if (!(await numberAllowed())) {
       await skip('rate_limited');
       return;
+    }
+    if (voiceJob) {
+      // Heard once: the words are kept on the job at once, so a retry never pays for them again.
+      if (question === '' && deps.voice && gate.voice && job.mediaId !== null) {
+        const note = await hearVoiceNote(
+          { voice: deps.voice, limiter: deps.limiter },
+          { mediaId: job.mediaId, numberKey: key, ...gate.voice },
+        );
+        step('voice_heard');
+        await recordServerEvent(deps.db, 'whatsapp_voice_note', {
+          userId,
+          props: {
+            outcome: note.outcome,
+            seconds: note.seconds,
+            ms: note.ms,
+            vendor: deps.voice.stt.name,
+          },
+        });
+        if (note.words === null) {
+          const earlier = await whatsAppConversation(deps.db, {
+            threadId: job.threadId,
+            excludeId: job.id,
+            since: new Date(now.getTime() - WA_CONVERSATION_MS),
+          });
+          style = detectThreadStyle(
+            '',
+            earlier.map((h) => h.question),
+            job.language,
+          );
+          await mediaPrompt(
+            fixedText(style, note.outcome === 'too_long' ? 'srv_wa_voice_long' : 'srv_wa_voice_unheard'),
+          );
+          return;
+        }
+        if (!(await saveWhatsAppHeardWords(deps.db, job.id, note.words))) return;
+        question = note.words;
+      }
+      heard = question;
+      style = detectReplyStyle(question, job.language);
+      outgoing.customerText = question;
+      // A spoken "agent se baat karao": the same rule and effects the bridge applies to a typed one.
+      if (wantsHumanAgent(question)) {
+        const pause =
+          gate.tickets && gate.pauseHours > 0
+            ? { reason: 'customer_asked' as const, hours: gate.pauseHours }
+            : null;
+        const sent = await send(
+          fixedText(style, gate.tickets ? 'srv_wa_handoff' : 'srv_wa_no_agent'),
+          'handoff_ack',
+          {
+            ...(pause ? { pause } : {}),
+            release: gate.tickets,
+          },
+        );
+        // With a pause, finishing the job records the hand-off; without one it is recorded here.
+        if (sent && !pause)
+          await recordServerEvent(deps.db, 'whatsapp_ai_handoff', {
+            userId,
+            props: { reason: 'customer_asked', known: userId !== null },
+          });
+        return;
+      }
     }
 
     // The customer's own saved PIN (registered numbers only): product cards then show the offer's days for it.

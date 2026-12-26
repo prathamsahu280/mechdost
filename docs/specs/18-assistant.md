@@ -869,3 +869,39 @@ A place outside Chhattisgarh, or one we cannot read, is answered and not stored.
 **Kept:** latitude, longitude, the word `whatsapp` and the time it was sent, on the change request. **Not kept or logged:** the name, the address and the link Meta sends with a location; the event row holds the type and the time only. Meta's reference (read 2026-12-25) says nothing about live locations; one would arrive as an unsupported message and gets that answer.
 
 **An address sent as text is not taken.** Ordinary chat text would have to be recognised as an address, and a mistake would end up on a public page. The answer sends the link instead.
+
+## Voice notes on WhatsApp (founder 2026-12-26: "we can use sarvam ai to read the voice notes and reply based on the transcription")
+
+**Off by default** (`whatsapp.ai_voice`). On: a voice note is turned into text by Sarvam AI (the voice job card's adapter,
+`garage-ai/stt.ts`) and answered exactly like a typed message. Needs the WhatsApp assistant on, and on the worker
+`GARAGE_AI_ENABLED=true`, `GARAGE_STT_PROVIDER=sarvam`, `SARVAM_API_KEY`.
+
+- **Path.** The webhook keeps Meta's media id and MIME type of `audio` / `voice` messages. With the switch on, the bridge
+  queues a job of kind `media` with that id (`isWaVoiceJob`; no migration). The reply job (`assistant/voice-note.ts`):
+  download → measure the length from the bytes → reserve the caps → transcribe **once** (no retry) → tidy → store the words
+  as the job's `question` → the same path as typed text (language of the words, history, sales rules, "agent", outgoing
+  checks).
+- **Limits.** 30 seconds (Sarvam's REST limit). The download stops at 240,000 bytes (30 s at the heaviest rate
+  `measureVoice` accepts). `whatsapp.ai_voice_per_number_day` (20) and `whatsapp.ai_voice_daily_minutes` (60, site-wide;
+  about ₹0.49 a minute) are reserved before the call and fail closed; a refusal by the vendor (4xx, no connection) gives
+  them back, a timeout or 5xx keeps them. The per-number message limit counts a voice note like a typed message.
+- **What the person sees.** The reply starts with `🎤 "…"` (the heard words, at most 80 characters). The line is left out
+  when the outgoing checks would change it or the message would be too long, and it is not stored as part of our reply.
+  Longer than 30 s: "please send a shorter one or type". Nothing heard, unreadable file, download or vendor failure, a cap
+  reached: "I couldn't hear that properly. Please send it again, or type". These replies share the 10-minute media
+  throttle. Switch off, a cap at 0, or no key: the old "please type" reply, and nothing is downloaded. With voice on, the
+  reply to a video, sticker or other file names typed messages, voice notes and (photo lookup on) photos.
+- **Spoken "agent se baat karao"** follows the typed rule: pause, acknowledgement, and with tickets on a support ticket.
+  The ticket holds `🎤 <words>` instead of `[audio]`.
+- **A retry** after the words were stored answers from them. A worker that dies between the vendor's answer and that write
+  transcribes again on the retry (at most 3 attempts, each inside the caps).
+- **Privacy.** The audio is held in memory only, never stored or logged. The words are kept like a typed message (cleared
+  with the texts after 2 days; the masked question log follows `assistant.log_retention_days`; a ticket keeps them). Logs
+  and events carry codes only. Said in the privacy notice, "Voice to text".
+- **Cost of a slow one.** Download (5 s a call) and transcription (25 s) run inside the reply run, which has a 60 s
+  deadline for all jobs of a tick.
+- **Hindi and Hinglish.** With `GARAGE_STT_HINDI_HINTS=true` (default) Sarvam writes Hindi words in Devanagari even when
+  the person speaks "Hinglish", so such a voice note is usually answered in Hindi.
+- The WhatsApp report (Admin → Analytics) counts a voice note as `media` ("file or voice note").
+
+Tests: `apps/api/test/whatsapp-voice.test.ts` (fakes only).

@@ -99,7 +99,8 @@ import { createAssistantData } from './assistant/data';
 import { createAssistantRuntime } from './assistant/runtime';
 import { createPartPhotoReader } from './assistant/photo-read';
 import { runWhatsAppAutoReplies } from './assistant/whatsapp-autoreply';
-import { createWhatsAppPhotoDownloader } from './notify/whatsapp-media';
+import { createSarvamStt } from './garage-ai/stt';
+import { createWhatsAppPhotoDownloader, createWhatsAppVoiceDownloader } from './notify/whatsapp-media';
 import { chatLinkReader } from './notify/wa-chat-link';
 import { createWhatsAppTextSender, createWhatsAppTypingIndicator } from './notify/whatsapp';
 import { MemoryRateLimiter } from './rate-limit/limiter';
@@ -1248,6 +1249,15 @@ const waAutoReply =
             meter: assistantAi.meter,
           }),
         },
+        // Voice notes (founder 2026-12-26): only through Sarvam (the privacy notice names it), and only with its key set.
+        ...(config.garageStt?.provider === 'sarvam'
+          ? {
+              voice: {
+                download: createWhatsAppVoiceDownloader(config.whatsapp),
+                stt: createSarvamStt(config.garageStt),
+              },
+            }
+          : {}),
         siteOrigin: config.webBaseUrl,
         apiOrigin: config.publicApiUrl,
       }

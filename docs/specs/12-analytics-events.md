@@ -915,3 +915,5 @@ Clicks in the screen carry `data-track="admin_campaign_…"` (open, new, create,
 - **"Describe the problem" no longer sends `service_find_workshops`** with `serviceKey: inspection_diagnosis`: it opens the pop-up where the visitor is and finds no workshops. From the release day that number is lower by those presses; they are `workshop_choose_opened {entry: not_sure}`.
 - Click ids `finder_let_mechdost_choose` and `finder_empty_let_mechdost_choose` keep their meaning. `finder_let_mechdost_choose_cancel` is gone with the inline form.
 - **Release:** the API has to be live before the website, or these events are dropped until it is (`release.sh` does it in that order).
+
+- **WhatsApp voice notes (2026-12-26, spec 18 "Voice notes"):** server event `whatsapp_voice_note {outcome: heard | nothing_heard | too_long | unreadable | download_failed | vendor_failed | number_limit | site_limit | unavailable, seconds: number | null, ms: number, vendor: sarvam}`. Codes and numbers only: never the words, the phone number or the media id.

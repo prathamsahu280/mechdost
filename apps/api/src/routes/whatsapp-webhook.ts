@@ -58,6 +58,16 @@ const Inbound = z.object({
       caption: z.string().max(4096).optional(),
     })
     .optional(),
+  // A voice note or audio file (founder 2026-12-26, spec 18 "Voice notes"): only Meta's media id and MIME type are kept. A wrong
+  // shape never fails the batch: the message is then stored as before, without an id.
+  audio: z
+    .object({ id: z.string().min(1).max(256), mime_type: z.string().max(100).optional() })
+    .optional()
+    .catch(undefined),
+  voice: z
+    .object({ id: z.string().min(1).max(256), mime_type: z.string().max(100).optional() })
+    .optional()
+    .catch(undefined),
   // A message Meta cannot deliver (Meta marks some as unsupported; founder 2026-12-16): only the type code and the error code are read,
   // and a value of the wrong shape never fails the batch (`.catch`): the message is still stored, with null codes.
   unsupported: z.object({ type: z.unknown().optional() }).optional().catch(undefined),
@@ -98,9 +108,18 @@ export function inboundUnsupported(
   };
 }
 
-/** The media id and MIME type of an image (or image document) message; null for every other type. */
+/** The media id and MIME type of an image (or image document), voice note or audio message; null for every other type. */
 export function inboundMedia(m: z.infer<typeof Inbound>): { mediaId: string; mime: string | null } | null {
-  const media = m.type === 'image' ? m.image : m.type === 'document' ? m.document : undefined;
+  const media =
+    m.type === 'image'
+      ? m.image
+      : m.type === 'document'
+        ? m.document
+        : m.type === 'audio'
+          ? m.audio
+          : m.type === 'voice'
+            ? (m.voice ?? m.audio)
+            : undefined;
   return media ? { mediaId: media.id, mime: media.mime_type ?? null } : null;
 }
 

@@ -30,6 +30,25 @@ export const WA_MEDIA_TYPES: ReadonlySet<string> = new Set([
   'contacts',
 ]);
 
+/**
+ * Voice notes (founder 2026-12-26: "we can use sarvam ai to read the voice notes and reply based on the transcription"; spec 18
+ * "Voice notes"). While the switch is on, a voice note's job is kind `media` with Meta's media id in `media_id` (no schema change,
+ * as for `cannot_open`); once heard, the words stand in `question` like a typed message.
+ */
+export const WA_VOICE_TYPES: ReadonlySet<string> = new Set(['audio', 'voice']);
+/** The most characters of the heard words quoted back at the start of the reply. */
+export const WA_VOICE_ECHO_MAX = 80;
+
+/** Is this reply job a voice note (waiting to be heard, or heard)? Other media has no media id; `cannot_open` is a code. */
+export function isWaVoiceJob(job: { kind: string; mediaId: string | null }): boolean {
+  return (
+    job.kind === 'media' &&
+    job.mediaId !== null &&
+    job.mediaId !== WA_CANNOT_OPEN_MEDIA_ID &&
+    WA_MEDIA_ID_RE.test(job.mediaId)
+  );
+}
+
 export type WaInboundKind = 'text' | 'media' | 'photo' | 'cannot_open' | 'ignore';
 
 /**

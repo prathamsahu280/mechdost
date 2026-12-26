@@ -7,7 +7,7 @@ import { auditLog, supportTickets, ticketMessages, users, webhookEvents } from '
 import { pgCode } from './errors';
 import { queueStaffNotice } from './notices';
 import { cleanErrorCode, cleanUnsupportedType } from '@mechdost/shared/whatsapp-autoreply';
-import { routeWhatsAppInbound } from './whatsapp-ai';
+import { routeWhatsAppInbound, whatsAppHeardWords } from './whatsapp-ai';
 import type { Tx } from './orders';
 
 /**
@@ -175,6 +175,11 @@ export async function bridgeInboundWhatsApp(
             return true;
           }
         }
+        // A voice note the assistant heard before it handed the message over: the person reading the ticket gets the words.
+        const spoken =
+          payload.type === 'audio' || payload.type === 'voice'
+            ? await whatsAppHeardWords(tx, event.id)
+            : null;
         const owner = user ? eq(supportTickets.userId, user.id) : eq(supportTickets.guestPhone, phone);
         const reopenAfter = new Date(now.getTime() - REOPEN_DAYS * 86_400_000);
         const [ticket] = await tx
@@ -243,7 +248,7 @@ export async function bridgeInboundWhatsApp(
             ticketId,
             authorUserId: user?.id ?? null,
             authorRole: user ? 'customer' : 'guest',
-            body: bodyOf(payload),
+            body: spoken ? `🎤 ${spoken}`.slice(0, 5000) : bodyOf(payload),
             channel: 'whatsapp',
             externalId,
           })

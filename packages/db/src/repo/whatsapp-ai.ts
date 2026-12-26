@@ -3,7 +3,9 @@ import {
   WA_QUESTION_MAX,
   classifyInbound,
   WA_CANNOT_OPEN_MEDIA_ID,
+  WA_VOICE_TYPES,
   cleanErrorCode,
+  isWaVoiceJob,
   cleanUnsupportedType,
   wantsHumanAgent,
   type WaAiKind,
@@ -37,9 +39,16 @@ export type WaRoute = 'ai' | 'ticket' | 'drop';
 export async function whatsAppAutoReplyGate(
   db: Tx,
   phone: string,
-): Promise<{ on: boolean; allowed: boolean; pauseHours: number; tickets: boolean; photo: boolean }> {
+): Promise<{
+  on: boolean;
+  allowed: boolean;
+  pauseHours: number;
+  tickets: boolean;
+  photo: boolean;
+  voice: { perNumberDay: number; dailyMinutes: number } | null;
+}> {
   const on = await globalFlagSetting(db, 'whatsapp.ai_autoreply');
-  if (!on) return { on, allowed: false, pauseHours: 0, tickets: true, photo: false };
+  if (!on) return { on, allowed: false, pauseHours: 0, tickets: true, photo: false, voice: null };
   const list = await globalPhonesSetting(db, 'whatsapp.ai_autoreply_test_numbers');
   return {
     on,
@@ -48,7 +57,16 @@ export async function whatsAppAutoReplyGate(
     tickets: await globalFlagSetting(db, 'whatsapp.ai_tickets'),
     // Photo lookup (2026-12-14): a photo is read only while its admin switch is on; off = the old "please type" reply.
     photo: await globalFlagSetting(db, 'whatsapp.ai_photo_lookup'),
+    voice: await voiceSetting(db),
   };
+}
+
+/** Voice notes (2026-12-26): the switch with its two caps; null = off (also when a cap is 0). */
+async function voiceSetting(db: Tx): Promise<{ perNumberDay: number; dailyMinutes: number } | null> {
+  if (!(await globalFlagSetting(db, 'whatsapp.ai_voice'))) return null;
+  const perNumberDay = await globalIntSetting(db, 'whatsapp.ai_voice_per_number_day');
+  const dailyMinutes = await globalIntSetting(db, 'whatsapp.ai_voice_daily_minutes');
+  return perNumberDay > 0 && dailyMinutes > 0 ? { perNumberDay, dailyMinutes } : null;
 }
 
 /** A person from the team answered this number's ticket recently: the conversation stays with them. */
@@ -186,6 +204,9 @@ export async function routeWhatsAppInbound(
     });
     return gate.tickets ? 'ticket' : 'drop';
   }
+  const mediaId = input.media?.id ?? null;
+  // A voice note's id is kept only while voice is on: switched off, the row is what it always was.
+  const voice = gate.voice !== null && WA_VOICE_TYPES.has(input.type) && isWaVoiceJob({ kind, mediaId });
   await tx
     .insert(whatsappAiReplies)
     .values({
@@ -194,9 +215,9 @@ export async function routeWhatsAppInbound(
       userId: input.userId,
       kind,
       inboundAt: input.inboundAt,
-      // A photo stores only Meta's media id (cleared with the texts after 2 days): not the picture, not its caption.
+      // A photo or voice note stores only Meta's media id (cleared with the texts after 2 days): never the file.
       question: kind === 'text' ? text.slice(0, WA_QUESTION_MAX) : null,
-      mediaId: kind === 'photo' ? (input.media?.id ?? null) : null,
+      mediaId: kind === 'photo' || voice ? mediaId : null,
     })
     .onConflictDoNothing();
   return 'ai';
@@ -301,6 +322,8 @@ export async function whatsAppConversation(
     includePhotos?: boolean;
   },
 ): Promise<{ question: string; reply: string }[]> {
+  // A heard voice note reads as typed: it is the only kind of `media` row that has words.
+  const spoken = and(eq(whatsappAiReplies.kind, 'media'), isNotNull(whatsappAiReplies.question));
   const rows = await db
     .select({ question: whatsappAiReplies.question, reply: whatsappAiReplies.reply })
     .from(whatsappAiReplies)
@@ -308,8 +331,8 @@ export async function whatsAppConversation(
       and(
         eq(whatsappAiReplies.threadId, input.threadId),
         input.includePhotos
-          ? inArray(whatsappAiReplies.kind, ['text', 'photo'])
-          : eq(whatsappAiReplies.kind, 'text'),
+          ? or(inArray(whatsappAiReplies.kind, ['text', 'photo']), spoken)
+          : or(eq(whatsappAiReplies.kind, 'text'), spoken),
         eq(whatsappAiReplies.status, 'sent'),
         ne(whatsappAiReplies.id, input.excludeId),
         input.includePhotos
@@ -413,6 +436,29 @@ export async function cannotOpenSent(
   return { inGap: rows.some((r) => r.createdAt.getTime() >= now.getTime() - gapMs), inDay: rows.length };
 }
 
+/**
+ * The words heard in a voice note, kept on its job BEFORE anything else happens with them: a retry answers from these words
+ * and never pays for a second transcription. False = the job is no longer being worked on.
+ */
+export async function saveWhatsAppHeardWords(db: Tx, id: string, words: string): Promise<boolean> {
+  const rows = await db
+    .update(whatsappAiReplies)
+    .set({ question: words.slice(0, WA_QUESTION_MAX) })
+    .where(and(eq(whatsappAiReplies.id, id), eq(whatsappAiReplies.status, 'working')))
+    .returning({ id: whatsappAiReplies.id });
+  return rows.length > 0;
+}
+
+/** What was heard in the voice note of one inbound event, for the support ticket a person reads. */
+export async function whatsAppHeardWords(db: Tx, eventId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ question: whatsappAiReplies.question })
+    .from(whatsappAiReplies)
+    .where(and(eq(whatsappAiReplies.eventId, eventId), eq(whatsappAiReplies.kind, 'media')))
+    .limit(1);
+  return row?.question ?? null;
+}
+
 /** The at-most-once marker, committed BEFORE the Meta call: a job found in `sending` is never sent again. */
 export async function markWhatsAppAiSending(db: Tx, id: string): Promise<boolean> {
   const rows = await db
@@ -459,7 +505,8 @@ export async function finishWhatsAppAiReply(
     tools?: number;
     /** What was sent (analytics `kind`): plain text (with or without a link button), a product list, a product pick. */
     format?: 'text' | 'list' | 'pick';
-    pause?: { reason: Exclude<WaPauseReason, 'customer_asked'>; hours: number };
+    /** `customer_asked` = a spoken "agent" (the typed one is paused by the bridge). */
+    pause?: { reason: WaPauseReason; hours: number };
     release: boolean;
     now: Date;
   },

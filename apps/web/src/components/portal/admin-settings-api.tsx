@@ -267,6 +267,9 @@ const SETTING_HELP = {
   'delivery.one_day_pincodes': 'help_delivery_one_day_pincodes',
   'whatsapp.ai_photo_lookup': 'help_whatsapp_ai_photo_lookup',
   'whatsapp.ai_photo_per_number_day': 'help_whatsapp_ai_photo_per_number_day',
+  'whatsapp.ai_voice': 'help_whatsapp_ai_voice',
+  'whatsapp.ai_voice_per_number_day': 'help_whatsapp_ai_voice_per_number_day',
+  'whatsapp.ai_voice_daily_minutes': 'help_whatsapp_ai_voice_daily_minutes',
   'assistant.photo_daily_cost_cap_paise': 'help_assistant_photo_daily_cost_cap_paise',
 } as const satisfies Record<SettingKey, string>;
 

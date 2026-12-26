@@ -1,4 +1,6 @@
+import { VOICE_MAX_SECONDS } from '@mechdost/shared/garage-ai-tools';
 import { WA_MEDIA_ID_RE, WA_PHOTO_MAX_BYTES, type WA_PHOTO_MIMES } from '@mechdost/shared/whatsapp-autoreply';
+import { MAX_VOICE_BYTES_PER_SECOND, sniffVoice } from '../garage-ai/voice-audio';
 import { sniffImage } from '../photos/image';
 import type { WhatsAppConfig } from './whatsapp';
 
@@ -10,6 +12,7 @@ import type { WhatsAppConfig } from './whatsapp';
  * declared type), 5 MB (declared size checked first, then counted while streaming), 8 s per call, https on Meta's hosts
  * only, redirects refused, one retry with a fresh address when the file address has expired (404/401 on the second call).
  * Every failure is a `PhotoDownloadError` with a code, never a message that could carry the address or the token.
+ * A voice note (founder 2026-12-26) is fetched the same way, with its own size limit and type check.
  */
 export type PhotoDownloadReason =
   'bad_id' | 'not_found' | 'network' | 'too_large' | 'bad_type' | 'bad_host' | 'provider_error';
@@ -19,6 +22,14 @@ export class PhotoDownloadError extends Error {
     super(reason);
     this.name = 'PhotoDownloadError';
   }
+}
+
+type MediaConfig = Pick<WhatsAppConfig, 'accessToken' | 'apiVersion'>;
+interface DownloadOptions {
+  fetchImpl?: typeof fetch;
+  timeoutMs?: number;
+  maxBytes?: number;
+  allowAnyHost?: boolean;
 }
 
 export interface DownloadedPhoto {
@@ -43,13 +54,10 @@ function httpsHost(url: string): string {
 
 const KIND_MIME = { jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' } as const;
 
-export function createWhatsAppPhotoDownloader(
-  cfg: Pick<WhatsAppConfig, 'accessToken' | 'apiVersion'>,
-  opts: { fetchImpl?: typeof fetch; timeoutMs?: number; maxBytes?: number; allowAnyHost?: boolean } = {},
-): WhatsAppPhotoDownloader {
+function mediaFetcher(cfg: MediaConfig, opts: DownloadOptions & { maxBytes: number; timeoutMs: number }) {
   const fetchImpl = opts.fetchImpl ?? fetch;
-  const timeout = () => AbortSignal.timeout(opts.timeoutMs ?? 8_000);
-  const max = opts.maxBytes ?? WA_PHOTO_MAX_BYTES;
+  const timeout = () => AbortSignal.timeout(opts.timeoutMs);
+  const max = opts.maxBytes;
   const headers = { authorization: `Bearer ${cfg.accessToken}` };
 
   async function address(mediaId: string): Promise<{ url: string; size: number | null }> {
@@ -110,7 +118,7 @@ export function createWhatsAppPhotoDownloader(
     return Buffer.concat(chunks, total);
   }
 
-  return async (mediaId) => {
+  return async (mediaId: string): Promise<Buffer> => {
     if (!WA_MEDIA_ID_RE.test(mediaId)) throw new PhotoDownloadError('bad_id');
     let bytes: Buffer | 'expired' = 'expired';
     // Two tries: the file address expires after about 5 minutes; a fresh one is asked for once.
@@ -119,8 +127,49 @@ export function createWhatsAppPhotoDownloader(
       bytes = await file(url);
     }
     if (bytes === 'expired') throw new PhotoDownloadError('not_found');
+    return bytes;
+  };
+}
+
+export function createWhatsAppPhotoDownloader(
+  cfg: MediaConfig,
+  opts: DownloadOptions = {},
+): WhatsAppPhotoDownloader {
+  const get = mediaFetcher(cfg, {
+    ...opts,
+    maxBytes: opts.maxBytes ?? WA_PHOTO_MAX_BYTES,
+    timeoutMs: opts.timeoutMs ?? 8_000,
+  });
+  return async (mediaId) => {
+    const bytes = await get(mediaId);
     const kind = sniffImage(bytes);
     if (kind !== 'jpeg' && kind !== 'png' && kind !== 'webp') throw new PhotoDownloadError('bad_type');
     return { bytes, mime: KIND_MIME[kind] };
+  };
+}
+
+/**
+ * The most a voice note may weigh: the longest one that is heard (30 s) at the heaviest rate `measureVoice` accepts
+ * (64 kbit/s, twice what WhatsApp records). Anything bigger could never be heard, so it is not even downloaded.
+ */
+export const WA_VOICE_MAX_BYTES = VOICE_MAX_SECONDS * MAX_VOICE_BYTES_PER_SECOND;
+
+export type WhatsAppVoiceDownloader = (mediaId: string) => Promise<Buffer>;
+
+/** A voice note's bytes: only the containers `measureVoice` reads (WhatsApp records Ogg Opus), decided by the first bytes. */
+export function createWhatsAppVoiceDownloader(
+  cfg: MediaConfig,
+  opts: DownloadOptions = {},
+): WhatsAppVoiceDownloader {
+  // Shorter than the photo's: the transcription after it has its own 25 s inside the same reply run.
+  const get = mediaFetcher(cfg, {
+    ...opts,
+    maxBytes: opts.maxBytes ?? WA_VOICE_MAX_BYTES,
+    timeoutMs: opts.timeoutMs ?? 5_000,
+  });
+  return async (mediaId) => {
+    const bytes = await get(mediaId);
+    if (sniffVoice(bytes) === null) throw new PhotoDownloadError('bad_type');
+    return bytes;
   };
 }

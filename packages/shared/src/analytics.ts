@@ -763,6 +763,25 @@ export interface ServerEventProps
     errorCode: number | null;
     outcome: 'replied' | 'limited';
   };
+  /**
+   * A WhatsApp voice note was handled (founder 2026-12-26, spec 18 "Voice notes"): codes and numbers only, never the words,
+   * the number or the media id. `seconds` = the measured length (null when never measured), `ms` = download to words.
+   */
+  whatsapp_voice_note: {
+    outcome:
+      | 'heard'
+      | 'nothing_heard'
+      | 'too_long'
+      | 'unreadable'
+      | 'download_failed'
+      | 'vendor_failed'
+      | 'number_limit'
+      | 'site_limit'
+      | 'unavailable';
+    seconds: number | null;
+    ms: number;
+    vendor: 'sarvam' | 'openai';
+  };
   assistant_products_suggested: { channel: 'whatsapp'; count: number; slugs: string[] };
   /**
    * WhatsApp photo lookup (founder 2026-12-14; spec 18 "Photo lookup"). Codes and counts only: never the photo, its media

@@ -1482,3 +1482,13 @@ and "And this page has too much in one man". Spec 08 "Admin usability, stage 2: 
 
 - "are u even telling the mechanics about the mechanic network in the message?" The first invite names it only in the part of the text WhatsApp cuts off, the short one "ask" not at all.
 - Of four designs he picked the fourth: "This one seems to be the best one", "Most clearly telling about it". New template `mechanic_invite_inside`; its picture also replaces the picture of the first invite. Rule from now on: every mechanic invite names Ustaad Adda as the mechanics' own network in its picture and its first line.
+
+## 2026-12-26 - WhatsApp voice notes are heard and answered (founder)
+
+Founder: "Ok so we can use sarvam ai to read the voice notes and reply based on the transcription". Spec 18 "Voice notes on WhatsApp".
+
+- A voice note is transcribed by Sarvam AI (already named in the privacy notice for voice to text) and answered like a typed message. **Off until switched on** (`whatsapp.ai_voice`); caps 20 notes per number and 60 minutes for the site a day.
+- No migration: the job is kind `media` with Meta's media id, as `cannot_open` is (B).
+- The reply quotes what was heard, so a wrong hearing is visible (B).
+- A ticket made from a voice note holds the words (B: staff would otherwise read only `[audio]`).
+- The privacy notice now covers voice notes sent to us on WhatsApp.

@@ -573,6 +573,14 @@ export const OPERATIONAL_SETTINGS = {
   // type" reply. Caps: photos read per number per day, and the day's photo spend for the whole site (paise; 5,000 = Rs 50).
   'whatsapp.ai_photo_lookup': { kind: 'boolean', default: true, globalOnly: true },
   'whatsapp.ai_photo_per_number_day': { kind: 'int', min: 0, max: 200, default: 15, globalOnly: true },
+  /*
+   * Voice notes (founder 2026-12-26: "we can use sarvam ai to read the voice notes and reply based on the transcription"): a voice
+   * note of up to 30 s is turned into text by Sarvam AI (about Rs 0.49 a minute) and answered like a typed message. Off until the
+   * founder switches it on. Caps: voice notes per number per day, and minutes of audio a day for the whole site.
+   */
+  'whatsapp.ai_voice': { kind: 'boolean', default: false, globalOnly: true },
+  'whatsapp.ai_voice_per_number_day': { kind: 'int', min: 0, max: 200, default: 20, globalOnly: true },
+  'whatsapp.ai_voice_daily_minutes': { kind: 'int', min: 0, max: 5_000, default: 60, globalOnly: true },
   'assistant.photo_daily_cost_cap_paise': {
     kind: 'int',
     min: 0,
