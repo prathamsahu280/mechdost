@@ -2760,3 +2760,7 @@ One message to many people in hourly batches: Admin → Notifications → Campai
 - **Q-ADM3-2 (lead):** shops and workshops are searched by name over the city index, the name filtered; there is no name index. Default meanwhile: shipped like that (both tables are small); taking the two kinds out is a small change.
 
 - **Q-BRAND-1 (settled 2026-12-26 as part of the fix, no question left).** New orders and quotes store the brand once; stored orders and issued invoices stay as they are.
+
+### Q-VISIT-1 (2026-12-26): may an approved mechanic read the network before joining?
+
+The privacy notice says: "Only signed-in members of the network, who are mechanics, see your profile and posts." An approved mechanic who has not joined is not a member. The read-only view is built and **switched off** (`ustaad.general.visitor_read`). To switch it on, the notice needs a line such as "Mechanics whose application we approved may read posts before they join", and members should be told. Default until you answer: off.

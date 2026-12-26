@@ -390,3 +390,5 @@ Hindi: "आपका MechDost वर्कशॉप आवेदन {{1}} मं
 No header, no footer. Sample: PA-RPR-2026-7K3QWX. The value is the application's reference code, never the workshop's name. The first notice and the two reminders (after 3 and 10 days) use this one template. The founder said yes to these words and to the submission on 2026-12-25; the words are pinned in `packages/shared/test/workshop-add-location-template.test.ts`.
 
 **Order:** the message promises that a location sent in the chat is taken, and the button opens the "Finish your listing" block. So: submit now with `pnpm wa:templates --submit --yes --only workshop_add_location` (Meta only reviews), but switch the event on in Admin → Notifications only after the release that carries both is live and `--status --save` says approved.
+
+`mechanic_form_left`: sent only by the form reminder job (spec 10 "Mechanic form reminder"); off by default.

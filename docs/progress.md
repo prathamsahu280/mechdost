@@ -1,3 +1,7 @@
+## 2026-12-26 - feat/mechanic-form-push (builder; not pushed; no migration)
+
+Invited mechanics (spec 23 § 4a-quater to sexies, spec 10 "Mechanic form reminder"): approval with the form consent makes the person a member; earlier approved get a one-screen join; a read-only view for approved non-members (**switch off**, privacy notice, Q-VISIT-1); "one step left" pop-up; one WhatsApp reminder (**switch off**).
+
 ## 2026-12-26 - feat/admin-usability-3 (builder; not pushed; no migration)
 
 Stage 3 of the admin usability work, on top of stage 2 with `main` (3b97dcaec, campaigns) merged in; spec 08 "Admin usability, stage 3".

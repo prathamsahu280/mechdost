@@ -105,3 +105,7 @@ One entry in the catalogue and the usual files; `launch_offer` is the example:
 3. The picture as `apps/web/public/wa/<image>-en.png` and `-hi.png`, and the same files in `SAMPLE_IMAGE` (`wa-templates-cli.ts`), so that the command can show them to Meta; the site must be deployed before the first send, because Meta fetches it from there.
 4. A line in `KNOWN_LINKS` (`tracked-links.ts`) and in `EVENT_LABEL` (`notify-labels.ts`, with its name in both languages).
 5. `pnpm wa:templates --dry-run --only <Meta name>`, show the founder the words, then `pnpm wa:templates --submit --yes --only <Meta name>`.
+
+## The mechanic form reminder (not a campaign)
+
+`mechanic_form_left` goes by itself to an invited mechanic who made an account and has not applied (spec 10 "Mechanic form reminder"). Switch: Admin → Settings → Notifications, "remind invited mechanics to fill the form", **off** until you turn it on; turn it on only after Meta approved the template and its status is synced. It uses the same daily share as campaigns. Turning it off also stops messages already waiting.

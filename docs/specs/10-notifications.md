@@ -724,3 +724,12 @@ Tests: `packages/shared/test/whatsapp-campaign.test.ts`, `packages/shared/test/w
 - All links open `/partner/workshop?listing=finish`, through the sign-in when needed. The WhatsApp text carries the application's code only; a workshop staff added by hand has no such code and gets the bell and the email.
 - With the switch on, the first pass on a database in the state of 25 December (two workshops, both placeholders) sends the first notice to the owners of both.
 - **The chat has a number.** The emails and the owner's block carry `https://wa.me/<number>`. The number is asked from Meta with the phone number id we send with (`apps/api/src/notify/wa-chat-link.ts`, kept for a day), so it is never written down and cannot differ from the sender. When Meta does not answer, the text names the page in the portal instead.
+
+## Mechanic form reminder (founder 2026-12-26; switch `notifications.mechanic_form_reminder`, **OFF**)
+
+One WhatsApp message, `outreach.mechanic_form_left` (Meta `mechanic_form_left`, Hindi), to a person who fits `mechanic_form` of spec 23 § 4a-sexies, whose account is 3 hours to 7 days old. No campaign can send it. The worker looks every minute (`runMechanicFormReminder`, at most 20 a run).
+
+- **Once ever per number** (group `mechanic_form` in `wa_campaign_reached`, plus the outbox dedupe key). 09:00 to 21:00 India time.
+- **Same protections as campaigns:** STOP and marketing off, template approval, Meta must answer and the rating be green, the campaigns' share of the 24 hour limit under the same lock. A refusal about us in the last day (rate limit, policy, account, template) holds everything; a number that blocked us is marked marketing off.
+- **Right before the send** the sender asks again (switch, hours, still no application). An unclear outcome or 131049 is never tried again.
+- Counts appear in the WhatsApp report under the event, like any message.

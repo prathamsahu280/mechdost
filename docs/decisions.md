@@ -1482,3 +1482,12 @@ and "And this page has too much in one man". Spec 08 "Admin usability, stage 2: 
 
 - "are u even telling the mechanics about the mechanic network in the message?" The first invite names it only in the part of the text WhatsApp cuts off, the short one "ask" not at all.
 - Of four designs he picked the fourth: "This one seems to be the best one", "Most clearly telling about it". New template `mechanic_invite_inside`; its picture also replaces the picture of the first invite. Rule from now on: every mechanic invite names Ustaad Adda as the mechanics' own network in its picture and its first line.
+
+## 2026-12-26 - Invited mechanics: apply, then be in (founder; feat/mechanic-form-push; no migration)
+
+Founder: push invited mechanics to apply ("First we can mainly get them to apply as a mechanic"), and an approved mechanic should reach the network without a second form.
+
+- Approval creates the membership when the application carried the profile consent (spec 23 § 4a-quater). Replaces "no fast track" (2026-12-06 text of § 4a).
+- An approved non-member may read the network (§ 4a-quinquies). **Built, switched off:** the privacy notice promises that only members see profiles and posts.
+- Website pop-up and one WhatsApp reminder for invited mechanics without an application (§ 4a-sexies, spec 10). The reminder is switched off until an admin turns it on.
+- Consent records the join's notice version; the consent text of the form is new (key `apply.mechProfileConsent`).

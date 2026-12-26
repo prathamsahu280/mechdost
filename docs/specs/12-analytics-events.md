@@ -915,3 +915,7 @@ Clicks in the screen carry `data-track="admin_campaign_…"` (open, new, create,
 - **"Describe the problem" no longer sends `service_find_workshops`** with `serviceKey: inspection_diagnosis`: it opens the pop-up where the visitor is and finds no workshops. From the release day that number is lower by those presses; they are `workshop_choose_opened {entry: not_sure}`.
 - Click ids `finder_let_mechdost_choose` and `finder_empty_let_mechdost_choose` keep their meaning. `finder_let_mechdost_choose_cancel` is gone with the inline form.
 - **Release:** the API has to be live before the website, or these events are dropped until it is (`release.sh` does it in that order).
+
+## Mechanic Network pop-ups (2026-12-26)
+
+`mechanic_nudge_shown {kind: mechanic_form | visitor_join}`, `mechanic_nudge_choice {kind, choice: open | later | close}` (web). Server `ustaad_joined` gains `source: approval | sheet_action | sheet_time | page`. No ids of people, no text.
