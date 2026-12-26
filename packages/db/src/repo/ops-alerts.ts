@@ -460,12 +460,15 @@ export async function opsWhatsAppSkipStats(
   };
 }
 
-/** Distinct WhatsApp numbers messaged in the last 24 h (Meta's messaging limit counts unique users per 24 h). */
+/**
+ * Distinct WhatsApp numbers messaged in the last 24 h. Meta's limit is the number of people it can DELIVER to in 24 h, so a message it
+ * refused uses no room (founder 2026-12-26: 59 of 200 invites were held back and still filled the day). One not answered yet counts.
+ */
 export async function opsWhatsAppRecipients24h(db: Tx, now: Date): Promise<number> {
   const [r] = rowsOf<{ n: number | string }>(
     await db.execute(sql`
       select count(distinct recipient) as n from notification_outbox
-      where channel = 'whatsapp' and sent_at >= ${new Date(now.getTime() - 86_400_000).toISOString()}::timestamptz`),
+      where channel = 'whatsapp' and status <> 'failed' and sent_at >= ${new Date(now.getTime() - 86_400_000).toISOString()}::timestamptz`),
   );
   return Number(r?.n ?? 0);
 }

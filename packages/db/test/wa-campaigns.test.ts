@@ -24,6 +24,7 @@ import {
   marketingOptedOut,
   moveCampaign,
   onMetaTemplateStatus,
+  opsWhatsAppRecipients24h,
   pauseAllCampaigns,
   purgeCampaignLists,
   queueCampaignTest,
@@ -561,6 +562,34 @@ describe('batches by the clock', () => {
         payload: { campaign: c.id },
       }),
     ).toBe(false);
+  });
+
+  it('a message Meta refused uses no room of the day: the room goes to the next people', async () => {
+    const c = await started(400);
+    await sweep(at('10:00'));
+    await deliver();
+    const tight: CampaignHealth = { quality: 0, tierLimit: 250 };
+    for (const hour of ['11:00', '12:00', '13:00', '14:00', '15:00', '16:00']) {
+      await sweep(at(hour), tight);
+      await deliver(undefined, at(hour.replace(':00', ':30')));
+    }
+    expect(await opsWhatsAppRecipients24h(t(), at('16:59'))).toBe(170);
+    // Meta took thirty of them and then did not deliver: sent, and failed by its receipt.
+    const rows = (await outbox()).slice(-30);
+    for (const r of rows)
+      await db
+        .update(s.notificationOutbox)
+        .set({ status: 'failed', lastError: 'meta_131049' })
+        .where(eq(s.notificationOutbox.id, r.id));
+    expect(await opsWhatsAppRecipients24h(t(), at('16:59'))).toBe(140);
+    expect((await sweep(at('17:00'), tight)).queued).toBe(20);
+    // Somebody one message did not reach and another one did is still one person of the day.
+    await db
+      .update(s.notificationOutbox)
+      .set({ recipient: (await outbox())[0]!.recipient })
+      .where(eq(s.notificationOutbox.id, rows[0]!.id));
+    expect(await opsWhatsAppRecipients24h(t(), at('16:59'))).toBe(140);
+    expect((await campaign(c.id)).held).toBeNull();
   });
 
   it('leaves room under Meta’s daily limit for orders, and says when it waits for it', async () => {
