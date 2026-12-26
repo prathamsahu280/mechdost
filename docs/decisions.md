@@ -1482,3 +1482,4 @@ and "And this page has too much in one man". Spec 08 "Admin usability, stage 2: 
 
 - "are u even telling the mechanics about the mechanic network in the message?" The first invite names it only in the part of the text WhatsApp cuts off, the short one "ask" not at all.
 - Of four designs he picked the fourth: "This one seems to be the best one", "Most clearly telling about it". New template `mechanic_invite_inside`; its picture also replaces the picture of the first invite. Rule from now on: every mechanic invite names Ustaad Adda as the mechanics' own network in its picture and its first line.
+- Later the same evening: "one banner u can maybe make from the mechanic network like how it looks", headline "pick 2". The first invite now carries `outreach/mechanic-network` (a voice question, a photo, a verified Ustaad's answer, marked as an example, no invented counts); `mechanic_invite_inside` keeps its own picture.
