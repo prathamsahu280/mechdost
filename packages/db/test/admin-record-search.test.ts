@@ -183,6 +183,23 @@ describe('searchAdminRecords', () => {
     expect((await refs('%%%')).products).toEqual([]);
   });
 
+  it('says the brand once when the product name already starts with it', async () => {
+    const ask = async () =>
+      (await searchAdminRecords(t(), { q: 'CAS-ACT4T-0900', scopes: { products: true } }))
+        .find((g) => g.kind === 'products')!
+        .items.map((i) => i.title);
+    const [title] = await ask();
+    const [row] = await db
+      .select({ id: s.products.id, name: s.products.name })
+      .from(s.products)
+      .innerJoin(s.productVariants, eq(s.productVariants.productId, s.products.id))
+      .where(eq(s.productVariants.sku, 'CAS-ACT4T-0900'));
+    await db.update(s.products).set({ name: title! }).where(eq(s.products.id, row!.id));
+    expect(title).toMatch(/^Castrol /);
+    expect(await ask()).toEqual([title]);
+    await db.update(s.products).set({ name: row!.name }).where(eq(s.products.id, row!.id));
+  });
+
   it('finds a product by a part number', async () => {
     const [v] = await db
       .select({ id: s.productVariants.id })

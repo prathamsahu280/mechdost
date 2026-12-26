@@ -5,6 +5,7 @@ import {
   type AdminSearchKind,
 } from '@mechdost/shared/admin-search-api';
 import { searchKind } from '@mechdost/shared/contact-mask';
+import { productFullName } from '@mechdost/shared/product-name';
 import { supportTickets } from '../schema';
 import { adminProductIds } from './admin-product-match';
 import { searchCustomers } from './customer-search';
@@ -196,8 +197,8 @@ async function productItems(db: Tx, q: string) {
   return rows.map((r) =>
     item({
       ref: r.slug,
-      title: `${r.brand} ${r.name}`,
-      titleHi: r.name_hi === null ? null : `${r.brand} ${r.name_hi}`,
+      title: productFullName(r.brand, r.name),
+      titleHi: r.name_hi === null ? null : productFullName(r.brand, r.name_hi),
       status: r.status,
       detail: r.sku,
     }),
