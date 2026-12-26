@@ -60,6 +60,7 @@ const ALLOW_LINES: readonly RegExp[] = [
   // And the two short ones (2026-12-26), his words too.
   /^\s*"mechanic_invite_ask": "🤔 गाड़ी की खराबी/u,
   /^\s*"mechanic_invite_name": "🏅 उस्ताद, आपके हुनर/u,
+  /^\s*"mechanic_invite_inside": "👀 उस्ताद अड्डा/u,
 ];
 
 const FILES = /\.(tsx?|css|json|mjs)$/;

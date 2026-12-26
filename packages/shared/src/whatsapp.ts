@@ -573,7 +573,9 @@ export const WHATSAPP_TEMPLATES = {
     params: [],
     audience: 'partner',
     header: 'image',
-    campaign: { audiences: ['imported_list'], once: 'mechanic_invite', image: 'outreach/mechanic-invite' },
+    // The picture is not part of what Meta approved: since 2026-12-26 the one that shows and names the network (founder's pick, "most clearly
+    // telling about it"), because the text that names it is cut off.
+    campaign: { audiences: ['imported_list'], once: 'mechanic_invite', image: 'outreach/mechanic-inside' },
     languages: ['hi'],
     lastDay: '2027-01-05',
   },
@@ -599,6 +601,17 @@ export const WHATSAPP_TEMPLATES = {
     audience: 'partner',
     header: 'image',
     campaign: { audiences: ['imported_list'], once: 'mechanic_invite', image: 'outreach/mechanic-name' },
+    languages: ['hi'],
+    lastDay: '2027-01-05',
+  },
+  /** The third short one (founder 2026-12-26): what is inside the network, by name, in the picture and in the first line. */
+  'outreach.mechanic_invite_inside': {
+    name: 'mechanic_invite_inside',
+    category: 'marketing',
+    params: [],
+    audience: 'partner',
+    header: 'image',
+    campaign: { audiences: ['imported_list'], once: 'mechanic_invite', image: 'outreach/mechanic-inside' },
     languages: ['hi'],
     lastDay: '2027-01-05',
   },

@@ -41,12 +41,13 @@ const MARKETING: ReadonlySet<string> = new Set([
 describe('Meta template payloads built from the catalogue', () => {
   const all = buildMetaTemplates();
 
-  it('builds one payload per catalogue template and language: en + hi, except the four that are Hindi only', () => {
-    expect(all).toHaveLength(keys.length * 2 - 4);
+  it('builds one payload per catalogue template and language: en + hi, except the five that are Hindi only', () => {
+    expect(all).toHaveLength(keys.length * 2 - 5);
     expect(keys.filter((k) => whatsAppTemplateLanguages(k).length !== 2)).toEqual([
       'outreach.mechanic_invite',
       'outreach.mechanic_invite_ask',
       'outreach.mechanic_invite_name',
+      'outreach.mechanic_invite_inside',
       'offer.launch_parts',
     ]);
     for (const key of keys) {

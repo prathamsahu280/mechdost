@@ -52,8 +52,8 @@ describe('the invite to mechanics', () => {
   });
 
   it('has its picture on our own site: a PNG of 1200 x 628', () => {
-    const url = new URL(campaignImageUrl('outreach/mechanic-invite', 'hi'));
-    expect(url.href).toBe('https://mechdost.com/wa/outreach/mechanic-invite-hi.png');
+    const url = new URL(campaignImageUrl('outreach/mechanic-inside', 'hi'));
+    expect(url.href).toBe('https://mechdost.com/wa/outreach/mechanic-inside-hi.png');
     expect(campaignMessage(KEY, 'hi', {})?.image).toBe(url.href);
     const file = `../../apps/web/public${url.pathname}`;
     expect(existsSync(file)).toBe(true);
@@ -88,7 +88,7 @@ describe('the invite to mechanics', () => {
   });
 });
 
-describe('the two short invites (founder 2026-12-26: "the message kinda cuts off", "we can do A and B both")', () => {
+describe('the short invites (founder 2026-12-26: "the message kinda cuts off", "we can do A and B both")', () => {
   const SHORT = [
     [
       'outreach.mechanic_invite_ask',
@@ -106,6 +106,17 @@ describe('the two short invites (founder 2026-12-26: "the message kinda cuts off
       'name',
       `🏅 उस्ताद, आपके हुनर को मिले आपका नाम!
 🎤 काम में अटकें तो उस्तादों से पूछिए
+🎁 ₹100 छूट: पहला ऑर्डर ₹2,000+, 5 जनवरी तक
+👇 जुड़ना मुफ़्त है, अभी जुड़िए`,
+    ],
+    // "This one seems to be the best one, most clearly telling about it" (founder, 2026-12-26).
+    [
+      'outreach.mechanic_invite_inside',
+      'mechanic_invite_inside',
+      'inside',
+      `👀 उस्ताद अड्डा: मैकेनिकों का अपना नेटवर्क
+🎤 बोलकर सवाल पूछिए, 📸 अपना काम दिखाइए
+🏅 MechDost से सत्यापित उस्ताद बनिए
 🎁 ₹100 छूट: पहला ऑर्डर ₹2,000+, 5 जनवरी तक
 👇 जुड़ना मुफ़्त है, अभी जुड़िए`,
     ],

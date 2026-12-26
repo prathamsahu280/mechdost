@@ -51,10 +51,11 @@ const ASLEEP: ReadonlySet<WhatsAppTemplateKey> = new Set(['staff.ustaad_held_pos
  */
 const SAMPLE_IMAGE: Partial<Record<WhatsAppTemplateKey, string | Partial<Record<'en' | 'hi', string>>>> = {
   'staff.ustaad_held_post_photo': 'apps/web/public/brand/icons/og-image.png',
-  // A campaign's picture has words in it, so each language has its own (founder's picks, 2026-12-25). Four of them exist in Hindi only.
+  // A campaign's picture has words in it, so each language has its own (founder's picks, 2026-12-25). Five of them exist in Hindi only.
   'outreach.mechanic_invite': { hi: 'apps/web/public/wa/outreach/mechanic-invite-hi.png' },
   'outreach.mechanic_invite_ask': { hi: 'apps/web/public/wa/outreach/mechanic-ask-hi.png' },
   'outreach.mechanic_invite_name': { hi: 'apps/web/public/wa/outreach/mechanic-name-hi.png' },
+  'outreach.mechanic_invite_inside': { hi: 'apps/web/public/wa/outreach/mechanic-inside-hi.png' },
   'offer.launch': {
     en: 'apps/web/public/wa/offers/launch-en.png',
     hi: 'apps/web/public/wa/offers/launch-hi.png',
