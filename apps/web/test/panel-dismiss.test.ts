@@ -162,6 +162,8 @@ const EXEMPT: Record<string, string> = {
   'components/portal/admin-partners-list.tsx':
     'the row opens the shared SidePanel (native modal <dialog>: Escape, its X, the backdrop; focus returns to the opener)',
   'components/site/consent-banner.tsx': 'banner with own Escape handler and a dismiss button',
+  'components/site/mechanic-form-popup.tsx':
+    'the shared BottomSheet (native modal <dialog>: Escape, its X and Later; focus returns)',
   'components/site/search-trigger.tsx':
     'header search palette: modal dialog with a close button, Escape, a tap on the dimmed page and focus return (header-search.tsx)',
   'components/notices/bell-controller.tsx': 'menu with own Escape handler, outside-click and focus return',

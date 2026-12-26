@@ -138,6 +138,7 @@ const SHELL = [
   'components/site/footer-gate.tsx',
   'components/site/panel-dismiss.tsx',
   'components/site/intent-prefetch-loader.tsx',
+  'components/site/mechanic-nudge-loader.tsx',
   'components/site/language-switcher.tsx',
   'components/site/theme-toggle.tsx',
   'components/assistant/assistant-launcher.tsx',
