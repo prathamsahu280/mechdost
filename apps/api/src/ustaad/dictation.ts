@@ -1,9 +1,10 @@
 import { VOICE_MAX_SECONDS } from '@mechdost/shared/garage-ai-tools';
 import { ApiError } from '../errors';
+import { reserveSpeech } from '../garage-ai/speech-budget';
 import { SpeechToTextError, STT_BRANDS, keytermsFrom, type SpeechToText } from '../garage-ai/stt';
 import { measureVoice } from '../garage-ai/voice-audio';
 import { log } from '../logger';
-import { RateLimitUnavailable, type RateLimiter, type RateRule } from '../rate-limit/limiter';
+import type { RateLimiter, RateRule } from '../rate-limit/limiter';
 
 /**
  * Speak to type on the Mechanic Network through Sarvam AI (founder 2026-12-20; spec 23 § 10c). One clip of up to 30 s
@@ -87,49 +88,27 @@ export async function runDictation(input: {
   if (billed > VOICE_MAX_SECONDS)
     throw new ApiError(422, 'VOICE_TOO_LONG', `Speak for at most ${String(VOICE_MAX_SECONDS)} seconds`);
 
-  const memberRule: RateRule = { ...DICTATION_MEMBER_RULE, limit: perMember, failClosed: true };
-  const siteRule: RateRule = { ...DICTATION_SITE_RULE, limit: siteSeconds, failClosed: true };
-  const giveBack = async (member: boolean, site: number) => {
-    // Best effort: a store that cannot credit just keeps the reservation (never a double charge to anyone).
-    if (member) await limiter.credit?.(memberRule, memberId, 1).catch(() => undefined);
-    if (site > 0) await limiter.credit?.(siteRule, 'site', site).catch(() => undefined);
-  };
-
-  let mine: Awaited<ReturnType<RateLimiter['hit']>>;
-  try {
-    mine = await limiter.hit(memberRule, memberId, 1);
-  } catch (err) {
-    if (err instanceof RateLimitUnavailable)
+  const budget = await reserveSpeech(limiter, {
+    one: { ...DICTATION_MEMBER_RULE, limit: perMember },
+    oneKey: memberId,
+    site: { ...DICTATION_SITE_RULE, limit: siteSeconds },
+    seconds: billed,
+  });
+  if (!budget.ok) {
+    if (budget.reason === 'unavailable')
       throw new ApiError(503, 'DICTATION_UNAVAILABLE', 'Speak to type is not available right now');
-    throw err;
-  }
-  if (!mine.allowed) {
-    await giveBack(true, 0);
-    throw new ApiError(
-      429,
-      'DICTATION_DAILY_LIMIT',
-      "You have used all of today's Speak to type. Type instead, or try tomorrow.",
-      {
-        retryAfterSeconds: Math.max(1, Math.ceil((mine.resetAt - Date.now()) / 1000)),
-      },
-    );
-  }
-  try {
-    const site = await limiter.hit(siteRule, 'site', billed);
-    if (!site.allowed) {
-      await giveBack(true, billed);
+    if (budget.reason === 'site')
       throw new ApiError(
         429,
         'DICTATION_BUDGET',
         'Speak to type is full for today. Type instead, or try tomorrow.',
       );
-    }
-  } catch (err) {
-    if (err instanceof RateLimitUnavailable) {
-      await giveBack(true, 0);
-      throw new ApiError(503, 'DICTATION_UNAVAILABLE', 'Speak to type is not available right now');
-    }
-    throw err;
+    throw new ApiError(
+      429,
+      'DICTATION_DAILY_LIMIT',
+      "You have used all of today's Speak to type. Type instead, or try tomorrow.",
+      { retryAfterSeconds: Math.max(1, Math.ceil((budget.resetAt - Date.now()) / 1000)) },
+    );
   }
 
   const started = performance.now();
@@ -148,7 +127,7 @@ export async function runDictation(input: {
   } catch (err) {
     if (err instanceof SpeechToTextError) {
       // Refunded only when the vendor never did the work; a 5xx or a timeout may have run, so the reservation stays.
-      if (err.billing === 'none') await giveBack(true, billed);
+      if (err.billing === 'none') await budget.giveBack(true, billed);
       log('warn', 'ustaad_dictation_failed', {
         provider: stt.name,
         reason: err.reason,
@@ -164,11 +143,11 @@ export async function runDictation(input: {
     throw err;
   }
   // The vendor's own length, when it is shorter than the reservation, is what was spent: give the rest back.
-  if (vendorSeconds !== null && vendorSeconds < billed) await giveBack(false, billed - vendorSeconds);
+  if (vendorSeconds !== null && vendorSeconds < billed) await budget.giveBack(false, billed - vendorSeconds);
   const text = tidyTranscript(heard);
   return {
     text,
-    remainingToday: Math.min(200, mine.remaining),
+    remainingToday: Math.min(200, budget.remaining),
     seconds: vendorSeconds !== null ? Math.min(vendorSeconds, billed) : billed,
     ms: Math.round(performance.now() - started),
     status: text.length === 0 ? 'nothing_heard' : 'ok',
