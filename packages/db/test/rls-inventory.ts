@@ -250,6 +250,10 @@ const USTAAD_NONE = [
   // WhatsApp AI auto-reply (migration 0145): worker only.
   'whatsapp_ai_threads',
   'whatsapp_ai_replies',
+  // Follow-ups and the codes in our links (migration 0187): API and worker only.
+  'wa_follow_ups',
+  'wa_link_codes',
+  'wa_shown_products',
   // WhatsApp updates opt-outs of numbers with no account (migration 0165): API and worker only.
   'whatsapp_optouts',
   // WhatsApp campaigns, the numbers they go to and their history (migration 0183): API, worker and the import command only.

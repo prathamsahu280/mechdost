@@ -112,6 +112,19 @@ export const KNOWN_LINKS: readonly KnownLink[] = [
     'WhatsApp assistant: answer to a mechanic invite',
     'व्हाट्सऐप सहायक: मैकेनिक के न्योते का जवाब',
   ),
+  // The links of the assistant's follow-ups inside the free window (`follow-up.ts`, 2026-12-27).
+  link(
+    'given',
+    ['whatsapp', 'bot', 'follow-up', 'join'],
+    'WhatsApp assistant: follow-up about joining',
+    'व्हाट्सऐप सहायक: जुड़ने के बारे में दोबारा संदेश',
+  ),
+  link(
+    'given',
+    ['whatsapp', 'bot', 'follow-up', 'part'],
+    'WhatsApp assistant: follow-up about a part',
+    'व्हाट्सऐप सहायक: पार्ट के बारे में दोबारा संदेश',
+  ),
   // whatsapp-meta.ts, email-catalogue.ts, notice-catalogue.ts.
   whatsapp('welcome', 'welcome', 'स्वागत'),
   whatsapp('mechanic_welcome', 'mechanic welcome', 'मैकेनिक का स्वागत'),

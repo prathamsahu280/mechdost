@@ -193,6 +193,13 @@ describe('locale messages', () => {
       'assistant.srv_wa_photo_unreadable_hinglish',
       'assistant.srv_wa_photo_capped_hinglish',
       'assistant.srv_wa_photo_privacy_hinglish',
+      // WhatsApp follow-ups for Hinglish writers (founder 2026-12-27).
+      'assistant.srv_wa_fu_button_join_hinglish',
+      'assistant.srv_wa_fu_button_part_hinglish',
+      'assistant.srv_wa_fu_part_hinglish',
+      'assistant.srv_wa_fu_offer_hinglish',
+      'assistant.srv_wa_fu_last_hinglish',
+      'assistant.srv_wa_fu_stop_hinglish',
       'portal.api_set_phones_placeholder',
       'raipur.waText', // the founder's Hinglish WhatsApp draft: sent as typed text in the wa.me link, never shown on the page
     ]);

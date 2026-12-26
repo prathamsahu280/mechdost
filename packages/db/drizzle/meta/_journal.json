@@ -1233,6 +1233,13 @@
       "when": 1800600000000,
       "tag": "0183_wa_campaigns",
       "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "7",
+      "when": 1801000000000,
+      "tag": "0187_wa_follow_ups",
+      "breakpoints": true
     }
   ]
 }

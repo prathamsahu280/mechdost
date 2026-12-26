@@ -36,6 +36,7 @@ export const whatsappAiThreads = pgTable(
   },
   (t) => [
     uniqueIndex('whatsapp_ai_threads_phone_uq').on(t.phone),
+    index('whatsapp_ai_threads_inbound_idx').on(t.lastInboundAt),
     check('whatsapp_ai_threads_phone_valid', sql`${t.phone} ~ '^\\+[1-9][0-9]{7,14}$'`),
     check('whatsapp_ai_threads_pause_reason_valid', nullOrOneOf(t.pauseReason, WA_PAUSE_REASONS)),
   ],

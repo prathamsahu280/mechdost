@@ -5,9 +5,12 @@ import { rowsOf } from './sql-rows';
 /**
  * Columns the running code cannot do without, by the migration that is applied by hand before a deploy. One entry per migration is enough:
  * each is one block that lands whole or not at all. 0183: every WhatsApp message reads the column, also inside the transaction of an order.
+ * 0187: follow-ups (spec 18).
  */
 const NEEDED = [
   { migration: '0183_wa_campaigns', table: 'public.whatsapp_optouts', column: 'marketing_off_at' },
+  // The worker's mechanic form reminder reads it on every run.
+  { migration: '0187_wa_follow_ups', table: 'public.wa_follow_ups', column: 'phone' },
 ] as const;
 
 /** The migrations this code needs and the database does not have. */

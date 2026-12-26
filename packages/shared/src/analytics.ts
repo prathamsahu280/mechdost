@@ -1,3 +1,4 @@
+import type { FollowUpReason, FollowUpTopic } from './wa-follow-up';
 import { z } from 'zod';
 import { redactPath } from './analytics-path';
 import { scrubFreeText } from './privacy';
@@ -792,6 +793,16 @@ export interface ServerEventProps
     style: 'en' | 'hi' | 'hinglish';
     source: 'model' | 'fixed';
     problem: 'unavailable' | 'link' | 'number' | 'offer' | 'earnings' | 'no_stop' | 'length' | null;
+  };
+  /**
+   * A follow-up inside the free 24 hour window (spec 18 "Follow-ups"): sent, skipped or failed, with codes only. Never the
+   * number or a text.
+   */
+  whatsapp_follow_up: {
+    outcome: 'sent' | 'skipped' | 'failed';
+    number: 1 | 2;
+    topic: FollowUpTopic | null;
+    reason: FollowUpReason | null;
   };
   /** Another business's automatic greeting came back to a campaign message and was not answered. `template` = its key. */
   whatsapp_auto_greeting_ignored: { template: string };

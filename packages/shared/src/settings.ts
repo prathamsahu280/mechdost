@@ -586,6 +586,14 @@ export const OPERATIONAL_SETTINGS = {
   'whatsapp.ai_voice': { kind: 'boolean', default: false, globalOnly: true },
   'whatsapp.ai_voice_per_number_day': { kind: 'int', min: 0, max: 200, default: 20, globalOnly: true },
   'whatsapp.ai_voice_daily_minutes': { kind: 'int', min: 0, max: 5_000, default: 60, globalOnly: true },
+  /*
+   * Follow-ups inside the free 24 hour window (founder 2026-12-27; spec 18 "Follow-ups"): at most two, written by the model,
+   * 09:00 to 21:00 India time. Off until switched on. The delay is the first one's, in minutes after their last message. Meta
+   * gives 1,000 free replies a month for our number: from this many sends on, follow-ups pause (normal answers never do).
+   */
+  'whatsapp.follow_ups': { kind: 'boolean', default: false, globalOnly: true },
+  'whatsapp.follow_up_delay_min': { kind: 'int', min: 60, max: 180, default: 90, globalOnly: true },
+  'whatsapp.free_form_month_max': { kind: 'int', min: 0, max: 100_000, default: 900, globalOnly: true },
   'assistant.photo_daily_cost_cap_paise': {
     kind: 'int',
     min: 0,

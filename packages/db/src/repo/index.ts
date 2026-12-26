@@ -75,6 +75,7 @@ export * from './mrp-exempt';
 export * from './events';
 export * from './settings-admin';
 export * from './whatsapp-ai';
+export * from './wa-follow-ups';
 export * from './part-lookup';
 export * from './site-config';
 export * from './partner-invites';

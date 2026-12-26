@@ -19,6 +19,7 @@
     "./state": "./src/state/index.ts",
     "./state/reasons": "./src/state/reasons.ts",
     "./state/wa-campaign": "./src/state/wa-campaign.ts",
+    "./wa-follow-up": "./src/wa-follow-up.ts",
     "./delivery/codes": "./src/delivery/codes.ts",
     "./delivery/api": "./src/delivery/api.ts",
     "./delivery/agent-stats": "./src/delivery/agent-stats.ts",

@@ -66,6 +66,10 @@ const MAX_AGE_MS = 7 * 86_400_000;
 /** At most this many in one run of the sweep (a minute), so a large list never leaves in one burst. */
 const PER_RUN = 20;
 
+/** A number that got a follow-up of the assistant in the last 24 hours waits (spec 18 "Follow-ups"). */
+const followedUpSince = (now: Date) => sql`exists (select 1 from wa_follow_ups f where f.phone = u.phone
+  and f.status in ('sending','sent') and f.claimed_at > ${new Date(now.getTime() - 86_400_000).toISOString()}::timestamptz)`;
+
 const dedupeKeyOf = (userId: string) => `mechanic_form_left:${userId}`;
 
 export type MechanicFormHold =
@@ -136,6 +140,7 @@ export async function runMechanicFormReminder(
       where u.created_at <= ${new Date(now.getTime() - MIN_AGE_MS).toISOString()}::timestamptz
         and u.created_at >= ${new Date(now.getTime() - MAX_AGE_MS).toISOString()}::timestamptz
         and ${mechanicFormRule}
+        and not ${followedUpSince(now)}
         and not exists (select 1 from notification_outbox o where o.dedupe_key = 'mechanic_form_left:' || u.id)
       order by u.created_at limit 500`),
   );
@@ -160,6 +165,10 @@ export async function runMechanicFormReminder(
       // Right before queueing, again: they may have applied since the list was read.
       const person = await mechanicFormPerson(tx, id);
       if (!person) continue;
+      const [recent] = rowsOf(
+        await tx.execute(sql`select 1 as x from users u where u.id = ${id} and ${followedUpSince(now)}`),
+      );
+      if (recent) continue;
       const sent = await oneReminder(tx, person, now);
       if (sent) queued += 1;
     }

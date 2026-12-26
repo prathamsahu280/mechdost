@@ -184,6 +184,28 @@ describe('the one WhatsApp reminder', () => {
     expect(await run()).toEqual({ queued: 0, held: null });
   });
 
+  it('waits a day after a follow-up of the assistant to the same number', async () => {
+    await switchReminder(true);
+    const person = await invited();
+    const [thread] = await db
+      .insert(s.whatsappAiThreads)
+      .values({ phone: person.phone, lastInboundAt: new Date(NOON.getTime() - 3 * HOUR) })
+      .returning({ id: s.whatsappAiThreads.id });
+    await db.insert(s.waFollowUps).values({
+      threadId: thread!.id,
+      phone: person.phone,
+      cycleAt: new Date(NOON.getTime() - 3 * HOUR),
+      number: 1,
+      status: 'sent',
+      claimedAt: new Date(NOON.getTime() - HOUR),
+      sentAt: new Date(NOON.getTime() - HOUR),
+    });
+    await run();
+    expect(await sentTo(person.phone)).toEqual([]);
+    await run(new Date(NOON.getTime() + 24 * HOUR));
+    expect(await sentTo(person.phone)).toHaveLength(1);
+  });
+
   it('never after STOP or marketing off, and not to someone who applied', async () => {
     const stopped = await invited();
     await setMarketingOff(t(), stopped.phone, NOON);

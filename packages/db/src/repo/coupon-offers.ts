@@ -101,6 +101,26 @@ export async function firstOrderOfferRuns(db: Tx, now: Date): Promise<boolean> {
 }
 
 /**
+ * The figures of the automatic first order offer that runs at `now` (a flat amount off, in every city or a live one), or null:
+ * for a message that names them. Code writes the figures, never a model (WhatsApp follow-ups, 2026-12-27).
+ */
+export async function runningFirstOrderOffer(
+  db: Tx,
+  now: Date,
+): Promise<{ offPaise: number; minSubtotalPaise: number } | null> {
+  const at = sql`${now.toISOString()}::timestamptz`;
+  const [r] = rowsOf<{ value: unknown; min_subtotal_paise: unknown }>(
+    await db.execute(sql`
+      select c.value, c.min_subtotal_paise from coupons c left join cities t on t.id = c.city_id
+      where c.first_order_only and c.auto_apply and c.active and c.kind = 'flat' and c.starts_at <= ${at}
+        and (c.ends_at is null or c.ends_at > ${at}) and (c.usage_limit_total is null or c.used_count < c.usage_limit_total)
+        and (c.city_id is null or t.status = 'live')
+      order by c.value limit 1`),
+  );
+  return r ? { offPaise: num(r.value), minSubtotalPaise: num(r.min_subtotal_paise) } : null;
+}
+
+/**
  * The moments around now at which the public offers list changes by itself: an offer starts or ends. The website keeps its
  * pages for a minute and answers the first visit after that from the old copy, so the worker tells it at that moment
  * (`apps/api/src/offer-edges.ts`). A few rows of a small table; `inMs` is measured by the database's clock.
