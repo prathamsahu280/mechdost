@@ -42,8 +42,9 @@ let f: Fixture;
 const t = () => db as unknown as Tx;
 const ALL = { all: true } as const;
 const DAY = 86_400_000;
-/** 25 December 2026, noon in India. */
-const NOON = new Date('2026-12-25T06:30:00Z');
+/** Noon in India today: an approval in these tests is written at the real time, so a fixed date would drift away from it. */
+const IST = 330 * 60_000;
+const NOON = new Date(Math.floor((Date.now() + IST) / DAY) * DAY - IST + DAY / 2);
 const later = (days: number) => new Date(NOON.getTime() + days * DAY);
 const PLACE = { lat: 21.2335, lng: 81.6612 };
 let n = 0;
