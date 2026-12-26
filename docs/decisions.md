@@ -1487,4 +1487,4 @@ and "And this page has too much in one man". Spec 08 "Admin usability, stage 2: 
 ## 2026-12-26 - An application starts with "Create account", not with "Sign in"
 
 - **Seen live:** two mechanics who came from our invite had no account, met the phone and password screen behind "Sign in to apply" and asked for a new password.
-- **Now:** signed out, the mechanic and workshop forms offer **Create account and apply** first (`/login?mode=signup&next=…`, back to the form) and "Already have an account? Sign in" under it. "Forgot password" also has "New to MechDost? Create account", before any code is sent.
+- **Now:** signed out, the mechanic, workshop and delivery agent forms offer **Create account and apply** first (`/login?mode=signup&next=…`, back to the form) and "Already have an account? Sign in" under it. "Forgot password" also has "New to MechDost? Create account", before any code is sent.

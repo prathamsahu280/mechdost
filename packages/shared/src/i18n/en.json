@@ -1633,12 +1633,7 @@
     "details_garage": "Services you offer and opening hours",
     "details_mechanic": "Your experience, skills and the areas you can work in",
     "detailsHint": "Do not share passwords, bank details or identity documents here. We will ask for verification later.",
-    "mechSignIn": "Sign in with your mobile number to apply. Your application is tied to your account.",
     "mechSignInCta": "Sign in to apply",
-    "startNew": "New here? Make a free account with your mobile number, then fill in the short form.",
-    "startNewCta": "Create account and apply",
-    "startHave": "Already have an account?",
-    "startHaveCta": "Sign in",
     "mechApproved": "Your mechanic application is approved. You can now join the Mechanic Network.",
     "mechApprovedCta": "Join the Mechanic Network",
     "mechPending": "We have your application {code}. Our team will check it and tell you.",
@@ -13235,8 +13230,6 @@
     "emailHint": "We email your reference to your verified account email. Type one here only if your account has none.",
     "errEmail": "Enter a valid email address or leave it empty.",
     "trackLink": "Track my application",
-    "signIn": "Sign in to apply. We check your mobile number with a code, then show your application reference and send it to that number.",
-    "signInCta": "Sign in to apply",
     "yourPhone": "Your mobile number (from your account)"
   },
   "deliveryApplication": {
@@ -15245,6 +15238,12 @@
     "unknownGap": "No price was recorded on some days, so the line has gaps.",
     "readout": "{price}, {date}",
     "gap": "No price recorded"
+  },
+  "applyStart": {
+    "lead": "New here? Make a free account with your mobile number, then fill in the short form.",
+    "create": "Create account and apply",
+    "have": "Already have an account?",
+    "signIn": "Sign in"
   },
   "applyPrep": {
     "needTitle": "What you will need",

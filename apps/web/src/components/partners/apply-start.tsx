@@ -10,28 +10,28 @@ import { localePath } from '@/lib/locale-path';
  * ended in "Forgot password". Both ways come back to the form.
  */
 export function ApplyStart({ path }: { path: string }) {
-  const t = useTranslations('apply');
+  const t = useTranslations('applyStart');
   const locale = useLocale();
   const login = localePath('/login', locale);
   const next = `next=${encodeURIComponent(localePath(path, locale))}`;
   return (
     <>
-      <p className="text-base text-ink">{t('startNew')}</p>
+      <p className="text-base text-ink">{t('lead')}</p>
       <Link
         href={`${login}?mode=signup&${next}`}
         data-track="apply_create_account"
         className="press inline-flex min-h-12 items-center justify-center rounded-button bg-accent-button px-5 text-base font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
-        {t('startNewCta')}
+        {t('create')}
       </Link>
       <p className="text-center text-base text-muted">
-        {t('startHave')}{' '}
+        {t('have')}{' '}
         <Link
           href={`${login}?${next}`}
           data-track="apply_sign_in"
           className="inline-flex min-h-11 items-center font-bold text-accent-soft-text underline-offset-4 hover:underline aria-disabled:cursor-default aria-disabled:no-underline aria-disabled:text-muted"
         >
-          {t('startHaveCta')}
+          {t('signIn')}
         </Link>
       </p>
     </>

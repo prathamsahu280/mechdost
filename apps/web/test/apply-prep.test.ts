@@ -20,7 +20,7 @@ describe('"what you will need / what happens next" above the sign-in button (fou
       }
   });
 
-  it('the three sign-in gates show it above the one sign-in action, and the pages load the copy', () => {
+  it('the three signed-out starts show it above the buttons, and the pages load the copy', () => {
     for (const [file, kind] of [
       ['src/components/partners/mechanic-application-form.tsx', 'mechanic'],
       ['src/components/partners/workshop-apply-api.tsx', 'garage'],
@@ -28,9 +28,16 @@ describe('"what you will need / what happens next" above the sign-in button (fou
     ] as const) {
       const src = readFileSync(file, 'utf8');
       expect(src, file).toContain(`<ApplyPrep kind="${kind}" />`);
-      expect(src.indexOf('<ApplyPrep'), file).toBeLessThan(src.indexOf('?next='));
+      expect(src.indexOf('<ApplyPrep'), file).toBeLessThan(src.indexOf('<ApplyStart path="/partners/apply/'));
+      expect(src, file).toContain(`<ApplyStart path="/partners/apply/${kind}" />`);
+      expect(src, file).not.toContain('?next=');
     }
     const page = readFileSync('src/app/[locale]/partners/apply/[kind]/page.tsx', 'utf8');
     expect(page.match(/'applyPrep'/g)).toHaveLength(2);
+    expect(page.match(/'applyStart'/g)).toHaveLength(2);
+    // A new person has no password: the account comes first, "Sign in" second (two invited mechanics, 26 December 2026).
+    const start = readFileSync('src/components/partners/apply-start.tsx', 'utf8');
+    expect(start.indexOf('mode=signup&${next}')).toBeGreaterThan(0);
+    expect(start.indexOf('mode=signup&${next}')).toBeLessThan(start.indexOf('`${login}?${next}`'));
   });
 });

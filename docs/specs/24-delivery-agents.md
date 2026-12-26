@@ -506,6 +506,8 @@ staff set a shop's mode in Requests → "Change a shop's delivery directly" (`PU
 shop row has `deliveryMode`); shop-mode reasons by direction; Hindi fields on rider and queue DTOs; a repeat payout
 correction answers `alreadyCorrected`; notices say the new status / document result and open the profile.
 
+**2026-12-26:** the signed-out page offers "Create account and apply" first and "Sign in" second, like the mechanic and workshop forms (decisions of that day).
+
 **Rider applications need sign-in (founder 2026-11-29 ~14:20, "Ask them to sign in to apply"; BUILT).** The apply page
 (`/partners/apply/delivery_agent`) shows a sign-in prompt to a signed-out visitor ("Sign in to apply", link
 `/login?next=<the apply page>` so they come back to the form) and the form only to a signed-in one. The mobile number is
