@@ -65,6 +65,7 @@ import { DEMO_SHOPS, findShop } from './shops';
 import { siteSettings } from './site-settings';
 import { SEEDED_ACCOUNTS, isAccount, type DemoAccount } from './session-state';
 import { ORDER_STAGES, isClosed, storeCore, type DemoOrder } from './store';
+import { productFullName } from '@/lib/product-name';
 
 const { keys: KEYS, read, write, isRecord, newId } = storeCore;
 
@@ -1589,8 +1590,8 @@ export function agentJobDetail(agentId: string, jobId: string, locale: string) {
   return {
     ...card(s, j, agentId, locale),
     items: (o?.lines ?? []).map((l) => ({
-      name: `${l.brand} ${productNameFor(l.slug, l.name, locale)}`,
-      nameHi: `${l.brand} ${productNameFor(l.slug, l.name, 'hi')}`,
+      name: productFullName(l.brand, productNameFor(l.slug, l.name, locale)),
+      nameHi: productFullName(l.brand, productNameFor(l.slug, l.name, 'hi')),
       quantity: l.qty,
     })),
     contact: { stage, shop: shopBlock, customer },

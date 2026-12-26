@@ -7,6 +7,10 @@ Stage 3 of the admin usability work, on top of stage 2 with `main` (3b97dcaec, c
 - **Not built, needs an index (migration):** finding a code by fewer than its last 6 characters. Shops and workshops are searched over the city index with the name filtered.
 - **Open:** browser runs, full lint and full suites are the lead's script; nothing of them has run.
 
+## 2026-12-26 - fix/cart-small (builder; not pushed; no migration)
+
+Two small faults of the cart (spec 03). The brand stood twice ("Exide Exide Epiq ..."): one rule in `@mechdost/shared/product-name` now joins brand and name wherever it is composed for reading. A price with paise made the cart row taller at 320 px: fixed by layout. **Waiting for a yes:** order lines and bulk quote lines still **store** the brand twice (`checkout.ts`, `quotes.ts`), so order pages, receipts, invoices and order messages still show it; the proposal is to use the same helper there, for new records only. **Not run:** the build, the JS gate, the browser specs, full lint and suites.
+
 ## 2026-12-26 - feat/admin-usability-2: the menu folds, Settings shows one thing at a time (builder; not pushed; no migration)
 
 **After the audit rows' first run (same day).** The folded menu's audit rows now judge the rail (scope and widths were wrong), help sentences show two lines, and the rail's panel lists sections only (a section's parts are behind its name in the header). On the build of c655418c2: audit rows SIDE, SETTINGS, COMPANY 132 green (3 timed out together once, green alone); `admin-laptop*` and `admin-home` 239 passed, 91 skipped. Then four lint errors and the spec's `console.log` lines were fixed (`quiet-queue.tsx` changed); typecheck, ESLint of those files and two unit files pass, but **the browser specs were not run after that fix** (the lead's round held the port).

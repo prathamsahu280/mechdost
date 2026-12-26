@@ -13,6 +13,7 @@
     "./coupon": "./src/coupon.ts",
     "./coupon-api": "./src/coupon-api.ts",
     "./ids": "./src/ids.ts",
+    "./product-name": "./src/product-name.ts",
     "./time": "./src/time.ts",
     "./invoice": "./src/invoice.ts",
     "./state": "./src/state/index.ts",

@@ -48,6 +48,7 @@ import { sellOnOrderSettings } from './sell-on-order';
 import { globalPincodesSetting } from './settings-admin';
 import { istDayOf } from '@mechdost/shared/delivery-estimate';
 import { expireOwnUnpaidOrders, hasOwnUnpaidOrders, settleSameCart } from './unpaid-orders';
+import { productFullName } from '@mechdost/shared/product-name';
 
 /**
  * The group key of the sell-on-order sub-order in `InternalQuote.groupShops` (founder 2026-12-09): all its lines have
@@ -621,7 +622,7 @@ export async function quoteInternal(
     const r = bySku.get(l.sku);
     const size = r ? sizeLabelOf(r) : null;
     const name = r?.name
-      ? withSize(`${r.brand ?? ''} ${localized(r.name, r.name_hi, input.locale)}`.trim(), size)
+      ? withSize(productFullName(r.brand ?? '', localized(r.name, r.name_hi, input.locale)).trim(), size)
       : null;
     const base = {
       sku: l.sku,
@@ -734,8 +735,8 @@ export async function quoteInternal(
       sellOnOrder: src.onOrder,
       categoryId: r.category_id ?? '',
       // Snapshot both languages, whatever the customer's locale (code review 2026-11-03, hard rule 10).
-      title: withSize(`${r.brand ?? ''} ${r.name}`.trim(), size),
-      titleHi: r.name_hi ? withSize(`${r.brand ?? ''} ${r.name_hi}`.trim(), size) : null,
+      title: withSize(productFullName(r.brand ?? '', r.name), size),
+      titleHi: r.name_hi ? withSize(productFullName(r.brand ?? '', r.name_hi), size) : null,
       variantLabel: size,
       hsn: r.hsn ?? '',
       gstRateBp: num(r.gst_rate_bp),

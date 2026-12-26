@@ -32,6 +32,21 @@ import { productNameFor } from '@/demo/i18n/product-name';
 
 const prefix = (locale: string) => (locale === 'hi' ? '/hi' : '');
 
+/** The bin at the top right of a line (founder 2026-12-26): last in the line, so the keyboard meets quantity first. */
+function RemoveLine({ label, onRemove }: { label: string; onRemove: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onRemove}
+      className="press absolute top-2 right-2 inline-flex size-11 items-center justify-center rounded-lg text-error hover:bg-pill"
+    >
+      <Trash2 aria-hidden="true" className="size-5 shrink-0" />
+    </button>
+  );
+}
+
 /** Cart (spec 03) on the demo store: quantities 1–99, remove, live totals, a delivery-charges hint, one primary action. */
 export function CartView({
   savings = null,
@@ -170,10 +185,10 @@ export function CartView({
             <li
               key={line.sku}
               data-cart-issue={line.issue}
-              className="grid grid-cols-[72px_1fr] gap-4 rounded-card border border-warning-line bg-warning-bg p-4 shadow-card min-[480px]:grid-cols-[96px_1fr]"
+              className="relative grid grid-cols-[72px_1fr] gap-4 rounded-card border border-warning-line bg-warning-bg p-4 shadow-card min-[480px]:grid-cols-[96px_1fr]"
             >
               <CartLinePhoto photo={line.photo} kind="part" />
-              <div className="min-w-0">
+              <div className="min-w-0 pr-10">
                 <Link
                   href={`${base}/shop/${line.slug}`}
                   className="font-heading font-bold text-ink hover:underline"
@@ -185,8 +200,8 @@ export function CartView({
                     ? t('onlyAvailable', { n: line.available })
                     : t('noLongerAvailable')}
                 </p>
-                <div className="mt-3 flex flex-wrap items-center gap-3">
-                  {line.issue === 'insufficient_stock' ? (
+                {line.issue === 'insufficient_stock' ? (
+                  <div className="mt-3">
                     <button
                       type="button"
                       onClick={() => {
@@ -197,32 +212,30 @@ export function CartView({
                     >
                       {t('reduceTo', { n: line.available })}
                     </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      removeFromCart(line.sku);
-                      track('remove_from_cart', { slug: line.slug });
-                    }}
-                    className="press inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-bold text-ink hover:text-error"
-                  >
-                    <Trash2 aria-hidden="true" className="size-4 shrink-0" />
-                    {t('remove')}
-                  </button>
-                </div>
+                  </div>
+                ) : null}
               </div>
+              <RemoveLine
+                label={`${t('remove')}: ${productNameFor(line.slug, line.name, locale)}`}
+                onRemove={() => {
+                  removeFromCart(line.sku);
+                  track('remove_from_cart', { slug: line.slug });
+                }}
+              />
             </li>
           ))}
           {priced.map(({ product, qty, linePaise, sizeLabel }) => (
             <li
               key={product.sku}
-              className="grid grid-cols-[72px_1fr] gap-4 rounded-card border border-line-card bg-surface p-4 shadow-card min-[480px]:grid-cols-[96px_1fr]"
+              className="relative grid grid-cols-[72px_1fr] gap-x-4 gap-y-3 rounded-card border border-line-card bg-surface p-4 shadow-card min-[480px]:grid-cols-[96px_1fr] min-[560px]:grid-rows-[auto_1fr]"
             >
-              <CartLinePhoto
-                photo={product.photo}
-                kind={product.category ? CATEGORY_KEY_KIND[product.category] : 'part'}
-              />
-              <div className="min-w-0">
+              <div className="min-[560px]:row-span-2">
+                <CartLinePhoto
+                  photo={product.photo}
+                  kind={product.category ? CATEGORY_KEY_KIND[product.category] : 'part'}
+                />
+              </div>
+              <div className="min-w-0 pr-10">
                 {product.brand ? (
                   <p className="text-[11px] font-bold text-muted uppercase">{product.brand}</p>
                 ) : null}
@@ -239,56 +252,55 @@ export function CartView({
                   </p>
                 ) : null}
                 <p className="text-xs text-muted">{t('each', { price: formatPrice(product.pricePaise) })}</p>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                  <div
-                    className="inline-flex items-center rounded-button border border-input-border"
-                    role="group"
-                    aria-label={c('quantity')}
-                  >
-                    <button
-                      type="button"
-                      aria-label={c('decrease')}
-                      disabled={qty <= 1}
-                      onClick={() => {
-                        setQuantity(product.sku, qty - 1);
-                      }}
-                      className="press inline-flex size-10 items-center justify-center text-ink disabled:opacity-40"
-                    >
-                      <Minus aria-hidden="true" className="size-4 shrink-0" />
-                    </button>
-                    <span className="min-w-8 text-center text-sm font-bold tabular-nums" aria-live="polite">
-                      {qty}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={c('increase')}
-                      disabled={qty >= MAX_QTY}
-                      onClick={() => {
-                        setQuantity(product.sku, qty + 1);
-                      }}
-                      className="press inline-flex size-10 items-center justify-center text-ink disabled:opacity-40"
-                    >
-                      <Plus aria-hidden="true" className="size-4 shrink-0" />
-                    </button>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className="font-heading text-lg font-extrabold text-ink">
-                      {formatPrice(linePaise)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        removeFromCart(product.sku);
-                        track('remove_from_cart', { slug: product.slug });
-                      }}
-                      className="press inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs font-bold text-muted hover:text-error"
-                    >
-                      <Trash2 aria-hidden="true" className="size-4 shrink-0" />
-                      {t('remove')}
-                    </button>
-                  </div>
-                </div>
               </div>
+              {/* One shape at any price: the stepper left, the price right, nothing that could wrap. On the narrowest phones the
+                  price stands beside the stepper: at the edge the floating help button lies on it. */}
+              <div className="col-span-2 flex flex-wrap items-center gap-3 min-[560px]:col-span-1 min-[560px]:col-start-2 min-[560px]:self-start">
+                <div
+                  className="inline-flex items-center rounded-button border border-input-border"
+                  role="group"
+                  aria-label={c('quantity')}
+                >
+                  <button
+                    type="button"
+                    aria-label={c('decrease')}
+                    disabled={qty <= 1}
+                    onClick={() => {
+                      setQuantity(product.sku, qty - 1);
+                    }}
+                    className="press inline-flex size-10 items-center justify-center text-ink disabled:opacity-40"
+                  >
+                    <Minus aria-hidden="true" className="size-4 shrink-0" />
+                  </button>
+                  <span className="min-w-8 text-center text-sm font-bold tabular-nums" aria-live="polite">
+                    {qty}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={c('increase')}
+                    disabled={qty >= MAX_QTY}
+                    onClick={() => {
+                      setQuantity(product.sku, qty + 1);
+                    }}
+                    className="press inline-flex size-10 items-center justify-center text-ink disabled:opacity-40"
+                  >
+                    <Plus aria-hidden="true" className="size-4 shrink-0" />
+                  </button>
+                </div>
+                <span
+                  data-slot="cart-line-price"
+                  className="font-heading text-lg font-extrabold whitespace-nowrap text-ink min-[360px]:ml-auto"
+                >
+                  {formatPrice(linePaise)}
+                </span>
+              </div>
+              <RemoveLine
+                label={`${t('remove')}: ${productNameFor(product.slug, product.name, locale)}`}
+                onRemove={() => {
+                  removeFromCart(product.sku);
+                  track('remove_from_cart', { slug: product.slug });
+                }}
+              />
             </li>
           ))}
         </ul>

@@ -15,6 +15,7 @@ import { productNameFor } from '@/demo/i18n/localize';
 import { customerAllowed } from '@/demo/customer-blocks-check';
 import { useSession } from '@/demo/session-state';
 import { SHOW_DEMO_CONTROLS } from '@/lib/data-mode';
+import { brandToShow } from '@/lib/product-name';
 
 const STATUS_STYLE: Record<DemoQuote['status'], string> = {
   open: 'bg-warning-bg text-warning',
@@ -152,7 +153,10 @@ function RequestedLines({ quote, waiting }: { quote: DemoQuote; waiting: boolean
         {quote.lines.map((l) => (
           <li key={l.slug} className="flex justify-between gap-3 py-2.5">
             <span className="min-w-0 text-ink">
-              <span className="font-bold">{l.brand}</span> {productNameFor(l.slug, l.name, locale)}
+              <span className="font-bold">
+                {brandToShow(l.brand, productNameFor(l.slug, l.name, locale))}
+              </span>{' '}
+              {productNameFor(l.slug, l.name, locale)}
             </span>
             <span className="shrink-0 font-bold text-ink tabular-nums">× {l.qty}</span>
           </li>

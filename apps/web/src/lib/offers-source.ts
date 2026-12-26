@@ -58,3 +58,8 @@ export async function offerForSpot(
   const offer = list?.spots[spot] ? firstOrderOffer(list.offers) : null;
   return list && offer ? { offer, readAt: list.readAt } : null;
 }
+
+/** The running first order offer for the strip at the top of every page. No switch of its own: it stands where the offer runs. */
+export async function offerForStrip(locale: Locale): Promise<FirstOrderOffer | null> {
+  return DATA_MODE === 'api' ? firstOrderOffer(await fetchOffers(locale)) : null;
+}

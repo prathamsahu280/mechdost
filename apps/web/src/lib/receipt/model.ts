@@ -1,4 +1,5 @@
 import type { MyOrder } from '@mechdost/shared/checkout-api';
+import { productFullName } from '@/lib/product-name';
 
 /**
  * What the order-placed receipt prints (decision 2026-12-04, receipt A). Real order data only, integer paise. The
@@ -61,7 +62,7 @@ export function receiptFromDemo(
     code: order.code,
     placedAt: order.createdAt,
     items: order.lines.map((l) => ({
-      label: `${l.brand} ${nameFor(l.slug, l.name)}`,
+      label: productFullName(l.brand, nameFor(l.slug, l.name)),
       qty: l.qty,
       amountPaise: l.unitPaise * l.qty,
     })),

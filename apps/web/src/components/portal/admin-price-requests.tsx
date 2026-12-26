@@ -19,6 +19,7 @@ import { AUTH_MODE } from '@/lib/auth/mode';
 import { formatPrice } from '@/lib/format';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { adminCard } from './admin-ui';
+import { productFullName } from '@/lib/product-name';
 
 /**
  * Price approval queue (user 2026-11-13, design § Prices, permission `prices:approve`): every seller price waits
@@ -66,7 +67,7 @@ function PriceRequestRow({ request: r }: { request: DemoPriceRequest }) {
   const product = DEMO_PRODUCTS.find((p) => p.slug === r.productSlug);
   const shopName = shop ? localizeShop(shop, locale).name : r.shopSlug;
   const productName = product
-    ? `${localizeProduct(product, locale).brand} ${localizeProduct(product, locale).name}`
+    ? productFullName(localizeProduct(product, locale).brand, localizeProduct(product, locale).name)
     : r.productSlug;
   const reasonId = `price-reason-${r.id}`;
 

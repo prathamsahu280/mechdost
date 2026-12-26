@@ -103,6 +103,7 @@ import { offerLeftParams } from '@/lib/offer-time';
 import { Applications } from './admin-applications';
 import { GstInvoiceLine } from '@/components/commerce/gst-invoice-line';
 import { StarRating } from '../reviews/star-rating';
+import { productFullName } from '@/lib/product-name';
 
 /** Real sign-in: order routing reads and acts through the API; demo builds never load it (Stream C2, 2026-11-14). */
 // Cash-on-delivery requests (founder ruling 2026-11-26): loaded with the Customers section only.
@@ -798,7 +799,9 @@ function RoutingCard({ order, now }: { order: DemoOrder; now: number }) {
       </div>
       <p className="mt-2 text-sm text-ink">
         {order.lines
-          .map((l) => `${l.brand} ${productNameFor(l.slug, l.name, locale)} × ${String(l.qty)}`)
+          .map(
+            (l) => `${productFullName(l.brand, productNameFor(l.slug, l.name, locale))} × ${String(l.qty)}`,
+          )
           .join(', ')}
       </p>
 

@@ -1,4 +1,4 @@
-import { Package, Search, ShoppingCart, UserRound, Wrench } from 'lucide-react';
+import { ChevronRight, Package, Search, ShoppingCart, UserRound, Wrench } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { CATEGORY_KEYS, CATEGORY_SLUGS } from '@/demo/categories';
 import { LocalLink } from '../ui/local-link';
@@ -12,6 +12,7 @@ import type { SearchData } from './search-data';
 import { SearchTrigger } from './search-trigger';
 import { SiteText } from './site-overrides';
 import { StaffPhoneHidden } from './footer-gate';
+import { OfferEndGuard } from './offer-end-guard';
 import type { ContentKey } from '@mechdost/shared/content';
 import {
   EMPTY_SEARCH_NAV,
@@ -19,6 +20,8 @@ import {
   type SearchNavOverrides,
 } from '@mechdost/shared/site-nav-overrides';
 import { AUTH_MODE } from '@/lib/auth/mode';
+import { formatPrice } from '@/lib/format';
+import type { FirstOrderOffer } from '@/lib/first-order-offer';
 import { DATA_MODE, QUOTES_AVAILABLE } from '@/lib/data-mode';
 import { localePath } from '@/lib/locale-path';
 import type { PublishedAnnouncement } from '@/lib/published-content';
@@ -105,6 +108,38 @@ export function BrandMark({ variant = 'header' }: { variant?: 'header' | 'footer
 const STRIP_LABEL_MAX = 36;
 
 /**
+ * The running first order offer in the strip (founder 2026-12-26, version A: "I like the A"): its name on the yellow chip, the amount,
+ * the minimum, one tap to the shop. It leaves like every other place of the offer (`OfferEndGuard`, globals.css `.first-offer`);
+ * the usual strip then stands in the same box, so nothing under it moves.
+ */
+function OfferStrip({ offer }: { offer: FirstOrderOffer }) {
+  const t = useTranslations('home.firstOrder');
+  const s = useTranslations('offerSpots');
+  const amount = formatPrice(offer.amountPaise);
+  return (
+    <LocalLink
+      href="/shop"
+      data-track="strip_offer"
+      className="first-offer group flex h-full items-center justify-center gap-2 text-[13px] font-bold whitespace-nowrap focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-white max-[359px]:gap-1.5 max-[359px]:text-[11px]"
+    >
+      <span className="offer-chip max-w-[45%] shrink-0 truncate text-xs leading-5 max-[359px]:text-[11px]">
+        {offer.title}
+      </span>
+      <span className="truncate">
+        {offer.minimumPaise > 0
+          ? s.rich('strip', {
+              amount,
+              minimum: formatPrice(offer.minimumPaise),
+              b: (words) => <b className="font-extrabold text-campaign">{words}</b>,
+            })
+          : t('headline', { amount })}
+      </span>
+      <ChevronRight aria-hidden="true" className="-ml-1 size-4 shrink-0" />
+    </LocalLink>
+  );
+}
+
+/**
  * The strip at the very top of every page: our name and two texts staff publish in Admin -> Site content (up to 80 letters each;
  * the locale files speak until they do). Always the same height, so the header under it never moves: two lines on phones, one from
  * 760 px (our name joins there: on a phone the logo is right under it). A long first text takes both lines of a phone and stands
@@ -113,9 +148,12 @@ const STRIP_LABEL_MAX = 36;
 export function AnnouncementBar({
   region,
   published = {},
+  offer = null,
 }: {
   region: string;
   published?: PublishedAnnouncement;
+  /** The running first order offer: it has the strip for itself while it can be used. */
+  offer?: FirstOrderOffer | null;
 }) {
   const t = useTranslations('announcement');
   const locale = useLocale();
@@ -133,10 +171,18 @@ export function AnnouncementBar({
       <aside
         aria-label={t('label')}
         data-site-chrome
-        className="bg-navy px-[5%] py-2.5 text-center text-white"
+        className={`bg-navy text-center text-white ${offer ? 'h-10 px-3 tab:h-9' : 'px-[5%] py-2.5'}`}
       >
+        {offer ? (
+          <>
+            <OfferEndGuard endsAt={offer.endsAt} />
+            <OfferStrip offer={offer} />
+          </>
+        ) : null}
         <p
-          className={`eyebrow flex min-h-9 flex-wrap items-center justify-center gap-x-3 gap-y-1 leading-4 tab:min-h-4 tab:flex-nowrap ${
+          className={`eyebrow flex items-center justify-center gap-x-3 gap-y-1 leading-4 tab:flex-nowrap ${
+            offer ? 'strip-usual h-full' : 'min-h-9 flex-wrap tab:min-h-4'
+          } ${
             sentences
               ? 'text-[11px] tracking-normal normal-case'
               : 'text-[10px] tracking-[1px] tab:text-[10px] tab:tracking-[1.8px]'
@@ -160,7 +206,9 @@ export function AnnouncementBar({
             </span>
           </span>
           <span
-            className={`max-w-full min-w-0 items-center gap-2 ${alone ? 'hidden nav:inline-flex' : 'inline-flex'}`}
+            className={`max-w-full min-w-0 items-center gap-2 ${
+              alone ? 'hidden nav:inline-flex' : offer ? 'hidden tab:inline-flex' : 'inline-flex'
+            }`}
           >
             <Wrench aria-hidden="true" className="size-4 shrink-0 tracking-normal" />
             <span className="truncate">{text('announcement.workshops', workshops)}</span>

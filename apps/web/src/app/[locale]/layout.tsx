@@ -39,6 +39,7 @@ import {
   publishedRoadside,
   publishedSearchNav,
 } from '@/lib/site-config-content';
+import { offerForStrip } from '@/lib/offers-source';
 import { ANNOUNCEMENT_KEYS, publishedContent } from '@/lib/published-content';
 import { site } from '@/lib/site';
 import { contactFacts } from '@/lib/contact';
@@ -243,11 +244,12 @@ export default async function LocaleLayout({
   const consent = await getTranslations('consent');
   const compare = await getTranslations('compare');
   const errorCopy = (await getMessages()).errorPage;
-  const [contact, supportHours, company, announcement] = await Promise.all([
+  const [contact, supportHours, company, announcement, offer] = await Promise.all([
     contactFacts(),
     supportHoursLine(locale),
     publishedCompany(),
     publishedContent(locale, ANNOUNCEMENT_KEYS),
+    offerForStrip(locale),
   ]);
 
   return (
@@ -279,7 +281,7 @@ export default async function LocaleLayout({
         >
           {t('skipToContent')}
         </a>
-        <AnnouncementBar region={region} published={announcement} />
+        <AnnouncementBar region={region} published={announcement} offer={offer} />
         <Header navItems={navItems} roadside={roadside.enabled} searchNav={searchNav} />
         {/* The root error page's strings as a data block (not executed): no i18n runtime on every page (JS budget). */}
         <script

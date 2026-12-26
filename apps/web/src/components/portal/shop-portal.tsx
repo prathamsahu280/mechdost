@@ -35,6 +35,7 @@ import { GstInvoiceLine } from '@/components/commerce/gst-invoice-line';
 import { useDemoShopDelivery } from '@/components/delivery/demo-shop-delivery';
 import { ShopDeliveryModeCard, ShopDeliveryPanel } from '@/components/delivery/shop-delivery';
 import { IconTile } from '../ui/icon-tile';
+import { brandToShow } from '@/lib/product-name';
 
 /** Real sign-in: the tabs read and act through the API; demo builds never load them (Stream C2, 2026-11-14). */
 const loading = () => <div className="skeleton h-96 rounded-card" aria-hidden="true" />;
@@ -245,7 +246,10 @@ function OrderLines({ order, showBusiness = false }: { order: DemoOrder; showBus
         {order.lines.map((l) => (
           <li key={l.slug} className="flex justify-between gap-3 py-2">
             <span className="min-w-0 text-ink">
-              <span className="font-bold">{l.brand}</span> {productNameFor(l.slug, l.name, locale)}
+              <span className="font-bold">
+                {brandToShow(l.brand, productNameFor(l.slug, l.name, locale))}
+              </span>{' '}
+              {productNameFor(l.slug, l.name, locale)}
             </span>
             <span className="shrink-0 font-bold text-ink tabular-nums">× {l.qty}</span>
           </li>

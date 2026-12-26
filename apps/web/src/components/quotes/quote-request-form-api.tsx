@@ -16,7 +16,7 @@ import { trackGoal } from '@/lib/track-goal';
 import { formatPrice } from '@/lib/format';
 import { newQuoteKey, quoteErrorKey, type QuoteMessageKey } from '@/lib/quote-views';
 import { QUOTE_SEARCH_DEBOUNCE_MS, shouldSearch } from '@/lib/quote-search';
-import { productFullName } from '@/lib/product-name';
+import { brandToShow, productFullName } from '@/lib/product-name';
 import { addressPartErrors, composeAddressLine, splitAddressLine } from '@mechdost/shared/address-parts';
 import { AddressFields, type AddressFieldKey } from '../ui/address-fields';
 
@@ -387,7 +387,7 @@ export function QuoteRequestFormApi() {
               {results.map((card) => (
                 <li key={card.slug} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
                   <span className="min-w-0 text-ink">
-                    <span className="font-bold">{card.brand.name}</span> {card.name}
+                    <span className="font-bold">{brandToShow(card.brand.name, card.name)}</span> {card.name}
                     <span className="block text-xs text-muted">
                       {card.offer ? formatPrice(card.offer.pricePaise) : t('api_noPrice')}
                     </span>

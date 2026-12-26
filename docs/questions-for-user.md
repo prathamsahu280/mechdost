@@ -2758,3 +2758,5 @@ One message to many people in hourly batches: Admin → Notifications → Campai
 
 - **Q-ADM3-1:** a code is found by the whole code or its last six characters, not by fewer. Shorter endings need a new index (a migration). Default meanwhile: six.
 - **Q-ADM3-2 (lead):** shops and workshops are searched by name over the city index, the name filtered; there is no name index. Default meanwhile: shipped like that (both tables are small); taking the two kinds out is a small change.
+
+- **Q-BRAND-1 (settled 2026-12-26 as part of the fix, no question left).** New orders and quotes store the brand once; stored orders and issued invoices stay as they are.

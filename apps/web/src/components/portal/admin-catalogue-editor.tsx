@@ -38,6 +38,7 @@ import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { adminCard } from './admin-ui';
 import { ProductPhotosEditor } from './product-photos-editor';
 import { editableSlugFromSearch, isEditableSlug } from '@/lib/catalogue/admin-edit';
+import { productFullName } from '@/lib/product-name';
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null;
 
@@ -251,7 +252,7 @@ function ProductEditor({ slug, onBack }: { slug: string; onBack: () => void }) {
       {detail ? (
         <>
           <h3 className="font-heading text-lg font-extrabold text-ink" data-user-content>
-            {detail.brand} {localName(detail, locale)}
+            {productFullName(detail.brand, localName(detail, locale))}
           </h3>
           <div role="tablist" aria-label={t('cat_title')} className="flex flex-wrap gap-2">
             {TABS.map((k) => (

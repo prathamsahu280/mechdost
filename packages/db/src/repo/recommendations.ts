@@ -22,6 +22,7 @@ import { productVisible } from './visibility';
 import { recordServerEvent } from './events';
 import type { Tx } from './orders';
 import { num, rowsOf } from './sql-rows';
+import { productFullName } from '@mechdost/shared/product-name';
 
 /**
  * Recommendations (spec 11, design 2026-11-15 item 4). Rules are admin-written ("oil -> oil filter", both languages);
@@ -521,15 +522,20 @@ export async function searchRecoProducts(
   q: string,
 ): Promise<{ id: string; slug: string; name: string; nameHi: string | null }[]> {
   const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-  return rowsOf<{ id: string; slug: string; name: string; nameHi: string | null }>(
+  const rows = rowsOf<{ id: string; slug: string; brand: string; name: string; nameHi: string | null }>(
     await db.execute(sql`
-      select p.id, p.slug, b.name || ' ' || p.name as name,
-        case when p.name_hi is null then null else b.name || ' ' || p.name_hi end as "nameHi"
+      select p.id, p.slug, b.name as brand, p.name, p.name_hi as "nameHi"
       from products p join brands b on b.id = p.brand_id
       where ${productVisible('p')}
         and (p.name ilike ${like} or b.name ilike ${like} or p.slug ilike ${like})
       order by b.name, p.name, p.id limit 20`),
   );
+  return rows.map(({ id, slug, brand, name, nameHi }) => ({
+    id,
+    slug,
+    name: productFullName(brand, name),
+    nameHi: nameHi === null ? null : productFullName(brand, nameHi),
+  }));
 }
 
 // ── Suggestion funnel (spec 12) ─────────────────────────────────────────────────────────────────────────────

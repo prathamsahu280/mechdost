@@ -42,6 +42,7 @@
     "raipur": "रायपुर"
   },
   "offerSpots": {
+    "strip": "पहले {minimum}+ ऑर्डर पर <b>{amount} की छूट</b>",
     "minimum": "{minimum}+ के सामान पर",
     "line": "पहले ऑर्डर पर {amount} की छूट, {minimum} या उससे ज़्यादा के सामान पर।",
     "lineAll": "पहले ऑर्डर पर {amount} की छूट।",

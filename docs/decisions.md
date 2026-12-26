@@ -1472,3 +1472,8 @@ and "And this page has too much in one man". Spec 08 "Admin usability, stage 2: 
 
 - **From the server, no new client code (B):** the hero is the largest paint. The four texts are plain HTML; the map view is an attribute the server page writes, so no prop passes through the client components.
 - **The two numbers inside public texts travel with the home page's public count (B):** `GET /v1/site/social-proof` already is what that page asks for in the city; `acceptMinutes` and `bulkMinUnits` are optional fields of it, so either side may be older. No other setting is in the answer.
+
+## 2026-12-26 – The strip at the top is the running offer; one of several is a dropdown (founder)
+
+- **Strip:** "This top strip can definitely improve", then "I like the A" (three drawings). It is built from the first order coupon, not from a published text (spec 03). The published texts stay for the time without an offer.
+- **Cart:** Remove is a red bin icon at the top right of the line ("make it in red").
