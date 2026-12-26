@@ -4470,6 +4470,7 @@
     "notify_ev_outreach_mechanic_invite_ask": "Invite to mechanics: a question",
     "notify_ev_outreach_mechanic_invite_name": "Invite to mechanics: your name",
     "notify_ev_outreach_mechanic_invite_inside": "Invite to mechanics: what is inside",
+    "notify_ev_outreach_mechanic_form_left": "Reminder to mechanics: form still to fill",
     "wchanges_moved": "Pin moved. Customers do not see this workshop yet. Next: mark the location as checked, then show it to customers.",
     "wchanges_openWorkshop": "Open the workshop",
     "api_on_approvedWorkshop": "Approved. Customers do not see the workshop yet. Next: check its pin, then show it to customers.",

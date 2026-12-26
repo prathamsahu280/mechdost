@@ -61,6 +61,7 @@ const ALLOW_LINES: readonly RegExp[] = [
   /^\s*"mechanic_invite_ask": "🤔 गाड़ी की खराबी/u,
   /^\s*"mechanic_invite_name": "🏅 उस्ताद, आपके हुनर/u,
   /^\s*"mechanic_invite_inside": "👀 उस्ताद अड्डा/u,
+  /^\s*"mechanic_form_left": "🙏 उस्ताद, आपका/u,
 ];
 
 const FILES = /\.(tsx?|css|json|mjs)$/;

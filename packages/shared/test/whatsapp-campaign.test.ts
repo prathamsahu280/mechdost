@@ -435,6 +435,11 @@ describe('numbers in a spreadsheet', () => {
 describe('templates a campaign may send', () => {
   it('are marked in the catalogue: marketing, a fixed button, values that hold for everybody', () => {
     expect(Object.fromEntries(campaignTemplateKeys().map((key) => [key, campaignTemplate(key)]))).toEqual({
+      'outreach.mechanic_form_left': {
+        audiences: [],
+        once: 'mechanic_form',
+        image: 'outreach/mechanic-form',
+      },
       'outreach.mechanic_invite': {
         audiences: ['imported_list'],
         once: 'mechanic_invite',
@@ -475,7 +480,9 @@ describe('templates a campaign may send', () => {
       expect(t.category, key).toBe('marketing');
       expect('urlParam' in t, key).toBe(false);
       expect((t.params as readonly string[]).includes('name'), key).toBe(false);
-      expect(campaignTemplate(key)?.audiences.length, key).toBeGreaterThan(0);
+      // "Your account is made" is false for a list: this one is sent by itself to one person, never by a campaign staff start.
+      if (key === 'outreach.mechanic_form_left') expect(campaignTemplate(key)?.audiences, key).toEqual([]);
+      else expect(campaignTemplate(key)?.audiences.length, key).toBeGreaterThan(0);
     }
   });
 

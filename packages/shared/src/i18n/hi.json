@@ -4470,6 +4470,7 @@
     "notify_ev_outreach_mechanic_invite_ask": "मैकेनिकों को न्योता: सवाल",
     "notify_ev_outreach_mechanic_invite_name": "मैकेनिकों को न्योता: आपका नाम",
     "notify_ev_outreach_mechanic_invite_inside": "मैकेनिकों को न्योता: अड्डे के अंदर",
+    "notify_ev_outreach_mechanic_form_left": "मैकेनिकों को याद: फ़ॉर्म बाकी",
     "wchanges_moved": "पिन बदल गया। ग्राहक यह वर्कशॉप अभी नहीं देखते। आगे: लोकेशन को जाँचा हुआ मानें, फिर ग्राहकों को दिखाएँ।",
     "wchanges_openWorkshop": "वर्कशॉप खोलें",
     "api_on_approvedWorkshop": "मंज़ूर हो गया। ग्राहक यह वर्कशॉप अभी नहीं देखते। आगे: उसका पिन जाँचें, फिर ग्राहकों को दिखाएँ।",

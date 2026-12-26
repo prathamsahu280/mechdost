@@ -616,6 +616,20 @@ export const WHATSAPP_TEMPLATES = {
     lastDay: '2027-01-05',
   },
   /**
+   * One step left (founder 2026-12-26): for an invited mechanic who made an account and has not sent the mechanic form. No offer and no
+   * date in it, so it has no last day. Its own group: a person who got the invite may still get this one, once.
+   * No audience on purpose: "your account is made" is false for the list, so no campaign may be started with it.
+   */
+  'outreach.mechanic_form_left': {
+    name: 'mechanic_form_left',
+    category: 'marketing',
+    params: [],
+    audience: 'partner',
+    header: 'image',
+    campaign: { audiences: [], once: 'mechanic_form', image: 'outreach/mechanic-form' },
+    languages: ['hi'],
+  },
+  /**
    * The launch offer (founder 2026-12-25: "make a nice lil template on WhatsApp, which is really eye catchy ... it's fine if it gets
    * flagged as marketing"; picture D and these words picked the same day), for customers who agreed to offers. Meta keeps the text as
    * approved: its amounts and its date must be the coupon's when it is sent, and it is NEVER sent after 5 January 2027 (`lastDay`).
