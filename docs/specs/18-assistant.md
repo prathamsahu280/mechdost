@@ -919,8 +919,9 @@ message** (outbox rows `sent`, by send time; no payload is read).
   plain facts (account, mechanic application, other partner application) and, for a stranger, the only facts it may state
   about Ustaad Adda, plus the Rs 100 first-order offer while it runs. Code guarantees:
   - the join link (`/hi/partners/apply/mechanic`, English page for English writers, marked `utm_medium=bot`) is added by
-    code, as a button and in the text, when the reply invites them; never for a "no", a waiting applicant, or a number we
-    already know;
+    code, as a button and in the text, when the reply invites them; never for a "no", a waiting applicant, an
+    approved mechanic or another partner. An account without the mechanic form still gets it (2026-12-26);
+  - a "Yes" or "ok" that shows no language is answered in the invite's own language;
   - a reply with a web address, a figure or offer it was not given, an earnings promise, a "no" without the STOP word, or too
     long for a button message is refused and fixed words go out (`srv_wa_invite_*`: join, application waiting, how to stop);
   - model down or capped: the fixed words **once** per invite, after that the normal course;

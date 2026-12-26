@@ -57,6 +57,7 @@ import {
   asksAboutJoining,
   inviteNotes,
   inviteReplyProblem,
+  mayApply,
   mentionsAdda,
   readInviteAnswer,
   type InviteAnswer,
@@ -610,7 +611,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
         !whatsAppTemplateOver(invite.templateKey, now) && (await firstOrderOfferRuns(deps.db, now));
       const notes = inviteNotes({ ...standing, offer });
       const waiting = standing.mechanic === 'waiting';
-      const known = standing.account || standing.otherApplication || standing.mechanic !== null;
+      const known = !mayApply(standing);
       const buying = looksLikeProductQuery(question) || asksAboutBuying(question);
       if ((waiting || !known) && (!buying || asksAboutJoining(question)))
         joining = {
@@ -621,7 +622,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
           templateLocale: invite.locale,
           sentAt: invite.sentAt,
         };
-      // A stranger asking about a part gets the plain facts only, not the joining rules.
+      // Somebody asking about a part gets the plain facts only, not the joining rules.
       else inviteKnown = known ? notes : notes.slice(0, 1);
     }
 
@@ -659,6 +660,16 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
         history.map((h) => h.question),
         job.language,
       );
+    // "Yes" and "ok" show no language: somebody we wrote to in Hindi is answered in Hindi.
+    const unspoken = joining?.said?.language === null && !history.some((h) => h.question.trim() !== '');
+    if (unspoken && joining) {
+      style = joining.templateLocale;
+      joining.notes.push(
+        style === 'hi'
+          ? 'write this reply in simple Hindi, in Devanagari letters'
+          : 'write this reply in English',
+      );
+    }
     outgoing.customerText = [...history.map((h) => h.question), question].join('\n');
     // The customer's PIN, worked out ONCE for this reply (the thread's newest, else the saved one): the answer and the last
     // outgoing check both use this value, nothing re-derives it from joined text.
@@ -676,7 +687,9 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     let sales: 'on' | 'paused' | undefined;
     // An invited mechanic is not a customer: a reply about joining never carries "create an account to order parts".
     const aboutJoining =
-      invite !== null && userId === null && (!looksLikeProductQuery(question) || asksAboutJoining(question));
+      invite !== null &&
+      (userId === null || joining !== null) &&
+      (!looksLikeProductQuery(question) || asksAboutJoining(question));
     let invitePlan: { allowed: boolean; attempt: number } = { allowed: false, attempt: 1 };
     if (settings.salesMode) {
       const day = await whatsAppConversation(deps.db, {
@@ -721,6 +734,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
           : {}),
         // Only a message that is itself about the invite skips the stored answers.
         ...(joining && (joining.said !== null || asksAboutJoining(question)) ? { noStored: true } : {}),
+        ...(unspoken ? { style } : {}),
       },
     );
     // Products, an order lookup, a stored answer or a part the finder could not match: not an answer to the invite.

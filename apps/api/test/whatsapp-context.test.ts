@@ -214,6 +214,16 @@ describe('answers to the mechanic invite, written by the model', () => {
     expect(h.sent[1]!.body).not.toMatch(/utm_content=signup/u);
   });
 
+  it('"Yes" to the Hindi invite is answered in Hindi: the word itself shows no language', async () => {
+    const h = await harness();
+    const from = h.phone();
+    await sentTo(h, from);
+    h.model.text = 'बढ़िया, नीचे से फ़ॉर्म भर दें।';
+    await h.say(from, 'Yes');
+    expect(h.model.seen(0)).toContain('write this reply in simple Hindi');
+    expect((await lastProps(h)) as object).toMatchObject({ style: 'hi', source: 'model' });
+  });
+
   it('an English question gets the English page', async () => {
     const h = await harness();
     const from = h.phone();
@@ -335,7 +345,7 @@ describe('answers to the mechanic invite, written by the model', () => {
     expect(h.model.seen()).not.toContain('what you may say about Ustaad Adda');
   });
 
-  it('a registered number gets no join link; a waiting applicant is told the application is with us', async () => {
+  it('an account without the mechanic form gets the join link and never "create an account"', async () => {
     const h = await harness();
     const registered = h.phone();
     await h.db.insert(s.users).values({
@@ -344,8 +354,31 @@ describe('answers to the mechanic invite, written by the model', () => {
       phoneVerifiedAt: new Date(),
     });
     await sentTo(h, registered);
-    await h.say(registered, 'Yes');
-    expect(h.model.seen()).toContain('has a MechDost account: yes');
+    h.model.text = WRITTEN;
+    await h.say(registered, 'kaise judna hai');
+    const seen = h.model.seen();
+    expect(seen).toContain('has a MechDost account: yes; mechanic application: none');
+    expect(seen).toContain('only the short mechanic form is left');
+    expect(seen).not.toContain('do not tell them to join');
+    expect(seen).not.toContain('sales: off');
+    expect(h.sent[0]!.body).toBe(`${WRITTEN}\nhttps://mechdost.com/hi${JOIN}`);
+    expect(button(h)?.url).toBe(`https://mechdost.com/hi${JOIN}`);
+  });
+
+  it('an approved mechanic gets no join link; a waiting applicant is told the application is with us', async () => {
+    const h = await harness();
+    const approved = h.phone();
+    await h.db.insert(s.partnerApplications).values({
+      code: `PA-RPR-2026-${approved.slice(-6)}`,
+      kind: 'mechanic',
+      name: 'Raju',
+      phone: `+${approved}`,
+      pincode: '492001',
+      status: 'approved',
+      consentAt: new Date(),
+    });
+    await sentTo(h, approved);
+    await h.say(approved, 'Yes');
     expect(h.model.seen()).toContain('do not tell them to join');
     expect(h.sent[0]!.body).not.toContain('mechanic-invite');
     expect(button(h)).toBeUndefined();

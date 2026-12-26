@@ -227,6 +227,10 @@ const HAND_OFF_WORD =
 /** A connective or comma left at the end of what is kept. */
 const DANGLING = /(?:\s*[,;]|\s+(?:and|or|but|aur|और))+\s*$/iu;
 
+/** What is kept only opened the promise ("Review ho jaane par …", "Once it is checked …"): alone it says nothing. */
+const ONLY_OPENS =
+  /^(?:once|when|after|as soon as|if|jab|जब|अगर)(?=\s)(?![^]*,)|(?:\s(?:par|pe|ke baad|hote hi|to|tab)|\s(?:पर|के बाद|होते ही|तो|तब))[\s,]*$/iu;
+
 /** Clause boundaries inside a sentence (a comma, a semicolon, a dash, "and", "or", "but", "aur", "और"). */
 const CLAUSE_SPLIT =
   /(\s*,\s+(?:and\s+|aur\s+|और\s+|or\s+|but\s+)?|\s*;\s*|\s+(?:and|aur|और|or|but)\s+|\s+[—–]\s+)/iu;
@@ -266,7 +270,8 @@ function cutPromises(sentence: string): string | null {
     const before = Number.isFinite(at) ? sentence.slice(0, at).trim() : '';
     // "Send us the photo and" → "Send us the photo.": no dangling connective, and the sentence keeps its end.
     const clean = before.replace(DANGLING, '').trim();
-    if (clean === '' || !(/\d/u.test(clean) || clean.split(/\s+/u).length >= 3)) return null;
+    if (clean === '' || ONLY_OPENS.test(clean) || !(/\d/u.test(clean) || clean.split(/\s+/u).length >= 3))
+      return null;
     return clean === before ? before : `${clean}${end.trim() === '' ? '.' : end.trimEnd()}`;
   }
   out = out.trim();

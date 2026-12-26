@@ -326,6 +326,13 @@ describe('no promise of a follow-up that nobody keeps (lead 2026-12-16, conversa
     expect(out.text).toBe('Useful sentence one. Useful sentence two.');
     expect(out.fixes).toContain('follow_up');
   });
+  it.each([
+    'Review ho jaane par team aapko bata degi.',
+    'जाँच पूरी होने पर हमारी टीम बताएगी।',
+    'Once it is checked our team will contact you.',
+  ])('the opening of a cut promise goes with it: "%s"', (text) => {
+    expect(run(`Useful sentence one. ${text}`).text).toBe('Useful sentence one.');
+  });
   it('only the promise clause of a sentence goes; the useful clause stays', () => {
     const out = run(
       'Useful one. Please browse the site for Swift parts, and our team can help you match it. Useful two.',

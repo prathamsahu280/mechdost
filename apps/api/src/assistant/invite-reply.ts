@@ -62,6 +62,13 @@ export const asksAboutJoining = (text: string) => ABOUT_JOINING.test(text.normal
 
 export type MechanicStanding = 'waiting' | 'member' | 'rejected' | null;
 
+/**
+ * Still to apply as a mechanic. An account alone does not end the invitation: somebody who signed up and stopped before the
+ * form is the one it is for (founder 2026-12-26: "push them to apply as a mechanic").
+ */
+export const mayApply = (n: { mechanic: MechanicStanding; otherApplication: boolean }) =>
+  n.mechanic === null && !n.otherApplication;
+
 /** The facts and rules that go to the model with an answer to the invite. */
 export function inviteNotes(input: {
   account: boolean;
@@ -71,12 +78,12 @@ export function inviteNotes(input: {
 }): string[] {
   const mechanic = {
     waiting: 'sent, waiting for our team',
-    member: 'approved (a member of Ustaad Adda)',
+    member: 'approved',
     rejected: 'not approved',
     none: 'none',
   }[input.mechanic ?? 'none'];
   const facts = `about this number: has a MechDost account: ${input.account ? 'yes' : 'no'}; mechanic application: ${mechanic}; other partner application: ${input.otherApplication ? 'yes' : 'no'}`;
-  const known = input.account || input.otherApplication || input.mechanic !== null;
+  const known = !mayApply(input);
   if (input.mechanic === 'waiting')
     return [
       facts,
@@ -85,11 +92,16 @@ export function inviteNotes(input: {
   if (known) return [facts, 'do not tell them to join or to create an account'];
   return [
     facts,
+    ...(input.account
+      ? [
+          'they have their account already: only the short mechanic form is left. Never tell them to create an account',
+        ]
+      : []),
     "what you may say about Ustaad Adda (उस्ताद अड्डा), and nothing else: it is the network of Chhattisgarh's own mechanics; when stuck they ask by voice and experienced mechanics answer; they can show their work; joining is free; they fill a short form and our team checks it before approving",
     input.offer
       ? 'offer running now: Rs 100 off the first order of Rs 2,000 or more, until 5 January 2027'
       : 'there is no offer or discount to mention',
-    'answer in their own language and style, short and natural, whether it is a yes, a question or a no. Never write a link or web address: the join button and link are added for you. If they ask about a part, a price or an order instead, answer that as usual; otherwise do not ask which part they need. Do not suggest creating an account, do not promise money, work, a call or a reply later. If they say no, accept it politely and tell them they can send STOP to get no more offers.',
+    'answer in their own language and style, short and natural, whether it is a yes, a question or a no. Never write a link or web address: the join button and link are added for you. If they ask about a part, a price or an order instead, answer that as usual; otherwise do not ask which part they need. Do not suggest creating an account, do not promise money, work, a call or a reply later. Only if they ask whether they earn with it: say plainly that it is for getting help and showing their work, and that MechDost promises no work and no money. If they ask who we are or where we got their number: we are MechDost, a car and bike parts and workshop service in Raipur, their number was on a list of mechanics of the area that was given to us, and STOP ends these messages. If they say no, accept it politely and tell them they can send STOP to get no more offers.',
   ];
 }
 

@@ -100,6 +100,8 @@ export interface AnswerInput {
   sales?: 'on' | 'paused';
   /** WhatsApp: the template we last sent this person, as marked data (`last-sent.ts`). Sent with the new message only. */
   lastSent?: string;
+  /** The language to answer in when the words themselves show none ("Yes" to a Hindi message of ours). */
+  style?: ReplyStyle;
   /** No stored FAQ answer: the message answers something we sent, so it is for the model (`last-sent.ts`). */
   noStored?: boolean;
 }
@@ -408,14 +410,16 @@ async function answerCore(deps: AnswerDeps, input: AnswerInput): Promise<AnswerR
   const { model, runtime } = deps;
   const last = input.turns.at(-1)?.text ?? '';
   // The language of the customer's own words in this thread, read before any spelling fix (review 2026-12-15).
-  const style = detectThreadStyle(
-    last,
-    input.turns
-      .slice(0, -1)
-      .filter((m) => m.role === 'user')
-      .map((m) => m.text),
-    input.locale,
-  );
+  const style =
+    input.style ??
+    detectThreadStyle(
+      last,
+      input.turns
+        .slice(0, -1)
+        .filter((m) => m.role === 'user')
+        .map((m) => m.text),
+      input.locale,
+    );
   const whatsapp = input.channel === 'whatsapp';
   const path = (href: string) => (input.locale === 'hi' ? `/hi${href}` : href);
   const base = {
