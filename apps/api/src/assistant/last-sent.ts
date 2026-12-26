@@ -28,8 +28,10 @@ export const knownTemplates = (
   rows.flatMap((r) => (isWhatsAppTemplateKey(r.templateKey) ? [{ ...r, templateKey: r.templateKey }] : []));
 
 export const isCampaign = (key: WhatsAppTemplateKey) => campaignTemplate(key) !== null;
+/** The invites and the "one step left" reminder after them: an answer to either is about joining the network. */
+const JOIN_GROUPS: readonly (string | undefined)[] = ['mechanic_invite', 'mechanic_form'];
 export const isMechanicInvite = (key: WhatsAppTemplateKey) =>
-  campaignTemplate(key)?.once === 'mechanic_invite';
+  JOIN_GROUPS.includes(campaignTemplate(key)?.once ?? undefined);
 
 /** The template's own words with every value left out, and its link. */
 export function describeTemplate(

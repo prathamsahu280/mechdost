@@ -365,6 +365,21 @@ describe('answers to the mechanic invite, written by the model', () => {
     expect(button(h)?.url).toBe(`https://mechdost.com/hi${JOIN}`);
   });
 
+  it('"ok" to the "one step left" reminder is an answer about joining too', async () => {
+    const h = await harness();
+    const registered = h.phone();
+    await h.db.insert(s.users).values({
+      firebaseUid: `fb-ctx-${registered}`,
+      phone: `+${registered}`,
+      phoneVerifiedAt: new Date(),
+    });
+    await sentTo(h, registered, 'outreach.mechanic_form_left');
+    h.model.text = WRITTEN;
+    await h.say(registered, 'ok');
+    expect(h.model.seen()).toContain('only the short mechanic form is left');
+    expect(button(h)?.url).toBe(`https://mechdost.com/hi${JOIN}`);
+  });
+
   it('an approved mechanic gets no join link; a waiting applicant is told the application is with us', async () => {
     const h = await harness();
     const approved = h.phone();
