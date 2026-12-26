@@ -234,7 +234,7 @@ export async function harness(
     tick,
     phone: () => {
       phoneN += 1;
-      return `9197222${String(30000 + phoneN + Math.floor(Math.random() * 1000) * 10)}`;
+      return `9197222${String(30000 + phoneN)}`;
     },
     say: async (from: string, text: string) => {
       await webhook(from, { type: 'text', text: { body: text } });

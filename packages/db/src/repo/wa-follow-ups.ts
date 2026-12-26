@@ -17,6 +17,7 @@ import {
   type FollowUpReason,
   type FollowUpTopic,
 } from '@mechdost/shared/wa-follow-up';
+import type { ReplyStyle } from '@mechdost/shared/assistant';
 import { TICKET_STATES } from '@mechdost/shared/state';
 import {
   notificationOutbox,
@@ -191,7 +192,7 @@ export async function finishFollowUp(
 
 export interface FollowUpFacts {
   /** The conversation of the last 24 hours before their last message, oldest first. */
-  turns: { question: string; reply: string | null; outcome: string | null }[];
+  turns: { question: string; reply: string | null; outcome: string | null; style: ReplyStyle | null }[];
   human: boolean;
   staffReplied: boolean;
   optedOut: boolean;
@@ -225,6 +226,7 @@ export async function followUpFacts(db: Tx, t: FollowUpThread, now: Date): Promi
       question: whatsappAiReplies.question,
       reply: whatsappAiReplies.reply,
       outcome: whatsappAiReplies.outcome,
+      style: whatsappAiReplies.style,
     })
     .from(whatsappAiReplies)
     .where(
@@ -341,7 +343,12 @@ export async function followUpFacts(db: Tx, t: FollowUpThread, now: Date): Promi
     .orderBy(waFollowUps.number);
 
   return {
-    turns: turns.reverse().map((r) => ({ question: r.question ?? '', reply: r.reply, outcome: r.outcome })),
+    turns: turns.reverse().map((r) => ({
+      question: r.question ?? '',
+      reply: r.reply,
+      outcome: r.outcome,
+      style: r.style as ReplyStyle | null,
+    })),
     human: (thread?.pausedUntil?.getTime() ?? 0) > now.getTime() || openTicket !== undefined,
     staffReplied: staffMessage !== undefined,
     // A registered person's STOP may be kept on the account, a number's on its own entry: either one is enough.

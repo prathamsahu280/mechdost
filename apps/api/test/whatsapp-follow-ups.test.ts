@@ -187,6 +187,17 @@ describe('joining', () => {
     expect(await followUpsSentSince(w.h.t, row!.threadId, w.at(0))).toHaveLength(1);
   });
 
+  it('stays in the language of the last answer: "Yes" to a Hindi invite is followed up in Hindi letters', async () => {
+    const w = await world();
+    await w.invited(w.at(11));
+    w.h.model.text = 'बढ़िया! नीचे दिए बटन से छोटा फ़ॉर्म भरें।';
+    await w.say('Yes', w.at(11));
+    w.h.model.text = good('उस्ताद अड्डा का छोटा फ़ॉर्म बाकी है।', 'फ़ॉर्म भरें');
+    expect(await w.run(w.at(12, 31))).toBe(1);
+    expect(JSON.stringify(w.h.model.calls.at(-1))).toContain('simple Hindi in Devanagari letters');
+    expect(w.sent[0]!.body).toContain('आगे ऑफ़र नहीं चाहिए');
+  });
+
   it('talks about the account once the link was opened, and only about the form once there is one', async () => {
     const w = await world();
     await w.wantsToJoin();

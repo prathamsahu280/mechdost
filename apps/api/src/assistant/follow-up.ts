@@ -119,7 +119,10 @@ async function decide(
     (asksAboutJoining(q) && (NETWORK.test(q) || (invite !== undefined && !asksAboutBuying(q)))) ||
     (invite !== undefined && (readInviteAnswer(q)?.answer === 'yes' || mentionsAdda(q)));
   const joining = questions.some(aboutJoining) || facts.joinLink.sent;
-  const style = detectThreadStyle(last, earlier, invite?.locale ?? 'en');
+  // The language the assistant last answered in: "Yes" shows none, and a Hindi answer is not followed up in English letters.
+  const answered = facts.turns.at(-1);
+  const style =
+    (answered?.reply ? answered.style : null) ?? detectThreadStyle(last, earlier, invite?.locale ?? 'en');
   const campaign = sent.some((t) => isCampaign(t.templateKey));
   const base = { style, campaign, facts };
 
