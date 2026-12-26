@@ -29,10 +29,10 @@ describe('CHR-ASSIST: no half-hidden launcher, panel always found', () => {
 
 describe('CART-LINES-017: Remove stays inside the line at 320 px with big prices', () => {
   // 2026-12-26: a group that wrapped made the row 32 px taller with a price with paise. Now the shape is fixed.
-  it('Remove has its own line on phones and the price never wraps', () => {
+  it('the bin stands at the top right of the line and the price never wraps', () => {
     const view = src('components/commerce/cart-view.tsx');
-    // At the left, clear of the floating help button.
-    expect(view).toContain('<div className="-ml-2 flex w-full min-[560px]:ml-0 min-[560px]:w-auto">');
+    expect(view).toMatch(/absolute top-2 right-2 inline-flex size-11/);
+    expect(view.match(/<RemoveLine\s/g)).toHaveLength(2);
     expect(view).toContain(
       'className="ml-auto font-heading text-lg font-extrabold whitespace-nowrap text-ink"',
     );

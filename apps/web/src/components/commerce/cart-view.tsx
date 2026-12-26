@@ -32,6 +32,21 @@ import { productNameFor } from '@/demo/i18n/product-name';
 
 const prefix = (locale: string) => (locale === 'hi' ? '/hi' : '');
 
+/** The bin at the top right of a line (founder 2026-12-26): last in the line, so the keyboard meets quantity first. */
+function RemoveLine({ label, onRemove }: { label: string; onRemove: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onRemove}
+      className="press absolute top-2 right-2 inline-flex size-11 items-center justify-center rounded-lg text-muted hover:bg-pill hover:text-error"
+    >
+      <Trash2 aria-hidden="true" className="size-5 shrink-0" />
+    </button>
+  );
+}
+
 /** Cart (spec 03) on the demo store: quantities 1–99, remove, live totals, a delivery-charges hint, one primary action. */
 export function CartView({
   savings = null,
@@ -170,10 +185,10 @@ export function CartView({
             <li
               key={line.sku}
               data-cart-issue={line.issue}
-              className="grid grid-cols-[72px_1fr] gap-4 rounded-card border border-warning-line bg-warning-bg p-4 shadow-card min-[480px]:grid-cols-[96px_1fr]"
+              className="relative grid grid-cols-[72px_1fr] gap-4 rounded-card border border-warning-line bg-warning-bg p-4 shadow-card min-[480px]:grid-cols-[96px_1fr]"
             >
               <CartLinePhoto photo={line.photo} kind="part" />
-              <div className="min-w-0">
+              <div className="min-w-0 pr-10">
                 <Link
                   href={`${base}/shop/${line.slug}`}
                   className="font-heading font-bold text-ink hover:underline"
@@ -185,8 +200,8 @@ export function CartView({
                     ? t('onlyAvailable', { n: line.available })
                     : t('noLongerAvailable')}
                 </p>
-                <div className="mt-3 flex flex-wrap items-center gap-3">
-                  {line.issue === 'insufficient_stock' ? (
+                {line.issue === 'insufficient_stock' ? (
+                  <div className="mt-3">
                     <button
                       type="button"
                       onClick={() => {
@@ -197,26 +212,22 @@ export function CartView({
                     >
                       {t('reduceTo', { n: line.available })}
                     </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      removeFromCart(line.sku);
-                      track('remove_from_cart', { slug: line.slug });
-                    }}
-                    className="press inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-bold text-ink hover:text-error"
-                  >
-                    <Trash2 aria-hidden="true" className="size-4 shrink-0" />
-                    {t('remove')}
-                  </button>
-                </div>
+                  </div>
+                ) : null}
               </div>
+              <RemoveLine
+                label={`${t('remove')}: ${productNameFor(line.slug, line.name, locale)}`}
+                onRemove={() => {
+                  removeFromCart(line.sku);
+                  track('remove_from_cart', { slug: line.slug });
+                }}
+              />
             </li>
           ))}
           {priced.map(({ product, qty, linePaise, sizeLabel }) => (
             <li
               key={product.sku}
-              className="grid grid-cols-[72px_1fr] gap-x-4 gap-y-3 rounded-card border border-line-card bg-surface p-4 shadow-card min-[480px]:grid-cols-[96px_1fr] min-[560px]:grid-rows-[auto_1fr]"
+              className="relative grid grid-cols-[72px_1fr] gap-x-4 gap-y-3 rounded-card border border-line-card bg-surface p-4 shadow-card min-[480px]:grid-cols-[96px_1fr] min-[560px]:grid-rows-[auto_1fr]"
             >
               <div className="min-[560px]:row-span-2">
                 <CartLinePhoto
@@ -224,7 +235,7 @@ export function CartView({
                   kind={product.category ? CATEGORY_KEY_KIND[product.category] : 'part'}
                 />
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 pr-10">
                 {product.brand ? (
                   <p className="text-[11px] font-bold text-muted uppercase">{product.brand}</p>
                 ) : null}
@@ -242,9 +253,7 @@ export function CartView({
                 ) : null}
                 <p className="text-xs text-muted">{t('each', { price: formatPrice(product.pricePaise) })}</p>
               </div>
-              {/* One shape at any price (a price with paise used to move Remove, and the row grew). Under 560 px the
-                  controls take the card's width: stepper and price on one line, Remove under the stepper. Not at the right
-                  edge: the help button floats there and covered it on a 320 px phone. */}
+              {/* One shape at any price: the stepper left, the price right, nothing that could wrap. */}
               <div className="col-span-2 flex flex-wrap items-center gap-3 min-[560px]:col-span-1 min-[560px]:col-start-2 min-[560px]:self-start">
                 <div
                   className="inline-flex items-center rounded-button border border-input-border"
@@ -283,20 +292,14 @@ export function CartView({
                 >
                   {formatPrice(linePaise)}
                 </span>
-                <div className="-ml-2 flex w-full min-[560px]:ml-0 min-[560px]:w-auto">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      removeFromCart(product.sku);
-                      track('remove_from_cart', { slug: product.slug });
-                    }}
-                    className="press inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs font-bold text-muted hover:text-error"
-                  >
-                    <Trash2 aria-hidden="true" className="size-4 shrink-0" />
-                    {t('remove')}
-                  </button>
-                </div>
               </div>
+              <RemoveLine
+                label={`${t('remove')}: ${productNameFor(product.slug, product.name, locale)}`}
+                onRemove={() => {
+                  removeFromCart(product.sku);
+                  track('remove_from_cart', { slug: product.slug });
+                }}
+              />
             </li>
           ))}
         </ul>
