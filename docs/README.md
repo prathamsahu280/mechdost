@@ -22,6 +22,7 @@ Read `../CLAUDE.md` first (hard rules). Then these two short pages, then the spe
 - `concept/source/` — Captured HTML/CSS/JS of the concept (reference only; never import).
 - `research/industry-features.md` · `research/market-scan-2026-11-15.md` — Indian parts/service platforms, Swiggy/Zomato/Urban Company patterns, marketplace ops, compliance, analytics, growth, multi-city.
 - `research/competitor-partnr.md` · `research/competitor-partnr-notes.md` — Partnr.in competitor review (2026-12-02, ON HOLD by the founder): top 10 ideas, policy comparison, what to avoid.
+- `research/instagram-marketing-2026-12.md` — Instagram plan for @mech.dost: what posts may claim, reach, AI label rules, free tools, and the 30-day playbook `marketing/instagram-playbook.html` (2026-12-24).
 - `research/product-list-loading.md` — Seamless loading of the shop list: Baymard, NN/g, Google Search, layout-shift guidance and what we built (2026-12-20).
 - `research/ecommerce-baseline.md` — Complete checklist of ordinary e-commerce + booking features with P0/P1/P2 and decision annotations.
 - `research/rls-matrix.md` — RLS mirror: who may read each table directly in Postgres, helpers, column leave-outs, advisor notices (spec 13).
