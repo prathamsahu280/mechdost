@@ -19,6 +19,8 @@ describe('productFullName: the brand once (live cart 2026-12-26: "Exide Exide Ep
     // A Hindi name that keeps the Latin brand, and one that does not.
     ['Exide', 'Exide एपिक', 'Exide एपिक'],
     ['Exide', 'एपिक बैटरी', 'Exide एपिक बैटरी'],
+    ['Motul', 'मोटुल RBF 660 फ़ैक्टरी लाइन', 'मोटुल RBF 660 फ़ैक्टरी लाइन'],
+    ['Motul', 'मोटुलर ऑयल', 'Motul मोटुलर ऑयल'],
     // Vowel signs are part of a Hindi word: "मक" is not "मैक".
     ['मक', 'मैक ऑयल', 'मक मैक ऑयल'],
     ['', 'Brake pads', 'Brake pads'],

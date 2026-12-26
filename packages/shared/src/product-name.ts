@@ -11,6 +11,12 @@ const key = (s: string) =>
     .toLowerCase()
     .replace(/[^\p{L}\p{M}\p{N}]+/gu, '');
 
+/**
+ * Brands whose Hindi product names begin with the brand in Devanagari (counted on the live catalogue, 2026-12-26: only
+ * Motul, 92 names; every other brand stands in Latin letters). A brand has no Hindi spelling in the database.
+ */
+const HINDI_BRAND: Readonly<Record<string, string>> = { motul: 'मोटुल' };
+
 function startsWithBrand(name: string, brand: string): boolean {
   const wanted = key(brand);
   let seen = '';
@@ -24,12 +30,13 @@ function startsWithBrand(name: string, brand: string): boolean {
 
 /**
  * The brand to print beside the name, where the two are styled apart; empty when the name already says it.
- * `hindiBrand`: the brand's Devanagari spelling, for a Hindi name that starts with it (the Latin one counts too).
+ * `hindiBrand`: the brand's Devanagari spelling (default: `HINDI_BRAND`), for a Hindi name that starts with it (the Latin one counts too).
  */
 export function brandToShow(brand: string, name: string, hindiBrand?: string): string {
   if (key(brand) === '') return '';
   if (startsWithBrand(name, brand)) return '';
-  return hindiBrand && startsWithBrand(name, hindiBrand) ? '' : brand;
+  const hindi = hindiBrand ?? HINDI_BRAND[key(brand)];
+  return hindi && startsWithBrand(name, hindi) ? '' : brand;
 }
 
 /** "<brand> <name>" for titles, labels and messages. */

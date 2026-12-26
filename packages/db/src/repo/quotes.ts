@@ -18,6 +18,7 @@ import {
 } from '@mechdost/shared/quote-rules';
 import { blockEffects } from '@mechdost/shared/customers';
 import { OPERATIONAL_SETTINGS } from '@mechdost/shared/settings';
+import { productFullName } from '@mechdost/shared/product-name';
 import { istDateString } from '@mechdost/shared/time';
 import {
   QUOTE_OPEN_STATES,
@@ -717,8 +718,8 @@ export async function createQuote(
         variantId: r.variant_id ?? '',
         sku: r.sku ?? '',
         slug: r.slug,
-        title: withSize(`${r.brand ?? ''} ${r.name ?? ''}`.trim(), sizeLabelOf(r)),
-        titleHi: r.name_hi ? withSize(`${r.brand ?? ''} ${r.name_hi}`.trim(), sizeLabelOf(r)) : null,
+        title: withSize(productFullName(r.brand ?? '', r.name ?? ''), sizeLabelOf(r)),
+        titleHi: r.name_hi ? withSize(productFullName(r.brand ?? '', r.name_hi), sizeLabelOf(r)) : null,
         qty,
         listUnitPaise: priceBySku.get(r.sku ?? '') ?? null,
         mrpPaise: Number(r.mrp_paise ?? 0),

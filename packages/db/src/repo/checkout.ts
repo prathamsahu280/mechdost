@@ -735,8 +735,8 @@ export async function quoteInternal(
       sellOnOrder: src.onOrder,
       categoryId: r.category_id ?? '',
       // Snapshot both languages, whatever the customer's locale (code review 2026-11-03, hard rule 10).
-      title: withSize(`${r.brand ?? ''} ${r.name}`.trim(), size),
-      titleHi: r.name_hi ? withSize(`${r.brand ?? ''} ${r.name_hi}`.trim(), size) : null,
+      title: withSize(productFullName(r.brand ?? '', r.name), size),
+      titleHi: r.name_hi ? withSize(productFullName(r.brand ?? '', r.name_hi), size) : null,
       variantLabel: size,
       hsn: r.hsn ?? '',
       gstRateBp: num(r.gst_rate_bp),

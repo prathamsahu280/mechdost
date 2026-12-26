@@ -210,6 +210,16 @@ describe('placing a COD order', () => {
       { sku: OIL, qty: 2 },
       { sku: sku('scooter-tubeless-tyre-90-90-12'), qty: 1 },
     ];
+    // The oil's own name starts with its brand here, as imported names do: the stored title says it once too.
+    const [oil] = await db
+      .select({ id: s.products.id, name: s.products.name, nameHi: s.products.nameHi })
+      .from(s.products)
+      .innerJoin(s.productVariants, eq(s.productVariants.productId, s.products.id))
+      .where(eq(s.productVariants.sku, OIL));
+    await db
+      .update(s.products)
+      .set({ name: `Castrol ${oil!.name}`, nameHi: `Castrol ${oil!.nameHi ?? ''}` })
+      .where(eq(s.products.id, oil!.id));
     const q = await quoteCheckout(t(), { pincode: '492004', lines, locale: 'en' });
     const placed = await placeCodOrder(t(), {
       userId,
@@ -232,6 +242,13 @@ describe('placing a COD order', () => {
     const items = await db.select().from(s.orderItems);
     expect(items.map((i) => i.cgstPaise === i.sgstPaise && i.igstPaise === 0)).toEqual([true, true]);
     // Titles snapshot in English and Hindi whatever the customer's locale (hard rule 10).
+    const oilLine = items.find((i) => i.sku === OIL);
+    await db
+      .update(s.products)
+      .set({ name: oil!.name, nameHi: oil!.nameHi })
+      .where(eq(s.products.id, oil!.id));
+    expect(oilLine?.title).toBe('Castrol Activ 4T 20W40 900 ml');
+    expect(oilLine?.titleHi?.match(/Castrol/gu)).toHaveLength(1);
     const tyre = items.find((i) => i.sku === sku('scooter-tubeless-tyre-90-90-12'));
     expect(tyre?.title).toMatch(/Tubeless scooter tyre 90\/90-12$/u);
     expect(tyre?.titleHi).toMatch(/[ऀ-ॿ]/u);
