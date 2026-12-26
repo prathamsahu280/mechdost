@@ -988,6 +988,41 @@ test.describe('the search of the admin', () => {
     await expect(rows(page).first()).toHaveAttribute('data-place', 'refunds');
   });
 
+  // Founder 2026-12-26, on a phone: the help line stood inside the label, so the button hung below its box.
+  for (const [section, field, button] of [
+    ['members', en.ustaad.console.m_search, en.ustaad.console.m_search_btn],
+    ['names', en.ustaad.console.n_add, en.ustaad.console.n_add_btn],
+  ] as const) {
+    test(`the button of the Mechanic Network's ${section} stands level with its box`, async ({
+      page,
+      open,
+    }, info) => {
+      await open({
+        role: 'admin',
+        path: `/admin/ustaad?section=${section}`,
+        row: 'API-ADM-USTAAD-CONSOLE',
+        state: { ustaad: 'defaults', lists: 'few' },
+      });
+      const form = page
+        .locator('main form')
+        .filter({ has: page.getByRole('textbox', { name: field, exact: true }) });
+      const submit = form.getByRole('button', { name: button, exact: true });
+      await submit.scrollIntoViewIfNeeded();
+      await expect(submit).toBeInViewport();
+      const box = await form.getByRole('textbox', { name: field, exact: true }).boundingBox();
+      const press = await submit.boundingBox();
+      if (!box || !press) throw new Error('the field or its button is not drawn');
+      // Side by side: same bottom edge. On a narrow phone the button may go to its own line, under the box.
+      if (press.y < box.y + box.height)
+        expect(Math.abs(press.y + press.height - (box.y + box.height))).toBeLessThanOrEqual(2);
+      if (SHOTS)
+        await page.screenshot({
+          path: `${SHOTS}/level-${section}-${info.project.name}.png`,
+          animations: 'disabled',
+        });
+    });
+  }
+
   test('the reserved names of the Mechanic Network can be filtered again; its queue has no filter bar', async ({
     page,
     open,
