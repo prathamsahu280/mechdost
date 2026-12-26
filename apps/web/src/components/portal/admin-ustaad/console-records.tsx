@@ -363,13 +363,13 @@ export function NamesSection({ caps, headId }: { caps: ConsoleCaps; headId: stri
                 setName(e.target.value);
               }}
             />
-            <span id={`${id}-name-hint`} className="block text-xs text-muted">
-              {c('n_name_hint')}
-            </span>
           </label>
           <button type="submit" className={portalPrimary}>
             {c('n_add_btn')}
           </button>
+          <p id={`${id}-name-hint`} className="-mt-2 basis-full text-xs text-muted">
+            {c('n_name_hint')}
+          </p>
         </form>
       ) : (
         <p role="note" className="rounded-tile bg-pill px-4 py-3 text-sm text-ink">
