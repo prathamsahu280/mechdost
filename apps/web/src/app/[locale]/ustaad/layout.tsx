@@ -15,6 +15,7 @@ import { IzzatChip } from '@/components/ustaad/shell/izzat-chip';
 import { RouteShape, UstaadGate } from '@/components/ustaad/shell/ustaad-gate';
 import { ClientMessages } from '@/components/ui/client-messages';
 import { UstaadEntryCard } from '@/components/ustaad/entry-card';
+import { VisitorBoundary } from '@/components/ustaad/join/visitor-boundary';
 import { UstaadPreviewFrame, UstaadSignedOutPreview } from '@/components/ustaad/signed-out-preview';
 import { UstaadNav, type UstaadTab } from '@/components/ustaad/shell/ustaad-nav';
 import { UstaadPublicSwitch } from '@/components/ustaad/shell/public-switch';
@@ -258,15 +259,20 @@ export default async function UstaadLayout({ children, params }: Props) {
     </UstaadGate>
   );
 
+  // § 4a-quinquies: an approved mechanic who has not joined reads; member-only pages and actions open the join sheet.
+  const page = (
+    <ClientMessages namespaces={['ustaad.join']}>
+      <VisitorBoundary>{children}</VisitorBoundary>
+    </ClientMessages>
+  );
+
   return (
     <UstaadPublicSwitch open={children} enabled={access === 'open'}>
       <UstaadReaderHint reader={readerHint}>
         <div>
           {/* Name-free marker: storefront chrome steps aside in the server HTML (globals.css), no shift after load. */}
           <span data-shell-compact hidden />
-          {access === 'open'
-            ? shell(gate(<RouteShape />, children))
-            : gate(<NeutralFrame />, shell(children))}
+          {access === 'open' ? shell(gate(<RouteShape />, page)) : gate(<NeutralFrame />, shell(page))}
         </div>
       </UstaadReaderHint>
     </UstaadPublicSwitch>

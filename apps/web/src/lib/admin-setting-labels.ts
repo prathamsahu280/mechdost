@@ -52,6 +52,7 @@ export const SETTING_LABEL = {
   'notifications.info_clear_days': 'api_set_notifications_info_clear_days',
   'notifications.push_prompt_snooze_days': 'api_set_notifications_push_prompt_snooze_days',
   'notifications.push_softask_enabled': 'api_set_notifications_push_softask_enabled',
+  'notifications.mechanic_form_reminder': 'api_set_notifications_mechanic_form_reminder',
   'notifications.push_softask_max_dismiss': 'api_set_notifications_push_softask_max_dismiss',
   'notifications.push_softask_general_min_pages': 'api_set_notifications_push_softask_general_min_pages',
   'notifications.push_softask_general_min_seconds': 'api_set_notifications_push_softask_general_min_seconds',

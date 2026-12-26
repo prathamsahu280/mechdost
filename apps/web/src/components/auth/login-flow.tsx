@@ -1826,6 +1826,21 @@ export function LoginFlow() {
               </li>
             ))}
           </ul>
+          {/* New people end up here too: a password they never had is not a forgotten one. */}
+          <p className="mt-5 text-center text-sm text-muted">
+            {t('newHere')}{' '}
+            <button
+              type="button"
+              onClick={() => {
+                if (!phone) setPhone(normalisePhone(identifier) ?? '');
+                track('click', { id: 'forgot_create_account', path: window.location.pathname });
+                goTo('signup-phone');
+              }}
+              className={linkButton}
+            >
+              {t('createAccount')}
+            </button>
+          </p>
           {back}
         </div>
       );

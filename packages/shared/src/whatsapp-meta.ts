@@ -451,6 +451,13 @@ export const META_TEMPLATE_COPY: Record<
       path: '/hi/partners/apply/mechanic?utm_source=whatsapp&utm_medium=message&utm_campaign=mechanic-invite&utm_content=inside',
     },
   },
+  'outreach.mechanic_form_left': {
+    footer: { hi: 'STOP लिखकर भेजें, फिर संदेश नहीं आएगा' },
+    button: {
+      label: { hi: 'फ़ॉर्म भरें' },
+      path: '/hi/partners/apply/mechanic?utm_source=whatsapp&utm_medium=message&utm_campaign=mechanic-invite&utm_content=form',
+    },
+  },
 };
 
 const BODIES: Record<

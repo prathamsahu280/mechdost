@@ -5,6 +5,12 @@
  */
 export const OFFER_OVER_ATTR = 'data-offer-over';
 
-/** Plain script text for a page that carries the offer; it runs before the block under it is parsed. */
-export const offerOverScript = (endsAt: string): string =>
-  `if(Date.now()>=${String(Date.parse(endsAt))})document.documentElement.setAttribute('${OFFER_OVER_ATTR}','')`;
+/**
+ * Runs before the block under it is parsed. The end time stands on the script tag, not in the script: `/login` runs only
+ * scripts whose exact text is on its list (`INLINE_SCRIPT_HASHES`, lib/csp.ts).
+ */
+export const OFFER_OVER_SCRIPT = `if(Date.now()>=document.currentScript.dataset.end)document.documentElement.setAttribute('${OFFER_OVER_ATTR}','')`;
+
+/** The tag for a page that carries the offer; the time is always a plain number. */
+export const offerOverTag = (endsAt: string): string =>
+  `<script data-end="${String(Date.parse(endsAt))}">${OFFER_OVER_SCRIPT}</script>`;

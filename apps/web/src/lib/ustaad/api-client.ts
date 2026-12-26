@@ -30,6 +30,7 @@ import type { ApiResult, Schema } from '../orders-api';
 import { authed, setUstaadStaffReader } from './staff-reader';
 import { readerFromMe } from './staff-reader-state';
 import { ustaadStaffCity } from './staff-reader-state';
+import { setUstaadVisitor } from './visitor-state';
 import { baseMime, retryTransient } from './media-core';
 import { track } from '../analytics';
 import type { UstaadClient } from './client';
@@ -87,6 +88,7 @@ export function apiUstaadClient(locale: string): UstaadClient {
       // A failed request says nothing about who the viewer is: only an answer or a definitive refusal counts.
       const reader = readerFromMe(r);
       if (reader !== null) setUstaadStaffReader(reader);
+      if (r.ok) setUstaadVisitor(r.data.visitor === true);
       return r;
     },
     questions: (filter, cursor) =>

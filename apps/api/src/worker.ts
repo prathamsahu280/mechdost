@@ -30,6 +30,7 @@ import {
   runPriceAlertSweep,
   runReviewRequestSweep,
   runCampaignSweep,
+  runMechanicFormReminder,
   purgeCampaignLists,
   stopIdleCampaigns,
   bridgeInboundWhatsApp,
@@ -780,6 +781,26 @@ const campaignTimer = askMetaHealth
     }, 60_000)
   : null;
 campaignTimer?.unref();
+
+// The one reminder to an invited mechanic whose form is still to fill (spec 10 "Form reminder"): every minute, nothing unless
+// the admin switched it on. Same number, same 24 h allowance as the campaigns.
+let remindingMechanics = false;
+const mechanicFormTimer = askMetaHealth
+  ? setInterval(() => {
+      if (remindingMechanics) return;
+      remindingMechanics = true;
+      void boundedShared('mechanic_form', (pool) =>
+        runMechanicFormReminder(pool, { now: new Date(), health: askMetaHealth }),
+      )
+        .catch((err: unknown) => {
+          log('error', 'mechanic_form_reminder_failed', safeError(err));
+        })
+        .finally(() => {
+          remindingMechanics = false;
+        });
+    }, 60_000)
+  : null;
+mechanicFormTimer?.unref();
 
 // The numbers of an imported list are deleted `notifications.campaign_list_keep_days` after its campaign ended (spec 13); a campaign nobody
 // touched for 30 days ends first. Every hour and at start, also where WhatsApp is off. One transaction per campaign.

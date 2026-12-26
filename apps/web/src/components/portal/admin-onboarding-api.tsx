@@ -780,6 +780,11 @@ function ApplicationDetails({
           {t('appRejectedReason', { reason: t(`appReject_${reason}`) })}
         </p>
       ) : null}
+      {a.membership ? (
+        <p role="note" className="mt-2 text-sm font-bold text-ink">
+          {a.membership.created ? t('appJoined') : t(`appNotJoined_${a.membership.reason}`)}
+        </p>
+      ) : null}
     </>
   );
 }

@@ -27,7 +27,7 @@ import { ustaadRelationship } from './follows';
 import { ustaadActingMember, ustaadMemberCard, ustaadVisibleMember } from './graph-common';
 import { ustaadPostsByIds } from './posts';
 import { readUstaadSettingValues } from './settings';
-import { isUstaadStaffViewer, resolveUstaadViewer, ustaadStaffSees, type UstaadViewer } from './viewer';
+import { resolveUstaadViewer, ustaadStaffSees, type UstaadViewer } from './viewer';
 
 /** The member behind `handle` as the caller may see them, or 404 (never 403: no oracle). */
 async function visibleByHandle(tx: Tx, viewerId: string, handle: string) {
@@ -94,7 +94,7 @@ export async function ustaadProfileByHandle(
     bestAnswers: counters?.bestAnswers ?? 0,
     izzat: shownIzzat(counters?.izzat ?? 0),
     medals,
-    relationship: mine || isUstaadStaffViewer(viewer) ? null : await ustaadRelationship(db, viewer, m.id),
+    relationship: mine || 'kind' in viewer ? null : await ustaadRelationship(db, viewer, m.id),
   };
 }
 

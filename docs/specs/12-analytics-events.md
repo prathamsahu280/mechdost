@@ -460,7 +460,7 @@ Client events for the portal screens come with the screens.
 
 ### Delivery agents: browser events (2026-11-27)
 
-`delivery_apply_submitted` (signed in only since 2026-11-29; the sign-in link on the apply page is the generic click `delivery_apply_signin`), `delivery_application_status_opened` (`count`: how many applications the signed-in person sees; Q-DC-2), `delivery_invite_opened`, `delivery_invite_accepted`, `delivery_online_toggled`,
+`delivery_apply_submitted` (signed in only since 2026-11-29; the buttons of the signed-out apply pages are the generic clicks `apply_create_account` and `apply_sign_in` since 2026-12-26), `delivery_application_status_opened` (`count`: how many applications the signed-in person sees; Q-DC-2), `delivery_invite_opened`, `delivery_invite_accepted`, `delivery_online_toggled`,
 `delivery_offer_viewed`, `delivery_offer_answered`, `delivery_job_step`, `delivery_photo_taken`,
 `delivery_contact_tapped`, `delivery_document_submitted`, `delivery_shop_ready_marked`,
 `delivery_shop_return_confirmed`, `delivery_shop_switch_answered`, `delivery_shop_mode_requested`,
@@ -919,3 +919,7 @@ Clicks in the screen carry `data-track="admin_campaign_…"` (open, new, create,
 - **WhatsApp voice notes (2026-12-26, spec 18 "Voice notes"):** server event `whatsapp_voice_note {outcome: heard | nothing_heard | too_long | unreadable | download_failed | vendor_failed | number_limit | site_limit | unavailable, seconds: number | null, ms: number, vendor: sarvam}`. Codes and numbers only: never the words, the phone number or the media id.
 
 - **Answers to what we sent (2026-12-26, spec 18 "What we last sent"):** server events `whatsapp_invite_answered {answer: join | pending | no | other, style: en | hi | hinglish, source: model | fixed, problem: unavailable | link | number | offer | earnings | no_stop | length | null}` and `whatsapp_auto_greeting_ignored {template: template key}`. No words or numbers.
+
+## Mechanic Network pop-ups (2026-12-26)
+
+`mechanic_nudge_shown {kind: mechanic_form | visitor_join}`, `mechanic_nudge_choice {kind, choice: open | later | close}` (web). Server `ustaad_joined` gains `source: approval | sheet_action | sheet_time | page`. No ids of people, no text.

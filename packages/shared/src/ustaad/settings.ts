@@ -36,6 +36,11 @@ export const USTAAD_SETTINGS = {
   /** Off hides the network for every member (content kept). Staff preview still works while access allows it. */
   'ustaad.general.enabled': bool(true),
   'ustaad.general.all_state': bool(false),
+  /**
+   * An approved mechanic who has not joined may read the network (founder 2026-12-26). Default off: it goes on
+   * only where the privacy page that names approved mechanics is live (spec 23 § 4a-quinquies).
+   */
+  'ustaad.general.visitor_read': bool(false),
   'ustaad.general.join_mode': {
     kind: 'enum',
     values: ['all', 'verified_only', 'invite_only'],

@@ -24,7 +24,7 @@ import { FirstOrderOfferBand } from '@/components/home/first-order-offer';
 import { RaipurOffer } from '@/components/raipur/raipur-offer';
 import { couponEnd, couponStatus, formEndsAt, formFromCoupon, inputFromForm } from '@/lib/coupon-view';
 import { firstOrderOffer, offerEnd, type FirstOrderOffer } from '@/lib/first-order-offer';
-import { offerOverScript } from '@/lib/offer-over';
+import { OFFER_OVER_SCRIPT, offerOverTag } from '@/lib/offer-over';
 import { REVALIDATE_TAGS, revalidateProfile, type RevalidateTag } from '@/lib/revalidate-request';
 
 const ssrFetch = vi.hoisted(() => vi.fn());
@@ -233,9 +233,13 @@ describe('the block on the home page', () => {
   it('carries its own end: the script of the page marks it as over from the first moment after it', () => {
     const marked = (iso: string) => {
       const attributes: string[] = [];
-      runInNewContext(offerOverScript(END), {
+      const end = /^<script data-end="(\d+)">/.exec(offerOverTag(END))?.[1];
+      runInNewContext(OFFER_OVER_SCRIPT, {
         Date: { now: () => Date.parse(iso) },
-        document: { documentElement: { setAttribute: (name: string) => attributes.push(name) } },
+        document: {
+          currentScript: { dataset: { end } },
+          documentElement: { setAttribute: (name: string) => attributes.push(name) },
+        },
       });
       return attributes;
     };
@@ -244,9 +248,9 @@ describe('the block on the home page', () => {
     at('2026-12-26T10:00:00+05:30');
     // Before the block, so nothing of it is drawn first.
     const page = home('en', { endsAt: END });
-    expect(page.indexOf('<script>')).toBeGreaterThan(-1);
-    expect(page.indexOf('<script>')).toBeLessThan(page.indexOf('<section'));
-    expect(home('en')).not.toContain('<script>');
+    expect(page.indexOf('<script data-end=')).toBeGreaterThan(-1);
+    expect(page.indexOf('<script data-end=')).toBeLessThan(page.indexOf('<section'));
+    expect(home('en')).not.toContain('<script');
   });
 
   it('is hidden by one rule when it is over, for an account that ordered before and for a shop account', () => {
@@ -354,7 +358,7 @@ describe('the offer on the shop and product pages', () => {
   });
 
   it('carries its own end and goes with the other marks', () => {
-    expect(band('en', { endsAt: END })).toContain(`<script>${offerOverScript(END)}</script>`);
+    expect(band('en', { endsAt: END })).toContain(offerOverTag(END));
     expect(band('en')).toMatch(/^<div class="first-offer /);
   });
 

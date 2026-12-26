@@ -111,6 +111,7 @@ export const ustaadEntryMocks = (): Mock[] => [
                 specialities: ['two_wheeler', 'engine'],
                 yearsClaimed: 6,
                 serviceRadiusKm: 5,
+                join: null,
               }
             : null,
         } satisfies Out<typeof MyMechanicApplicationSchema>,

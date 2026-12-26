@@ -14,7 +14,14 @@ import {
   type WorkshopApplicationVehicle,
 } from '@mechdost/shared/partner-codes';
 import { OPERATIONAL_SETTINGS } from '@mechdost/shared/settings';
-import { USTAAD_SEGMENT_CODES, USTAAD_WORK_CODES } from '@mechdost/shared/ustaad/codes';
+import {
+  USTAAD_CONSENT_NOTICE_VERSION,
+  USTAAD_SEGMENT_CODES,
+  USTAAD_WORK_CODES,
+  type USTAAD_TRACKS,
+  type USTAAD_WORK_PLACES,
+} from '@mechdost/shared/ustaad/codes';
+import { APPLICATION_CONSENT_SOURCE, type ApprovalJoinOutcome } from '@mechdost/shared/ustaad/approval-join';
 import { applicationMachine, type ApplicationStatus } from '@mechdost/shared/state';
 import { blindIndex, decryptField, encryptField, type Keyring } from '../crypto';
 import {
@@ -22,6 +29,7 @@ import {
   auditLog,
   brands,
   categories,
+  consents,
   partnerApplicationProducts,
   partnerApplications,
   partnerInvites,
@@ -33,7 +41,15 @@ import {
   shops,
   users,
 } from '../schema';
+import { queueMechanicWelcome } from './account-welcome';
 import { decodeCursor, encodeCursor, pageSize } from './cursor';
+import {
+  approvalJoinOutcomeOf,
+  joinOnApproval,
+  mechanicJoinFacts,
+  type MechanicJoinFacts,
+} from './ustaad/approval-join';
+import { ustaadMemberOfUser } from './ustaad/members';
 import { queueApplicationEmail } from './email-events';
 import { notifyApplicationDecided } from './partner-approval-notify';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from './errors';
@@ -545,6 +561,10 @@ export async function submitMechanicApplication(
     serviceRadiusKm: number;
     servicePincodes?: readonly string[] | undefined;
     note?: string | undefined;
+    track?: (typeof USTAAD_TRACKS)[number] | undefined;
+    workPlace?: (typeof USTAAD_WORK_PLACES)[number] | undefined;
+    /** The person's own tick "Save my profile for the mechanic network"; absent = not given. */
+    profileConsent?: true | undefined;
   },
 ): Promise<{ code: string; status: ApplicationStatus }> {
   return db.transaction(async (tx) => {
@@ -597,8 +617,23 @@ export async function submitMechanicApplication(
       action: 'partner_application.submitted',
       entity: 'partner_application',
       entityId: row.id,
-      after: { code, kind: 'mechanic', status: 'new' },
+      after: {
+        code,
+        kind: 'mechanic',
+        status: 'new',
+        ...(input.track && input.workPlace
+          ? { join: { track: input.track, workPlace: input.workPlace } }
+          : {}),
+      },
     });
+    if (input.profileConsent)
+      await tx.insert(consents).values({
+        userId: input.userId,
+        purpose: 'ustaad_profile',
+        granted: true,
+        noticeVersion: USTAAD_CONSENT_NOTICE_VERSION,
+        source: APPLICATION_CONSENT_SOURCE,
+      });
     await recordServerEvent(tx, 'partner_application_submitted', {
       userId: input.userId,
       cityId: place.cityId,
@@ -623,6 +658,8 @@ export interface MyMechanicApplicationRow {
   specialities: string[] | null;
   yearsClaimed: number | null;
   serviceRadiusKm: number | null;
+  /** Approved and not a member: what the one-screen join is filled with; null when details are missing. */
+  join: MechanicJoinFacts | null;
 }
 
 /** The caller's latest mechanic application, or null (the apply page shows its status instead of a second form). */
@@ -632,6 +669,7 @@ export async function myMechanicApplication(
 ): Promise<MyMechanicApplicationRow | null> {
   const [row] = await db
     .select({
+      id: partnerApplications.id,
       code: partnerApplications.code,
       status: partnerApplications.status,
       createdAt: partnerApplications.createdAt,
@@ -644,13 +682,24 @@ export async function myMechanicApplication(
     .where(and(eq(partnerApplications.applicantUserId, userId), eq(partnerApplications.kind, 'mechanic')))
     .orderBy(desc(partnerApplications.createdAt))
     .limit(1);
-  return row ? { ...row, status: row.status as ApplicationStatus } : null;
+  if (!row) return null;
+  const { id, ...rest } = row;
+  const status = row.status as ApplicationStatus;
+  const member = status === 'approved' ? await ustaadMemberOfUser(db, userId) : null;
+  const facts =
+    status === 'approved' && (!member || member.status === 'left') ? await mechanicJoinFacts(db, id) : null;
+  return {
+    ...rest,
+    status,
+    join: facts,
+  };
 }
 
 /**
  * Staff approve a mechanic application: no shop or workshop is created; the applicant's account becomes eligible for
- * the Mechanic Network (`ustaadEligibilityOf`). Same state machine, version check, audit, event and email as the
- * other decisions.
+ * the Mechanic Network (`ustaadEligibilityOf`) and, when it gave the consent with the form, a member at once (founder
+ * 2026-12-26; `joinOnApproval`). Same state machine, version check, audit, event and email as the other decisions.
+ * One message to the applicant: the approval, or the network's welcome when the approval message did not go.
  */
 export async function approveMechanicApplication(
   db: Tx,
@@ -662,15 +711,30 @@ export async function approveMechanicApplication(
     note?: string | null;
     channel?: 'whatsapp';
   },
-): Promise<void> {
-  await db.transaction(async (tx) => {
+): Promise<{ membership: ApprovalJoinOutcome; applicantUserId: string | null }> {
+  return db.transaction(async (tx) => {
     const app = await lockApplication(tx, input.scope, input.code);
     if (app.kind !== 'mechanic')
       throw new ConflictError('Only mechanic applications are approved here', 'NOT_A_MECHANIC');
     applicationMachine.assert(app.status, 'approved', 'admin');
     if (app.version !== input.expectedVersion)
       throw new ConflictError('Someone else changed this application; reload', 'STALE_APPLICATION');
-    await decide(tx, app, 'approved', input.staffUserId, null, input.note ?? null, null, input.channel);
+    const told = await decide(
+      tx,
+      app,
+      'approved',
+      input.staffUserId,
+      null,
+      input.note ?? null,
+      null,
+      input.channel,
+    );
+    const { outcome, userId } = await joinOnApproval(tx, {
+      applicationId: app.id,
+      staffUserId: input.staffUserId,
+    });
+    if (outcome.created && userId && !told.whatsapp) await queueMechanicWelcome(tx, userId);
+    return { membership: outcome, applicantUserId: userId };
   });
 }
 
@@ -728,7 +792,7 @@ export async function decide(
     props: { decision: to, reasonCode, ...(channel ? { channel } : {}) },
   });
   // Tell the applicant (spec 10; founder 2026-12-10, 2026-12-22): WhatsApp + bell + email, approved or rejected (reason from its code).
-  await notifyApplicationDecided(tx, { applicationId: app.id, decision: to, reasonCode });
+  return notifyApplicationDecided(tx, { applicationId: app.id, decision: to, reasonCode });
 }
 
 export interface ApplicationProductLine {
@@ -849,6 +913,8 @@ export interface ApplicationDetail {
   /** Workshop applications (founder 2026-12-17): the vehicle codes it services; null on older rows and other kinds. */
   vehicleTypes: WorkshopApplicationVehicle[] | null;
   reasonCode: string | null;
+  /** An approved mechanic: did the approval make the person a member, and if not why (null = approved before). */
+  membership: ApprovalJoinOutcome | null;
   createdAt: string;
 }
 
@@ -941,6 +1007,7 @@ export async function getApplication(
     products: picked.length,
     productSlugs: picked.map((p) => p.slug).sort(),
     productList: picked,
+    membership: a.kind === 'mechanic' ? await approvalJoinOutcomeOf(db, a.id) : null,
     mechanic: a.specialities
       ? {
           vehicles: a.specialities.filter((c) => (USTAAD_SEGMENT_CODES as readonly string[]).includes(c)),

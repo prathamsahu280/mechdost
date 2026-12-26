@@ -20,6 +20,8 @@ import {
   USTAAD_MAX_SPECIALITIES,
   USTAAD_SEGMENT_CODES,
   USTAAD_SPECIALITY_CODES,
+  USTAAD_TRACKS,
+  USTAAD_WORK_PLACES,
   USTAAD_WORK_CODES,
 } from './ustaad/codes';
 
@@ -111,6 +113,14 @@ export const MechanicApplicationSchema = z
     serviceRadiusKm: z.literal([...MECHANIC_SERVICE_RADII_KM]),
     servicePincodes: ServicePincodesSchema.optional(),
     note: z.string().trim().max(300).optional(),
+    /**
+     * What membership needs and nothing else tells us (founder 2026-12-26: approval makes the person a member).
+     * Optional on the wire because the API is released before the website; the form asks all three.
+     */
+    track: z.enum(USTAAD_TRACKS).optional(),
+    workPlace: z.enum(USTAAD_WORK_PLACES).optional(),
+    /** "Save my profile for the mechanic network": the person's own tick, never set for them. */
+    profileConsent: z.literal(true).optional(),
   })
   .strict()
   .superRefine((app, ctx) => {
@@ -136,6 +146,20 @@ export const MyMechanicApplicationSchema = z.object({
       specialities: z.array(z.enum(USTAAD_SPECIALITY_CODES)).nullable().default(null),
       yearsClaimed: z.number().int().nullable().default(null),
       serviceRadiusKm: z.number().int().nullable().default(null),
+      /** For an approved applicant who is not a member yet: the one-screen join filled in, or null when data is missing. */
+      join: z
+        .object({
+          displayName: z.string(),
+          pincode: z.string(),
+          areaLabel: z.string(),
+          specialities: z.array(z.enum(USTAAD_SPECIALITY_CODES)),
+          yearsClaimed: z.number().int(),
+          // Null when the application never asked (before 2026-12-26): the screen asks, never guesses.
+          track: z.enum(USTAAD_TRACKS).nullable(),
+          workPlace: z.enum(USTAAD_WORK_PLACES).nullable(),
+        })
+        .nullable()
+        .default(null),
     })
     .nullable(),
 });

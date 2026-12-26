@@ -4,6 +4,8 @@
  * catalogue stays the source; this file exists so the network's events do not collide with other workstreams.
  * A member in restricted mode emits no events at all (SR-42; enforced in `recordUstaadEvent`).
  */
+import type { USTAAD_JOIN_SOURCES } from './approval-join';
+import { MECHANIC_NUDGE_KINDS } from './nudge';
 import { z } from 'zod';
 import { USTAAD_SAVE_KINDS } from './saved';
 import { LADDER_STEPS, LADDER_UNLOCKS } from './ladder';
@@ -35,7 +37,13 @@ type Of<T extends readonly string[]> = T[number];
 
 /** Server events (event store, forwarded to PostHog by the worker). */
 export interface UstaadServerEventProps {
-  ustaad_joined: { memberId: string; track: Of<typeof USTAAD_TRACKS>; via: 'ustaad' | 'partners_apply' };
+  ustaad_joined: {
+    memberId: string;
+    track: Of<typeof USTAAD_TRACKS>;
+    via: 'ustaad' | 'partners_apply';
+    /** What brought them in (2026-12-26): the approval itself, the one-screen sheet or a page. */
+    source: Of<typeof USTAAD_JOIN_SOURCES>;
+  };
   ustaad_left: { memberId: string };
   ustaad_verification_requested: { memberId: string; proofs: Of<typeof USTAAD_VERIFY_METHODS>[] };
   ustaad_verification_decided: {
@@ -542,6 +550,11 @@ export const USTAAD_CLIENT_EVENT_SCHEMAS = {
   ustaad_staff_read_home: z.object({}).strict(),
   /** Security review M2 (2026-12-03): once per page session in the read-only staff view; no ids, no text. */
   ustaad_staff_read_started: z.object({}).strict(),
+  /** The pop-ups of 2026-12-26 (spec 23 § 4a-sexies): which one was shown, and what the person did with it. */
+  mechanic_nudge_shown: z.object({ kind: z.enum(MECHANIC_NUDGE_KINDS) }).strict(),
+  mechanic_nudge_choice: z
+    .object({ kind: z.enum(MECHANIC_NUDGE_KINDS), choice: z.enum(['open', 'later', 'close']) })
+    .strict(),
   /** A multi-city staff reader picked the city of the city lists (Q-U-STAFF2); the code is not sent. */
   ustaad_staff_read_city: z.object({}).strict(),
   /** The network's name in the header opens the network home (founder 2026-12-01). */

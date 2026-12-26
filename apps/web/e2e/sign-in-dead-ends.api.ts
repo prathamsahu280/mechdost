@@ -131,3 +131,16 @@ test('a password reset whose sign-in cannot finish goes back to "Sign in", numbe
   await page.locator('#login-password').press('Enter');
   await expect(page).not.toHaveURL(/\/login/);
 });
+
+// 26 December 2026: two mechanics who came from our invite had no account, met the password field and asked for a new password.
+test('a new person at "Forgot password" gets to sign-up, number filled in, without a code being sent', async ({
+  page,
+}) => {
+  const w = await world(page, []);
+  await page.goto('/hi/login?next=%2Fhi%2Fpartners%2Fapply%2Fmechanic');
+  await page.locator('#login-identifier').fill(PHONE);
+  await page.getByRole('button', { name: 'पासवर्ड भूल गए?' }).click();
+  await page.getByRole('button', { name: 'अकाउंट बनाएँ' }).click();
+  await expect(page.locator('#login-phone')).toHaveValue(PHONE);
+  expect(w.sms).toBe(0);
+});

@@ -506,6 +506,8 @@ staff set a shop's mode in Requests → "Change a shop's delivery directly" (`PU
 shop row has `deliveryMode`); shop-mode reasons by direction; Hindi fields on rider and queue DTOs; a repeat payout
 correction answers `alreadyCorrected`; notices say the new status / document result and open the profile.
 
+**2026-12-26:** the signed-out page offers "Create account and apply" first and "Sign in" second, like the mechanic and workshop forms (decisions of that day).
+
 **Rider applications need sign-in (founder 2026-11-29 ~14:20, "Ask them to sign in to apply"; BUILT).** The apply page
 (`/partners/apply/delivery_agent`) shows a sign-in prompt to a signed-out visitor ("Sign in to apply", link
 `/login?next=<the apply page>` so they come back to the form) and the form only to a signed-in one. The mobile number is
@@ -521,7 +523,7 @@ get a clear answer), stores nothing and queues nothing. Gone with it: Turnstile 
 the byte-identical anonymous answer (DC-F1, DC-P2 no longer apply: nothing anonymous can probe a phone), the signed-out email
 of the reference and the shared `DeliveryAgentApplySubmit` schema. The repository function `submitAgentApplication` stays only
 to create the unowned rows that applications made before 2026-11-29 look like (the claim rule below keeps its tests). Analytics:
-`delivery_apply_submitted` (typed) on success; the sign-in link is a generic click, `delivery_apply_signin`. Tests:
+`delivery_apply_submitted` (typed) on success; the signed-out buttons are generic clicks, `apply_create_account` and `apply_sign_in`. Tests:
 `apps/api/test/delivery.test.ts` ("public apply is retired"), `apps/api/test/delivery-application-reference.test.ts`
 (signed-out route 401, nothing mailed; signed-in reference, role-leak, per-address limit), `apps/web/test/delivery-application-reference.test.ts`,
 `apps/web/test/delivery-dc-batch.test.ts`.

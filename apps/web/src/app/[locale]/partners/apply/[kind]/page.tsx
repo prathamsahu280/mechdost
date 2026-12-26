@@ -67,6 +67,7 @@ export default async function ApplyPage({ params }: Props) {
                 'trust',
                 'ustaad.join',
                 'applyPrep',
+                'applyStart',
               ]}
             >
               {kind === 'seller' ? (
@@ -99,7 +100,7 @@ async function DeliveryAgentApply() {
       <div className="mt-5 grid gap-8 nav:grid-cols-[1fr_minmax(0,640px)] nav:items-start">
         <PageIntro eyebrow={t('eyebrow')} line1={d('title')} lead={d('lead')} />
         <div className="rounded-card border border-line-card bg-surface p-6 shadow-card tab:p-8">
-          <ClientMessages namespaces={['deliveryApply', 'delivery.vehicle', 'applyPrep']}>
+          <ClientMessages namespaces={['deliveryApply', 'delivery.vehicle', 'applyPrep', 'applyStart']}>
             <AgentApplyForm />
           </ClientMessages>
         </div>

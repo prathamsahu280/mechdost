@@ -573,9 +573,9 @@ export const WHATSAPP_TEMPLATES = {
     params: [],
     audience: 'partner',
     header: 'image',
-    // The picture is not part of what Meta approved: since 2026-12-26 the one that shows and names the network (founder's pick, "most clearly
-    // telling about it"), because the text that names it is cut off.
-    campaign: { audiences: ['imported_list'], once: 'mechanic_invite', image: 'outreach/mechanic-inside' },
+    // The picture is not part of what Meta approved: since 2026-12-26 one that shows the network itself, a question by voice
+    // and an Ustaad's answer (founder's pick), because the text that names it is cut off.
+    campaign: { audiences: ['imported_list'], once: 'mechanic_invite', image: 'outreach/mechanic-network' },
     languages: ['hi'],
     lastDay: '2027-01-05',
   },
@@ -614,6 +614,20 @@ export const WHATSAPP_TEMPLATES = {
     campaign: { audiences: ['imported_list'], once: 'mechanic_invite', image: 'outreach/mechanic-inside' },
     languages: ['hi'],
     lastDay: '2027-01-05',
+  },
+  /**
+   * One step left (founder 2026-12-26): for an invited mechanic who made an account and has not sent the mechanic form. No offer and no
+   * date in it, so it has no last day. Its own group: a person who got the invite may still get this one, once.
+   * No audience on purpose: "your account is made" is false for the list, so no campaign may be started with it.
+   */
+  'outreach.mechanic_form_left': {
+    name: 'mechanic_form_left',
+    category: 'marketing',
+    params: [],
+    audience: 'partner',
+    header: 'image',
+    campaign: { audiences: [], once: 'mechanic_form', image: 'outreach/mechanic-form' },
+    languages: ['hi'],
   },
   /**
    * The launch offer (founder 2026-12-25: "make a nice lil template on WhatsApp, which is really eye catchy ... it's fine if it gets

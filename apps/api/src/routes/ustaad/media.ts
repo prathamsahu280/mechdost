@@ -18,7 +18,11 @@ import {
 import { MEDIA_PART_BYTES, MEDIA_SINGLE_PUT_MAX } from '@mechdost/shared/ustaad/codes';
 import { CompleteMediaDto, DeclareMediaDto, MediaUrlQueryDto } from '@mechdost/shared/ustaad/dto/media';
 import { ApiError } from '../../errors';
-import { requireUstaadMember, ustaadStaffViewerOf } from '../../middleware/ustaad-member';
+import {
+  requireUstaadMember,
+  ustaadStaffViewerOf,
+  ustaadVisitorViewerOf,
+} from '../../middleware/ustaad-member';
 import { rateLimit, rateLimitRefunding } from '../../middleware/rate-limit';
 import { USTAAD_RATE_RULES } from '../../rate-limit/ustaad-rules';
 import type { AppDeps, AppEnv } from '../../types';
@@ -136,6 +140,15 @@ export function ustaadMediaRoutes(deps: AppDeps) {
     const staff = ustaadStaffViewerOf(c);
     return staff ? { staffScope: staff.scope } : {};
   };
+  /** Who the media read check is for. Staff and visitors never reach messages or job applications. */
+  const mediaReader = (c: Context<AppEnv>) => {
+    // A staff reader (Q-U-STAFF1) reads as "no member".
+    if (ustaadStaffViewerOf(c)) return { viewerMemberId: NO_MEMBER };
+    const visitor = ustaadVisitorViewerOf(c);
+    // § 4a-quinquies: a visitor's blocks (from before they left) still hold.
+    if (visitor) return { viewerMemberId: visitor.leftMemberId ?? NO_MEMBER, networkOnly: true };
+    return { viewerMemberId: member(c).id };
+  };
   const hostOf = (): MediaHost => {
     if (!deps.mediaHost) throw new ApiError(503, 'MEDIA_UNAVAILABLE', 'Uploads are not available right now');
     return deps.mediaHost;
@@ -249,8 +262,7 @@ export function ustaadMediaRoutes(deps: AppDeps) {
       const host = hostOf();
       const row = await readableUstaadMedia(deps.db, {
         mediaId: c.req.valid('param').id,
-        // A staff reader (Q-U-STAFF1) reads as "no member": live network media only, never messages or applications.
-        viewerMemberId: ustaadStaffViewerOf(c) ? NO_MEMBER : member(c).id,
+        ...mediaReader(c),
         ...staffScopeOf(c),
       });
       if (!row) throw new ApiError(404, 'NOT_FOUND', 'Not found');
@@ -282,8 +294,7 @@ export function ustaadMediaRoutes(deps: AppDeps) {
       const host = hostOf();
       const row = await readableUstaadMedia(deps.db, {
         mediaId: c.req.valid('param').id,
-        // A staff reader (Q-U-STAFF1) reads as "no member": live network media only, never messages or applications.
-        viewerMemberId: ustaadStaffViewerOf(c) ? NO_MEMBER : member(c).id,
+        ...mediaReader(c),
         ...staffScopeOf(c),
       });
       if (row?.kind !== 'document' || row.bucket !== 'docs')

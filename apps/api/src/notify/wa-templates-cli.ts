@@ -56,6 +56,7 @@ const SAMPLE_IMAGE: Partial<Record<WhatsAppTemplateKey, string | Partial<Record<
   'outreach.mechanic_invite_ask': { hi: 'apps/web/public/wa/outreach/mechanic-ask-hi.png' },
   'outreach.mechanic_invite_name': { hi: 'apps/web/public/wa/outreach/mechanic-name-hi.png' },
   'outreach.mechanic_invite_inside': { hi: 'apps/web/public/wa/outreach/mechanic-inside-hi.png' },
+  'outreach.mechanic_form_left': { hi: 'apps/web/public/wa/outreach/mechanic-form-hi.png' },
   'offer.launch': {
     en: 'apps/web/public/wa/offers/launch-en.png',
     hi: 'apps/web/public/wa/offers/launch-hi.png',

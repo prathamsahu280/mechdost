@@ -1,11 +1,11 @@
 'use client';
 
 import { AGENT_VEHICLE_TYPES, type AgentVehicleType } from '@mechdost/shared/delivery/codes';
-import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState, type SyntheticEvent } from 'react';
 import { useSession } from '@/demo/session-state';
 import { ApplyPrep } from '@/components/partners/apply-prep';
+import { ApplyStart } from '@/components/partners/apply-start';
 import { useHydrated } from '@/demo/store';
 import { adminApi, type ResponseSchema } from '@/lib/admin-api';
 import { LocalLink } from '@/components/ui/local-link';
@@ -154,19 +154,10 @@ export function AgentApplyForm() {
 
   if (!hydrated) return <div className="skeleton h-40 rounded-card" aria-hidden="true" />;
   if (!session) {
-    const prefix = locale === 'hi' ? '/hi' : '';
-    const here = `${prefix}/partners/apply/delivery_agent`;
     return (
       <div className="space-y-5">
         <ApplyPrep kind="delivery_agent" />
-        <p className="text-[15px] text-ink">{t('signIn')}</p>
-        <Link
-          href={`${prefix}/login?next=${encodeURIComponent(here)}`}
-          data-track="delivery_apply_signin"
-          className="press inline-flex min-h-12 items-center justify-center rounded-button bg-accent-button px-5 text-base font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-        >
-          {t('signInCta')}
-        </Link>
+        <ApplyStart path="/partners/apply/delivery_agent" />
       </div>
     );
   }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
-import { contentSecurityPolicy } from '../src/lib/csp';
+import { contentSecurityPolicy, INLINE_SCRIPT_HASHES } from '../src/lib/csp';
+import { offerOverTag } from '../src/lib/offer-over';
 import { SITE_LAYOUT_SCRIPT } from '../src/lib/site-layout';
 import { THEME_INIT_SCRIPT } from '../src/lib/theme';
 
@@ -124,5 +125,16 @@ describe('content security policy (ruling 2026-11-09)', () => {
       expect(directive(p, 'script-src').join(' ')).not.toContain('youtube');
       expect(directive(p, 'connect-src').join(' ')).not.toMatch(/youtube|ytimg/);
     }
+  });
+});
+
+describe('the end of the first order offer on /login', () => {
+  it('its script has one text whatever the end, and that text is on the list', () => {
+    const text = (endsAt: string) => /^<script[^>]*>(.*)<\/script>$/.exec(offerOverTag(endsAt))?.[1] ?? '';
+    const now = text('2027-01-05T23:59:59.999+05:30');
+    expect(now).toContain('data-offer-over');
+    expect(text('2027-03-01T00:00:00+05:30')).toBe(now);
+    const hash = createHash('sha256').update(now).digest('base64');
+    expect(INLINE_SCRIPT_HASHES).toContain(`'sha256-${hash}'`);
   });
 });

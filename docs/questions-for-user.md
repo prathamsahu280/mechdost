@@ -2760,3 +2760,7 @@ One message to many people in hourly batches: Admin → Notifications → Campai
 - **Q-ADM3-2 (lead):** shops and workshops are searched by name over the city index, the name filtered; there is no name index. Default meanwhile: shipped like that (both tables are small); taking the two kinds out is a small change.
 
 - **Q-BRAND-1 (settled 2026-12-26 as part of the fix, no question left).** New orders and quotes store the brand once; stored orders and issued invoices stay as they are.
+
+### Q-VISIT-2 (2026-12-26, answered the same day: yes): may an approved mechanic read the network before joining?
+
+Founder: "Yeah seems okay". The privacy page now says that approved mechanics can read posts before they join; `ustaad.general.visitor_read` is switched on after that text is live.

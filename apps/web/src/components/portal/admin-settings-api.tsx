@@ -226,6 +226,7 @@ const SETTING_HELP = {
   'whatsapp.ai_tickets': 'help_whatsapp_ai_tickets',
   'whatsapp.people_list': 'help_whatsapp_people_list',
   'notifications.push_softask_enabled': 'help_notifications_push_softask_enabled',
+  'notifications.mechanic_form_reminder': 'help_notifications_mechanic_form_reminder',
   'notifications.push_softask_max_dismiss': 'help_notifications_push_softask_max_dismiss',
   'notifications.push_softask_general_min_pages': 'help_notifications_push_softask_general_min_pages',
   'notifications.push_softask_general_min_seconds': 'help_notifications_push_softask_general_min_seconds',

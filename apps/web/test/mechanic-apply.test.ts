@@ -25,6 +25,9 @@ const filled: MechanicDraft = {
   servicePincodes: [],
   note: '',
   consent: true,
+  track: 'ustaad',
+  workPlace: 'shop',
+  profileConsent: true,
 };
 
 describe('mechanic application form rules (founder 2026-12-01)', () => {
@@ -48,6 +51,9 @@ describe('mechanic application form rules (founder 2026-12-01)', () => {
       yearsClaimed: 'mechErrYears',
       serviceRadiusKm: 'mechErrRadius',
       consent: 'errConsent',
+      track: 'mechErrTrack',
+      workPlace: 'mechErrWorkPlace',
+      profileConsent: 'mechErrProfileConsent',
     });
   });
 
@@ -152,5 +158,18 @@ describe('areas served in the body (founder 2026-12-21)', () => {
     expect('servicePincodes' in mechanicBody(filled)).toBe(false);
     const body = mechanicBody({ ...filled, servicePincodes: ['492001', '492004'] });
     expect(MechanicApplicationSchema.parse(body).servicePincodes).toEqual(['492001', '492004']);
+  });
+});
+
+describe('what membership needs is asked in the application (founder 2026-12-26)', () => {
+  it('track, work place and the profile consent are sent; the consent starts unticked', () => {
+    expect(emptyMechanicDraft().profileConsent).toBe(false);
+    expect(mechanicBody(filled)).toMatchObject({ track: 'ustaad', workPlace: 'shop', profileConsent: true });
+  });
+
+  it('a consent nobody gave is never sent, and the form asks for it', () => {
+    const d = { ...filled, profileConsent: false };
+    expect('profileConsent' in mechanicBody(d)).toBe(false);
+    expect(mechanicErrors(d).profileConsent).toBe('mechErrProfileConsent');
   });
 });

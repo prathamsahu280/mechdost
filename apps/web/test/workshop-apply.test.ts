@@ -69,14 +69,7 @@ describe('the real workshop application (founder 2026-12-17, Q111)', () => {
     const src = readFileSync('src/components/partners/application-form.tsx', 'utf8');
     expect(src).toContain("kind === 'garage' && AUTH_MODE === 'firebase'");
     expect(src).not.toMatch(/WhatsApp|whatsapp|workshopSupport|WorkshopSupportHandoff/);
-    for (const k of [
-      'wsApproved',
-      'wsStatusLink',
-      'wsPhoneNote',
-      'mechSignIn',
-      'mechSignInCta',
-      'mechPending',
-    ]) {
+    for (const k of ['wsApproved', 'wsStatusLink', 'wsPhoneNote', 'mechSignInCta', 'mechPending']) {
       expect((en.apply as Record<string, string>)[k], k).toBeTruthy();
       expect((hi.apply as Record<string, string>)[k], k).toBeTruthy();
     }

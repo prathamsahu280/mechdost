@@ -5,6 +5,9 @@
  */
 export * from './events';
 export * from './settings';
+export * from './approval-join';
+export * from './visitor';
+export * from './nudge';
 export * from './members';
 export * from './profile';
 export * from './profile-photo';

@@ -14,6 +14,7 @@ import { Choice, Group } from '@/components/ustaad/join/choice';
 import { PinAreaInput } from '@/components/ui/pin-area-input';
 import { ServicePincodesField } from './service-pincodes-field';
 import { ApplyPrep } from './apply-prep';
+import { ApplyStart } from './apply-start';
 import { useSession } from '@/demo/session';
 import { useHydrated } from '@/demo/store';
 import { track } from '@/lib/analytics';
@@ -84,14 +85,10 @@ export function MechanicApplicationForm() {
 
   if (!hydrated) return <div className="skeleton h-64 w-full rounded-card" aria-hidden="true" />;
   if (!session) {
-    const back = localePath('/partners/apply/mechanic', locale);
     return (
       <div className="grid gap-5">
         <ApplyPrep kind="mechanic" />
-        <p className="text-base text-ink">{t('mechSignIn')}</p>
-        <Link href={`${localePath('/login', locale)}?next=${encodeURIComponent(back)}`} className={primary}>
-          {t('mechSignInCta')}
-        </Link>
+        <ApplyStart path="/partners/apply/mechanic" />
       </div>
     );
   }
@@ -104,7 +101,7 @@ export function MechanicApplicationForm() {
         <p role="status" className="text-base font-bold text-ink">
           {t('mechApproved')}
         </p>
-        <Link href={localePath('/ustaad/join', locale)} className={primary}>
+        <Link href={localePath('/ustaad', locale)} className={primary}>
           {t('mechApprovedCta')}
         </Link>
       </div>
@@ -118,6 +115,9 @@ export function MechanicApplicationForm() {
 
   const focusId: Record<MechanicField, string> = {
     name: 'mech-name',
+    track: 'mech-track',
+    workPlace: 'mech-workPlace',
+    profileConsent: 'mech-profileConsent',
     pincode: 'mech-pincode',
     specialities: 'mech-specialities',
     yearsClaimed: 'mech-yearsClaimed',
@@ -166,6 +166,7 @@ export function MechanicApplicationForm() {
         specialities: draft.specialities,
         yearsClaimed: Number(draft.yearsClaimed),
         serviceRadiusKm: draft.serviceRadiusKm,
+        join: null,
       },
     });
   }
@@ -198,7 +199,7 @@ export function MechanicApplicationForm() {
           {...aria('name', 'mech-name')}
           name="name"
           autoComplete="name"
-          maxLength={80}
+          maxLength={60}
           value={draft.name}
           onChange={(e) => {
             set('name', e.target.value);
@@ -207,6 +208,22 @@ export function MechanicApplicationForm() {
         />
         {err('name', 'mech-name')}
       </div>
+
+      <Group id="mech-track" legend={tj('step_who')} error={errors.track}>
+        {(['apprentice', 'ustaad'] as const).map((v) => (
+          <Choice
+            key={v}
+            type="radio"
+            name="track"
+            checked={draft.track === v}
+            onChange={() => {
+              set('track', v);
+            }}
+            title={tj(`track_${v}`)}
+            hint={tj(`track_${v}_hint`)}
+          />
+        ))}
+      </Group>
 
       <Group id="mech-specialities" legend={t('mechSkillsTitle')} error={errors.specialities}>
         {[
@@ -280,6 +297,23 @@ export function MechanicApplicationForm() {
         </div>
       </div>
 
+      <Group id="mech-workPlace" legend={tj('workPlace')} error={errors.workPlace}>
+        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
+          {(['shop', 'home_roadside'] as const).map((v) => (
+            <Choice
+              key={v}
+              type="radio"
+              name="workPlace"
+              checked={draft.workPlace === v}
+              onChange={() => {
+                set('workPlace', v);
+              }}
+              title={tj(`workPlace_${v}`)}
+            />
+          ))}
+        </div>
+      </Group>
+
       <ServicePincodesField
         value={draft.servicePincodes}
         onChange={(next) => {
@@ -322,6 +356,23 @@ export function MechanicApplicationForm() {
           className={`${input} py-2`}
         />
         <p className="mt-1 text-xs text-muted">{t('mechPhoneNote')}</p>
+      </div>
+
+      <div>
+        <label className="flex items-start gap-3 text-sm text-ink">
+          <input
+            {...aria('profileConsent', 'mech-profileConsent')}
+            type="checkbox"
+            name="profileConsent"
+            checked={draft.profileConsent}
+            onChange={(e) => {
+              set('profileConsent', e.target.checked);
+            }}
+            className="mt-0.5 size-5 shrink-0 accent-[var(--color-accent-button)]"
+          />
+          <span>{t('mechProfileConsent')}</span>
+        </label>
+        {err('profileConsent', 'mech-profileConsent')}
       </div>
 
       <div>
