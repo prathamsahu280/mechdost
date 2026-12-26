@@ -160,4 +160,9 @@ export function sendPageView(
   }
   unsent = analyticsAllowed() ? null : view;
   track('page_view', { ...view, ...sessionSource(), ...previous });
+  // A link from one of our WhatsApp messages: loaded only then (JS budget).
+  if (search.includes('w='))
+    void import('./wa-link-open').then((m) => {
+      m.reportLinkOpen(search, view.path);
+    });
 }

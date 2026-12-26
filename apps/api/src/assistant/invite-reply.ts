@@ -69,6 +69,10 @@ export type MechanicStanding = 'waiting' | 'member' | 'rejected' | null;
 export const mayApply = (n: { mechanic: MechanicStanding; otherApplication: boolean }) =>
   n.mechanic === null && !n.otherApplication;
 
+/** What the model may say about the Mechanic Network, and nothing else (also used by the follow-ups). */
+export const ADDA_FACTS =
+  "it is the network of Chhattisgarh's own mechanics; when stuck they ask by voice and experienced mechanics answer; they can show their work; joining is free; they fill a short form and our team checks it before approving";
+
 /** The facts and rules that go to the model with an answer to the invite. */
 export function inviteNotes(input: {
   account: boolean;
@@ -97,7 +101,7 @@ export function inviteNotes(input: {
           'they have their account already: only the short mechanic form is left. Never tell them to create an account',
         ]
       : []),
-    "what you may say about Ustaad Adda (उस्ताद अड्डा), and nothing else: it is the network of Chhattisgarh's own mechanics; when stuck they ask by voice and experienced mechanics answer; they can show their work; joining is free; they fill a short form and our team checks it before approving",
+    `what you may say about Ustaad Adda (उस्ताद अड्डा), and nothing else: ${ADDA_FACTS}`,
     input.offer
       ? 'offer running now: Rs 100 off the first order of Rs 2,000 or more, until 5 January 2027'
       : 'there is no offer or discount to mention',
@@ -114,20 +118,41 @@ const WEB = /https?:|www\.|\b[a-z0-9-]{2,}\.(?:com|in|org|net|co|app|me|ly)\b/iu
 const MONEY =
   /₹|\brs\b|\brs\.|rupee|रुपय|रुपए|discount|डिस्काउंट|छूट|chh?oot|cash ?back|coupon|कूपन|%|free (?:delivery|shipping|part|service)|मुफ़?्त (?:डिलीवरी|पार्ट|सर्विस)/iu;
 const EARNINGS =
-  /\b(?:earn|earnings?|income|salary|commission|kamai|kamaai|kamao|guarantee)\b|कमाई|कमाएँ|कमाएं|वेतन|कमीशन|गारंटी/iu;
+  /\b(?:earn|earnings?|income|salary|commission|kamaa?[eioyn]\w*|paise|paisa|guarantee)\b|कमाई|कमाएँ|कमाएं|कमाइ|कमाओ|कमाने|कमाना|पैसे|पैसा|वेतन|कमीशन|गारंटी/iu;
+
+export type TextProblem = 'link' | 'number' | 'offer' | 'earnings';
+
+/**
+ * What any text the model wrote for us must never hold: an address, a figure it was not handed, money or offer words unless
+ * an offer was handed over, a promise of earnings. Used for invite answers and for follow-ups.
+ */
+export function generatedTextProblem(
+  text: string,
+  allowed: { numbers: ReadonlySet<string>; money: boolean },
+): TextProblem | null {
+  const plain = digitsOf(text);
+  if (WEB.test(plain)) return 'link';
+  if ((plain.match(/\d+/gu) ?? []).some((n) => !allowed.numbers.has(n))) return 'number';
+  if (!allowed.money && MONEY.test(plain)) return 'offer';
+  return EARNINGS.test(plain) ? 'earnings' : null;
+}
+
+/** Devanagari digits as ASCII, and grouping commas gone. */
+export const digitsOf = (text: string) =>
+  text.replace(/[०-९]/gu, (d) => String(DEVANAGARI_DIGITS.indexOf(d))).replace(/(?<=\d),(?=\d)/gu, '');
+
+const NO_NUMBERS: ReadonlySet<string> = new Set();
 
 /** What the model wrote, against what it was handed. Null = it may go out. */
 export function inviteReplyProblem(
   text: string,
   facts: { offer: boolean; declined: boolean },
 ): InviteProblem | null {
-  const plain = text
-    .replace(/[०-९]/gu, (d) => String(DEVANAGARI_DIGITS.indexOf(d)))
-    .replace(/(?<=\d),(?=\d)/gu, '');
-  if (WEB.test(plain)) return 'link';
-  if ((plain.match(/\d+/gu) ?? []).some((n) => !facts.offer || !OFFER_NUMBERS.has(n))) return 'number';
-  if (!facts.offer && MONEY.test(plain)) return 'offer';
-  if (EARNINGS.test(plain)) return 'earnings';
+  const problem = generatedTextProblem(text, {
+    numbers: facts.offer ? OFFER_NUMBERS : NO_NUMBERS,
+    money: facts.offer,
+  });
+  if (problem !== null) return problem;
   // Somebody who declines is always told how to stop the offers.
-  return facts.declined && !/stop|स्टॉप/iu.test(plain) ? 'no_stop' : null;
+  return facts.declined && !/stop|स्टॉप/iu.test(digitsOf(text)) ? 'no_stop' : null;
 }

@@ -83,6 +83,7 @@ import { shopOrderRoutes } from './routes/shop-orders';
 import { supportRoutes } from './routes/support';
 import { supportGuestRoutes } from './routes/support-guest';
 import { systemRoutes } from './routes/system';
+import { waLinkRoutes } from './routes/wa-links';
 import { whatsAppWebhookRoutes } from './routes/whatsapp-webhook';
 import { adminServiceRequestRoutes } from './routes/admin-service-requests';
 import { serviceRequestRoutes } from './routes/service-requests';
@@ -196,6 +197,7 @@ export function createApp(deps: AppDeps) {
   v1.route('/', authEmailRoutes(deps, sessions));
   v1.route('/', codeAttemptRoutes(deps, sessions));
   v1.route('/', resumeRoutes(deps));
+  v1.route('/', waLinkRoutes(deps));
   v1.route('/', passwordRoutes(deps, sessions));
   v1.route('/', meRoutes(deps, sessions));
   v1.route('/', sessionRoutes(deps, sessions));

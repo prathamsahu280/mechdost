@@ -271,6 +271,9 @@ const SETTING_HELP = {
   'whatsapp.ai_voice': 'help_whatsapp_ai_voice',
   'whatsapp.ai_voice_per_number_day': 'help_whatsapp_ai_voice_per_number_day',
   'whatsapp.ai_voice_daily_minutes': 'help_whatsapp_ai_voice_daily_minutes',
+  'whatsapp.follow_ups': 'help_whatsapp_follow_ups',
+  'whatsapp.follow_up_delay_min': 'help_whatsapp_follow_up_delay_min',
+  'whatsapp.free_form_month_max': 'help_whatsapp_free_form_month_max',
   'assistant.photo_daily_cost_cap_paise': 'help_assistant_photo_daily_cost_cap_paise',
 } as const satisfies Record<SettingKey, string>;
 

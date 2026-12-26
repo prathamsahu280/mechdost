@@ -138,7 +138,9 @@ export interface SendRecord {
   extra?: unknown;
 }
 
-export async function harness(opts: { limiter?: RateLimiter; noVoice?: boolean; model?: FakeModel } = {}) {
+export async function harness(
+  opts: { limiter?: RateLimiter; noVoice?: boolean; model?: FakeModel; data?: AssistantData } = {},
+) {
   const db = await testDb();
   const t = db as unknown as Tx;
   const { app } = await buildApp({ env: WA_ENV });
@@ -203,7 +205,7 @@ export async function harness(opts: { limiter?: RateLimiter; noVoice?: boolean; 
       db: t,
       model,
       runtime,
-      data,
+      data: opts.data ?? data,
       limiter,
       siteOrigin: 'https://mechdost.com',
       now: () => now,

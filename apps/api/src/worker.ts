@@ -72,6 +72,7 @@ import {
   loadBillSource,
   purgeFinishedNotices,
   purgeWhatsAppAiReplies,
+  purgeWaFollowUps,
   purgeOldNotices,
   purgeCodeAttempts,
   queueOfferExpiryReminders,
@@ -99,6 +100,7 @@ import { createAnthropicAssistant } from './assistant/provider';
 import { createAssistantData } from './assistant/data';
 import { createAssistantRuntime } from './assistant/runtime';
 import { createPartPhotoReader } from './assistant/photo-read';
+import { runWhatsAppFollowUps } from './assistant/follow-up';
 import { runWhatsAppAutoReplies } from './assistant/whatsapp-autoreply';
 import { createSarvamStt } from './garage-ai/stt';
 import { createWhatsAppPhotoDownloader, createWhatsAppVoiceDownloader } from './notify/whatsapp-media';
@@ -1328,11 +1330,48 @@ const waAutoReplyTimer = waAutoReply
     }, 10_000)
   : null;
 waAutoReplyTimer?.unref();
+// Follow-ups inside the free 24 hour window (spec 18 "Follow-ups", founder 2026-12-27): every 5 minutes, on the WhatsApp
+// pool. The switch `whatsapp.follow_ups` (default off) is read by the job; outside 09:00-21:00 IST it reads nothing.
+let followingUp = false;
+const runWhatsAppFollowUpsOnce = (wa: NonNullable<typeof waAutoReply>) => {
+  if (followingUp) return;
+  followingUp = true;
+  void runBounded(
+    WA_LOOP_DEADLINE_MS,
+    'whatsapp_follow_ups',
+    () =>
+      runWhatsAppFollowUps({
+        ...wa,
+        db: waPool.db,
+        data: createAssistantData(waPool.db, config.defaultCityCode),
+      }),
+    () => recycleWaPool('whatsapp_follow_ups'),
+  )
+    .then((sent) => {
+      if (sent > 0) log('info', 'whatsapp_follow_ups', { sent });
+    })
+    .catch((err: unknown) => {
+      log('error', 'whatsapp_follow_ups_failed', safeError(err));
+    })
+    .finally(() => {
+      followingUp = false;
+      void wa.runtime.flush();
+    });
+};
+const waFollowUpTimer = waAutoReply
+  ? setInterval(() => {
+      runWhatsAppFollowUpsOnce(waAutoReply);
+    }, 5 * 60_000)
+  : null;
+waFollowUpTimer?.unref();
 // Its texts are kept 2 days for the conversation context, its rows as long as the assistant log (hourly sweep).
 const waPurgeTimer = waAutoReply
   ? setInterval(() => {
       void purgeWhatsAppAiReplies(db, new Date()).catch((err: unknown) => {
         log('error', 'whatsapp_ai_purge_failed', safeError(err));
+      });
+      void purgeWaFollowUps(db, new Date()).catch((err: unknown) => {
+        log('error', 'whatsapp_follow_up_purge_failed', safeError(err));
       });
     }, 3_600_000)
   : null;
@@ -1763,6 +1802,7 @@ function shutdown(signal: string) {
   clearInterval(assistantLearningTimer);
   if (waAutoReplyTimer) clearInterval(waAutoReplyTimer);
   if (waPurgeTimer) clearInterval(waPurgeTimer);
+  if (waFollowUpTimer) clearInterval(waFollowUpTimer);
   clearInterval(ustaadJobsTimer);
   clearInterval(ustaadClockTimer);
   clearInterval(ustaadHousekeepingTimer);
