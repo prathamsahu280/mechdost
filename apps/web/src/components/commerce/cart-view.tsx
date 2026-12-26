@@ -243,7 +243,8 @@ export function CartView({
                 <p className="text-xs text-muted">{t('each', { price: formatPrice(product.pricePaise) })}</p>
               </div>
               {/* One shape at any price (a price with paise used to move Remove, and the row grew). Under 560 px the
-                  controls take the card's width: stepper and price on one line, Remove under them. */}
+                  controls take the card's width: stepper and price on one line, Remove under the stepper. Not at the right
+                  edge: the help button floats there and covered it on a 320 px phone. */}
               <div className="col-span-2 flex flex-wrap items-center gap-3 min-[560px]:col-span-1 min-[560px]:col-start-2 min-[560px]:self-start">
                 <div
                   className="inline-flex items-center rounded-button border border-input-border"
@@ -282,7 +283,7 @@ export function CartView({
                 >
                   {formatPrice(linePaise)}
                 </span>
-                <div className="flex w-full justify-end min-[560px]:w-auto">
+                <div className="-ml-2 flex w-full min-[560px]:ml-0 min-[560px]:w-auto">
                   <button
                     type="button"
                     onClick={() => {
