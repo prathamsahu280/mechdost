@@ -4467,6 +4467,8 @@
     "api_set_notifications_campaign_list_keep_days": "WhatsApp campaigns: delete an imported list after (days)",
     "api_set_notifications_campaign_price_millipaise": "WhatsApp campaigns: price of one message (thousandths of a paisa)",
     "notify_ev_outreach_mechanic_invite": "Invite to mechanics",
+    "notify_ev_outreach_mechanic_invite_ask": "Invite to mechanics: a question",
+    "notify_ev_outreach_mechanic_invite_name": "Invite to mechanics: your name",
     "wchanges_moved": "Pin moved. Customers do not see this workshop yet. Next: mark the location as checked, then show it to customers.",
     "wchanges_openWorkshop": "Open the workshop",
     "api_on_approvedWorkshop": "Approved. Customers do not see the workshop yet. Next: check its pin, then show it to customers.",

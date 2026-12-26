@@ -57,6 +57,9 @@ const ALLOW_LINES: readonly RegExp[] = [
   /^\s*"launch": "(?:Battery slow on these cold mornings|ठंडी सुबह में बैटरी)/,
   // The invite to mechanics, the same day: the founder's own words with their emoji, submitted to Meta as they stand.
   /^\s*"mechanic_invite": "🙏 \*नमस्ते उस्ताद, हम MechDost हैं/u,
+  // And the two short ones (2026-12-26), his words too.
+  /^\s*"mechanic_invite_ask": "🤔 गाड़ी की खराबी/u,
+  /^\s*"mechanic_invite_name": "🏅 उस्ताद, आपके हुनर/u,
 ];
 
 const FILES = /\.(tsx?|css|json|mjs)$/;

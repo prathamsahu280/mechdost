@@ -578,6 +578,31 @@ export const WHATSAPP_TEMPLATES = {
     lastDay: '2027-01-05',
   },
   /**
+   * Two short invites, each with its picture (founder 2026-12-26, with a photo of the first one cut to its greeting and "Read more"; "we can
+   * do A and B both"): a question from the workshop floor, and your name on the board. WhatsApp shortens a marketing text of more than about
+   * five lines, so: five short lines at most, no bold (a cut shows a loose `*`), none empty. One group with the first: nobody gets two.
+   */
+  'outreach.mechanic_invite_ask': {
+    name: 'mechanic_invite_ask',
+    category: 'marketing',
+    params: [],
+    audience: 'partner',
+    header: 'image',
+    campaign: { audiences: ['imported_list'], once: 'mechanic_invite', image: 'outreach/mechanic-ask' },
+    languages: ['hi'],
+    lastDay: '2027-01-05',
+  },
+  'outreach.mechanic_invite_name': {
+    name: 'mechanic_invite_name',
+    category: 'marketing',
+    params: [],
+    audience: 'partner',
+    header: 'image',
+    campaign: { audiences: ['imported_list'], once: 'mechanic_invite', image: 'outreach/mechanic-name' },
+    languages: ['hi'],
+    lastDay: '2027-01-05',
+  },
+  /**
    * The launch offer (founder 2026-12-25: "make a nice lil template on WhatsApp, which is really eye catchy ... it's fine if it gets
    * flagged as marketing"; picture D and these words picked the same day), for customers who agreed to offers. Meta keeps the text as
    * approved: its amounts and its date must be the coupon's when it is sent, and it is NEVER sent after 5 January 2027 (`lastDay`).

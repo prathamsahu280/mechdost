@@ -75,7 +75,7 @@ describe('the invite to mechanics', () => {
   });
 
   it('is a link the Links report knows by name, among our own messages', () => {
-    expect(KNOWN_LINKS.filter((l) => l.campaign === 'mechanic-invite')).toEqual([
+    expect(KNOWN_LINKS.filter((l) => l.campaign === 'mechanic-invite' && l.content === '')).toEqual([
       {
         source: 'whatsapp',
         medium: 'message',
@@ -86,4 +86,68 @@ describe('the invite to mechanics', () => {
       },
     ]);
   });
+});
+
+describe('the two short invites (founder 2026-12-26: "the message kinda cuts off", "we can do A and B both")', () => {
+  const SHORT = [
+    [
+      'outreach.mechanic_invite_ask',
+      'mechanic_invite_ask',
+      'ask',
+      `🤔 गाड़ी की खराबी पकड़ में नहीं आ रही?
+🎤 माइक दबाइए, दूसरे उस्तादों से पूछिए
+🏅 अपना हुनर दिखाइए, नाम बनाइए
+🎁 ₹100 छूट: पहला ऑर्डर ₹2,000+, 5 जनवरी तक
+👇 जुड़ना मुफ़्त है, अभी जुड़िए`,
+    ],
+    [
+      'outreach.mechanic_invite_name',
+      'mechanic_invite_name',
+      'name',
+      `🏅 उस्ताद, आपके हुनर को मिले आपका नाम!
+🎤 काम में अटकें तो उस्तादों से पूछिए
+🎁 ₹100 छूट: पहला ऑर्डर ₹2,000+, 5 जनवरी तक
+👇 जुड़ना मुफ़्त है, अभी जुड़िए`,
+    ],
+  ] as const;
+
+  it.each(SHORT)(
+    '%s: his words, its own picture and link, the footer and button of the first',
+    (key, name, content, body) => {
+      const [first] = buildMetaTemplates().filter((t) => t.key === KEY);
+      const built = buildMetaTemplates().filter((t) => t.key === key);
+      const url = `${LINK}&utm_content=${content}`;
+      expect(built.map((t) => t.payload)).toEqual([
+        {
+          ...first?.payload,
+          name,
+          components: first?.payload.components.map((c) => {
+            if (c.type === 'BODY') return { type: 'BODY', text: body };
+            return c.type === 'BUTTONS'
+              ? { type: 'BUTTONS', buttons: [{ type: 'URL', text: 'अभी जुड़ें', url }] }
+              : c;
+          }),
+        },
+      ]);
+      expect(built.flatMap((t) => metaTemplateProblems(t.payload))).toEqual([]);
+      const image = campaignMessage(key, 'hi', {})?.image;
+      expect(image).toBe(`https://mechdost.com/wa/outreach/mechanic-${content}-hi.png`);
+      const png = readFileSync(`../../apps/web/public/wa/outreach/mechanic-${content}-hi.png`);
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 628]);
+      expect(whatsAppTemplateOver(key, new Date('2027-01-06T00:00:00+05:30'))).toBe(true);
+      expect(
+        KNOWN_LINKS.filter((l) => l.campaign === 'mechanic-invite' && l.content === content),
+      ).toHaveLength(1);
+    },
+  );
+
+  it.each(SHORT)(
+    '%s has nothing a cut could break: five short lines at most, none empty, no bold',
+    (_key, _name, _content, body) => {
+      const lines = body.split('\n');
+      expect(lines.length).toBeLessThanOrEqual(5);
+      expect(lines.every((l) => l.trim() !== '' && l.length <= 48)).toBe(true);
+      expect(body).not.toMatch(/[*_~]/u);
+    },
+  );
 });

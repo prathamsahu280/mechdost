@@ -440,6 +440,17 @@ describe('templates a campaign may send', () => {
         once: 'mechanic_invite',
         image: 'outreach/mechanic-invite',
       },
+      // Two short invites, in the same group: nobody gets two of the three.
+      'outreach.mechanic_invite_ask': {
+        audiences: ['imported_list'],
+        once: 'mechanic_invite',
+        image: 'outreach/mechanic-ask',
+      },
+      'outreach.mechanic_invite_name': {
+        audiences: ['imported_list'],
+        once: 'mechanic_invite',
+        image: 'outreach/mechanic-name',
+      },
       // One offer under two pictures: one group, so nobody gets both.
       'offer.launch': {
         audiences: ['consenting_customers'],

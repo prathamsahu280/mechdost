@@ -430,6 +430,20 @@ export const META_TEMPLATE_COPY: Record<
       path: '/hi/partners/apply/mechanic?utm_source=whatsapp&utm_medium=message&utm_campaign=mechanic-invite',
     },
   },
+  'outreach.mechanic_invite_ask': {
+    footer: { hi: 'STOP लिखकर भेजें, फिर संदेश नहीं आएगा' },
+    button: {
+      label: { hi: 'अभी जुड़ें' },
+      path: '/hi/partners/apply/mechanic?utm_source=whatsapp&utm_medium=message&utm_campaign=mechanic-invite&utm_content=ask',
+    },
+  },
+  'outreach.mechanic_invite_name': {
+    footer: { hi: 'STOP लिखकर भेजें, फिर संदेश नहीं आएगा' },
+    button: {
+      label: { hi: 'अभी जुड़ें' },
+      path: '/hi/partners/apply/mechanic?utm_source=whatsapp&utm_medium=message&utm_campaign=mechanic-invite&utm_content=name',
+    },
+  },
 };
 
 const BODIES: Record<
