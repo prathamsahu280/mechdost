@@ -7,7 +7,6 @@ import type { Page } from '@playwright/test';
 import { LAPTOP } from '../state-audit/fit.ts';
 import { BOX_AT, measure, onLaptop, shoot, SHOTS, widerLetters } from './admin-laptop.ts';
 import { HINDI_PAGES } from './hindi-pages.ts';
-import type { Opening } from './open.ts';
 import { expect, reachState, test } from './open.ts';
 
 /**
@@ -51,7 +50,7 @@ test.describe('in the window of a laptop', () => {
       /** In the report of the run, and in its log: `[measured] …`. */
       const said = (line: string) => {
         info.annotations.push({ type: 'measured', description: line });
-        console.log(`[measured] ${line}`);
+        process.stdout.write(`[measured] ${line}\n`);
       };
       // Every call to our API that carries the sign-in.
       const asked = { admin: 0, everywhere: 0 };
@@ -63,7 +62,7 @@ test.describe('in the window of a laptop', () => {
       for (const locale of ['en', 'hi'] as const) {
         asked.admin = 0;
         asked.everywhere = 0;
-        await open({ ...p, locale } as Opening);
+        await open({ ...p, locale });
         await expect(page.locator('[data-admin-header]')).toBeVisible();
         const look = async (when: string) => {
           for (const wide of [false, true]) {
@@ -91,7 +90,7 @@ test.describe('in the window of a laptop', () => {
         expect.soft(asked.admin, `${locale}: reads of the admin`).toBeLessThanOrEqual(PER_SCREEN.admin);
         expect.soft(asked.everywhere, `${locale}: other reads`).toBeLessThanOrEqual(PER_SCREEN.everywhere);
         if (p.reach) {
-          await reachState(page, { ...p, locale } as Opening);
+          await reachState(page, { ...p, locale });
           // A record opens beside the list or over it: the place of the list was measured above.
           if ((await page.locator('dialog[open]').count()) === 0) await look('one step on');
         }

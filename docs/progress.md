@@ -1,5 +1,7 @@
 ## 2026-12-26 - feat/admin-usability-2: the menu folds, Settings shows one thing at a time (builder; not pushed; no migration)
 
+**After the audit rows' first run (same day).** The folded menu's audit rows now judge the rail (scope and widths were wrong), help sentences show two lines, and the rail's panel lists sections only (a section's parts are behind its name in the header). On the build of c655418c2: audit rows SIDE, SETTINGS, COMPANY 132 green (3 timed out together once, green alone); `admin-laptop*` and `admin-home` 239 passed, 91 skipped. Then four lint errors and the spec's `console.log` lines were fixed (`quiet-queue.tsx` changed); typecheck, ESLint of those files and two unit files pass, but **the browser specs were not run after that fix** (the lead's round held the port).
+
 Founder's words and rules: decision 2026-12-26 "Admin: the menu folds, one thing at a time"; spec 08. `origin/main` 3b97dcaec is merged in (campaigns). Pictures for
 the founder go to the session scratchpad `admin-new-3`; **nothing ships before he has seen them**. `feat/admin-usability-3` is stacked on this branch and has to take
 these commits in.

@@ -551,6 +551,70 @@ test.describe('the side menu folds', () => {
     await page.keyboard.press('Escape');
     expect((await measure(page)).box).toBeLessThanOrEqual(BOX_AT);
   });
+
+  test('folded at 1280 × 575, every part of Orders is one press away in the header', async ({
+    page,
+    open,
+  }) => {
+    test.skip(!onLaptop(), 'phones have no side menu');
+    await open({ role: 'admin', path: '/admin/orders', row: 'API-ADM-QUEUE', state: { queue: 'both' } });
+    await fold(page).click();
+    const header = page.locator('[data-admin-header]');
+    // The button's name is the open part and then what the choice is.
+    const switcher = header.getByRole('button', { name: new RegExp(en.adminShell.onThisPage) });
+    const openPart = async () =>
+      ((await switcher.getAttribute('aria-label')) ?? '').replace(`. ${en.adminShell.onThisPage}`, '');
+    const plain = (name: string) => name.replace(/ \(\d+\)$/, '');
+    const first = await openPart();
+    await switcher.click();
+    const others = (await page.getByRole('menuitem').allInnerTexts()).map((x) => plain(x.trim()));
+    await page.keyboard.press('Escape');
+    expect(others.length).toBeGreaterThanOrEqual(6);
+    for (const name of [...others, first]) {
+      await switcher.click();
+      await page.getByRole('menuitem', { name }).first().click();
+      await expect.poll(openPart, { message: name }).toBe(name);
+    }
+    process.stdout.write(
+      `[parts] ${String(others.length + 1)} of Orders reached: ${[first, ...others].join(' | ')}\n`,
+    );
+  });
+
+  for (const width of [1024, 1280])
+    test(`/hi at ${String(width)} × 575: every group's panel stands whole under the top bar`, async ({
+      page,
+      open,
+    }) => {
+      test.skip(!onLaptop(), 'phones have no side menu');
+      await page.setViewportSize({ width, height: 575 });
+      await open({
+        role: 'admin',
+        path: '/admin/orders',
+        row: 'API-ADM-QUEUE',
+        state: { queue: 'both' },
+        locale: 'hi',
+      });
+      await fold(page).click();
+      const groups = page.locator('[data-rail-group]');
+      const panel = page.locator('[data-rail-panel]');
+      const bar = await page.locator('header').first().boundingBox();
+      const count = await groups.count();
+      expect(count).toBeGreaterThan(1);
+      for (let i = 0; i < count; i += 1) {
+        await groups.nth(i).locator('button').first().click();
+        await expect(panel).toBeVisible();
+        const at = await panel.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          return { top: r.top, bottom: r.bottom, hidden: el.scrollHeight - el.clientHeight };
+        });
+        process.stdout.write(`[panel] hi ${String(width)} group ${String(i)}: ${JSON.stringify(at)}\n`);
+        expect(at.top).toBeGreaterThanOrEqual((bar?.y ?? 0) + (bar?.height ?? 0));
+        expect(at.bottom).toBeLessThanOrEqual(575);
+        expect(at.hidden).toBeLessThanOrEqual(0);
+        await page.keyboard.press('Escape');
+        await expect(panel).toBeHidden();
+      }
+    });
 });
 
 /** Founder 2026-12-26, of the Settings page: "this page has too much in one". */
