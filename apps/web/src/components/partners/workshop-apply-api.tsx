@@ -16,6 +16,7 @@ import { localePath } from '@/lib/locale-path';
 import { workshopApplicationBody, workshopSubmitError } from '@/lib/workshop-apply';
 import { ApplicationFields, type ApplicationValues, type FormFailure } from './application-fields';
 import { ApplyPrep } from './apply-prep';
+import { ApplyStart } from './apply-start';
 
 type Loaded =
   | { state: 'loading' }
@@ -61,14 +62,10 @@ export function WorkshopApplyApi() {
 
   if (!hydrated) return <div className="skeleton h-64 w-full rounded-card" aria-hidden="true" />;
   if (!session) {
-    const back = localePath('/partners/apply/garage', locale);
     return (
       <div className="grid gap-5">
         <ApplyPrep kind="garage" />
-        <p className="text-base text-ink">{t('mechSignIn')}</p>
-        <Link href={`${localePath('/login', locale)}?next=${encodeURIComponent(back)}`} className={primary}>
-          {t('mechSignInCta')}
-        </Link>
+        <ApplyStart path="/partners/apply/garage" />
       </div>
     );
   }

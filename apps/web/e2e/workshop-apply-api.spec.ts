@@ -180,11 +180,19 @@ async function axe(page: Page) {
 const submit = (page: Page) => page.getByRole('button', { name: /^Submit application$/ });
 
 test.describe('apply as a workshop (real mode)', () => {
-  test('signed out: sign in to apply, and no WhatsApp or call hand-off', async ({ page }) => {
+  test('signed out: create an account first, sign in second, and no WhatsApp or call hand-off', async ({
+    page,
+  }) => {
     await boot(page, server(), { signedIn: false });
     await page.goto('/partners/apply/garage');
-    const link = page.getByRole('link', { name: 'Sign in to apply' });
-    await expect(link).toHaveAttribute('href', /\/login\?next=%2Fpartners%2Fapply%2Fgarage$/);
+    await expect(page.getByRole('link', { name: 'Create account and apply' })).toHaveAttribute(
+      'href',
+      /\/login\?mode=signup&next=%2Fpartners%2Fapply%2Fgarage$/,
+    );
+    await expect(page.locator('main').getByRole('link', { name: 'Sign in', exact: true })).toHaveAttribute(
+      'href',
+      /\/login\?next=%2Fpartners%2Fapply%2Fgarage$/,
+    );
     await expect(page.locator('main a[href*="wa.me"], main a[href^="tel:"]')).toHaveCount(0);
     await expect(page.locator('form')).toHaveCount(0);
   });

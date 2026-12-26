@@ -14,6 +14,7 @@ import { Choice, Group } from '@/components/ustaad/join/choice';
 import { PinAreaInput } from '@/components/ui/pin-area-input';
 import { ServicePincodesField } from './service-pincodes-field';
 import { ApplyPrep } from './apply-prep';
+import { ApplyStart } from './apply-start';
 import { useSession } from '@/demo/session';
 import { useHydrated } from '@/demo/store';
 import { track } from '@/lib/analytics';
@@ -84,14 +85,10 @@ export function MechanicApplicationForm() {
 
   if (!hydrated) return <div className="skeleton h-64 w-full rounded-card" aria-hidden="true" />;
   if (!session) {
-    const back = localePath('/partners/apply/mechanic', locale);
     return (
       <div className="grid gap-5">
         <ApplyPrep kind="mechanic" />
-        <p className="text-base text-ink">{t('mechSignIn')}</p>
-        <Link href={`${localePath('/login', locale)}?next=${encodeURIComponent(back)}`} className={primary}>
-          {t('mechSignInCta')}
-        </Link>
+        <ApplyStart path="/partners/apply/mechanic" />
       </div>
     );
   }

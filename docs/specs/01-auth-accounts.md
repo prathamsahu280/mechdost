@@ -626,6 +626,8 @@ Signed-out walls (2026-12-18): `/quotes/new`, `/roadside` and `/garage` show a s
 
 The sign-in page opens at "Create your account" (phone step) instead of the password form, for a link that says "Create account" (the checkout's first step, spec 03). `next` works as before and survives the whole sign-up. That step then offers "Already have an account? Sign in" where the ordinary flow says "Back to sign in". Without the parameter nothing changed.
 
+- **Also used by the mechanic and workshop application pages (2026-12-26):** signed out, "Create account and apply" is the first button, "Sign in" the second. "Forgot password" offers "Create account" with the number carried over and no code sent (`sign-in-dead-ends.api.ts`).
+
 ## The end of sign-up is never a dead end (2026-12-24, incident; decision "A sign-in never fails because the browser could not save it")
 
 **What happened.** A new customer pressed "Create account" three times and read "Sign-in isn't working right now"; a new SMS code failed too. Google and our API had accepted every step. Firebase's SDK saves the signed-in user in the browser's database (IndexedDB) and gives up after 2.5 s; it then throws `auth/internal-error`, as if the sign-in had failed.
