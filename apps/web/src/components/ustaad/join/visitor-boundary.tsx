@@ -3,9 +3,9 @@
 import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
-import { useSession } from '@/demo/session';
 import { track } from '@/lib/analytics';
 import { AUTH_MODE } from '@/lib/auth/mode';
+import { useSignedInId } from '@/lib/auth/staff-session';
 import { stripLocale } from '@/lib/locale-path';
 import {
   answerJoin,
@@ -40,10 +40,10 @@ export function VisitorBoundary({ children }: { children: ReactNode }) {
   const locale = useLocale();
   const t = useTranslations('ustaad.join');
   const path = stripLocale(usePathname());
-  const session = useSession();
+  const account = useSignedInId();
   const visitor = useUstaadVisitor();
   const asking = useJoinAsk();
-  const signedIn = session !== null && AUTH_MODE !== 'demo';
+  const signedIn = account !== null && AUTH_MODE !== 'demo';
   const blocked = visitor && !visitorCanSee(path);
 
   useEffect(() => joinSheetHost(), []);

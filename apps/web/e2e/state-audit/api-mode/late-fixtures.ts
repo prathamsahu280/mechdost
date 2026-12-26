@@ -32,7 +32,7 @@ import { MechanicNudgeViewDto } from '@mechdost/shared/ustaad/nudge';
 import { WhatsAppPromptViewDto } from '@mechdost/shared/whatsapp-prompt';
 import type { AuditCase } from '../cases.ts';
 import type { Mock, Reply } from './mock-api.ts';
-import { myCard } from './ustaad-member-fixtures.ts';
+import { meMember, myCard } from './ustaad-member-fixtures.ts';
 import { PIXEL } from './ustaad-social-fixtures.ts';
 
 type Dto<S extends { parse(value: unknown): unknown }> = ReturnType<S['parse']>;
@@ -125,6 +125,8 @@ export function lateQuietMocks(): Mock[] {
       schema: MechanicNudgeViewDto,
       reply: (): Reply => ({ body: { prompt: null } satisfies Dto<typeof MechanicNudgeViewDto> }),
     },
+    // Asked once on every network page: is this person a member or a visitor (spec 23 § 4a-quinquies).
+    meMember(),
     {
       method: 'GET',
       path: /^\/ustaad\/me\/month-award$/,

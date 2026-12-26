@@ -87,6 +87,9 @@ export function useStaffSessionState(): StaffSessionState {
   return answer === 'live' ? 'ok' : 'unknown';
 }
 
+/** The signed-in account's id, or null: for screens that only need to know whether, and which, someone is signed in. */
+export const useSignedInId = (): string | null => useSession()?.id ?? null;
+
 export function useStaffSessionExpired(): boolean {
   return useStaffSessionState() === 'expired';
 }

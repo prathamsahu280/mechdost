@@ -3,8 +3,8 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
-import { useSession } from '@/demo/session';
 import { track } from '@/lib/analytics';
+import { useSignedInId } from '@/lib/auth/staff-session';
 import { localePath, stripLocale } from '@/lib/locale-path';
 import { mechanicNudge, mechanicNudgeShown } from '@/lib/mechanic-nudge-api';
 
@@ -57,7 +57,7 @@ export function MechanicFormPopup({ labels, locale }: { labels: MechanicFormPopu
   const allowed = mechanicPopupAllowed(path);
   const [open, setOpen] = useState(false);
   const asked = useRef(false);
-  const account = useSession()?.id;
+  const account = useSignedInId();
 
   useEffect(() => {
     if (!allowed || !account || asked.current) return;
