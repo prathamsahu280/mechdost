@@ -910,7 +910,8 @@ deleted 90 days after the hide by the worker (the row stays, `files_purged_at`).
   whether a shop lists the brand/category; `GET /v1/admin/orders?sellOnOrder=true|false`.
 - Admin → Catalogue → "Sell on order" tab (`GET /v1/admin/prices/sell-on-order?city=…`): the prices that are orderable only
   because no shop can sell the pack now (derived on every read, keyset-paged). The price import (`pnpm db:prices:import`)
-  saves `NO_SHOP` rows into it.
+  saves `NO_SHOP` rows into it. The price form sends the price of a pack no shop sells and lets the server decide (fixed 2026-12-26:
+  the browser refused it with "No shop sells this pack here" although the server saves it).
 
 ### Open Chhattisgarh: who acts on courier orders, and what admin cannot edit yet (2026-12-09)
 

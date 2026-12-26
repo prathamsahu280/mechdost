@@ -61,10 +61,10 @@ describe('price board view', () => {
     expect(readPriceInput('', rules)).toEqual({ ok: false, issue: 'empty' });
     expect(readPriceInput('4,80', rules)).toEqual({ ok: false, issue: 'MRP_EXCEEDED' });
     expect(readPriceInput('429.99', rules)).toEqual({ ok: false, issue: 'BELOW_SHOP_PRICE' });
-    expect(readPriceInput('450', { mrpPaise: 47_500, lowestShopPaise: null })).toEqual({
-      ok: false,
-      issue: 'NO_SHOP',
-    });
+    // No shop yet: the server decides (sell on order), every other rule still holds here.
+    const none = { mrpPaise: 47_500, lowestShopPaise: null };
+    expect(readPriceInput('450', none)).toEqual({ ok: true, paise: 45_000 });
+    expect(readPriceInput('480', none)).toEqual({ ok: false, issue: 'MRP_EXCEEDED' });
   });
 
   it('turns API error codes into locale keys, never the API’s English message', () => {

@@ -90,7 +90,10 @@ export function cityFloorPaise(variant: BoardVariant): number | null {
 
 export type PriceInputIssue = RupeeError | AdminPriceIssue;
 
-/** A typed rupee amount checked against the shared admin price rules. */
+/**
+ * A typed rupee amount checked against the shared admin price rules. "No shop" is the server's to judge: with sell on order on
+ * (founder 2026-12-09) it saves the price of a pack no shop sells yet, else it answers `NO_SHOP`.
+ */
 export function readPriceInput(
   raw: string,
   rules: { mrpPaise: number | null; lowestShopPaise: number | null },
@@ -98,7 +101,7 @@ export function readPriceInput(
   const parsed = parseRupees(raw);
   if (!parsed.ok) return { ok: false, issue: parsed.error };
   const issue = checkAdminPrice({ pricePaise: parsed.paise, ...rules });
-  return issue ? { ok: false, issue } : { ok: true, paise: parsed.paise };
+  return issue && issue !== 'NO_SHOP' ? { ok: false, issue } : { ok: true, paise: parsed.paise };
 }
 
 /** Codes the screen has words for (`portal.cat_err_*`); anything else gets the generic message. */
