@@ -8,7 +8,13 @@ Also fixed: the cart page no longer moves while its prices load (the footer came
 
 **The second round, on `46f93451b` (02:22 to 02:59).** Green: build, JS gate, offer specs (120), all 128 audit rows, Hindi crawl 28. Red: the new spec. Causes, fixed after it: at 1024 the paragraph of the title block had less room beside the band and broke once more (24 px), and from 760 to 1023 the tall band stood under the title (120 px): now one slim row under 1280 px, and beside the title only from 1024. A height of 0 and offsets of a pixel were the page itself, measured before it was drawn or while it glided in. "Visible for a shop account" was a mark set by hand that the page rightly takes back without a session.
 
-**Main with the campaigns (`3b97dcaec`) is merged in (`2f2c77394`).** Checked after it: see the last commit of this entry.
+**The cart's card** was lower after the minimum than before it, at 320 px and in Hindi at 360: it now keeps the room of its longest words in every state.
+
+**Main (`932425d51`: campaigns, published hero texts) is merged in. The full round on `f5e94322d` (04:42 to 06:08), browser steps beside types, lint and unit suites:** green: format, types of the four packages, lint of shared, db and web, build, pictures, JS gate (`/shop` 177.3, product 177.4, `/cart` 173.7, `/checkout` 178.9 of 180 KB), the shop and cart spec on the laptop three times (45), offer specs (126), checkout (48 and 18), published home (6), audit (128 rows), Hindi crawl (28). Red and fixed after it: two lint errors in the API's `/v1/offers` (`ce43a8367`), a test that reads the product page's source (`7c10c8b12`). Red under load and green alone: five test files of shared, four of web. The shop and cart spec on the phone: one of its first 31 tests red, then 45 of 45 at `7c10c8b12`.
+
+**That one red:** the shop's content stayed undrawn for 15 s. The page streams its content (`shop/loading.tsx`, the same on main since 1 December) and React shows it with the browser's next frame. Loaded 720 times: always shown, at most 0.7 s after the last byte, 1.4 s with the CPU slowed six times. With the frames held back by hand the page looks exactly like the failure, and heals with the first frame. So: late on a starved machine, not away for good. The trace of the red pass was overwritten by the next step, so its cause is concluded, not read.
+
+**Not run:** the API and db suites as a whole (stopped by the lead's order; GitHub runs them; 9 API files around the changed routes: 68 tests green), WebKit (another browser revision is installed here).
 
 ## 2026-12-26 - fix/dead-site-settings (builder; not pushed; no migration)
 
