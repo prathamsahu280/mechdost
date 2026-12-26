@@ -282,8 +282,39 @@ describe('launch cleanup plan', () => {
 describe('launch cleanup apply', () => {
   it('removes only the planned rows through the removal path, appends events, archive and one audit row', async () => {
     const eventsBefore = (await db.select({ c: sql<number>`count(*)::int` }).from(s.ustaadEvents))[0]?.c ?? 0;
+    const report = (code: string, targetType: string, targetId: string, status = 'open') => ({
+      code: `UR-RPR-2026-${code}`,
+      targetType,
+      targetId,
+      cityId: f.raipur,
+      source: 'auto_scam',
+      reasonCode: 'job_scam',
+      dueAt: new Date(),
+      status,
+    });
+    await db
+      .insert(s.ustaadReports)
+      .values([
+        report('AAAAAC', 'post', ids.listedPost),
+        report('AAAAAD', 'message', ids.testerMessage),
+        report('AAAAAE', 'post', ids.markerPost, 'in_review'),
+        report('AAAAAF', 'post', ids.realPost),
+      ]);
     const plan = await planUstaadLaunchCleanup(t());
     const res = await db.transaction((tx) => applyUstaadLaunchCleanup(tx, plan));
+    // Nothing of a removed item waits in the queue for ever; a report somebody is deciding, and one on real content, stay.
+    const reports = await db.select().from(s.ustaadReports).orderBy(s.ustaadReports.code);
+    expect(reports.map((r) => r.status)).toEqual(['dismissed', 'dismissed', 'in_review', 'open']);
+    const closed = await db
+      .select()
+      .from(s.ustaadEvents)
+      .where(eq(s.ustaadEvents.kind, 'closed_target_removed'));
+    expect(closed.map((e) => e.entityId).sort()).toEqual(
+      reports
+        .slice(0, 2)
+        .map((r) => r.id)
+        .sort(),
+    );
     expect(res.removed.post).toBe(3);
     expect(res.removed.story).toBe(1);
     expect(res.removed.comment).toBe(1);

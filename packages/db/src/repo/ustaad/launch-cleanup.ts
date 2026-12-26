@@ -14,6 +14,7 @@
  * reported as counts. Phones are used for selection only and never leave this module.
  */
 import { and, eq, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
+import { ustaadReportMachine } from '@mechdost/shared/state';
 import {
   auditLog,
   notifications,
@@ -31,10 +32,14 @@ import {
   ustaadPreviewTesters,
   ustaadQuestions,
   ustaadReactions,
+  ustaadReports,
   ustaadSaves,
   users,
 } from '../../schema';
+import { resolveNotices } from '../notices';
 import type { Tx } from '../orders';
+import { closeStaffActions } from '../staff-wa-tokens';
+import { recordUstaadEvent } from './events';
 import { removeUstaadTarget } from './moderation';
 import { loadUstaadTarget } from './targets';
 
@@ -438,6 +443,47 @@ export interface LaunchCleanupResult {
 }
 
 /**
+ * The open reports of a removed test item have nothing left to decide: they are dismissed, or the queue counts them as overdue for
+ * ever (27 December 2026: three from the November tests did). One in review stays with the staff member who has it.
+ */
+async function closeReportsOfRemoved(
+  tx: Tx,
+  target: { type: LaunchCleanupType; id: string },
+): Promise<number> {
+  ustaadReportMachine.assert('open', 'dismissed', 'system');
+  const rows = await tx
+    .update(ustaadReports)
+    .set({ status: 'dismissed', decidedAt: sql`now()` })
+    .where(
+      and(
+        eq(ustaadReports.targetType, target.type),
+        eq(ustaadReports.targetId, target.id),
+        eq(ustaadReports.status, 'open'),
+      ),
+    )
+    .returning({ id: ustaadReports.id, cityId: ustaadReports.cityId });
+  for (const row of rows) {
+    await closeStaffActions(tx, row.id);
+    await recordUstaadEvent(tx, {
+      entityType: 'report',
+      entityId: row.id,
+      kind: 'closed_target_removed',
+      fromStatus: 'open',
+      toStatus: 'dismissed',
+      reasonCode: LAUNCH_CLEANUP_REASON,
+      actorId: null,
+      actorRole: 'system',
+      cityId: row.cityId,
+    });
+    await resolveNotices(tx, {
+      kinds: ['staff.ustaad_report', 'staff.ustaad_report_overdue'],
+      entityIds: [row.id],
+    });
+  }
+  return rows.length;
+}
+
+/**
  * Removes every planned row in the caller's transaction (all or nothing) and writes one `audit_log` row with counts.
  * A row that changed since the plan (already removed) is skipped, which makes a second run a no-op.
  */
@@ -451,6 +497,7 @@ export async function applyUstaadLaunchCleanup(
     number
   >;
   let skipped = 0;
+  let reportsClosed = 0;
   for (const r of plan.remove) {
     const t = await loadUstaadTarget(tx, r.type, r.id);
     if (!t || t.status === 'removed') {
@@ -458,6 +505,7 @@ export async function applyUstaadLaunchCleanup(
       continue;
     }
     await removeUstaadTarget(tx, t, LAUNCH_CLEANUP_REASON, now);
+    reportsClosed += await closeReportsOfRemoved(tx, r);
     removed[r.type] += 1;
   }
   const testers = new Map(plan.testerMembers.map((m) => [m.memberId, { name: m.name, rules: m.rules }]));
@@ -478,7 +526,13 @@ export async function applyUstaadLaunchCleanup(
     entity: 'ustaad_network',
     entityId: null,
     before: null,
-    after: { removed, skipped, notificationsDismissed: gone.length, reason: LAUNCH_CLEANUP_REASON },
+    after: {
+      removed,
+      skipped,
+      reportsClosed,
+      notificationsDismissed: gone.length,
+      reason: LAUNCH_CLEANUP_REASON,
+    },
     reason: LAUNCH_CLEANUP_REASON,
   });
   return { removed, skipped, notificationsDismissed: gone.length };

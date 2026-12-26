@@ -69,7 +69,7 @@ export const ustaadReportMachine = /* @__PURE__ */ defineMachine(
   [
     { from: 'open', to: 'in_review', by: ['admin'] },
     { from: 'open', to: 'actioned', by: ['admin'] },
-    // `system`: the author deleted the held post, so its automatic report has nothing left to decide (2026-12-22).
+    // `system`: the author deleted the held post, so its automatic report has nothing left to decide (2026-12-22); or the clean-up of test content removed it.
     { from: 'open', to: 'dismissed', by: ['admin', 'system'] },
     { from: 'in_review', to: 'actioned', by: ['admin'] },
     { from: 'in_review', to: 'dismissed', by: ['admin'] },
