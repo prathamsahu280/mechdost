@@ -158,6 +158,8 @@ for (const width of [390, 1280])
         test.setTimeout(90_000);
         await open(page, caseOf(width, theme, locale));
         await answer(page, '/me/mechanic-nudge', { prompt: null });
+        // Approved, but not a member yet.
+        await answer(page, '/ustaad/me', { member: null, staffPreview: false, visitor: false });
         await answer(page, '/me/mechanic-application', {
           application: {
             code: 'PA-RPR-2026-ABC234',
@@ -205,6 +207,18 @@ for (const width of [390, 1280])
         await expect(sheet.locator('[data-one-screen-join]')).toBeVisible({ timeout: 20_000 });
         await clean(page, 'dialog');
         await shot(page, `visitor-${id}`);
+        // "Change" can be taken back: Escape first closes the fields (the old values stand), only then the sheet.
+        const change = sheet.locator('[data-disclosure-trigger="ustaad-one-join"]');
+        await change.click();
+        const name = sheet.locator('input[name="displayName"]');
+        await expect(name).toBeFocused();
+        await name.fill('Somebody Else');
+        await sheet.locator('[data-panel-cancel]').scrollIntoViewIfNeeded();
+        await shot(page, `change-${id}`);
+        await page.keyboard.press('Escape');
+        await expect(name).toHaveCount(0);
+        await expect(change).toBeFocused();
+        await expect(sheet).toContainText(facts.displayName);
         await page.keyboard.press('Escape');
         await expect(sheet).toHaveCount(0);
         await expect(card.getByRole('button')).toBeFocused();
