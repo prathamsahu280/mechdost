@@ -714,20 +714,20 @@ describe('it stops by itself', () => {
     const c = await started(200);
     await sweep(at('10:00'));
     await deliver(26);
-    await fail(2, 'provider_131049');
+    await fail(2, 'provider_131000');
     await sweep(at('10:20'));
     expect((await campaign(c.id)).status).toBe('sending');
-    await fail(1, 'meta_131049');
+    await fail(1, 'meta_131000');
     expect((await sweep(at('10:21'))).paused).toBe(1);
     expect(await campaign(c.id)).toMatchObject({
       status: 'paused',
       reason: 'failed_share',
-      reasonCode: 'meta_131049',
+      reasonCode: 'meta_131000',
     });
     expect(await waiting()).toHaveLength(0);
     expect(await byStatus(c.id)).toEqual({ delivered: 26, failed: 3, pending: 171 });
     expect(await bells()).toEqual([expect.stringMatching(/^Invite to mechanics: too many messages/u)]);
-    expect(await history(c.id)).toContain('moved paused failed_share meta_131049');
+    expect(await history(c.id)).toContain('moved paused failed_share meta_131000');
   });
 
   it('never on a handful, and never because numbers are not on WhatsApp: an old list has many (second review)', async () => {
@@ -736,12 +736,12 @@ describe('it stops by itself', () => {
     // Half of the pilot is not on WhatsApp; of the 24 others four failed for another reason.
     await fail(26, 'provider_131026');
     await deliver(20);
-    await fail(4, 'provider_131049');
+    await fail(4, 'provider_131000');
     await sweep(at('10:55'));
     expect((await campaign(c.id)).status).toBe('sending');
     const page = await campaignDetail(t(), c.id, at('10:56'));
     expect(page.counts).toMatchObject({ sent: 20, failed: 4, notOnWhatsApp: 26 });
-    expect(page.failures).toEqual([{ reason: 'meta_131049', count: 4 }]);
+    expect(page.failures).toEqual([{ reason: 'meta_131000', count: 4 }]);
     // One more answer makes 25, and four of them are too many.
     await sweep(at('11:00'));
     await deliver(1);
@@ -749,29 +749,44 @@ describe('it stops by itself', () => {
     expect(await campaign(c.id)).toMatchObject({
       status: 'paused',
       reason: 'failed_share',
-      reasonCode: 'meta_131049',
+      reasonCode: 'meta_131000',
     });
   });
 
   it('over the last hundred answers: an hour of failures weighs, one from days ago does not', async () => {
     const c = await started(500, { batchSize: 100 });
     await sweep(at('10:00'));
-    await fail(4, 'provider_131049');
+    await fail(4, 'provider_131000');
     await deliver();
     await sweep(at('11:00'));
     await deliver();
     await sweep(at('11:59'));
     // The four of the pilot are no longer among the last hundred: eight new ones are eight in a hundred, nine are too many.
     await sweep(at('12:00'));
-    await fail(8, 'provider_131049');
+    await fail(8, 'provider_131000');
     await deliver();
     await sweep(at('12:59'));
     expect((await campaign(c.id)).status).toBe('sending');
     await sweep(at('13:00'));
-    await fail(9, 'provider_131049');
+    await fail(9, 'provider_131000');
     await deliver();
     await sweep(at('13:59'));
     expect(await campaign(c.id)).toMatchObject({ status: 'paused', reason: 'failed_share' });
+  });
+
+  it('never because of failures about the one person: too many offers lately, an experiment (live, 2026-12-26)', async () => {
+    const c = await started(200);
+    await sweep(at('10:00'));
+    await deliver(30);
+    await fail(14, 'provider_131049');
+    await fail(3, 'provider_130472');
+    await fail(3, 'provider_131056');
+    await sweep(at('10:55'));
+    expect((await campaign(c.id)).status).toBe('sending');
+    // The page still says how many and why.
+    const page = await campaignDetail(t(), c.id, at('10:56'));
+    expect(page.counts).toMatchObject({ sent: 30, failed: 20 });
+    expect(page.failures[0]).toEqual({ reason: 'meta_131049', count: 14 });
   });
 
   it('the share is a setting', async () => {
@@ -893,14 +908,14 @@ describe('it stops by itself', () => {
   it('a person who resumes has seen the failures: they do not pause it again, new ones do', async () => {
     const c = await started(400);
     await sweep(at('10:00'));
-    await fail(10, 'provider_131049');
+    await fail(10, 'provider_131000');
     await deliver(20);
     await sweep(at('10:20'));
     expect((await campaign(c.id)).status).toBe('paused');
     await act(c.id, 'resume', at('11:30'));
     expect((await sweep(at('11:31'))).queued).toBe(150);
     expect((await campaign(c.id)).status).toBe('sending');
-    await fail(13, 'provider_131049');
+    await fail(13, 'provider_131000');
     await deliver(80);
     await sweep(at('11:40'));
     expect((await campaign(c.id)).status).toBe('paused');

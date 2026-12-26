@@ -9,7 +9,7 @@ import {
   campaignWindowOpen,
   isUnknownOutcome,
   metaActionFor,
-  NOT_ON_WHATSAPP,
+  PERSONAL_FAILURES,
   recipientReason,
   roomUnderLimit,
   spreadMs,
@@ -251,7 +251,10 @@ async function answersHalt(tx: Tx, c: Campaign): Promise<Halt | null> {
       from (
         select status from wa_campaign_recipients
         where ${since} and status in ('sent', 'delivered', 'read', 'failed', 'opted_out')
-          and (status <> 'failed' or reason is distinct from ${NOT_ON_WHATSAPP})
+          and (status <> 'failed' or reason is null or reason not in (${sql.join(
+            PERSONAL_FAILURES.map((reason) => sql`${reason}`),
+            sql`, `,
+          )}))
         order by batch_no desc, id desc limit ${CAMPAIGN_JUDGE_LAST}
       ) answered`),
   );
@@ -264,7 +267,7 @@ async function answersHalt(tx: Tx, c: Campaign): Promise<Halt | null> {
     return {
       to: 'paused',
       reason: 'failed_share',
-      code: failures.find((f) => f.reason !== NOT_ON_WHATSAPP)?.reason ?? null,
+      code: failures.find((f) => f.reason === null || !PERSONAL_FAILURES.includes(f.reason))?.reason ?? null,
     };
   return null;
 }

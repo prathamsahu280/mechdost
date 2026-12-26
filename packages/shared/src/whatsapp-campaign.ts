@@ -180,6 +180,18 @@ export const CAMPAIGN_JUDGE_MIN = 25;
  * to pause.
  */
 export const NOT_ON_WHATSAPP = 'meta_131026';
+/**
+ * Failures about the one person, which say nothing about us (the runbook, "One person's failure never pauses it"): not on WhatsApp, held back
+ * because the person got many offers from businesses lately (131049), part of a WhatsApp experiment (130472), too many messages to one person
+ * (131056). They stay failed messages on the page and are never tried again, but do not count towards the share that pauses a campaign
+ * (2026-12-26: 131049 was 2 of the first 18 invites).
+ */
+export const PERSONAL_FAILURES: readonly string[] = [
+  NOT_ON_WHATSAPP,
+  'meta_131049',
+  'meta_130472',
+  'meta_131056',
+];
 
 /** More than `percent` of the last messages failed. */
 export const tooManyFailed = (i: { judged: number; failed: number; percent: number }): boolean =>
