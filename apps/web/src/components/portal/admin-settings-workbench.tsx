@@ -588,9 +588,10 @@ function Row({
         <label id={labelId} htmlFor={item.id} className="text-[15px] font-bold text-ink">
           {item.label}
         </label>
-        {/* One line from 760 px (two on a phone); the whole sentence is under "More" and read out in full. */}
+        {/* Whole when it fits two lines; a longer one is cut after the second, shown whole by "More" and read out in full.
+            A long help therefore starts with a short sentence of its own, so no number is ever cut (audit 2026-12-26). */}
         <p data-ia-keep className="flex items-end gap-1 text-sm text-muted">
-          <span id={helpId} className={more ? 'min-w-0' : 'line-clamp-2 min-w-0 tab:line-clamp-1'}>
+          <span id={helpId} className={more ? 'min-w-0' : 'line-clamp-2 min-w-0'}>
             {sentence}
           </span>
           <button

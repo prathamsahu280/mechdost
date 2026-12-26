@@ -1700,12 +1700,14 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     component:
       'The fold button at the top of the side menu; folded: a rail of icons with counts, the open page’s group by colour, the panel beside it, the open part named in the header',
     path: '/admin/orders',
-    scope: 'page',
+    // The side menu (its panel stands in it) and the header, where the open part is named while the menu is folded. What
+    // each state has to show is waited for by `prepare`, so an absent rail or panel cannot pass for a judged one.
+    scope: '[data-scroll="sidebar"], [data-admin-header]',
     strategy: 'pairwise',
     params: [
-      { name: 'viewport', values: ['1024', '1280', '1440', '1920'] },
-      { name: 'theme', values: ['light', 'dark'] },
-      { name: 'locale', values: ['en', 'hi'] },
+      { name: 'width', values: [1024, 1280, 1440, 1920] },
+      theme,
+      locale,
       { name: 'auth', values: ['admin'] },
       { name: 'side', values: ['open', 'folded', 'panel'] },
     ],

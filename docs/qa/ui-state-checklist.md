@@ -7618,20 +7618,20 @@ Pairwise (all pairs of values); 24 states; scope `main`.
 
 ### API-ADM-SIDE — The fold button at the top of the side menu; folded: a rail of icons with counts, the open page’s group by colour, the panel beside it, the open part named in the header
 
-Pairwise (all pairs of values); 12 states; scope `page`.
+Pairwise (all pairs of values); 12 states; scope `[data-scroll="sidebar"], [data-admin-header]`.
 
-- [ ] API-ADM-SIDE-001 · 1440px · light · en · admin · world=empty · /admin/orders · viewport=1024 · side=open · asserts: present inside overlap covered launcher clipped tap hscroll focus console paired consistency rowalign sweep pageend axe
-- [ ] API-ADM-SIDE-002 · 1440px · dark · hi · admin · world=empty · /admin/orders · viewport=1024 · side=folded · asserts: present inside overlap covered launcher clipped tap hscroll focus console paired consistency rowalign sweep pageend hindi
-- [ ] API-ADM-SIDE-003 · 1440px · light · hi · admin · world=empty · /admin/orders · viewport=1280 · side=panel · asserts: present inside overlap covered launcher clipped tap hscroll focus console paired consistency rowalign sweep pageend hindi
-- [ ] API-ADM-SIDE-004 · 1440px · dark · en · admin · world=empty · /admin/orders · viewport=1280 · side=open · asserts: present inside overlap covered launcher clipped tap hscroll focus console paired consistency rowalign sweep pageend
-- [ ] API-ADM-SIDE-005 · 1440px · light · en · admin · world=empty · /admin/orders · viewport=1440 · side=folded · asserts: present inside overlap covered launcher clipped tap hscroll focus console paired consistency rowalign sweep pageend axe
-- [ ] API-ADM-SIDE-006 · 1440px · dark · hi · admin · world=empty · /admin/orders · viewport=1440 · side=panel · asserts: present inside overlap covered launcher clipped tap hscroll focus console paired consistency rowalign sweep pageend hindi
-- [ ] API-ADM-SIDE-007 · 1440px · light · en · admin · world=empty · /admin/orders · viewport=1920 · side=panel · asserts: present inside overlap covered launcher clipped tap hscroll focus console paired consistency rowalign sweep pageend
-- [ ] API-ADM-SIDE-008 · 1440px · dark · hi · admin · world=empty · /admin/orders · viewport=1920 · side=open · asserts: present inside overlap covered launcher clipped tap hscroll focus console paired consistency rowalign sweep pageend hindi
-- [ ] API-ADM-SIDE-009 · 1440px · light · en · admin · world=empty · /admin/orders · viewport=1024 · side=panel · asserts: present inside overlap covered launcher clipped tap hscroll focus console paired consistency rowalign sweep pageend axe
-- [ ] API-ADM-SIDE-010 · 1440px · dark · hi · admin · world=empty · /admin/orders · viewport=1280 · side=folded · asserts: present inside overlap covered launcher clipped tap hscroll focus console paired consistency rowalign sweep pageend hindi
-- [ ] API-ADM-SIDE-011 · 1440px · light · en · admin · world=empty · /admin/orders · viewport=1440 · side=open · asserts: present inside overlap covered launcher clipped tap hscroll focus console paired consistency rowalign sweep pageend
-- [ ] API-ADM-SIDE-012 · 1440px · dark · hi · admin · world=empty · /admin/orders · viewport=1920 · side=folded · asserts: present inside overlap covered launcher clipped tap hscroll focus console paired consistency rowalign sweep pageend hindi
+- [ ] API-ADM-SIDE-001 · 1024px · light · en · admin · world=empty · /admin/orders · side=open · asserts: present inside overlap covered launcher clipped tap hscroll focus console paired consistency rowalign sweep pageend axe
+- [ ] API-ADM-SIDE-002 · 1024px · dark · hi · admin · world=empty · /admin/orders · side=folded · asserts: present inside overlap covered launcher clipped tap hscroll focus console paired consistency rowalign sweep pageend hindi
+- [ ] API-ADM-SIDE-003 · 1280px · light · hi · admin · world=empty · /admin/orders · side=panel · asserts: present inside overlap covered launcher clipped tap hscroll focus console paired consistency rowalign sweep pageend hindi
+- [ ] API-ADM-SIDE-004 · 1280px · dark · en · admin · world=empty · /admin/orders · side=open · asserts: present inside overlap covered launcher clipped tap hscroll focus console paired consistency rowalign sweep pageend
+- [ ] API-ADM-SIDE-005 · 1440px · light · en · admin · world=empty · /admin/orders · side=folded · asserts: present inside overlap covered launcher clipped tap hscroll focus console paired consistency rowalign sweep pageend axe
+- [ ] API-ADM-SIDE-006 · 1440px · dark · hi · admin · world=empty · /admin/orders · side=panel · asserts: present inside overlap covered launcher clipped tap hscroll focus console paired consistency rowalign sweep pageend hindi
+- [ ] API-ADM-SIDE-007 · 1920px · light · en · admin · world=empty · /admin/orders · side=panel · asserts: present inside overlap covered launcher clipped tap hscroll focus console paired consistency rowalign sweep pageend
+- [ ] API-ADM-SIDE-008 · 1920px · dark · hi · admin · world=empty · /admin/orders · side=open · asserts: present inside overlap covered launcher clipped tap hscroll focus console paired consistency rowalign sweep pageend hindi
+- [ ] API-ADM-SIDE-009 · 1024px · light · en · admin · world=empty · /admin/orders · side=panel · asserts: present inside overlap covered launcher clipped tap hscroll focus console paired consistency rowalign sweep pageend axe
+- [ ] API-ADM-SIDE-010 · 1280px · dark · hi · admin · world=empty · /admin/orders · side=folded · asserts: present inside overlap covered launcher clipped tap hscroll focus console paired consistency rowalign sweep pageend hindi
+- [ ] API-ADM-SIDE-011 · 1440px · light · en · admin · world=empty · /admin/orders · side=open · asserts: present inside overlap covered launcher clipped tap hscroll focus console paired consistency rowalign sweep pageend
+- [ ] API-ADM-SIDE-012 · 1920px · dark · hi · admin · world=empty · /admin/orders · side=folded · asserts: present inside overlap covered launcher clipped tap hscroll focus console paired consistency rowalign sweep pageend hindi
 
 ## Admin → Settings without a category: the list of categories, real sign-in
 

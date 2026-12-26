@@ -479,9 +479,15 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
   }
 
   // The side menu (founder 2026-12-26): folded, and one group's panel open (below 1024 px there is no side menu).
-  if (c.code === 'API-ADM-SIDE' && c.state.side !== 'open') {
-    await page.locator('[data-side-fold]').click();
+  if (c.code === 'API-ADM-SIDE') {
+    if (c.state.side !== 'open') await page.locator('[data-side-fold]').click();
     if (c.state.side === 'panel') await page.locator('[data-rail-group="b_operate"] button').click();
+    const shows = {
+      open: '[data-side-fold][aria-expanded="true"]',
+      folded: '[data-side-rail]',
+      panel: '[data-rail-panel]',
+    };
+    await page.locator(shows[c.state.side as keyof typeof shows]).waitFor({ state: 'visible' });
   }
 
   // Settings screen (design 2026-11-24): an unsaved edit, an invalid one, a search, or the confirm step.
