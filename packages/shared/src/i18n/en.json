@@ -42,6 +42,7 @@
     "raipur": "Raipur"
   },
   "offerSpots": {
+    "strip": "<b>{amount} off</b> first order of {minimum}+",
     "minimum": "{minimum}+ of products",
     "line": "{amount} off your first order, on products worth {minimum} or more.",
     "lineAll": "{amount} off your first order.",

@@ -34,7 +34,7 @@ describe('CART-LINES-017: Remove stays inside the line at 320 px with big prices
     expect(view).toMatch(/absolute top-2 right-2 inline-flex size-11/);
     expect(view.match(/<RemoveLine\s/g)).toHaveLength(2);
     expect(view).toContain(
-      'className="ml-auto font-heading text-lg font-extrabold whitespace-nowrap text-ink"',
+      'className="font-heading text-lg font-extrabold whitespace-nowrap text-ink min-[360px]:ml-auto"',
     );
   });
 });

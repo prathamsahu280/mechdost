@@ -40,7 +40,7 @@ function RemoveLine({ label, onRemove }: { label: string; onRemove: () => void }
       aria-label={label}
       title={label}
       onClick={onRemove}
-      className="press absolute top-2 right-2 inline-flex size-11 items-center justify-center rounded-lg text-muted hover:bg-pill hover:text-error"
+      className="press absolute top-2 right-2 inline-flex size-11 items-center justify-center rounded-lg text-error hover:bg-pill"
     >
       <Trash2 aria-hidden="true" className="size-5 shrink-0" />
     </button>
@@ -253,7 +253,8 @@ export function CartView({
                 ) : null}
                 <p className="text-xs text-muted">{t('each', { price: formatPrice(product.pricePaise) })}</p>
               </div>
-              {/* One shape at any price: the stepper left, the price right, nothing that could wrap. */}
+              {/* One shape at any price: the stepper left, the price right, nothing that could wrap. On the narrowest phones the
+                  price stands beside the stepper: at the edge the floating help button lies on it. */}
               <div className="col-span-2 flex flex-wrap items-center gap-3 min-[560px]:col-span-1 min-[560px]:col-start-2 min-[560px]:self-start">
                 <div
                   className="inline-flex items-center rounded-button border border-input-border"
@@ -288,7 +289,7 @@ export function CartView({
                 </div>
                 <span
                   data-slot="cart-line-price"
-                  className="ml-auto font-heading text-lg font-extrabold whitespace-nowrap text-ink"
+                  className="font-heading text-lg font-extrabold whitespace-nowrap text-ink min-[360px]:ml-auto"
                 >
                   {formatPrice(linePaise)}
                 </span>

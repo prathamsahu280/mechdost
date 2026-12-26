@@ -102,6 +102,72 @@ test('the home page advertises it right under the hero, in the coupon’s own wo
   }
 });
 
+test('the strip at the top names it in one line, leads to the shop and gives its place back without a move', async ({
+  page,
+  request,
+  baseURL,
+}, { project }) => {
+  test.setTimeout(120_000);
+  await answered(page);
+  const strip = page.locator('aside[data-site-chrome]');
+  const offer = strip.getByRole('link');
+  const usual = { en: en.announcement.orders, hi: hi.announcement.orders };
+  const headerTop = () =>
+    page.locator('header[data-site-chrome]').evaluate((el) => el.getBoundingClientRect().top);
+  await turn(request, { on: true, endsAt: lastMinute(6).toISOString() });
+  for (const [locale, path, words] of [
+    ['en', '/', 'Launch offer ₹150 off first order of ₹2,500+'],
+    ['hi', '/hi', 'लॉन्च ऑफ़र पहले ₹2,500+ ऑर्डर पर ₹150 की छूट'],
+  ] as const) {
+    await page.context().clearCookies();
+    await open(page, path);
+    await expect(offer).toHaveAccessibleName(words);
+    await expect(offer).toHaveAttribute('href', locale === 'hi' ? '/hi/shop' : '/shop');
+    await expect(strip.getByText(usual[locale])).toBeHidden();
+    const tops = new Map<number, number>();
+    const widths = project.use.isMobile ? [320, 360, 390, 430] : [760, 1024, 1280, 1440];
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 640 });
+      // Every word is on the screen, in one line, inside the strip.
+      const cut = await offer.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return [...el.children].some((n) => {
+          const r = n.getBoundingClientRect();
+          return r.left < box.left - 0.5 || r.right > box.right + 0.5 || n.scrollWidth > n.clientWidth + 1;
+        });
+      });
+      expect(cut, `${locale} ${String(width)}`).toBe(false);
+      tops.set(width, await headerTop());
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/strip-offer-${String(width)}-${locale}.png` });
+    }
+    expect((await new AxeBuilder({ page }).include('aside[data-site-chrome]').analyze()).violations).toEqual(
+      [],
+    );
+    if (locale === 'hi') expect(latinOffenders(await strip.innerText())).toEqual([]);
+
+    // An account that ordered before gets the usual words in the same box.
+    await page
+      .context()
+      .addCookies(['md-signed-in', 'md-ordered'].map((name) => ({ name, value: '1', url: baseURL ?? '' })));
+    await open(page, path);
+    await expect(offer).toBeHidden();
+    await expect(strip.getByText(usual[locale])).toBeVisible();
+    for (const [width, top] of tops) {
+      await page.setViewportSize({ width, height: 640 });
+      expect(await headerTop(), `usual ${locale} ${String(width)}`).toBe(top);
+    }
+  }
+  await page.context().clearCookies();
+  await open(page, '/');
+  await offer.click();
+  await expect(page).toHaveURL(/\/shop$/);
+
+  await turn(request, { on: false });
+  await open(page, '/');
+  await expect(offer).toHaveCount(0);
+  await expect(strip.getByText(usual.en)).toBeVisible();
+});
+
 test('on its last day it says so', async ({ page, request }) => {
   await answered(page);
   await turn(request, { on: true, endsAt: lastMinute(0).toISOString() });

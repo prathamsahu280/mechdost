@@ -1673,6 +1673,10 @@ html:is([data-offer-over], [data-ordered], [data-partner~='shop']) .first-offer,
 html[data-partner~='mechanic'] .first-offer-cart {
   display: none;
 }
+/* The strip at the top: the usual words stand in the offer's place wherever it is gone, in the same box. */
+html:not([data-offer-over], [data-ordered], [data-partner~='shop']) .strip-usual {
+  display: none;
+}
 /* Ended while the cart was open and the line in view: it keeps its place, so the button under it does not move. */
 html[data-offer-ended] .first-offer-cart,
 #shop-offer[data-over],
