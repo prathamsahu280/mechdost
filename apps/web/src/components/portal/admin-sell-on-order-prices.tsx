@@ -8,6 +8,7 @@ import { formatMrp, formatPrice } from '@/lib/format';
 import { ApiListState, LoadMore } from './api-list-state';
 import { adminCard } from './admin-ui';
 import { useApiList } from './use-api-list';
+import { productFullName } from '@/lib/product-name';
 
 /**
  * Admin → Catalogue → Sell on order (founder 2026-12-09): the admin prices that are orderable only because no shop can
@@ -45,7 +46,7 @@ export function AdminSellOnOrderPrices() {
           {list.items.map((i) => (
             <li key={i.id} className={adminCard}>
               <p className="font-bold text-ink">
-                {i.brand} {locale === 'hi' && i.productHi ? i.productHi : i.product}
+                {productFullName(i.brand, locale === 'hi' && i.productHi ? i.productHi : i.product)}
               </p>
               <p className="text-xs text-muted">
                 {i.sku} ·{' '}

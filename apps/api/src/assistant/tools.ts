@@ -5,6 +5,7 @@ import type { VehicleIndexItem } from '@mechdost/shared/vehicle-index';
 import { partNumberCandidates, personalIdTokens } from './part-numbers';
 import { forTwoWheelerClass, forVehicleType, type TwoWheelerClass } from './vehicle-type';
 import { hitBrandSlug, namedBrands } from './search-words';
+import { productFullName } from '@mechdost/shared/product-name';
 
 /**
  * The assistant's five read-only tools (spec 18; research section b/g). Definitions are a frozen constant so the
@@ -25,9 +26,7 @@ export function cardSubtitle(h: Pick<ProductHit, 'priceRupees' | 'pack' | 'spec'
 
 /** "Exide Xplore XLTZ4A", not "Exide Exide Xplore XLTZ4A" when the name already starts with the brand (2026-12-07). */
 export function productCardTitle(brand: string, name: string): string {
-  const starts =
-    name.toLowerCase().startsWith(`${brand.toLowerCase()} `) || name.toLowerCase() === brand.toLowerCase();
-  return (starts || brand === '' ? name : `${brand} ${name}`).slice(0, 120);
+  return productFullName(brand, name).slice(0, 120);
 }
 
 /**

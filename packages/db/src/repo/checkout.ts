@@ -48,6 +48,7 @@ import { sellOnOrderSettings } from './sell-on-order';
 import { globalPincodesSetting } from './settings-admin';
 import { istDayOf } from '@mechdost/shared/delivery-estimate';
 import { expireOwnUnpaidOrders, hasOwnUnpaidOrders, settleSameCart } from './unpaid-orders';
+import { productFullName } from '@mechdost/shared/product-name';
 
 /**
  * The group key of the sell-on-order sub-order in `InternalQuote.groupShops` (founder 2026-12-09): all its lines have
@@ -621,7 +622,7 @@ export async function quoteInternal(
     const r = bySku.get(l.sku);
     const size = r ? sizeLabelOf(r) : null;
     const name = r?.name
-      ? withSize(`${r.brand ?? ''} ${localized(r.name, r.name_hi, input.locale)}`.trim(), size)
+      ? withSize(productFullName(r.brand ?? '', localized(r.name, r.name_hi, input.locale)).trim(), size)
       : null;
     const base = {
       sku: l.sku,

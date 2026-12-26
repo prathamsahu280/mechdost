@@ -19,6 +19,7 @@ import type { Tx } from './orders';
 import { cityIdByCode, globalFlagSetting, globalIntSetting } from './settings-admin';
 import { num, rowsOf } from './sql-rows';
 import { productVisible } from './visibility';
+import { productFullName } from '@mechdost/shared/product-name';
 
 /**
  * Price-drop and back-in-stock alerts (founder 2026-12-21; spec 10 "Cart reminders and alerts"). A signed-in customer with a
@@ -62,7 +63,7 @@ export function packTitle(
   locale: Locale,
 ): string {
   const size = Number(r.sizes) > 1 ? variantLabel(r.options ?? {}) : '';
-  const base = `${r.brand} ${localized(r.name, r.name_hi, locale)}`;
+  const base = productFullName(r.brand, localized(r.name, r.name_hi, locale));
   return size ? `${base} · ${size}` : base;
 }
 

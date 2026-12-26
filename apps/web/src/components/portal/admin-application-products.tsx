@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { ApplicationDetailDto } from '@mechdost/shared/partner-api';
 import { formatPrice } from '@/lib/format';
+import { brandToShow } from '@/lib/product-name';
 
 type Line = ApplicationDetailDto['productList'][number];
 
@@ -43,7 +44,10 @@ export function AdminApplicationProducts({ lines }: { lines: readonly Line[] }) 
             {g.lines.map((p) => (
               <li key={p.slug} className="flex flex-wrap items-baseline justify-between gap-x-3 py-1">
                 <span>
-                  <span className="font-bold">{p.brand}</span> {hi ? (p.nameHi ?? p.name) : p.name}
+                  <span className="font-bold">
+                    {brandToShow(p.brand, hi ? (p.nameHi ?? p.name) : p.name)}
+                  </span>{' '}
+                  {hi ? (p.nameHi ?? p.name) : p.name}
                   {p.pack ? <span className="text-muted"> · {p.pack}</span> : null}
                   {p.packCount > 1 ? (
                     <span className="text-muted">

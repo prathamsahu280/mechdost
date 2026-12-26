@@ -69,6 +69,19 @@ describe('quote', () => {
     expect(q.groups.find((g) => g.seller === 'Sharma Auto Parts')?.taxPaise).toBe(2 * 6712);
   });
 
+  it('says the brand once when the product name already starts with it (live cart 2026-12-26)', async () => {
+    const [p] = await db
+      .select({ id: s.products.id, name: s.products.name })
+      .from(s.products)
+      .innerJoin(s.productVariants, eq(s.productVariants.productId, s.products.id))
+      .where(eq(s.productVariants.sku, OIL));
+    const rename = (name: string) => db.update(s.products).set({ name }).where(eq(s.products.id, p!.id));
+    await rename(`Castrol ${p!.name}`);
+    const q = await quoteCheckout(t(), { pincode: '492004', lines: [{ sku: OIL, qty: 1 }], locale: 'en' });
+    await rename(p!.name);
+    expect(q.lines[0]?.name).toBe('Castrol Activ 4T 20W40 900 ml');
+  });
+
   it('reports unavailable lines and the most any shop can deliver', async () => {
     const q = await quoteCheckout(t(), {
       pincode: '492004',

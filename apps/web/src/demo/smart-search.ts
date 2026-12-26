@@ -143,7 +143,7 @@ export function demoSuggestions(
   for (const p of smartSearchProducts({ query, categoryLabel, hi }).slice(0, room))
     out.push({
       kind: 'product',
-      label: `${p.brand} ${(locale === 'hi' ? hi?.[p.slug]?.name : undefined) ?? p.name}`,
+      label: productFullName(p.brand, (locale === 'hi' ? hi?.[p.slug]?.name : undefined) ?? p.name),
       slug: p.slug,
       subtitle: null,
     });

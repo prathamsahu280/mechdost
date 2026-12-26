@@ -18,6 +18,8 @@ describe('productFullName (live check 2026-11-22: "Gulf GULF PRIDE 20W-40")', ()
     expect(productFullName('', 'Brake pads')).toBe('Brake pads');
   });
   it('every brand + name join in the web app goes through it', () => {
+    const JOIN =
+      /\$?\{[\w.]*\.brand(\.name)?\}(<\/span>)? \$?\{[^}\n]*([nN]ame|product)|\{[\w.]+\([^)]*\)\.brand\} \$\{/;
     const offenders: string[] = [];
     const walk = (dir: string) => {
       for (const f of readdirSync(dir)) {
@@ -25,12 +27,9 @@ describe('productFullName (live check 2026-11-22: "Gulf GULF PRIDE 20W-40")', ()
         if (statSync(p).isDirectory()) walk(p);
         else if (/\.(tsx?)$/.test(f)) {
           const src = readFileSync(p, 'utf8');
-          if (
-            /\$\{([a-zA-Z.]+)\.brand(\.name)?\} \$\{\1\.name\}|\{([a-zA-Z.]+)\.brand(\.name)?\} \{\3\.name\}/.test(
-              src,
-            )
-          )
-            offenders.push(p);
+          // "${x.brand} ${…name…}", "{x.brand} {…name…}" and a bold brand in its own span before the name.
+          // The admin list's search text (`rowMatches`) is matched against, never read.
+          if (JOIN.test(src.replace(/^.*rowMatches\(.*$/gm, ''))) offenders.push(p);
         }
       }
     };

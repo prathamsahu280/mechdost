@@ -45,7 +45,7 @@ const isPhone = () => test.info().project.use.isMobile === true;
 
 const SKU = 'EXIDE-1';
 const PRICE = 90_050;
-const quote = (qty: number) =>
+const quote = (qty: number, unit: number) =>
   CheckoutQuoteDto.parse({
     cityCode: 'RPR',
     deliveryStateCode: '22',
@@ -55,9 +55,9 @@ const quote = (qty: number) =>
         sku: SKU,
         qty,
         name: 'Exide XLTZ4A',
-        unitPaise: PRICE,
+        unitPaise: unit,
         mrpPaise: null,
-        totalPaise: PRICE * qty,
+        totalPaise: unit * qty,
         group: 0,
         issue: null,
         available: null,
@@ -66,24 +66,24 @@ const quote = (qty: number) =>
     groups: [
       {
         seller: 'MechDost',
-        subtotalPaise: PRICE * qty,
+        subtotalPaise: unit * qty,
         shippingPaise: 0,
         freeDeliveryMinPaise: null,
         taxPaise: 0,
-        totalPaise: PRICE * qty,
+        totalPaise: unit * qty,
         leadDays: 1,
       },
     ],
-    subtotalPaise: PRICE * qty,
+    subtotalPaise: unit * qty,
     shippingPaise: 0,
     codFeePaise: 0,
     taxPaise: 0,
-    totalPaise: PRICE * qty,
-    onlineTotalPaise: PRICE * qty,
+    totalPaise: unit * qty,
+    onlineTotalPaise: unit * qty,
     ok: true,
     cod: { allowed: true, reason: null, capPaise: 5_000_000 },
   });
-async function cart(page: Page, qty = 1) {
+async function cart(page: Page, qty = 1, unit = PRICE) {
   await page.addInitScript(
     (l) => {
       window.localStorage.setItem('mechdost-cart', JSON.stringify([l]));
@@ -94,7 +94,7 @@ async function cart(page: Page, qty = 1) {
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     const { lines } = route.request().postDataJSON() as { lines: { qty: number }[] };
-    return route.fulfill({ json: quote(lines[0]?.qty ?? 1), headers: cors });
+    return route.fulfill({ json: quote(lines[0]?.qty ?? 1, unit), headers: cors });
   });
 }
 
@@ -347,10 +347,7 @@ test('a real session whose next order is its first: the cart takes the offer off
 
 test.describe('the cart', () => {
   const more = (page: Page) => page.locator('main ul li button:has(svg.lucide-plus)').first();
-  /**
-   * What the offer could move: its card, the products under it and the summary (on a phone: its distance from the products). The height
-   * of a product's own row is not the offer's: at 320 px a price with paise ("₹900.50") breaks that row, a shorter one does not.
-   */
+  /** What the offer could move: its card, the products under it and the summary (on a phone: its distance from the products). */
   const place = (page: Page) =>
     page.evaluate(() => {
       window.scrollTo({ top: 0, behavior: 'instant' });
@@ -532,4 +529,62 @@ test.describe('the cart', () => {
       await expect(card(page).getByRole('link')).toHaveCount(0);
     }
   });
+
+  /** A line's price with paise used to move "Remove" under it, and the row grew by 32 px (320 px, 2026-12-26). */
+  for (const path of ['/cart', '/hi/cart'])
+    test(`${path}: a product's row has one height at any price, and the price one line`, async ({
+      page,
+      request,
+    }) => {
+      await turn(request, { on: false });
+      await answered(page);
+      const row = page.locator('main li:has([data-slot="cart-line-price"])');
+      const price = row.locator('[data-slot="cart-line-price"]');
+      // Down to the narrowest phone, and where the controls go back beside the picture; in letters about 6 % wider.
+      for (const width of [320, 559, 560]) {
+        await page.setViewportSize({ width, height: 700 });
+        const heights: number[] = [];
+        for (const [unit, sums] of [
+          [45_000, ['₹450', '₹900']],
+          [45_025, ['₹450.25', '₹900.50']],
+          [9_999_950, ['₹99,999.50']],
+        ] as const) {
+          await cart(page, 1, unit);
+          await page.goto(path);
+          await expect(price).toHaveText(sums[0]);
+          await page.addStyleTag({ content: 'main li, main li * { letter-spacing: 0.04em !important }' });
+          for (const [i, sum] of sums.entries()) {
+            if (i > 0) await row.locator('button:has(svg.lucide-plus)').click();
+            await expect(price).toHaveText(sum);
+            const at = await row.evaluate(async (li) => {
+              await document.fonts.ready;
+              const own = li.getBoundingClientRect();
+              const sumBox = li.querySelector('[data-slot="cart-line-price"]') ?? li;
+              const words = document.createRange();
+              words.selectNodeContents(sumBox);
+              const stepper = (li.querySelector('[role="group"]') ?? li).getBoundingClientRect();
+              const p = sumBox.getBoundingClientRect();
+              return {
+                height: own.height,
+                lines: new Set([...words.getClientRects()].map((r) => Math.round(r.top))).size,
+                besideTheStepper: p.left >= stepper.right && p.top < stepper.bottom && p.bottom > stepper.top,
+                inside: p.right <= own.right - 1,
+              };
+            });
+            expect(at, `${path} ${String(width)} ${sum}`).toMatchObject({
+              lines: 1,
+              besideTheStepper: true,
+              inside: true,
+            });
+            heights.push(Math.round(at.height));
+          }
+        }
+        expect(new Set(heights).size, `${path} ${String(width)}: ${heights.join(', ')}`).toBe(1);
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          ),
+        ).toBe(0);
+      }
+    });
 });

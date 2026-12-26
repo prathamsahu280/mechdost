@@ -27,6 +27,7 @@ import { StatusTimeline } from './status-timeline';
 import { productNameFor } from '@/demo/i18n/product-name';
 import { GstInvoiceLine } from '@/components/commerce/gst-invoice-line';
 import { SHOW_DEMO_CONTROLS } from '@/lib/data-mode';
+import { productFullName } from '@/lib/product-name';
 
 /** The order-placed receipt (JS budget, spec 16): its own chunk; the skeleton holds its place so nothing shifts. */
 const ReceiptCard = lazy(() => import('./receipt-card').then((m) => ({ default: m.ReceiptCard })));
@@ -285,7 +286,7 @@ export function OrderView({
             {order.lines.map((l) => (
               <li key={l.slug} className="flex justify-between gap-3">
                 <span>
-                  {l.brand} {productNameFor(l.slug, l.name, locale)}{' '}
+                  {productFullName(l.brand, productNameFor(l.slug, l.name, locale))}{' '}
                   <span className="text-muted">× {l.qty}</span>
                 </span>
                 <span className="font-bold">{formatPrice(l.unitPaise * l.qty)}</span>

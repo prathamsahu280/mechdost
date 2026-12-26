@@ -177,7 +177,7 @@ describe('Hindi gate (hard rule 10) for the signed-in name, admin names, shop na
 describe('admin catalogue editor shows the Hindi product name on /hi', () => {
   it('list rows, edit label and detail header use localName (nameHi, else name)', () => {
     const ui = src('components/portal/admin-catalogue-editor.tsx');
-    expect(ui).toContain('{detail.brand} {localName(detail, locale)}');
+    expect(ui).toContain('{productFullName(detail.brand, localName(detail, locale))}');
     // The product table (2026-12-14) names rows and the panel through the same helpers.
     const list = src('components/portal/admin-catalogue-list.tsx');
     expect(list).toContain('productFullName(p.brand, localName(p, locale))');

@@ -13,6 +13,7 @@ import { formatPrice } from '@/lib/format';
 import { productNameFor } from '@/demo/i18n/localize';
 import { addressPartErrors, composeAddressWithLandmark } from '@mechdost/shared/address-parts';
 import { AddressFields, type AddressFieldKey } from '../ui/address-fields';
+import { productFullName } from '@/lib/product-name';
 
 /**
  * Prefill quantity: the default minimum (Q20). Computed during server rendering, so it cannot read the admin's
@@ -160,7 +161,8 @@ export function QuoteRequestForm() {
                     <option value="">{t('productSelect')}</option>
                     {DEMO_PRODUCTS.map((p) => (
                       <option key={p.slug} value={p.slug}>
-                        {p.brand} {productNameFor(p.slug, p.name, locale)} · {formatPrice(p.pricePaise)}
+                        {productFullName(p.brand, productNameFor(p.slug, p.name, locale))} ·{' '}
+                        {formatPrice(p.pricePaise)}
                       </option>
                     ))}
                   </select>
