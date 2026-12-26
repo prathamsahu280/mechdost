@@ -13,7 +13,7 @@
  * follows, poll votes, job applications and messages' threads are not deleted: they hide with their content and are
  * reported as counts. Phones are used for selection only and never leave this module.
  */
-import { and, eq, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, isNull, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { ustaadReportMachine } from '@mechdost/shared/state';
 import {
   auditLog,
@@ -440,25 +440,37 @@ export interface LaunchCleanupResult {
   removed: Record<LaunchCleanupType, number>;
   skipped: number;
   notificationsDismissed: number;
+  /** The word filter's reports on removed items, dismissed. */
+  reportsClosed: number;
+  /** Codes of the reports on removed items that a staff member still has to decide. */
+  reportsLeft: string[];
 }
 
+/** What only staff may decide, whoever raised it. */
+const STAFF_ONLY_REASONS = ['minor', 'ncii_impersonation'];
+
 /**
- * The open reports of a removed test item have nothing left to decide: they are dismissed, or the queue counts them as overdue for
- * ever (27 December 2026: three from the November tests did). One in review stays with the staff member who has it.
+ * The word filter's own open reports on a removed test item have nothing left to decide: they are dismissed, or the queue counts them
+ * as overdue for ever (27 December 2026: three from the November tests did). Nothing else is touched: a report by a member or by staff, a
+ * legal order, a grievance, the image check, a child-safety or intimate-image reason, and a report in review stay for a person, and
+ * their codes come back so that the operator sees them.
  */
 async function closeReportsOfRemoved(
   tx: Tx,
   target: { type: LaunchCleanupType; id: string },
-): Promise<number> {
+): Promise<{ closed: number; left: string[] }> {
   ustaadReportMachine.assert('open', 'dismissed', 'system');
+  const ofTarget = and(eq(ustaadReports.targetType, target.type), eq(ustaadReports.targetId, target.id));
   const rows = await tx
     .update(ustaadReports)
     .set({ status: 'dismissed', decidedAt: sql`now()` })
     .where(
       and(
-        eq(ustaadReports.targetType, target.type),
-        eq(ustaadReports.targetId, target.id),
+        ofTarget,
         eq(ustaadReports.status, 'open'),
+        isNull(ustaadReports.reporterId),
+        inArray(ustaadReports.source, ['auto_word', 'auto_scam']),
+        notInArray(ustaadReports.reasonCode, STAFF_ONLY_REASONS),
       ),
     )
     .returning({ id: ustaadReports.id, cityId: ustaadReports.cityId });
@@ -480,7 +492,11 @@ async function closeReportsOfRemoved(
       entityIds: [row.id],
     });
   }
-  return rows.length;
+  const left = await tx
+    .select({ code: ustaadReports.code })
+    .from(ustaadReports)
+    .where(and(ofTarget, inArray(ustaadReports.status, ['open', 'in_review'])));
+  return { closed: rows.length, left: left.map((l) => l.code) };
 }
 
 /**
@@ -498,6 +514,7 @@ export async function applyUstaadLaunchCleanup(
   >;
   let skipped = 0;
   let reportsClosed = 0;
+  const reportsLeft: string[] = [];
   for (const r of plan.remove) {
     const t = await loadUstaadTarget(tx, r.type, r.id);
     if (!t || t.status === 'removed') {
@@ -505,7 +522,9 @@ export async function applyUstaadLaunchCleanup(
       continue;
     }
     await removeUstaadTarget(tx, t, LAUNCH_CLEANUP_REASON, now);
-    reportsClosed += await closeReportsOfRemoved(tx, r);
+    const reports = await closeReportsOfRemoved(tx, r);
+    reportsClosed += reports.closed;
+    reportsLeft.push(...reports.left);
     removed[r.type] += 1;
   }
   const testers = new Map(plan.testerMembers.map((m) => [m.memberId, { name: m.name, rules: m.rules }]));
@@ -530,12 +549,13 @@ export async function applyUstaadLaunchCleanup(
       removed,
       skipped,
       reportsClosed,
+      reportsLeft,
       notificationsDismissed: gone.length,
       reason: LAUNCH_CLEANUP_REASON,
     },
     reason: LAUNCH_CLEANUP_REASON,
   });
-  return { removed, skipped, notificationsDismissed: gone.length };
+  return { removed, skipped, notificationsDismissed: gone.length, reportsClosed, reportsLeft };
 }
 
 /**

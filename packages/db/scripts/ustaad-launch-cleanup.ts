@@ -123,8 +123,10 @@ try {
   } else {
     const res = await db.transaction((tx) => applyUstaadLaunchCleanup(tx, plan));
     console.log(
-      `\nAPPLIED: removed ${JSON.stringify(res.removed)}, skipped ${String(res.skipped)}, notifications dismissed ${String(res.notificationsDismissed)}`,
+      `\nAPPLIED: removed ${JSON.stringify(res.removed)}, skipped ${String(res.skipped)}, notifications dismissed ${String(res.notificationsDismissed)}, automatic reports closed ${String(res.reportsClosed)}`,
     );
+    if (res.reportsLeft.length > 0)
+      console.log(`Reports a staff member must still decide: ${res.reportsLeft.join(', ')}`);
     if (withMedia) {
       const ids = plan.media.filter((m) => m.fromRemovedContent).map((m) => m.id);
       const files = await purgeableLaunchMedia(db, ids);

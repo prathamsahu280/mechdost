@@ -45,8 +45,9 @@ pnpm db:ustaad:launch-cleanup --apply --yes
 One transaction, all or nothing. For each row it uses the normal removal path (`removeUstaadTarget`, the one the
 moderation console uses): status `removed` (messages: `deleted_at`), a `ustaad_removed_archive` snapshot (kept for
 `ustaad.mod.retention_days`, then purged by the daily job), a `ustaad_events` row `removed` with reason
-`qa_test_cleanup`, and the item's media moved to `removed_archived` (signed URLs refused at once). The item's open reports are
-dismissed (event `closed_target_removed`); one in review stays with the staff member who has it. It also dismisses
+`qa_test_cleanup`, and the item's media moved to `removed_archived` (signed URLs refused at once). The word filter's own
+open reports on the item are dismissed (event `closed_target_removed`). Reports by a member or staff, legal, grievance, image
+check, child-safety and intimate-image reports, and any report in review stay in the queue; the script prints their codes. It also dismisses
 (soft, `dismissed_at`) the bell rows of the testers and the bells about the removed items, and writes one `audit_log`
 row `ustaad.launch_cleanup` with the counts. Append-only tables (`ustaad_events`, `audit_log`, the Hunar Points ledger) are only
 appended to. Reactions, saves, follows, votes and applications are not deleted; they disappear with the content.
