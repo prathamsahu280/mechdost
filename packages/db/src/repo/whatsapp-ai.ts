@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, ne, or, sql } from 'drizzle-orm';
 import {
   WA_QUESTION_MAX,
   classifyInbound,
@@ -14,6 +14,8 @@ import {
 } from '@mechdost/shared/whatsapp-autoreply';
 import type { ReplyStyle } from '@mechdost/shared/assistant';
 import {
+  notificationOutbox,
+  partnerApplications,
   supportTickets,
   ticketMessages,
   users,
@@ -457,6 +459,101 @@ export async function whatsAppHeardWords(db: Tx, eventId: string): Promise<strin
     .where(and(eq(whatsappAiReplies.eventId, eventId), eq(whatsappAiReplies.kind, 'media')))
     .limit(1);
   return row?.question ?? null;
+}
+
+/**
+ * The WhatsApp templates we sent this number between `since` and `before`, newest first (at most 10): what the person may be
+ * answering (founder 2026-12-26, spec 18 "What we last sent"). By the send time (`outbox_whatsapp_sent_idx`); only rows Meta
+ * accepted and did not report failed. No payload is read.
+ */
+export async function whatsAppTemplatesSent(
+  db: Tx,
+  input: { phone: string; since: Date; before: Date },
+): Promise<{ templateKey: string; locale: 'en' | 'hi'; sentAt: Date }[]> {
+  const rows = await db
+    .select({
+      templateKey: notificationOutbox.templateKey,
+      locale: notificationOutbox.locale,
+      sentAt: notificationOutbox.sentAt,
+    })
+    .from(notificationOutbox)
+    .where(
+      and(
+        eq(notificationOutbox.channel, 'whatsapp'),
+        eq(notificationOutbox.status, 'sent'),
+        gte(notificationOutbox.sentAt, input.since),
+        lte(notificationOutbox.sentAt, input.before),
+        inArray(notificationOutbox.recipient, [input.phone, input.phone.replace(/^\+/u, '')]),
+      ),
+    )
+    .orderBy(desc(notificationOutbox.sentAt))
+    .limit(10);
+  return rows.flatMap((r) =>
+    r.sentAt
+      ? [{ templateKey: r.templateKey, locale: r.locale === 'hi' ? 'hi' : 'en', sentAt: r.sentAt }]
+      : [],
+  );
+}
+
+/**
+ * Messages of this thread since `since`, apart from the one being handled: all of them, and those we answered. Rows outlive
+ * their texts, so the counts hold after the 2-day purge.
+ */
+export async function whatsAppRepliesSince(
+  db: Tx,
+  input: { threadId: string; excludeId: string; since: Date },
+): Promise<{ total: number; sent: number }> {
+  const [row] = await db
+    .select({
+      total: sql<number>`count(*)::int`,
+      sent: sql<number>`count(*) filter (where ${whatsappAiReplies.status} = 'sent')::int`,
+    })
+    .from(whatsappAiReplies)
+    .where(
+      and(
+        eq(whatsappAiReplies.threadId, input.threadId),
+        ne(whatsappAiReplies.id, input.excludeId),
+        sql`${whatsappAiReplies.createdAt} >= ${input.since.toISOString()}::timestamptz`,
+      ),
+    );
+  return { total: row?.total ?? 0, sent: row?.sent ?? 0 };
+}
+
+/**
+ * What this number already is to us, as plain facts for a reply to a campaign (spec 18 "What we last sent"): an account,
+ * a mechanic application (its status; approved = a member of the mechanic network) and any other partner application.
+ * Only the sender's own number is looked up.
+ */
+export async function whatsAppNumberStanding(
+  db: Tx,
+  phone: string,
+): Promise<{
+  account: boolean;
+  mechanic: 'waiting' | 'member' | 'rejected' | null;
+  otherApplication: boolean;
+}> {
+  const applications = await db
+    .select({ kind: partnerApplications.kind, status: partnerApplications.status })
+    .from(partnerApplications)
+    .where(eq(partnerApplications.phone, phone))
+    .limit(20);
+  const mine = applications.filter((a) => a.kind === 'mechanic').map((a) => a.status);
+  const [user] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(and(eq(users.phone, phone), isNull(users.deletedAt)))
+    .limit(1);
+  return {
+    account: user !== undefined,
+    mechanic: mine.includes('approved')
+      ? 'member'
+      : mine.some((s) => s === 'new' || s === 'in_review')
+        ? 'waiting'
+        : mine.length > 0
+          ? 'rejected'
+          : null,
+    otherApplication: applications.some((a) => a.kind !== 'mechanic'),
+  };
 }
 
 /** The at-most-once marker, committed BEFORE the Meta call: a job found in `sending` is never sent again. */

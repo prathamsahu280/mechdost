@@ -905,3 +905,33 @@ A place outside Chhattisgarh, or one we cannot read, is answered and not stored.
 - The WhatsApp report (Admin → Analytics) counts a voice note as `media` ("file or voice note").
 
 Tests: `apps/api/test/whatsapp-voice.test.ts` (fakes only).
+
+## What we last sent (founder 2026-12-26: "the assistant should have proper context", "they don't have to be hard coded")
+
+Before answering a WhatsApp message the reply job reads the templates we sent that number in the **72 hours before the
+message** (outbox rows `sent`, by send time; no payload is read).
+
+- **Context.** The newest one goes to the model with the new message only (the cached system prompt is unchanged): how long
+  ago, to whom, its words with every value left out, its link without the personal part, its goal, and "answer in that light
+  if they are answering it, otherwise ignore it". Built from the template catalogue (`last-sent.ts`), so a new template has
+  one without being listed. No code, OTP, name or amount can be in it.
+- **Answers to the mechanic invite** (templates of the `mechanic_invite` once-group). The model writes the reply. Code adds
+  plain facts (account, mechanic application, other partner application) and, for a stranger, the only facts it may state
+  about Ustaad Adda, plus the Rs 100 first-order offer while it runs. Code guarantees:
+  - the join link (`/hi/partners/apply/mechanic`, English page for English writers, marked `utm_medium=bot`) is added by
+    code, as a button and in the text, when the reply invites them; never for a "no", a waiting applicant, or a number we
+    already know;
+  - a reply with a web address, a figure or offer it was not given, an earnings promise, a "no" without the STOP word, or too
+    long for a button message is refused and fixed words go out (`srv_wa_invite_*`: join, application waiting, how to stop);
+  - model down or capped: the fixed words **once** per invite, after that the normal course;
+  - these apply only to a message about the invite (asks about joining, or is the first short yes/no, or the reply talks
+    about it). Product, order and FAQ messages are answered as always. A "no" opts nobody out; STOP does.
+- **Another business's automatic greeting** ("Thank you for contacting …", "Welcome to …", the Hindi forms) as one of the
+  first two messages after a campaign of ours gets **no reply** (`auto-greeting.ts`, outcome `media_throttled`, event
+  `whatsapp_auto_greeting_ignored`). One that also asks something or names a part is answered. Without a campaign in 72 h
+  nothing changes.
+- A voice note goes through all of this with its words.
+- **Limits.** A figure written in words ("do sau rupaye") is not caught by the figure check. A fixed reply counts as `faq`
+  in the reply table.
+
+Tests: `apps/api/test/whatsapp-context.test.ts`.

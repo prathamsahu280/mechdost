@@ -63,9 +63,12 @@ export function oggNote(seconds: number, bytes = 0): Buffer {
 export class FakeModel implements AssistantModel {
   readonly model = 'claude-haiku-5-5';
   readonly calls: Parameters<AssistantModel['create']>[0][] = [];
+  /** Set to make the next calls fail as the provider would. */
+  fail: Error | null = null;
   constructor(public text = 'Exide batteries are in the shop.') {}
   create(p: Parameters<AssistantModel['create']>[0]): Promise<ModelReply> {
     this.calls.push(p);
+    if (this.fail) return Promise.reject(this.fail);
     const block = { type: 'text' as const, text: this.text };
     return Promise.resolve({
       model: this.model,

@@ -105,6 +105,13 @@ export const KNOWN_LINKS: readonly KnownLink[] = [
   bot('order', 'orders', 'ऑर्डर'),
   bot('support', 'support', 'सहायता'),
   bot('page', 'other pages', 'बाकी पेज'),
+  // The join link the assistant gives somebody who answers a mechanic invite (`invite-reply.ts`, 2026-12-26).
+  link(
+    'given',
+    ['whatsapp', 'bot', 'mechanic-invite', 'reply'],
+    'WhatsApp assistant: answer to a mechanic invite',
+    'व्हाट्सऐप सहायक: मैकेनिक के न्योते का जवाब',
+  ),
   // whatsapp-meta.ts, email-catalogue.ts, notice-catalogue.ts.
   whatsapp('welcome', 'welcome', 'स्वागत'),
   whatsapp('mechanic_welcome', 'mechanic welcome', 'मैकेनिक का स्वागत'),

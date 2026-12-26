@@ -7,6 +7,10 @@ import {
   whatsAppRegisteredUserId,
   mediaPromptSentSince,
   saveWhatsAppHeardWords,
+  firstOrderOfferRuns,
+  whatsAppNumberStanding,
+  whatsAppRepliesSince,
+  whatsAppTemplatesSent,
   cannotOpenSent,
   unsupportedCodes,
   recoverStaleWhatsAppAiReplies,
@@ -47,6 +51,26 @@ import type { AssistantRuntime } from './runtime';
 import { cannotOpenText } from './cannot-open';
 import { runPhotoLookup, type PhotoLookupDeps } from './photo-part';
 import { hearVoiceNote, type VoiceNoteDeps } from './voice-note';
+import { isAutoGreeting } from './auto-greeting';
+import {
+  asksAboutBuying,
+  asksAboutJoining,
+  inviteNotes,
+  inviteReplyProblem,
+  mentionsAdda,
+  readInviteAnswer,
+  type InviteAnswer,
+} from './invite-reply';
+import {
+  WA_LAST_SENT_MS,
+  isCampaign,
+  isMechanicInvite,
+  knownTemplates,
+  lastSentContext,
+  type SentTemplate,
+} from './last-sent';
+import { looksLikeProductQuery } from './presearch';
+import { whatsAppTemplateOver } from '@mechdost/shared/whatsapp';
 import { asksDelivery } from './delivery';
 import { resolvePin } from './customer-pin';
 import { finalizeOutgoing, type OutgoingContext } from './outgoing';
@@ -102,6 +126,10 @@ export interface WhatsAppAutoReplyDeps {
 
 /** Per WhatsApp number: 20 messages per 10 minutes reach the assistant (the web chat's per-IP rule); more go to support. */
 export const WA_NUMBER_RATE: RateRule = { name: 'assistant_wa_number', limit: 20, windowSeconds: 600 };
+
+/** The join page of the Mechanic Network, marked as the assistant's answer to an invite (`KNOWN_LINKS`). */
+const JOIN_PATH =
+  '/partners/apply/mechanic?utm_source=whatsapp&utm_medium=bot&utm_campaign=mechanic-invite&utm_content=reply';
 
 /** Counter key for a number: hashed, never the number itself. */
 export const waNumberKey = (phone: string) =>
@@ -249,6 +277,30 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       await skip('window_closed');
       return;
     }
+    // What we sent this number in the 72 hours before this message: what they may be answering.
+    const templates: SentTemplate[] = knownTemplates(
+      await whatsAppTemplatesSent(deps.db, {
+        phone: job.phone,
+        since: new Date(job.inboundAt.getTime() - WA_LAST_SENT_MS),
+        before: job.inboundAt,
+      }),
+    );
+    const lastSent = templates[0] ?? null;
+    const campaign = templates.find((t) => isCampaign(t.templateKey)) ?? null;
+    const repliesSince = (since: Date) =>
+      whatsAppRepliesSince(deps.db, { threadId: job.threadId, excludeId: job.id, since });
+    /** Another business's automatic greeting, as one of the first two messages after a campaign: never answered. */
+    const ignoredGreeting = async (words: string): Promise<boolean> => {
+      if (!campaign || !isAutoGreeting(words)) return false;
+      if ((await repliesSince(campaign.sentAt)).total >= 2) return false;
+      await recordServerEvent(deps.db, 'whatsapp_auto_greeting_ignored', {
+        props: { template: campaign.templateKey },
+      });
+      // The outcome the report reads as "deliberately not answered"; never handed to a ticket.
+      await skip('media_throttled', false);
+      return true;
+    };
+    if (job.kind === 'text' && (await ignoredGreeting(job.question ?? ''))) return;
     // A message WhatsApp could not deliver: when the limit means nothing will be sent, no "typing…" is shown either (review
     // 2026-12-16, F3). The two limits (one per 10 minutes, 3 a day per number) are read before the typing indicator.
     const cannotOpen = job.kind === 'media' && job.mediaId === WA_CANNOT_OPEN_MEDIA_ID;
@@ -537,6 +589,40 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
           });
         return;
       }
+      if (await ignoredGreeting(question)) return;
+    }
+
+    // An answer to our mechanic invite: the model writes it with these facts; code keeps the link, the checks and the fixed
+    // words. A message about a part, or from somebody we already know, takes the normal path (with the context).
+    const invite = lastSent && isMechanicInvite(lastSent.templateKey) && !pickSlug ? lastSent : null;
+    let joining: {
+      mechanic: 'waiting' | null;
+      said: InviteAnswer | null;
+      offer: boolean;
+      notes: string[];
+      templateLocale: 'en' | 'hi';
+      sentAt: Date;
+    } | null = null;
+    let inviteKnown: string[] = [];
+    if (invite) {
+      const standing = await whatsAppNumberStanding(deps.db, job.phone);
+      const offer =
+        !whatsAppTemplateOver(invite.templateKey, now) && (await firstOrderOfferRuns(deps.db, now));
+      const notes = inviteNotes({ ...standing, offer });
+      const waiting = standing.mechanic === 'waiting';
+      const known = standing.account || standing.otherApplication || standing.mechanic !== null;
+      const buying = looksLikeProductQuery(question) || asksAboutBuying(question);
+      if ((waiting || !known) && (!buying || asksAboutJoining(question)))
+        joining = {
+          mechanic: waiting ? 'waiting' : null,
+          said: readInviteAnswer(question),
+          offer,
+          notes,
+          templateLocale: invite.locale,
+          sentAt: invite.sentAt,
+        };
+      // A stranger asking about a part gets the plain facts only, not the joining rules.
+      else inviteKnown = known ? notes : notes.slice(0, 1);
     }
 
     // The customer's own saved PIN (registered numbers only): product cards then show the offer's days for it.
@@ -588,6 +674,9 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     // Sales mode: the whole 24-hour conversation decides whether promotion is allowed (one "no" or a complaint ends it)
     // and whether the sign-up invite went already; only a number with no account is ever invited.
     let sales: 'on' | 'paused' | undefined;
+    // An invited mechanic is not a customer: a reply about joining never carries "create an account to order parts".
+    const aboutJoining =
+      invite !== null && userId === null && (!looksLikeProductQuery(question) || asksAboutJoining(question));
     let invitePlan: { allowed: boolean; attempt: number } = { allowed: false, attempt: 1 };
     if (settings.salesMode) {
       const day = await whatsAppConversation(deps.db, {
@@ -596,12 +685,15 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
         since: new Date(now.getTime() - WA_SERVICE_WINDOW_MS),
         includePhotos: true,
       });
-      sales = salesAllowed(
-        question,
-        day.map((h) => h.question),
-      )
-        ? 'on'
-        : 'paused';
+      // Not 'paused' for somebody we invited: that tells the model they declined. Selling is simply off.
+      sales = aboutJoining
+        ? undefined
+        : salesAllowed(
+              question,
+              day.map((h) => h.question),
+            )
+          ? 'on'
+          : 'paused';
       // Not registered: at most the admin's maximum in this conversation, never two replies in a row, always after the answer.
       if (sales === 'on' && userId === null)
         invitePlan = inviteTurn(
@@ -624,8 +716,69 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
         navRoles: userId ? ['customer'] : [],
         requestId: job.id,
         ...(sales ? { sales } : {}),
+        ...(lastSent
+          ? { lastSent: lastSentContext(lastSent, job.inboundAt, joining?.notes ?? inviteKnown) }
+          : {}),
+        // Only a message that is itself about the invite skips the stored answers.
+        ...(joining && (joining.said !== null || asksAboutJoining(question)) ? { noStored: true } : {}),
       },
     );
+    // Products, an order lookup, a stored answer or a part the finder could not match: not an answer to the invite.
+    if (joining && r.cards.length === 0 && !r.unmatched && r.tools.length === 0 && r.kind !== 'faq') {
+      const declined = joining.said?.answer === 'no';
+      // "Yes" and "ok" show no language: the invite's own is used for our fixed words and the page.
+      const spoken = joining.said ? (joining.said.language ?? joining.templateLocale) : style;
+      // A reply that was nothing but an address is refused, not a failure.
+      const failed =
+        r.unavailable === true || r.kind === 'capped' || (r.fixedKey !== null && !r.wroteAddress);
+      const written = failed ? '' : formatWhatsAppReply({ ...r, cards: [] }, deps.siteOrigin).trim();
+      const first = (await repliesSince(joining.sentAt)).sent === 0;
+      // The guarantees below are for a message about the invite only; anything else is answered the normal way.
+      const aboutInvite =
+        asksAboutJoining(question) || (joining.said !== null && first) || (!failed && mentionsAdda(r.reply));
+      // The reply asks or invites them to join: the link is ours, as text and as a button. The invite went to the Hindi
+      // page; only somebody who writes English gets the English one.
+      const url = `${deps.siteOrigin}${spoken === 'en' ? '' : '/hi'}${JOIN_PATH}`;
+      const invited = (text: string) =>
+        joining.mechanic === null &&
+        !declined &&
+        !/\bSTOP\b/iu.test(text) &&
+        (joining.said?.answer === 'yes' || asksAboutJoining(question) || mentionsAdda(text));
+      const problem = failed
+        ? ('unavailable' as const)
+        : r.wroteAddress
+          ? ('link' as const)
+          : written === ''
+            ? ('unavailable' as const)
+            : (inviteReplyProblem(r.reply, { offer: joining.offer, declined }) ??
+              (written.length + url.length + 1 > WA_INTERACTIVE_BODY_MAX ? ('length' as const) : null));
+      // Fixed words: once when the model cannot answer (a cap or an outage then takes its normal course), and whenever
+      // what it wrote about the invite is refused. A hand-over the model itself asks for stays a hand-over.
+      if (aboutInvite && (!failed || first) && (problem !== null || !r.handoff)) {
+        let text = written;
+        let link = invited(written);
+        if (problem !== null) {
+          const answer = declined ? 'no' : joining.mechanic === 'waiting' ? 'pending' : 'join';
+          style = spoken;
+          text = fixedText(style, `srv_wa_invite_${answer}`);
+          if (answer === 'join' && joining.offer)
+            text = `${text}\n${fixedText(style, 'srv_wa_invite_offer')}`;
+          link = answer === 'join';
+        }
+        const done = await send(
+          link ? `${text}\n${url}` : text,
+          problem === null ? 'answer' : 'faq',
+          { release: false, tools: 0 },
+          link ? { label: fixedText(spoken, 'srv_wa_invite_button'), url } : undefined,
+        );
+        const answer = declined ? 'no' : joining.mechanic === 'waiting' ? 'pending' : link ? 'join' : 'other';
+        if (done)
+          await recordServerEvent(deps.db, 'whatsapp_invite_answered', {
+            props: { answer, style, source: problem === null ? 'model' : 'fixed', problem },
+          });
+        return;
+      }
+    }
     if (r.handoff) {
       // The model's own words when it answered (it was told to say a person will reply here); if it pointed to the
       // support number instead (this very chat), the fixed "passed to the team" line follows. Else the fixed text.

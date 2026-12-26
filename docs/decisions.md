@@ -1492,3 +1492,12 @@ Founder: "Ok so we can use sarvam ai to read the voice notes and reply based on 
 - The reply quotes what was heard, so a wrong hearing is visible (B).
 - A ticket made from a voice note holds the words (B: staff would otherwise read only `[audio]`).
 - The privacy notice now covers voice notes sent to us on WhatsApp.
+
+## 2026-12-26 - The assistant knows what we last sent, and writes the answers to it (founder)
+
+Founder: "Yes fix that, the assistant should have proper context", then on fixed reply texts: "they don't have to be hard coded man". Spec 18 "What we last sent".
+
+- The last template sent in 72 hours goes to the model as data. Replies to our mechanic invite are written by the model; code owns the join link, the facts and offer it may state, the checks on what it wrote, and fixed fallback words.
+- Automatic greetings from shops after a campaign are not answered (B: two bots must not answer each other).
+- A "no" is not an opt-out; STOP stays the only one (B, unchanged).
+- No migration: a skipped greeting uses the existing outcome `media_throttled`.

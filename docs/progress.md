@@ -7,6 +7,12 @@ Stage 3 of the admin usability work, on top of stage 2 with `main` (3b97dcaec, c
 - **Not built, needs an index (migration):** finding a code by fewer than its last 6 characters. Shops and workshops are searched over the city index with the name filtered.
 - **Open:** browser runs, full lint and full suites are the lead's script; nothing of them has run.
 
+## 2026-12-26 - WhatsApp: voice notes and context (branch feat/wa-voice-notes, not pushed)
+
+- Voice notes transcribed by Sarvam and answered like text; off until `whatsapp.ai_voice` is on. Spec 18 "Voice notes on WhatsApp".
+- The assistant gets the last template we sent; mechanic-invite answers written by the model with code guarantees; shop auto-greetings ignored. Spec 18 "What we last sent".
+- Open: full gates, a real voice note and real model replies not yet checked (no keys in the worktree).
+
 ## 2026-12-26 - fix/cart-small (builder; not pushed; no migration)
 
 Two small faults of the cart (spec 03). The brand stood twice ("Exide Exide Epiq ..."): one rule in `@mechdost/shared/product-name` now joins brand and name wherever it is composed for reading. A price with paise made the cart row taller at 320 px: fixed by layout. **Waiting for a yes:** order lines and bulk quote lines still **store** the brand twice (`checkout.ts`, `quotes.ts`), so order pages, receipts, invoices and order messages still show it; the proposal is to use the same helper there, for new records only. **Not run:** the build, the JS gate, the browser specs, full lint and suites.

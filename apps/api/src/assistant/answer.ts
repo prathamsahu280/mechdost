@@ -98,6 +98,10 @@ export interface AnswerInput {
   pin?: string | null;
   /** WhatsApp sales mode for this message (`sales.ts`): `on` = may promote, `paused` = must not, absent = off. */
   sales?: 'on' | 'paused';
+  /** WhatsApp: the template we last sent this person, as marked data (`last-sent.ts`). Sent with the new message only. */
+  lastSent?: string;
+  /** No stored FAQ answer: the message answers something we sent, so it is for the model (`last-sent.ts`). */
+  noStored?: boolean;
 }
 
 export type FixedKey = 'srv_handoff' | 'srv_capped' | 'srv_max_turns';
@@ -121,6 +125,8 @@ export interface AnswerResult {
    * anyone asked for, so WhatsApp opens no ticket and does not pause the AI (lead 2026-12-22).
    */
   unavailable?: true;
+  /** The model typed a web address (removed from `reply`): a reply that must not hold one is refused (`invite-reply.ts`). */
+  wroteAddress?: true;
   /** The FAQ's own link (admin-set), already localised. */
   faqLink: { href: string; label: string } | null;
   /** WhatsApp product list (2026-12-09): the brand slug and shop category the message named, for the list's words. */
@@ -173,6 +179,11 @@ export const fixedText = (
     | 'srv_wa_media_voice_photo'
     | 'srv_wa_voice_long'
     | 'srv_wa_voice_unheard'
+    | 'srv_wa_invite_join'
+    | 'srv_wa_invite_offer'
+    | 'srv_wa_invite_button'
+    | 'srv_wa_invite_pending'
+    | 'srv_wa_invite_no'
     | 'srv_found_product'
     | 'srv_found_products'
     | 'srv_found_contact'
@@ -271,6 +282,8 @@ function withoutAddresses(line: string): string {
     })
     .join(' ');
 }
+
+const WRITTEN_ADDRESS = /https?:|www\.|\b[a-z0-9-]{2,}\.(?:com|in|org|net|co|app|me|ly)\b/iu;
 
 export function stripWrittenUrls(text: string): string {
   // Markdown marks go first: a backtick or `**` must not join a host back together after the check.
@@ -554,7 +567,7 @@ async function answerCore(deps: AnswerDeps, input: AnswerInput): Promise<AnswerR
       links: page.links,
     };
   };
-  const stored = storedAnswer(last);
+  const stored = input.noStored ? null : storedAnswer(last);
   if (stored) return stored;
 
   // 2. Caps, cheapest first; each answers with the hand-off.
@@ -792,6 +805,7 @@ catalogue already searched for this message (search_products result; call search
                 type: 'text',
                 text:
                   context +
+                  (input.lastSent ? `\n${input.lastSent}` : '') +
                   preBlock +
                   missBlock +
                   (specLine ? `\n${specLine}` : '') +
@@ -1058,6 +1072,7 @@ catalogue already searched for this message (search_products result; call search
           ).text
         : null;
     return {
+      ...(WRITTEN_ADDRESS.test(answerText) ? { wroteAddress: true as const } : {}),
       ...base,
       id,
       model: r.model,

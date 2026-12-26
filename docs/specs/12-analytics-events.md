@@ -917,3 +917,5 @@ Clicks in the screen carry `data-track="admin_campaign_…"` (open, new, create,
 - **Release:** the API has to be live before the website, or these events are dropped until it is (`release.sh` does it in that order).
 
 - **WhatsApp voice notes (2026-12-26, spec 18 "Voice notes"):** server event `whatsapp_voice_note {outcome: heard | nothing_heard | too_long | unreadable | download_failed | vendor_failed | number_limit | site_limit | unavailable, seconds: number | null, ms: number, vendor: sarvam}`. Codes and numbers only: never the words, the phone number or the media id.
+
+- **Answers to what we sent (2026-12-26, spec 18 "What we last sent"):** server events `whatsapp_invite_answered {answer: join | pending | no | other, style: en | hi | hinglish, source: model | fixed, problem: unavailable | link | number | offer | earnings | no_stop | length | null}` and `whatsapp_auto_greeting_ignored {template: template key}`. No words or numbers.

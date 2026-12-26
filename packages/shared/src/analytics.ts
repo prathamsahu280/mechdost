@@ -782,6 +782,19 @@ export interface ServerEventProps
     ms: number;
     vendor: 'sarvam' | 'openai';
   };
+  /**
+   * A reply to somebody answering our mechanic invite (founder 2026-12-26, spec 18 "What we last sent"). `answer`: `join` =
+   * sent with the join link, `pending` = their application is waiting, `no` = they declined, `other` = no link needed.
+   * `source` = written by the model, or our fixed words because of `problem`.
+   */
+  whatsapp_invite_answered: {
+    answer: 'join' | 'pending' | 'no' | 'other';
+    style: 'en' | 'hi' | 'hinglish';
+    source: 'model' | 'fixed';
+    problem: 'unavailable' | 'link' | 'number' | 'offer' | 'earnings' | 'no_stop' | 'length' | null;
+  };
+  /** Another business's automatic greeting came back to a campaign message and was not answered. `template` = its key. */
+  whatsapp_auto_greeting_ignored: { template: string };
   assistant_products_suggested: { channel: 'whatsapp'; count: number; slugs: string[] };
   /**
    * WhatsApp photo lookup (founder 2026-12-14; spec 18 "Photo lookup"). Codes and counts only: never the photo, its media

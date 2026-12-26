@@ -62,11 +62,8 @@ const FILLER = new Set([
   'मेरी',
 ]);
 
-/**
- * Lower case, look-alike letters as plain ones, no invisible joiners (some Hindi keyboards put one into "स्टॉप"), no nukta, chandrabindu as
- * anusvara, "बन्द" as "बंद", punctuation and emoji as spaces, and "S.T.O.P" as one word.
- */
-function normalise(text: string): string {
+/** Lower case, look-alike letters as plain ones, no joiners or nukta, chandrabindu as anusvara, punctuation as spaces: its words. */
+export function foldWords(text: string): string[] {
   const base = text
     .normalize('NFKD')
     .replace(/\p{Cf}/gu, '')
@@ -76,7 +73,15 @@ function normalise(text: string): string {
     .replace(/ँ/gu, 'ं')
     .replace(/न्द/gu, 'ंद')
     .replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ');
-  const words = base.split(/\s+/u).filter((w) => w !== '' && !FILLER.has(w));
+  return base.split(/\s+/u).filter((w) => w !== '');
+}
+
+/**
+ * Lower case, look-alike letters as plain ones, no invisible joiners (some Hindi keyboards put one into "स्टॉप"), no nukta, chandrabindu as
+ * anusvara, "बन्द" as "बंद", punctuation and emoji as spaces, and "S.T.O.P" as one word.
+ */
+function normalise(text: string): string {
+  const words = foldWords(text).filter((w) => !FILLER.has(w));
   const spelled = words.length >= 3 && words.every((w) => /^[a-z]$/u.test(w));
   return words.join(spelled ? '' : ' ');
 }
