@@ -13,7 +13,9 @@ import { defineConfig, devices } from '@playwright/test';
 const port = process.env.CHECKOUT_PORT ?? '3109';
 /** For this run only, shared by the website and the spec that plays the API's refresh call; nothing real knows it. */
 process.env.REVALIDATE_SECRET ??= 'checkout-suite-made-up-secret-0000';
-const OFFER = ['first-order-offer.api.ts', 'footer-instagram.api.ts', 'announcement-strip.api.ts'];
+const OFFER = ['first-order-offer.api.ts', 'footer-instagram.api.ts'];
+/** Never beside the offer file: it needs the offer off and publishes the words that file reads (CI red, 2026-12-26). */
+const STRIP = 'announcement-strip.api.ts';
 const PHONE = { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } };
 const DESKTOP = { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } };
 const PUBLISHED = 'published-home.api.ts';
@@ -47,8 +49,10 @@ export default defineConfig({
     // One after the other, never side by side: they switch the one coupon of the one server on and off.
     { name: 'offer-phone', testMatch: OFFER, use: PHONE },
     { name: 'offer-desktop', testMatch: OFFER, dependencies: ['offer-phone'], use: DESKTOP },
+    { name: 'strip-phone', testMatch: STRIP, dependencies: ['offer-desktop'], use: PHONE },
+    { name: 'strip-desktop', testMatch: STRIP, dependencies: ['strip-phone'], use: DESKTOP },
     // After the offer files: long texts in the hero would move what they measure on the home page.
-    { name: 'home-phone', testMatch: PUBLISHED, dependencies: ['offer-desktop'], use: PHONE },
+    { name: 'home-phone', testMatch: PUBLISHED, dependencies: ['strip-desktop'], use: PHONE },
     { name: 'home-desktop', testMatch: PUBLISHED, dependencies: ['home-phone'], use: DESKTOP },
     { name: 'shop-cart-phone', testMatch: SHOP_CART, dependencies: ['home-desktop'], use: PHONE },
     { name: 'shop-cart-desktop', testMatch: SHOP_CART, dependencies: ['shop-cart-phone'], use: DESKTOP },
