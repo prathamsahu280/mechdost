@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
+import { useSession } from '@/demo/session';
 import { track } from '@/lib/analytics';
 import { localePath, stripLocale } from '@/lib/locale-path';
 import { mechanicNudge, mechanicNudgeShown } from '@/lib/mechanic-nudge-api';
@@ -26,6 +27,22 @@ const QUIET =
   /^\/(partners\/apply|ustaad\/join|ustaad-attest|cart|checkout|orders|login|auth|admin|partner|business|quotes)(\/|$)/;
 export const mechanicPopupAllowed = (path: string): boolean => !QUIET.test(path);
 
+/** Storage may be refused (private mode): then the question is simply asked again. */
+function stored(key: string): boolean {
+  try {
+    return sessionStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+}
+function remember(key: string): void {
+  try {
+    sessionStorage.setItem(key, '1');
+  } catch {
+    // nothing to do
+  }
+}
+
 const dot = 'grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold';
 
 /**
@@ -40,14 +57,22 @@ export function MechanicFormPopup({ labels, locale }: { labels: MechanicFormPopu
   const allowed = mechanicPopupAllowed(path);
   const [open, setOpen] = useState(false);
   const asked = useRef(false);
+  const account = useSession()?.id;
 
   useEffect(() => {
-    if (!allowed || asked.current) return;
+    if (!allowed || !account || asked.current) return;
+    // "Nothing for you" is remembered for this tab and account, so most people are asked once, not on every page.
+    const none = `md.mechanic-nudge.none:${account}`;
+    if (stored(none)) return;
     let live = true;
     let timer: number | undefined;
     asked.current = true;
     void mechanicNudge(locale).then((res) => {
-      if (!live || !res.ok || res.data.prompt !== 'mechanic_form') return;
+      if (!live || !res.ok) return;
+      if (res.data.prompt !== 'mechanic_form') {
+        remember(none);
+        return;
+      }
       // Never two pop-ups together: wait until nothing else is open.
       const show = () => {
         if (document.querySelector('dialog[open], [data-wa-prompt-card], #push-prompt-title')) {
@@ -66,7 +91,7 @@ export function MechanicFormPopup({ labels, locale }: { labels: MechanicFormPopu
       // Left the page before the answer: ask again on the next one.
       asked.current = false;
     };
-  }, [allowed, locale]);
+  }, [allowed, account, locale]);
 
   if (!open || !allowed) return null;
   const done = (choice: 'open' | 'later' | 'close') => {
@@ -87,7 +112,7 @@ export function MechanicFormPopup({ labels, locale }: { labels: MechanicFormPopu
             id={titleId}
             tabIndex={-1}
             data-sheet-title=""
-            className="font-heading text-2xl leading-snug font-extrabold text-white focus:outline-none"
+            className="font-heading text-2xl leading-snug font-extrabold text-white focus-visible:outline-none"
           >
             {labels.title}
             <br />
@@ -104,7 +129,7 @@ export function MechanicFormPopup({ labels, locale }: { labels: MechanicFormPopu
           <button
             type="button"
             aria-label={labels.close}
-            className="press absolute top-3 right-3 grid size-11 place-items-center rounded-full bg-white text-[#101f34] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="press absolute top-3 right-3 grid size-11 place-items-center rounded-full bg-white text-navy focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             onClick={() => {
               done('close');
             }}

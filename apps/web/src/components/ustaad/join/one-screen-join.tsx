@@ -14,7 +14,7 @@ import {
   emptyJoinDraft,
   joinBody,
   joinErrorKey,
-  stepErrors,
+  oneScreenErrors,
   type JoinDraft,
   type JoinStepErrorKey,
 } from '@/lib/ustaad/join';
@@ -62,6 +62,9 @@ export function OneScreenJoin({
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const form = useRef<HTMLFormElement>(null);
+  // Applications from before 2026-12-26 never asked these two: ask them here, never guess.
+  const askTrack = facts.track === null;
+  const askPlace = facts.workPlace === null;
 
   const set = <K extends keyof JoinDraft>(k: K, v: JoinDraft[K]) => {
     setDraft((d) => ({ ...d, [k]: v }));
@@ -79,13 +82,17 @@ export function OneScreenJoin({
 
   async function submit() {
     if (busy) return;
-    const found = (['who', 'work', 'details', 'choices'] as const).reduce<
-      Partial<Record<string, JoinStepErrorKey>>
-    >((all, step) => ({ ...all, ...stepErrors(step, draft) }), {});
+    const found = oneScreenErrors(draft);
     setErrors(found);
     setFormError(null);
     if (Object.keys(found).length > 0) {
-      if (Object.keys(found).some((k) => k !== 'ustaad_profile')) setEditing(true);
+      // Track and place of work that were never asked are on screen already; anything else opens "Change".
+      const shown = new Set([
+        'ustaad_profile',
+        ...(askTrack ? ['track'] : []),
+        ...(askPlace ? ['workPlace'] : []),
+      ]);
+      if (Object.keys(found).some((k) => !shown.has(k))) setEditing(true);
       focusInvalid();
       return;
     }
@@ -113,6 +120,39 @@ export function OneScreenJoin({
     setFormError(t(joinErrorKey(res.code)));
   }
 
+  const trackGroup = (
+    <Group id={`${consentId}-track`} legend={t('step_who')} error={msg('track')}>
+      {(['apprentice', 'ustaad'] as const).map((v) => (
+        <Choice
+          key={v}
+          type="radio"
+          name={`${consentId}-track`}
+          checked={draft.track === v}
+          onChange={() => {
+            set('track', v);
+          }}
+          title={t(`track_${v}`)}
+          hint={t(`track_${v}_hint`)}
+        />
+      ))}
+    </Group>
+  );
+  const placeGroup = (
+    <Group id={`${consentId}-place`} legend={t('workPlace')} error={msg('workPlace')}>
+      {(['shop', 'home_roadside'] as const).map((v) => (
+        <Choice
+          key={v}
+          type="radio"
+          name={`${consentId}-place`}
+          checked={draft.workPlace === v}
+          onChange={() => {
+            set('workPlace', v);
+          }}
+          title={t(`workPlace_${v}`)}
+        />
+      ))}
+    </Group>
+  );
   const names = draft.specialities.map((c) => t(`spec_${c}`)).join(', ');
   return (
     <form
@@ -161,35 +201,8 @@ export function OneScreenJoin({
               ) : null}
             </label>
           ))}
-          <Group id={`${consentId}-track`} legend={t('step_who')} error={msg('track')}>
-            {(['apprentice', 'ustaad'] as const).map((v) => (
-              <Choice
-                key={v}
-                type="radio"
-                name={`${consentId}-track`}
-                checked={draft.track === v}
-                onChange={() => {
-                  set('track', v);
-                }}
-                title={t(`track_${v}`)}
-                hint={t(`track_${v}_hint`)}
-              />
-            ))}
-          </Group>
-          <Group id={`${consentId}-place`} legend={t('workPlace')} error={msg('workPlace')}>
-            {(['shop', 'home_roadside'] as const).map((v) => (
-              <Choice
-                key={v}
-                type="radio"
-                name={`${consentId}-place`}
-                checked={draft.workPlace === v}
-                onChange={() => {
-                  set('workPlace', v);
-                }}
-                title={t(`workPlace_${v}`)}
-              />
-            ))}
-          </Group>
+          {trackGroup}
+          {placeGroup}
           <Group id={`${consentId}-work`} legend={t('step_work')} error={msg('specialities')}>
             <div className="grid grid-cols-2 gap-2">
               {[...USTAAD_SEGMENT_CODES, ...USTAAD_WORK_CODES].map((code) => (
@@ -221,7 +234,12 @@ export function OneScreenJoin({
             <strong className="block text-base" data-user-content>
               {draft.displayName}
             </strong>
-            {t(`track_${draft.track ?? 'ustaad'}`)} · {t(`workPlace_${draft.workPlace ?? 'shop'}`)}
+            {[
+              askTrack || !draft.track ? null : t(`track_${draft.track}`),
+              askPlace || !draft.workPlace ? null : t(`workPlace_${draft.workPlace}`),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
             <span className="block">
               <span data-user-content>{draft.areaLabel}</span> · {draft.pincode}
             </span>
@@ -233,6 +251,10 @@ export function OneScreenJoin({
             className="press inline-flex min-h-11 shrink-0 items-center rounded-button px-3 text-sm font-bold text-link underline underline-offset-2 focus-visible:outline-3 focus-visible:outline-focus"
             onClick={() => {
               setEditing(true);
+              // The button goes away: the keyboard moves on to the first field.
+              window.requestAnimationFrame(() => {
+                form.current?.querySelector<HTMLInputElement>('input[name="displayName"]')?.focus();
+              });
               track('click', { id: 'ustaad_one_join_change', path: window.location.pathname });
             }}
           >
@@ -240,6 +262,8 @@ export function OneScreenJoin({
           </button>
         </div>
       )}
+      {!editing && askTrack ? trackGroup : null}
+      {!editing && askPlace ? placeGroup : null}
       <div>
         <label className="flex min-h-11 items-start gap-3 text-sm text-ink">
           <input

@@ -24,7 +24,7 @@ import {
   type Tx,
 } from '@mechdost/db/repo';
 import type { Keyring } from '@mechdost/db/crypto';
-import { isUnknownOutcome, SEND_UNKNOWN } from '@mechdost/shared/whatsapp-campaign';
+import { isUnknownOutcome, metaActionFor, SEND_UNKNOWN } from '@mechdost/shared/whatsapp-campaign';
 import { log, safeError } from '../logger';
 import { PhaseTimeoutError, withDeadline } from './deadline';
 
@@ -296,7 +296,11 @@ export async function dispatchOnce(
         log('warn', 'wa_campaign_halted', { code: e.code });
         continue;
       }
-      const failure = once ? campaignFailure(e) : e.failure;
+      // A refusal about us (rate limit, policy, account, template) would pause a campaign. The form reminder has none to
+      // pause: it waits a day, and the sweep holds while such a row waits (`readReceipts`).
+      const action = row.templateKey === MECHANIC_FORM_EVENT ? metaActionFor(e.code) : null;
+      const waitADay = action !== null && action.kind !== 'opted_out';
+      const failure = waitADay ? 'later' : once ? campaignFailure(e) : e.failure;
       if (failure === 'permanent') {
         if (await step('record', (tx) => markOutboxFailed(tx, row, e.code))) {
           result.failed += 1;

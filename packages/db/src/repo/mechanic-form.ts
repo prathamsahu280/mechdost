@@ -93,7 +93,8 @@ async function readReceipts(tx: Tx, now: Date): Promise<boolean> {
   const rows = rowsOf<{ phone: string; error: string; recent: boolean }>(
     await tx.execute(sql`
       select recipient as phone, last_error as error,
-        created_at > ${new Date(now.getTime() - 86_400_000).toISOString()}::timestamptz as recent
+        (created_at > ${new Date(now.getTime() - 86_400_000).toISOString()}::timestamptz
+          or (status = 'pending' and next_attempt_at > ${now.toISOString()}::timestamptz)) as recent
       from notification_outbox
       where template_key = ${MECHANIC_FORM_EVENT} and channel = 'whatsapp' and last_error is not null
         and created_at > ${new Date(now.getTime() - MAX_AGE_MS).toISOString()}::timestamptz`),

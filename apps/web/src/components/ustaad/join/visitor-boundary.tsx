@@ -10,11 +10,11 @@ import { stripLocale } from '@/lib/locale-path';
 import {
   answerJoin,
   joinSheetHost,
-  PROMPT_AFTER_SECONDS,
   requestJoin,
   useJoinAsk,
   useUstaadVisitor,
   visitorCanSee,
+  watchReading,
 } from '@/lib/ustaad/visitor-state';
 
 const VisitorSheet = lazy(() => import('./visitor-sheet'));
@@ -56,25 +56,21 @@ export function VisitorBoundary({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!visitor) return;
-    let asked = false;
-    const tick = window.setInterval(() => {
-      if (asked || document.visibilityState !== 'visible') return;
-      if (readSeconds(1) < PROMPT_AFTER_SECONDS) return;
-      // Never two pop-ups together: wait while anything else is open.
-      if (document.querySelector('dialog[open], [data-wa-prompt-card]')) return;
-      asked = true;
-      void import('@/lib/mechanic-nudge-api').then(async (api) => {
-        const res = await api.mechanicNudge(locale);
-        if (!res.ok || res.data.prompt !== 'visitor_join') return;
-        if (document.querySelector('dialog[open]')) return;
-        track('mechanic_nudge_shown', { kind: 'visitor_join' });
-        void api.mechanicNudgeShown(locale, 'visitor_join');
-        void requestJoin('sheet_time');
-      });
-    }, 1000);
-    return () => {
-      window.clearInterval(tick);
-    };
+    return watchReading({
+      visible: () => document.visibilityState === 'visible',
+      busy: () => document.querySelector('dialog[open], [data-wa-prompt-card]') !== null,
+      addSeconds: readSeconds,
+      due: () => {
+        void import('@/lib/mechanic-nudge-api').then(async (api) => {
+          const res = await api.mechanicNudge(locale);
+          if (!res.ok || res.data.prompt !== 'visitor_join') return;
+          if (document.querySelector('dialog[open]')) return;
+          track('mechanic_nudge_shown', { kind: 'visitor_join' });
+          void api.mechanicNudgeShown(locale, 'visitor_join');
+          void requestJoin('sheet_time');
+        });
+      },
+    });
   }, [visitor, locale]);
 
   return (

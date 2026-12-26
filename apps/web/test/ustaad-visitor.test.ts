@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, afterEach, vi } from 'vitest';
 import {
   answerJoin,
   joinSheetHost,
@@ -6,6 +6,7 @@ import {
   PROMPT_AFTER_SECONDS,
   requestJoin,
   visitorCanSee,
+  watchReading,
 } from '@/lib/ustaad/visitor-state';
 
 describe('the visitor view on the web (founder 2026-12-26)', () => {
@@ -40,5 +41,39 @@ describe('the visitor view on the web (founder 2026-12-26)', () => {
     const c = requestJoin('sheet_action');
     leave();
     await expect(c).resolves.toBe(false);
+  });
+});
+
+describe('the sheet by itself after two minutes of reading', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('counts only visible seconds, waits for an open dialog, and comes once', () => {
+    vi.useFakeTimers();
+    let visible = true;
+    let busy = false;
+    let total = 0;
+    const due = vi.fn();
+    const stop = watchReading({
+      visible: () => visible,
+      busy: () => busy,
+      addSeconds: (n) => (total += n),
+      due,
+    });
+    vi.advanceTimersByTime(100_000);
+    visible = false;
+    vi.advanceTimersByTime(600_000);
+    expect(total).toBe(100);
+    visible = true;
+    busy = true;
+    vi.advanceTimersByTime(40_000);
+    expect(due).not.toHaveBeenCalled();
+    busy = false;
+    vi.advanceTimersByTime(1000);
+    expect(due).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(300_000);
+    expect(due).toHaveBeenCalledTimes(1);
+    stop();
   });
 });

@@ -99,3 +99,26 @@ export function requestJoin(source: JoinAsk): Promise<boolean> {
 export function answerJoin(joined: boolean): void {
   asking?.done(joined);
 }
+
+/**
+ * Counts reading seconds, only while the tab is visible, and calls `due` once when the total reaches the limit and
+ * nothing else is open. `addSeconds` keeps the total across pages. Returns the stop function.
+ */
+export function watchReading(deps: {
+  visible: () => boolean;
+  busy: () => boolean;
+  addSeconds: (n: number) => number;
+  due: () => void;
+}): () => void {
+  const id = setInterval(() => {
+    if (!deps.visible()) return;
+    if (deps.addSeconds(1) < PROMPT_AFTER_SECONDS) return;
+    // Never two pop-ups together: wait while anything else is open.
+    if (deps.busy()) return;
+    clearInterval(id);
+    deps.due();
+  }, 1000);
+  return () => {
+    clearInterval(id);
+  };
+}

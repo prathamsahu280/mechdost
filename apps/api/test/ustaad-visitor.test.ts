@@ -3,6 +3,7 @@
  * every member route a visitor may call is GET and on the allowlist; everything else answers USTAAD_JOIN_NEEDED; the
  * view is off by default, ends with a suspension, and a visitor who joins is a member at once.
  */
+import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { eq } from '@mechdost/db/testing';
 import {
@@ -14,8 +15,13 @@ import {
   submitMechanicApplication,
 } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
-import { isUstaadVisitorReadCall, USTAAD_JOIN_NEEDED } from '@mechdost/shared/ustaad/visitor';
+import {
+  isUstaadVisitorReadCall,
+  USTAAD_JOIN_NEEDED,
+  USTAAD_VISITOR_READ_PATHS,
+} from '@mechdost/shared/ustaad/visitor';
 import { bearer, buildApp, FakeTurnstile, type ErrorJson } from './helpers';
+import { MemoryHost } from './ustaad-memory-host';
 
 let ctx: Awaited<ReturnType<typeof buildApp>>;
 let n = 0;
@@ -81,7 +87,7 @@ async function setting(key: string, value: unknown) {
 }
 
 beforeAll(async () => {
-  ctx = await buildApp({ turnstile: new FakeTurnstile(['human-token-123']) });
+  ctx = await buildApp({ mediaHost: new MemoryHost(), turnstile: new FakeTurnstile(['human-token-123']) });
   const [state] = await ctx.db
     .insert(s.states)
     .values({ code: 'CG', name: 'Chhattisgarh', gstStateCode: '22' })
@@ -161,17 +167,82 @@ describe('the visitor view', () => {
       }
     });
 
+    it('shows what a member would: not held posts, and a block made before leaving still holds', async () => {
+      const post = async (who: Person, body: string) => {
+        const r = await call(who, 'POST', '/ustaad/posts', { kind: 'text', body, idemKey: randomUUID() });
+        expect(r.status).toBe(201);
+        return r.body.id as string;
+      };
+      const memberIdOf = async (p: Person) =>
+        (await ctx.db.select().from(s.ustaadMembers).where(eq(s.ustaadMembers.userId, p.id)))[0]!.id;
+      const author = await approved(true);
+      const blockedAuthor = await approved(true);
+      const visible = await post(author, 'Clutch cable badla, ab smooth hai');
+      const fromBlocked = await post(blockedAuthor, 'Chain kit badli');
+      const authorId = await memberIdOf(author);
+      const [cityRow] = await ctx.db.select().from(s.cities);
+      const [held] = await ctx.db
+        .insert(s.ustaadPosts)
+        .values({ authorId, cityId: cityRow!.id, kind: 'text', body: 'Held for review', status: 'held' })
+        .returning();
+      // A file that hangs on no post (a message's, a job application's).
+      const [loose] = await ctx.db
+        .insert(s.ustaadMedia)
+        .values({
+          ownerMemberId: authorId,
+          host: 'supabase',
+          bucket: 'media',
+          kind: 'image',
+          status: 'verified',
+          declaredBytes: 3,
+          declaredMime: 'image/webp',
+          sha256: 'e'.repeat(64),
+          objectKey: `m/${authorId}/${randomUUID()}.webp`,
+          uploadExpiresAt: new Date(Date.now() + 3_600_000),
+        })
+        .returning();
+
+      const left = await approved(true);
+      const leftId = await memberIdOf(left);
+      await ctx.db
+        .insert(s.ustaadBlocks)
+        .values({ memberId: leftId, targetId: await memberIdOf(blockedAuthor) });
+      await ctx.db
+        .update(s.ustaadMembers)
+        .set({ status: 'left', leftAt: new Date() })
+        .where(eq(s.ustaadMembers.id, leftId));
+      expect((await call(left, 'GET', '/ustaad/me')).body).toMatchObject({ visitor: true });
+
+      const feed = await call(left, 'GET', '/ustaad/feed');
+      expect(feed.status).toBe(200);
+      const seen = JSON.stringify(feed.body);
+      expect([seen.includes(visible), seen.includes(fromBlocked), seen.includes(held!.id)]).toEqual([
+        true,
+        false,
+        false,
+      ]);
+      expect((await call(left, 'GET', `/ustaad/posts/${visible}`)).status).toBe(200);
+      expect((await call(left, 'GET', `/ustaad/posts/${fromBlocked}`)).status).toBe(404);
+      expect((await call(left, 'GET', `/ustaad/posts/${held!.id}`)).status).toBe(404);
+      expect((await call(left, 'GET', `/ustaad/media/${loose!.id}/url`)).status).toBe(404);
+    });
+
     it('refuses every other member route and every write, route by route', async () => {
       const p = await approved(false);
       const routes = memberRoutes().filter((r) => !NOT_MEMBER_GUARDED.includes(r.template));
       expect(routes.length).toBeGreaterThan(50);
+      // What the rule lets through must be literally listed: a static sibling of a `{id}` path never slips in.
+      const listed: readonly string[] = USTAAD_VISITOR_READ_PATHS;
+      expect(
+        routes.filter((r) => isUstaadVisitorReadCall(r.method, r.path) && !listed.includes(r.template)),
+      ).toEqual([]);
       const wrong: string[] = [];
       for (const r of routes) {
         if (isUstaadVisitorReadCall(r.method, r.path)) continue;
         if (r.template.startsWith('/ustaad/s/') || r.template.startsWith('/ustaad/me/appeals')) continue;
         const res = await call(p, r.method, r.path, r.method === 'GET' ? undefined : {});
-        // Refused as "join first", or not reachable at all (rate limit or an unknown id is never a success).
-        if (res.status < 300 || (res.code !== USTAAD_JOIN_NEEDED && res.status !== 404 && res.status !== 429))
+        // Refused as "join first", or not found at all. A rate limit would hide the rest, so it fails here.
+        if (res.status < 300 || (res.code !== USTAAD_JOIN_NEEDED && res.status !== 404))
           wrong.push(`${r.method} ${r.template} ${String(res.status)} ${String(res.code)}`);
       }
       expect(wrong).toEqual([]);

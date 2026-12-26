@@ -115,6 +115,13 @@ export function stepErrors(step: JoinStep, d: JoinDraft): Partial<Record<string,
   return e;
 }
 
+/** The one-screen join asks for everything the five steps would, so it checks them all at once. */
+export const oneScreenErrors = (d: JoinDraft): Partial<Record<string, JoinStepErrorKey>> =>
+  (['who', 'work', 'details', 'choices'] as const).reduce<Partial<Record<string, JoinStepErrorKey>>>(
+    (all, step) => ({ ...all, ...stepErrors(step, d) }),
+    {},
+  );
+
 export function joinBody(
   d: JoinDraft,
   opts: { turnstileToken: string; via: 'ustaad' | 'partners_apply'; fromApplication?: string },

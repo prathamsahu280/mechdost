@@ -179,35 +179,40 @@ export function UstaadJoinFlow({
     });
     // Regression fix 2026-12-01: what the approved mechanic selected on the application (vehicles, work, years, area)
     // starts filled here, so nobody fills it twice. Only an untouched draft is filled.
-    void Promise.all([import('@/lib/mechanic-application-api'), import('@/lib/city-pincodes-api')]).then(
-      async ([{ myMechanicApplication }, { cityPincodes }]) => {
-        const mine = await myMechanicApplication(locale);
-        const a = mine.ok ? mine.data.application : null;
-        if (!run.live) return;
-        setAsked(true);
-        // Everything is known: one screen instead of five steps (founder 2026-12-26).
-        if (a?.join) {
-          setFacts(a.join);
-          return;
-        }
-        if (a?.status !== 'approved' || !a.specialities) return;
-        const pin = a.pincode ?? '';
-        const list = await cityPincodes('RPR', locale);
-        const area = (list.ok ? list.data.find((p) => p.pincode === pin)?.area : null) ?? '';
-        if (!alive()) return;
-        setDraft((d) =>
-          d.specialities.length > 0 || d.yearsClaimed !== ''
-            ? d
-            : {
-                ...d,
-                specialities: a.specialities ?? [],
-                yearsClaimed: a.yearsClaimed === null ? '' : String(a.yearsClaimed),
-                pincode: d.pincode || pin,
-                areaLabel: d.areaLabel || area,
-              },
-        );
-      },
-    );
+    void Promise.all([import('@/lib/mechanic-application-api'), import('@/lib/city-pincodes-api')])
+      .then(
+        async ([{ myMechanicApplication }, { cityPincodes }]) => {
+          const mine = await myMechanicApplication(locale);
+          const a = mine.ok ? mine.data.application : null;
+          if (!run.live) return;
+          setAsked(true);
+          // Everything is known: one screen instead of five steps (founder 2026-12-26).
+          if (a?.join) {
+            setFacts(a.join);
+            return;
+          }
+          if (a?.status !== 'approved' || !a.specialities) return;
+          const pin = a.pincode ?? '';
+          const list = await cityPincodes('RPR', locale);
+          const area = (list.ok ? list.data.find((p) => p.pincode === pin)?.area : null) ?? '';
+          if (!alive()) return;
+          setDraft((d) =>
+            d.specialities.length > 0 || d.yearsClaimed !== ''
+              ? d
+              : {
+                  ...d,
+                  specialities: a.specialities ?? [],
+                  yearsClaimed: a.yearsClaimed === null ? '' : String(a.yearsClaimed),
+                  pincode: d.pincode || pin,
+                  areaLabel: d.areaLabel || area,
+                },
+          );
+        },
+        // A chunk or call that fails shows the steps: the page never waits for ever.
+      )
+      .catch(() => {
+        if (run.live) setAsked(true);
+      });
     return () => {
       run.live = false;
     };

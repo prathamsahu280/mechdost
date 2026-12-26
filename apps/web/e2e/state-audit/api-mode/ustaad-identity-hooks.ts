@@ -88,6 +88,12 @@ export async function prepareMechanicApply(page: Page, c: AuditCase, notes: stri
     // The PIN is typed (founder 2026-12-21): any Chhattisgarh PIN, no list to choose from.
     await form.locator('#mech-pincode').fill('492001');
     await choice('serviceRadiusKm', 1);
+    await choice('track', 1);
+    await choice('workPlace', 0);
+    await form
+      .locator('#mech-profileConsent')
+      .check()
+      .catch(() => notes.push('no profile consent'));
     await form.locator('#mech-note').fill('Gudhiyari side');
   }
   if (c.state.form === 'errors') {

@@ -123,6 +123,19 @@ describe('the mechanic form reminder at the sender', () => {
     expect(up.sent).not.toContain(p.phone);
   });
 
+  it('a refusal about us (rate limit) waits a day and holds further reminders', async () => {
+    const p = await waiting();
+    await atNoon(sender(new ChannelError('retry', 'meta_131048')).adapter);
+    const row = await rowOf(p.phone);
+    expect(row.status).toBe('pending');
+    expect(row.nextAttemptAt.getTime() - Date.now()).toBeGreaterThan(23 * 3_600_000);
+    const sweep = await runMechanicFormReminder(t(), {
+      now: NOON,
+      health: () => Promise.resolve({ quality: 0, tierLimit: NO_DAILY_LIMIT }),
+    });
+    expect(sweep.queued).toBe(0);
+  });
+
   it('applied between queueing and sending: nothing goes out', async () => {
     const p = await waiting();
     await submitMechanicApplication(t(), {

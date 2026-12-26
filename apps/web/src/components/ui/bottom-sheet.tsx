@@ -37,7 +37,7 @@ export function BottomSheet({
         e.preventDefault();
         onClose();
       }}
-      className={`softask-sheet m-0 mt-auto max-h-[92%] w-full max-w-none overflow-auto rounded-t-[18px] border border-line bg-surface p-0 text-ink backdrop:bg-[#0a142499] lg:m-auto lg:max-w-[440px] lg:rounded-[18px] ${className}`}
+      className={`softask-sheet m-0 mt-auto max-h-[92%] w-full max-w-none overflow-auto overscroll-contain rounded-t-[18px] border border-line bg-surface p-0 text-ink backdrop:bg-[#0a142499] lg:m-auto lg:max-w-[440px] lg:rounded-[18px] ${className}`}
     >
       {children}
     </dialog>
