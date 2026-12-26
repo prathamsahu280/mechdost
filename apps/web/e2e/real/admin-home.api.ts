@@ -945,6 +945,25 @@ test.describe('the search of the admin', () => {
       );
     });
 
+  test('closed with Esc, the search opens again at once', async ({ page, open }) => {
+    await open(home({ home: 'busy' }, { own: quietAdmin() }));
+    for (let i = 0; i < 3; i += 1) {
+      await openSearch(page);
+      // As the browser does it for Esc, and the next Ctrl+K before the dialog's own `close` event has run.
+      await page.evaluate(async () => {
+        const dialog = document.querySelector<HTMLDialogElement>('dialog[open]');
+        dialog?.dispatchEvent(new Event('cancel', { cancelable: true }));
+        dialog?.close();
+        await Promise.resolve();
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, cancelable: true }));
+      });
+      await page.waitForTimeout(200);
+      await expect(box(page)).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(page.locator('dialog[open]')).toHaveCount(0);
+    }
+  });
+
   test('an Enter before the list is there is dropped by typing on, by closing, and on an empty field', async ({
     page,
     open,

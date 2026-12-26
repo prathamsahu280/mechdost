@@ -34,7 +34,12 @@ export function DialogSheet({
     <dialog
       ref={ref}
       aria-label={label}
-      onClose={onClose}
+      // Esc: said at once, not with `close`, which comes a task later. A Ctrl+K in between saw the search as still open and "closed" it
+      // (2026-12-26); and a `close` that arrives after it was opened again is about the time before.
+      onCancel={onClose}
+      onClose={() => {
+        if (!ref.current?.open) onClose();
+      }}
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
