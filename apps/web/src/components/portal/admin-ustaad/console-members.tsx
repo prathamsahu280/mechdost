@@ -90,13 +90,14 @@ export function MembersSection({ caps, headId }: { caps: ConsoleCaps; headId: st
             spellCheck={false}
             aria-describedby={`${id}-hint`}
           />
-          <span id={`${id}-hint`} className="block text-xs text-muted">
-            {c('m_hint')}
-          </span>
         </label>
         <button type="submit" className={portalPrimary}>
           {c('m_search_btn')}
         </button>
+        {/* Under the row, not inside the label: there it pushed the button below its box (founder 2026-12-26). */}
+        <p id={`${id}-hint`} className="-mt-2 basis-full text-xs text-muted">
+          {c('m_hint')}
+        </p>
         <div className="basis-full">
           <StatusLine tone={status?.tone ?? null}>{status?.text}</StatusLine>
         </div>
