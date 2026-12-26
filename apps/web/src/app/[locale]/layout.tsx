@@ -17,6 +17,8 @@ import { IMG_FALLBACK_SCRIPT } from '@/lib/item-placeholder';
 import { Footer } from '@/components/site/footer';
 import { AnnouncementBar, Header } from '@/components/site/header';
 import { MobileTabBar } from '@/components/site/mobile-tab-bar';
+import type { MechanicFormPopupLabels } from '@/components/site/mechanic-form-popup';
+import { MechanicNudgeLoader } from '@/components/site/mechanic-nudge-loader';
 import { IntentPrefetchLoader } from '@/components/site/intent-prefetch-loader';
 import { navIcon } from '@/components/site/nav-icons';
 import type { NavItem } from '@/components/site/nav-links';
@@ -177,6 +179,9 @@ export default async function LocaleLayout({
     publishedMechanicMode(),
   ]);
   const motionOff = motionOffAttr(motion);
+  // Words for the lazy mechanic pop-up (no client message provider on these pages: JS budget).
+  const mechanicPopup = ((await getMessages()) as unknown as { mechanicPopup: MechanicFormPopupLabels })
+    .mechanicPopup;
   if (roadside.enabled)
     navItems.splice(PRIMARY_NAV.length, 0, {
       key: ROADSIDE_NAV.key,
@@ -306,6 +311,7 @@ export default async function LocaleLayout({
           The compare tray floats on every page once something is picked (user 2026-11-13). Mounted here, outside
           the animated page wrapper, so no transform can pin it to the end of the page; renders nothing when empty.
         */}
+        <MechanicNudgeLoader labels={mechanicPopup} locale={locale} />
         <CompareTrayLoader
           prefix={locale === 'hi' ? '/hi' : ''}
           labels={{

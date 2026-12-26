@@ -15885,5 +15885,18 @@
     "not_approved": "Meta has not approved the message in this language yet.",
     "no_picture": "WhatsApp cannot fetch the picture of this message from our site yet. It has to be live first.",
     "not_tested": "Send yourself a test first and wait until it has arrived."
+  },
+  "mechanicPopup": {
+    "title": "Ustaad, just",
+    "titleSecond": "one step",
+    "titleAccent": "left",
+    "account": "Account",
+    "accountDone": "Done",
+    "form": "Ustaad Adda form",
+    "formLeft": "Still to do",
+    "why": "Chhattisgarh mechanics' own network. Ask questions by speaking, show your work. Joining is free.",
+    "fill": "Fill the form",
+    "later": "Later",
+    "close": "Close"
   }
 }
