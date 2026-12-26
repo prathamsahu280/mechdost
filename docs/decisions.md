@@ -1488,3 +1488,4 @@ and "And this page has too much in one man". Spec 08 "Admin usability, stage 2: 
 
 - **Seen live:** two mechanics who came from our invite had no account, met the phone and password screen behind "Sign in to apply" and asked for a new password.
 - **Now:** signed out, the mechanic, workshop and delivery agent forms offer **Create account and apply** first (`/login?mode=signup&next=…`, back to the form) and "Already have an account? Sign in" under it. "Forgot password" also has "New to MechDost? Create account", before any code is sent.
+- **Same day, the offer's end on `/login`:** the script that hides the first order offer once it is over was refused by the sign-in page's script list, because its text held the end time. The time now stands on the tag (`data-end`), the text is fixed and on the list (`lib/offer-over.ts`, `lib/csp.ts`).
