@@ -149,7 +149,8 @@ test('the strip at the top names it in one line, leads to the shop and gives its
     await page
       .context()
       .addCookies(['md-signed-in', 'md-ordered'].map((name) => ({ name, value: '1', url: baseURL ?? '' })));
-    await open(page, path);
+    // Not `open`: it starts a new visitor, without the mark.
+    await page.goto(path);
     await expect(offer).toBeHidden();
     await expect(strip.getByText(usual[locale])).toBeVisible();
     for (const [width, top] of tops) {

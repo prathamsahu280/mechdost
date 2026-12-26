@@ -10,6 +10,7 @@ import { CONSENT_NOTICE_VERSION } from '@mechdost/shared/privacy';
 import en from '../../../packages/shared/src/i18n/en.json' with { type: 'json' };
 import hi from '../../../packages/shared/src/i18n/hi.json' with { type: 'json' };
 import { latinOffenders } from '../test/hindi-allowlist';
+import { turn } from './helpers/offer-page.ts';
 import { CONTENT_URL, type PublishedTexts } from './helpers/offer-server.ts';
 
 /** One text of the longest length the editor takes, one as long as a Hindi sentence gets. */
@@ -99,6 +100,8 @@ test('says what staff published, at one height, whatever its length', async ({ p
   });
   expect(LONG.en).toHaveLength(CONTENT_MAX_DEFAULT);
 
+  // The published words have the strip while no offer runs; the website may still hold one from an earlier run.
+  await turn(request, { on: false });
   await publish(request, {});
   const usual = new Map<string, number>();
   for (const [locale, path, words] of PAGES) {
