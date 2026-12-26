@@ -26,7 +26,7 @@ let n = 0;
 const t = () => ctx.db as unknown as Tx;
 const NOON = new Date('2026-12-28T12:00:00+05:30');
 
-async function waiting() {
+async function invited() {
   n += 1;
   const phone = `+9198500${String(n).padStart(5, '0')}`;
   await importCampaignList(t(), { key: listKey, phones: [phone], staffUserId: owner, dryRun: false });
@@ -40,6 +40,12 @@ async function waiting() {
     .update(s.users)
     .set({ createdAt: new Date(NOON.getTime() - 86_400_000) })
     .where(eq(s.users.id, user.id));
+  return { id: user.id, phone };
+}
+
+/** An invited account whose reminder is queued and due. */
+async function waiting() {
+  const { id, phone } = await invited();
   await runMechanicFormReminder(t(), {
     now: NOON,
     health: () => Promise.resolve({ quality: 0, tierLimit: NO_DAILY_LIMIT }),
@@ -49,7 +55,7 @@ async function waiting() {
     .update(s.notificationOutbox)
     .set({ nextAttemptAt: new Date(Date.now() - 60_000) })
     .where(eq(s.notificationOutbox.recipient, phone));
-  return { id: user.id, phone };
+  return { id, phone };
 }
 
 function sender(fail: ChannelError | null) {
@@ -129,11 +135,32 @@ describe('the mechanic form reminder at the sender', () => {
     const row = await rowOf(p.phone);
     expect(row.status).toBe('pending');
     expect(row.nextAttemptAt.getTime() - Date.now()).toBeGreaterThan(23 * 3_600_000);
+    // As if the refusal came 23 hours ago (the test's noon is ahead of the database's clock).
+    await ctx.db
+      .update(s.notificationOutbox)
+      .set({
+        createdAt: new Date(NOON.getTime() - 3 * 86_400_000),
+        nextAttemptAt: new Date(NOON.getTime() + 3_600_000),
+      })
+      .where(eq(s.notificationOutbox.recipient, p.phone));
+    // Somebody else is due now.
+    const next = await invited();
     const sweep = await runMechanicFormReminder(t(), {
       now: NOON,
       health: () => Promise.resolve({ quality: 0, tierLimit: NO_DAILY_LIMIT }),
     });
-    expect(sweep.queued).toBe(0);
+    expect(sweep).toEqual({ queued: 0, held: 'meta_refused' });
+    expect(await rowOf(next.phone)).toBeUndefined();
+    // Once the wait is over the sweep goes on.
+    await ctx.db
+      .update(s.notificationOutbox)
+      .set({ nextAttemptAt: new Date(NOON.getTime() - 3_600_000) })
+      .where(eq(s.notificationOutbox.recipient, p.phone));
+    const later = await runMechanicFormReminder(t(), {
+      now: NOON,
+      health: () => Promise.resolve({ quality: 0, tierLimit: NO_DAILY_LIMIT }),
+    });
+    expect(later.queued).toBe(1);
   });
 
   it('applied between queueing and sending: nothing goes out', async () => {

@@ -51,6 +51,33 @@ function caseOf(width: number, theme: Theme, locale: Locale): AuditCase {
   };
 }
 
+/** What the API answers to a join (invented). */
+const member = {
+  id: '01900000-0000-7000-8000-000000000001',
+  handle: 'test_mistri',
+  displayName: 'Test Mistri',
+  displayNameHi: null,
+  track: 'ustaad',
+  level: 'ustaad_pending',
+  status: 'active',
+  verificationState: 'unverified',
+  cityCode: 'RPR',
+  areaLabel: 'Pandri',
+  areaLabelHi: null,
+  workPlace: 'shop',
+  garageName: null,
+  showGarage: false,
+  yearsClaimed: 6,
+  specialities: facts.specialities,
+  dmMode: 'request',
+  suggestMe: false,
+  lang: 'hi',
+  official: false,
+  founding: false,
+  joinedAt: '2026-12-26T06:00:00.000Z',
+  version: 1,
+};
+
 const cors = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': '*',
@@ -183,3 +210,76 @@ for (const width of [390, 1280])
         await expect(card.getByRole('button')).toBeFocused();
       });
     }
+
+/** An application from before 2026-12-26: track and place of work were never asked (the mechanics already approved). */
+for (const locale of ['en', 'hi'] as const)
+  for (const where of ['page', 'sheet'] as const)
+    test(`old application · ${where} · ${locale}`, async ({ page }) => {
+      test.setTimeout(90_000);
+      await open(page, caseOf(390, 'light', locale));
+      await answer(page, '/me/mechanic-nudge', { prompt: null });
+      await answer(page, '/ustaad/me', { member: null, staffPreview: false, visitor: where === 'sheet' });
+      await answer(page, '/me/mechanic-application', {
+        application: {
+          code: 'PA-RPR-2026-ABC234',
+          status: 'approved',
+          createdAt: new Date().toISOString(),
+          pincode: facts.pincode,
+          specialities: facts.specialities,
+          yearsClaimed: facts.yearsClaimed,
+          serviceRadiusKm: 5,
+          join: { ...facts, track: null, workPlace: null },
+        },
+      });
+      const sent: Record<string, unknown>[] = [];
+      await page.route(`${AUDIT_API_ORIGIN}/v1/ustaad/join`, (route) => {
+        if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+        sent.push(route.request().postDataJSON() as Record<string, unknown>);
+        return route.fulfill({
+          status: 201,
+          contentType: 'application/json',
+          headers: cors,
+          body: JSON.stringify(member),
+        });
+      });
+      await page.goto(localised(where === 'page' ? '/ustaad/join' : '/ustaad/create', locale));
+      if (where === 'sheet') await page.locator('[data-visitor-only] button').click();
+      const form = page.locator('[data-one-screen-join]');
+      await expect(form).toBeVisible({ timeout: 20_000 });
+      await expect(form.getByRole('radio')).toHaveCount(4);
+      await expect(form.locator('input[type="radio"]:checked')).toHaveCount(0);
+      await page.evaluate(() => {
+        let done: ((token: string) => void) | null = null;
+        Object.assign(window, {
+          turnstile: {
+            render: (_el: HTMLElement, opts: { callback: (token: string) => void }) => {
+              done = opts.callback;
+              return 'audit-widget';
+            },
+            execute: () => {
+              setTimeout(() => done?.('audit-turnstile-token'), 10);
+            },
+            reset: () => undefined,
+            remove: () => undefined,
+          },
+        });
+      });
+      await form.locator('button[type="submit"]').click();
+      await expect(form.locator('input[name="displayName"]')).toHaveCount(0);
+      await expect(form.locator('[aria-invalid="true"], [data-invalid="true"]').first()).toBeVisible();
+      expect(sent).toHaveLength(0);
+      await clean(page, '[data-one-screen-join]');
+      await shot(page, `old-${where}-${locale}`);
+      await form.locator('label:has(input[type="radio"])').nth(1).click();
+      await form.locator('label:has(input[type="radio"])').nth(2).click();
+      await form.getByRole('checkbox').check();
+      await form.locator('button[type="submit"]').click();
+      await expect.poll(() => sent.length, { timeout: 20_000 }).toBe(1);
+      expect(sent[0]).toMatchObject({
+        track: 'ustaad',
+        workPlace: 'shop',
+        consents: { ustaad_profile: true, ustaad_offers: false },
+        source: where === 'page' ? 'page' : 'sheet_action',
+      });
+      await expect(form).toHaveCount(0, { timeout: 20_000 });
+    });
