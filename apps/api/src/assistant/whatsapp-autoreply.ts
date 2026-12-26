@@ -733,9 +733,9 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
         r.unavailable === true || r.kind === 'capped' || (r.fixedKey !== null && !r.wroteAddress);
       const written = failed ? '' : formatWhatsAppReply({ ...r, cards: [] }, deps.siteOrigin).trim();
       const first = (await repliesSince(joining.sentAt)).sent === 0;
-      // The guarantees below are for a message about the invite only; anything else is answered the normal way.
-      const aboutInvite =
-        asksAboutJoining(question) || (joining.said !== null && first) || (!failed && mentionsAdda(r.reply));
+      // The guarantees and the fixed words are for a message about the invite only; anything else is answered the normal
+      // way. A reply that merely mentions the network earns the link and nothing more.
+      const aboutInvite = asksAboutJoining(question) || (joining.said !== null && first);
       // The reply asks or invites them to join: the link is ours, as text and as a button. The invite went to the Hindi
       // page; only somebody who writes English gets the English one.
       const url = `${deps.siteOrigin}${spoken === 'en' ? '' : '/hi'}${JOIN_PATH}`;
@@ -754,7 +754,9 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
               (written.length + url.length + 1 > WA_INTERACTIVE_BODY_MAX ? ('length' as const) : null));
       // Fixed words: once when the model cannot answer (a cap or an outage then takes its normal course), and whenever
       // what it wrote about the invite is refused. A hand-over the model itself asks for stays a hand-over.
-      if (aboutInvite && (!failed || first) && (problem !== null || !r.handoff)) {
+      // A link alone for a passing mention: only when what was written passes the same checks.
+      const mention = !failed && problem === null && mentionsAdda(r.reply);
+      if ((aboutInvite || mention) && (!failed || first) && (problem !== null || !r.handoff)) {
         let text = written;
         let link = invited(written);
         if (problem !== null) {

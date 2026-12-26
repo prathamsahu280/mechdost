@@ -297,6 +297,16 @@ describe('answers to the mechanic invite, written by the model', () => {
     expect(button(h)).toBeUndefined();
   });
 
+  it('an unrelated answer that only mentions the network is never swapped for the pitch', async () => {
+    const h = await harness();
+    const from = h.phone();
+    await sentTo(h, from);
+    h.model.text = 'A refund takes 5 to 7 days. Ustaad Adda join karna ho to bataiye.';
+    await h.say(from, 'refund kitne din me aata hai?');
+    expect(h.sent[0]!.body).toContain('5 to 7 days');
+    expect(h.sent[0]!.body).not.toContain('mechanic-invite');
+  });
+
   it('a model that stays down gets the fixed words once, then the normal course', async () => {
     const h = await harness();
     const from = h.phone();

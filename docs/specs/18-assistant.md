@@ -924,8 +924,9 @@ message** (outbox rows `sent`, by send time; no payload is read).
   - a reply with a web address, a figure or offer it was not given, an earnings promise, a "no" without the STOP word, or too
     long for a button message is refused and fixed words go out (`srv_wa_invite_*`: join, application waiting, how to stop);
   - model down or capped: the fixed words **once** per invite, after that the normal course;
-  - these apply only to a message about the invite (asks about joining, or is the first short yes/no, or the reply talks
-    about it). Product, order and FAQ messages are answered as always. A "no" opts nobody out; STOP does.
+  - checks and fixed words apply only to a message about the invite (asks about joining, or the first short yes/no). A
+    reply to anything else that only mentions the network gets the link if it passes the checks, and is otherwise sent as
+    any answer. Product, order and FAQ messages are answered as always. A "no" opts nobody out; STOP does.
 - **Another business's automatic greeting** ("Thank you for contacting …", "Welcome to …", the Hindi forms) as one of the
   first two messages after a campaign of ours gets **no reply** (`auto-greeting.ts`, outcome `media_throttled`, event
   `whatsapp_auto_greeting_ignored`). One that also asks something or names a part is answered. Without a campaign in 72 h
