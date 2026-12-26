@@ -16,13 +16,14 @@ export async function claimNumber(
   tx: Tx,
   onceGroup: string,
   phone: string,
-  recipientId: string,
+  /** Null for a message that is not a list's (the mechanic form reminder): the entry is then never taken back. */
+  recipientId: string | null,
 ): Promise<boolean> {
   const made = await tx
     .insert(waCampaignReached)
     .values({ onceGroup, numberIndex: numberIndex(phone, PURPOSE), recipientId })
     .onConflictDoNothing()
-    .returning({ recipientId: waCampaignReached.recipientId });
+    .returning({ onceGroup: waCampaignReached.onceGroup });
   return made.length > 0;
 }
 

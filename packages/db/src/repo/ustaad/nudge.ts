@@ -7,6 +7,7 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { nudgeDue, type MechanicNudgeKind } from '@mechdost/shared/ustaad/nudge';
 import { auditLog } from '../../schema';
+import { mechanicFormPerson } from '../mechanic-form';
 import type { Tx } from '../orders';
 import { ustaadVisitorOf } from './visitor';
 
@@ -32,6 +33,8 @@ export async function mechanicNudgeFor(
 ): Promise<MechanicNudgeKind | null> {
   if (await ustaadVisitorOf(tx, actor.userId))
     return nudgeDue(await shownAt(tx, actor.userId, 'visitor_join'), now) ? 'visitor_join' : null;
+  if (await mechanicFormPerson(tx, actor.userId))
+    return nudgeDue(await shownAt(tx, actor.userId, 'mechanic_form'), now) ? 'mechanic_form' : null;
   return null;
 }
 

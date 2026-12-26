@@ -78,6 +78,7 @@ export * from './whatsapp-ai';
 export * from './part-lookup';
 export * from './site-config';
 export * from './partner-invites';
+export * from './mechanic-form';
 export * from './partner-applications';
 export * from './workshop-applications';
 export * from './partner-approval-notify';

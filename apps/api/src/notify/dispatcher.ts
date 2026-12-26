@@ -2,6 +2,8 @@ import {
   campaignRowVerdict,
   claimOutboxBatch,
   haltCampaignForCode,
+  MECHANIC_FORM_EVENT,
+  mechanicFormVerdict,
   hasClaimableOutbox,
   heldPostAlertStillWanted,
   isCampaignRow,
@@ -180,6 +182,8 @@ export async function dispatchOnce(
     const adapter = byChannel.get(row.channel);
     if (!adapter) continue;
     const campaign = isCampaignRow(row.payload);
+    /** Written to a person at most once: an unclear send is never tried again. */
+    const once = campaign || row.templateKey === MECHANIC_FORM_EVENT;
     if (!(await step('renew', (tx) => renewOutboxClaim(tx, row)))) {
       result.skipped += 1;
       continue;
@@ -192,6 +196,19 @@ export async function dispatchOnce(
       if (campaign) {
         const verdict = await step('wanted_campaign', (tx) => campaignRowVerdict(tx, row, clock()));
         if (verdict.kind === 'skip') await step('record', (tx) => markOutboxFailed(tx, row, verdict.code));
+        if (verdict.kind !== 'send') {
+          result.skipped += 1;
+          continue;
+        }
+      }
+      // The mechanic form reminder is once ever, like a campaign, and asks its own rule again (spec 10 "Form reminder").
+      if (row.templateKey === MECHANIC_FORM_EVENT) {
+        const verdict = await step('wanted_reminder', (tx) => mechanicFormVerdict(tx, row, clock()));
+        if (verdict.kind === 'skip') await step('record', (tx) => markOutboxFailed(tx, row, verdict.code));
+        if (verdict.kind === 'later')
+          await step('record', (tx) =>
+            markOutboxRetry(tx, row, { error: 'outside_hours', delaySeconds: 3600 }),
+          );
         if (verdict.kind !== 'send') {
           result.skipped += 1;
           continue;
@@ -259,7 +276,7 @@ export async function dispatchOnce(
           : new ChannelError('retry', err instanceof PhaseTimeoutError ? 'send_timeout' : 'unexpected');
       // Decided before the code is looked at: this person never goes back on the list. The code may still say something about us, so the
       // campaign pauses for it; what waits of it is taken back, this message is not.
-      if (campaign && maybeSent(e)) {
+      if (once && maybeSent(e)) {
         if (await step('record', (tx) => markOutboxFailed(tx, row, SEND_UNKNOWN))) {
           result.failed += 1;
           await outcomeOf(row, { sent: false, code: e.code });
@@ -279,7 +296,7 @@ export async function dispatchOnce(
         log('warn', 'wa_campaign_halted', { code: e.code });
         continue;
       }
-      const failure = campaign ? campaignFailure(e) : e.failure;
+      const failure = once ? campaignFailure(e) : e.failure;
       if (failure === 'permanent') {
         if (await step('record', (tx) => markOutboxFailed(tx, row, e.code))) {
           result.failed += 1;

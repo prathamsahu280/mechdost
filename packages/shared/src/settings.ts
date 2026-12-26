@@ -296,6 +296,11 @@ export const OPERATIONAL_SETTINGS = {
   },
   /** How much of Meta's daily limit of people campaigns may use up; the rest stays free for orders and bookings. */
   'notifications.campaign_limit_percent': { kind: 'int', min: 10, max: 90, default: 70, globalOnly: true },
+  /**
+   * The one WhatsApp reminder to an invited mechanic who made an account and did not fill the form (founder 2026-12-26,
+   * spec 10). Off until someone switches it on.
+   */
+  'notifications.mechanic_form_reminder': { kind: 'boolean', default: false, globalOnly: true },
   /** An imported list of numbers is deleted this many days after its campaign ended. */
   'notifications.campaign_list_keep_days': { kind: 'int', min: 1, max: 365, default: 30, globalOnly: true },
   /** Meta's price of one marketing message in India, in thousandths of a paisa before GST (86310 = ₹0.8631). For the estimate only. */
