@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { CONSENT_INIT_SCRIPT } from './consent-init';
 import { SIGNED_IN_INIT_SCRIPT } from './signed-in-hint';
 import { IMG_FALLBACK_SCRIPT } from './item-placeholder';
+import { OFFER_OVER_SCRIPT } from './offer-over';
 import { SITE_LAYOUT_SCRIPT } from './site-layout';
 import { THEME_INIT_SCRIPT } from './theme';
 import { ZOD_JITLESS_SCRIPT } from './zod-jitless';
@@ -70,6 +71,8 @@ export const INLINE_SCRIPT_HASHES = [
   SIGNED_IN_INIT_SCRIPT,
   IMG_FALLBACK_SCRIPT,
   ZOD_JITLESS_SCRIPT,
+  // In the strip above every page while an offer runs, so on /login too (2026-12-26: it was refused there).
+  OFFER_OVER_SCRIPT,
 ].map((source) => `'sha256-${createHash('sha256').update(source).digest('base64')}'`);
 
 // Razorpay Standard Checkout (pay online, real-sign-in builds): checkout.js, its iframe and its API.

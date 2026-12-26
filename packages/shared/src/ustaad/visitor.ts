@@ -1,7 +1,7 @@
 /**
  * The read-only view of an approved mechanic who is not a member yet (founder 2026-12-26: "they can atleast open the
  * network and view it"; spec 23 § 4a-quinquies). Off until `ustaad.general.visitor_read` is switched on, because the
- * privacy notice says only members see posts. A visitor may call exactly these member routes, GET only; every other
+ * privacy page had to say so first (it does since the same day). A visitor may call exactly these member routes, GET only; every other
  * member route answers `USTAAD_JOIN_NEEDED` (default deny: a new route is closed until it is listed here).
  * Left out on purpose: profiles, Discover, the leaderboard and monthly winners (member directory), jobs (employer
  * details), messages, everything under `/me`, the area map and pins, onboarding, promotions, composer limits.

@@ -278,9 +278,9 @@ Before: 7 of 11 approved mechanics never became members, because after approval 
 - **One message.** The approval message and bell already lead to `/ustaad`. The welcome message is queued only when the approval WhatsApp did not go.
 - **Approved earlier, or without the consent:** `/ustaad/join` is one screen: what is known as a summary with "Change", the consent, "Enter Ustaad Adda". The 5 steps remain only when data is really missing (applications from before 2026-12-01 with free text only, so no skills or years). Applications from before 2026-12-26 never asked track or place of work: the one screen shows those two choices, unselected (never guessed). Consent is required by the web form and optional in the API (an older client still applies; approval then records `no_consent`). Tests: `packages/db/test/approval-join.test.ts`, `apps/api/test/ustaad-visitor.test.ts`, `apps/web/test/one-screen-join.test.ts`, `apps/web/test/ustaad-join-continues.test.ts`, browser `pnpm exec playwright test -c playwright.mechanic-form.config.ts` (web app).
 
-### 4a-quinquies. An approved mechanic reads before joining (founder 2026-12-26; switch `ustaad.general.visitor_read`, **OFF**)
+### 4a-quinquies. An approved mechanic reads before joining (founder 2026-12-26; switch `ustaad.general.visitor_read`, default off)
 
-Off until the privacy notice allows it: `policies.privacy.ustaadAudienceBody` says only signed-in members see profiles and posts.
+The privacy notice says it (`policies.privacy.ustaadAudienceBody`: mechanics only, members and approved mechanics; founder's yes the same evening). Never switch it on where that text is not live.
 
 - **Who:** an approved, not suspended mechanic with no membership (none or left), network switched on, application PIN in an open region. Read fresh.
 - **What:** GET only, the allowlist `USTAAD_VISITOR_READ_PATHS`: feed, fresh, one post, its comments, stories, tags, questions, one question, media of those. Blocks of a member who left still hold; media of messages and job applications never. **Left out:** profiles, Discover, leaderboard and monthly winners, jobs, messages, everything under `/me`, area map, onboarding, promotions, limits.

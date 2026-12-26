@@ -37,8 +37,8 @@ export const USTAAD_SETTINGS = {
   'ustaad.general.enabled': bool(true),
   'ustaad.general.all_state': bool(false),
   /**
-   * An approved mechanic who has not joined may read the network (founder 2026-12-26). Off until the privacy notice
-   * says so: it promises that only members see profiles and posts (spec 23 § 4a-quinquies).
+   * An approved mechanic who has not joined may read the network (founder 2026-12-26). Default off: it goes on
+   * only where the privacy page that names approved mechanics is live (spec 23 § 4a-quinquies).
    */
   'ustaad.general.visitor_read': bool(false),
   'ustaad.general.join_mode': {

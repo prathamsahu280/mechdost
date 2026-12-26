@@ -443,7 +443,7 @@ describe('templates a campaign may send', () => {
       'outreach.mechanic_invite': {
         audiences: ['imported_list'],
         once: 'mechanic_invite',
-        image: 'outreach/mechanic-inside',
+        image: 'outreach/mechanic-network',
       },
       // Three short invites, in the same group: nobody gets two of them.
       'outreach.mechanic_invite_ask': {

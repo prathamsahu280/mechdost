@@ -573,9 +573,9 @@ export const WHATSAPP_TEMPLATES = {
     params: [],
     audience: 'partner',
     header: 'image',
-    // The picture is not part of what Meta approved: since 2026-12-26 the one that shows and names the network (founder's pick, "most clearly
-    // telling about it"), because the text that names it is cut off.
-    campaign: { audiences: ['imported_list'], once: 'mechanic_invite', image: 'outreach/mechanic-inside' },
+    // The picture is not part of what Meta approved: since 2026-12-26 one that shows the network itself, a question by voice
+    // and an Ustaad's answer (founder's pick), because the text that names it is cut off.
+    campaign: { audiences: ['imported_list'], once: 'mechanic_invite', image: 'outreach/mechanic-network' },
     languages: ['hi'],
     lastDay: '2027-01-05',
   },

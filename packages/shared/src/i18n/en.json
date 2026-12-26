@@ -1633,7 +1633,6 @@
     "details_garage": "Services you offer and opening hours",
     "details_mechanic": "Your experience, skills and the areas you can work in",
     "detailsHint": "Do not share passwords, bank details or identity documents here. We will ask for verification later.",
-    "mechSignIn": "Sign in with your mobile number to apply. Your application is tied to your account.",
     "mechSignInCta": "Sign in to apply",
     "mechApproved": "Your mechanic application is approved. You can now join the Mechanic Network.",
     "mechApprovedCta": "Join the Mechanic Network",
@@ -4622,7 +4621,7 @@
       "ustaadTitle": "Mechanic Network: what mechanics share",
       "ustaadBody": "The Mechanic Network is a part of MechDost only for people who repair vehicles. If you join, we keep your network profile: your name, area, the work you do, years of experience, level and Hunar Points, and your garage name only if you choose to show it. You can post voice notes, photos, short videos, PDF documents, links, polls and text, and ask and answer questions. Your phone number is never shown to other members.",
       "ustaadAudienceTitle": "Who sees what you post",
-      "ustaadAudienceBody": "Only signed-in members of the network, who are mechanics, see your profile and posts. Customers and the public do not, and network pages are kept out of search engines. A post you share on WhatsApp shows only a card asking people to sign in, never the post itself. Our community managers see network content to keep it safe. Photos lose their location and camera details when uploaded, and the tool to blur faces and number plates is on by default.",
+      "ustaadAudienceBody": "Only mechanics see your profile and posts: signed-in members of the network, and mechanics we have approved, who can read posts before they join. Customers and the public do not, and network pages are kept out of search engines. A post you share on WhatsApp shows only a card asking people to sign in, never the post itself. Our community managers see network content to keep it safe. Photos lose their location and camera details when uploaded, and the tool to blur faces and number plates is on by default.",
       "ustaadLocationTitle": "Your garage location",
       "ustaadLocationBody": "Other mechanics see only your area name, never your exact spot. In nearby lists they see a distance band such as under 2 km, never the exact distance. Your exact pin is seen only by you and by MechDost staff who check it. If you work from home or on the road, no distance is shown. Area totals appear only when enough mechanics are counted that nobody can be picked out.",
       "ustaadCorrectionTitle": "Smart correction of what you type",
@@ -13260,8 +13259,6 @@
     "emailHint": "We email your reference to your verified account email. Type one here only if your account has none.",
     "errEmail": "Enter a valid email address or leave it empty.",
     "trackLink": "Track my application",
-    "signIn": "Sign in to apply. We check your mobile number with a code, then show your application reference and send it to that number.",
-    "signInCta": "Sign in to apply",
     "yourPhone": "Your mobile number (from your account)"
   },
   "deliveryApplication": {
@@ -15270,6 +15267,12 @@
     "unknownGap": "No price was recorded on some days, so the line has gaps.",
     "readout": "{price}, {date}",
     "gap": "No price recorded"
+  },
+  "applyStart": {
+    "lead": "New here? Make a free account with your mobile number, then fill in the short form.",
+    "create": "Create account and apply",
+    "have": "Already have an account?",
+    "signIn": "Sign in"
   },
   "applyPrep": {
     "needTitle": "What you will need",

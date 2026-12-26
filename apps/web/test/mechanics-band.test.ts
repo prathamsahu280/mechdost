@@ -62,7 +62,8 @@ describe('"For mechanics" home band', () => {
     expect(used).toEqual(expect.arrayContaining(['SIGNED_IN_INIT_SCRIPT', 'CONSENT_INIT_SCRIPT']));
     const hash = `'sha256-${createHash('sha256').update(SIGNED_IN_INIT_SCRIPT).digest('base64')}'`;
     expect(INLINE_SCRIPT_HASHES).toContain(hash);
-    expect(INLINE_SCRIPT_HASHES).toHaveLength(used.length);
+    // One more: the end of the first order offer sits in the strip, not in the head (csp.test.ts).
+    expect(INLINE_SCRIPT_HASHES).toHaveLength(used.length + 1);
   });
 
   it('has copy in English and Devanagari', () => {

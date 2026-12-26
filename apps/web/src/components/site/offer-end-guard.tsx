@@ -1,4 +1,4 @@
-import { offerOverScript } from '@/lib/offer-over';
+import { offerOverTag } from '@/lib/offer-over';
 
 /**
  * Stands right before a block that promises an offer with an end (Server Component, no page JS): a copy of the page made before
@@ -7,5 +7,5 @@ import { offerOverScript } from '@/lib/offer-over';
  */
 export function OfferEndGuard({ endsAt }: { endsAt: string | null }) {
   if (endsAt === null) return null;
-  return <div hidden dangerouslySetInnerHTML={{ __html: `<script>${offerOverScript(endsAt)}</script>` }} />;
+  return <div hidden dangerouslySetInnerHTML={{ __html: offerOverTag(endsAt) }} />;
 }

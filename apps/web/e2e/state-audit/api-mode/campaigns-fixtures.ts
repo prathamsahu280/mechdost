@@ -33,7 +33,7 @@ export const MESSAGES = {
   invite: {
     en: null,
     hi: {
-      image: `${SITE}/wa/outreach/mechanic-inside-hi.png`,
+      image: `${SITE}/wa/outreach/mechanic-network-hi.png`,
       body: wordsHi.outreach.mechanic_invite,
       footer: 'STOP लिखकर भेजें, फिर संदेश नहीं आएगा',
       button: {

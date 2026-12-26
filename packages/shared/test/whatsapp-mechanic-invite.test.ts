@@ -52,8 +52,8 @@ describe('the invite to mechanics', () => {
   });
 
   it('has its picture on our own site: a PNG of 1200 x 628', () => {
-    const url = new URL(campaignImageUrl('outreach/mechanic-inside', 'hi'));
-    expect(url.href).toBe('https://mechdost.com/wa/outreach/mechanic-inside-hi.png');
+    const url = new URL(campaignImageUrl('outreach/mechanic-network', 'hi'));
+    expect(url.href).toBe('https://mechdost.com/wa/outreach/mechanic-network-hi.png');
     expect(campaignMessage(KEY, 'hi', {})?.image).toBe(url.href);
     const file = `../../apps/web/public${url.pathname}`;
     expect(existsSync(file)).toBe(true);

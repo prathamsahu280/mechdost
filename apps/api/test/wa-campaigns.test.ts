@@ -519,7 +519,7 @@ describe('the message Meta gets', () => {
           {
             type: 'header',
             parameters: [
-              { type: 'image', image: { link: 'https://mechdost.com/wa/outreach/mechanic-inside-hi.png' } },
+              { type: 'image', image: { link: 'https://mechdost.com/wa/outreach/mechanic-network-hi.png' } },
             ],
           },
           { type: 'body', parameters: [] },
@@ -1047,7 +1047,7 @@ describe('the picture, before a campaign starts', () => {
     }) as unknown as typeof fetch);
     return { ok, asked };
   };
-  const PICTURE = 'https://mechdost.com/wa/outreach/mechanic-inside-hi.png';
+  const PICTURE = 'https://mechdost.com/wa/outreach/mechanic-network-hi.png';
   const image =
     (type: string, status = 200) =>
     () =>
