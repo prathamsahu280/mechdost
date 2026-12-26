@@ -142,8 +142,8 @@ export async function runDictation(input: {
     }
     throw err;
   }
-  // The vendor's own length, when it is shorter than the reservation, is what was spent: give the rest back.
-  if (vendorSeconds !== null && vendorSeconds < billed) await budget.giveBack(false, billed - vendorSeconds);
+  // The vendor's own length is what was spent: the rest goes back, or what was over is counted too.
+  await budget.settle(vendorSeconds);
   const text = tidyTranscript(heard);
   return {
     text,

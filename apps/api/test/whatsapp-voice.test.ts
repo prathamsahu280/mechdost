@@ -214,6 +214,24 @@ describe('a voice note on WhatsApp', () => {
     await setting('whatsapp.ai_voice_daily_minutes', 60);
   });
 
+  it('counts the seconds the engine billed, not the shorter length a file declares', async () => {
+    await setting('whatsapp.ai_voice_daily_minutes', 1);
+    const h = await harness();
+    h.heard.seconds = 5;
+    h.heard.billed = 30;
+    await h.voice(h.phone());
+    await h.voice(h.phone());
+    await h.voice(h.phone());
+    expect(h.transcriptions).toHaveLength(2);
+    // Billed less than it measured: the rest goes back.
+    const short = await harness();
+    short.heard.seconds = 29;
+    short.heard.billed = 2;
+    for (let i = 0; i < 3; i += 1) await short.voice(short.phone());
+    expect(short.transcriptions).toHaveLength(3);
+    await setting('whatsapp.ai_voice_daily_minutes', 60);
+  });
+
   it('switched off or without a key: exactly the old reply, no id stored, nothing downloaded', async () => {
     const noKey = await harness({ noVoice: true });
     await noKey.voice(noKey.phone());

@@ -96,8 +96,7 @@ export async function hearVoiceNote(
       seconds,
       keyterms: keytermsFrom(STT_BRANDS),
     });
-    if (typeof r.durationSeconds === 'number' && r.durationSeconds < seconds)
-      await budget.giveBack(false, seconds - r.durationSeconds);
+    await budget.settle(r.durationSeconds);
     const words = tidyTranscript(r.transcript).slice(0, WA_QUESTION_MAX).trim();
     return /[\p{L}\p{N}]/u.test(words) ? result('heard', words) : result('nothing_heard');
   } catch (err) {

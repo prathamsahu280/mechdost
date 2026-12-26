@@ -129,6 +129,8 @@ export interface Heard {
   say?: string;
   fail?: SttBilling;
   seconds?: number;
+  /** Seconds the engine says it billed; left out = it does not say. */
+  billed?: number;
   download?: PhotoDownloadReason | Buffer;
 }
 
@@ -156,7 +158,11 @@ export async function harness(
     transcribe: ({ seconds }) => {
       transcriptions.push(seconds);
       if (heard.fail) return Promise.reject(new SpeechToTextError('provider_error', 500, heard.fail));
-      return Promise.resolve({ transcript: heard.say ?? '', language: 'hi-IN' });
+      return Promise.resolve({
+        transcript: heard.say ?? '',
+        language: 'hi-IN',
+        ...(heard.billed === undefined ? {} : { durationSeconds: heard.billed }),
+      });
     },
   };
   const download = (id: string) => {

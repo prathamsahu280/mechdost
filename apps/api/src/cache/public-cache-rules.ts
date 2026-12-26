@@ -339,7 +339,7 @@ export const WRITE_RULES: readonly WriteRule[] = [
   { path: /^\/v1\/admin\/ustaad\/settings(\/|$)/, tags: ['ustaad-access'], why: 'network access mode' },
   // ── Writes that change nothing a public cached answer shows.
   {
-    path: /^\/v1\/(auth|me|sessions|events|assistant|support|support-guest|support-threads|notices|privacy|coins|savings|my-refunds|cod|checkout|quotes|quote-photos|service-requests|service-photos|roadside|garage|ustaad|ustaad-attest|business-applications|partner-applications|partner-invites|delivery-invites|delivery-agent-applications|agent|delivery|pincode-waitlist|recently-viewed|devices|refunds|payouts|support-photos|product-photos)(\/|$)/,
+    path: /^\/v1\/(auth|me|sessions|events|assistant|support|support-guest|support-threads|notices|privacy|coins|savings|my-refunds|cod|checkout|quotes|quote-photos|service-requests|service-photos|roadside|garage|ustaad|ustaad-attest|business-applications|partner-applications|partner-invites|delivery-invites|delivery-agent-applications|agent|delivery|pincode-waitlist|recently-viewed|wa-links|devices|refunds|payouts|support-photos|product-photos)(\/|$)/,
     tags: NONE,
     why: 'own account, conversations, requests and analytics; product photo writes go through admin or shop routes',
   },
