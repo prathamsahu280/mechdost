@@ -1517,3 +1517,11 @@ Founder: push invited mechanics to apply ("First we can mainly get them to apply
 - **Seen live:** two mechanics who came from our invite had no account, met the phone and password screen behind "Sign in to apply" and asked for a new password.
 - **Now:** signed out, the mechanic, workshop and delivery agent forms offer **Create account and apply** first (`/login?mode=signup&next=…`, back to the form) and "Already have an account? Sign in" under it. "Forgot password" also has "New to MechDost? Create account", before any code is sent.
 - **Same day, the offer's end on `/login`:** the script that hides the first order offer once it is over was refused by the sign-in page's script list, because its text held the end time. The time now stands on the tag (`data-end`), the text is fixed and on the list (`lib/offer-over.ts`, `lib/csp.ts`).
+
+## 2026-12-27 - WhatsApp follow-ups inside the free 24 hours (founder; feat/wa-follow-ups; migration 0187)
+
+"Send them follow ups within the 24 hours which is free", an hour or two late is fine, written by the model, link and button.
+Built as spec 18 "Follow-ups": at most two, code decides whether and about what, the model writes only the words, off until
+`whatsapp.follow_ups` is switched on. Builder's choices, open to the founder: the link's open is recorded only with analytics
+consent (Q-FU-1); any mechanic application stops the part follow-up too (Q-FU-2); the privacy line waits for approval (Q-FU-3).
+Migration 0187 must be applied before the code ships, switch on or off.

@@ -731,5 +731,6 @@ One WhatsApp message, `outreach.mechanic_form_left` (Meta `mechanic_form_left`, 
 
 - **Once ever per number** (group `mechanic_form` in `wa_campaign_reached`, plus the outbox dedupe key). 09:00 to 21:00 India time.
 - **Same protections as campaigns:** STOP and marketing off, template approval, Meta must answer and the rating be green, the campaigns' share of the 24 hour limit under the same lock. A refusal about us in the last day (rate limit, policy, account, template) holds everything; a number that blocked us is marked marketing off.
+- **Not within 24 hours of an assistant follow-up** to the same number (spec 18 "Follow-ups"): not queued, and a queued one waits. A follow-up likewise never goes while this reminder is waiting or was sent in the last 24 hours.
 - **Right before the send** the sender asks again (switch, hours, still no application). An unclear outcome or 131049 is never tried again.
 - Counts appear in the WhatsApp report under the event, like any message.

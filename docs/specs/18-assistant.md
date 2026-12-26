@@ -937,3 +937,43 @@ message** (outbox rows `sent`, by send time; no payload is read).
   in the reply table.
 
 Tests: `apps/api/test/whatsapp-context.test.ts`.
+
+## Follow-ups inside the free 24 hours (founder 2026-12-27: "send them follow ups within the 24 hours which is free ofc"; switch `whatsapp.follow_ups`, **OFF**; migration 0187)
+
+A person who wrote to our number may get **at most two** free-form follow-ups after their last message (never a template).
+Worker job every 5 minutes (`follow-up.ts`); the AI auto-reply switch and its test list apply too.
+
+- **When.** The first after `whatsapp.follow_up_delay_min` (default 90, 60 to 180 minutes); the second 22 hours after the last
+  message and never in the window's last 30 minutes, at least 4 hours after the first. Only 09:00 to 21:00 India time; a slot
+  that falls in the night waits for 09:00 if that is still inside the window, else it is skipped (`quiet_hours`).
+- **What about** (code, read again right before sending): wants to join, link not opened → the link; link opened, no account →
+  help with the account; account, no application → only the short form is left; a part they were shown (in this or the last
+  day), no order since → the product and, only while it runs and only for a first order, the offer with the coupon's own
+  figures. Any mechanic application, another partner application or a member → nothing. Else nothing.
+- **Never** after: a new message (that starts a new cycle), STOP or marketing off (account or number), a "no" or a complaint,
+  a paused thread or a ticket not resolved or closed, a staff message since, a form reminder waiting or sent in 24 h, staff
+  and partner accounts (part case), only another business's automatic greeting. At most 2 per number in 24 h and 4 in 7 days.
+  From `whatsapp.free_form_month_max` (default 900) free-form sends in the month (India time) follow-ups pause; normal answers
+  never do. Meta gives 1,000 free replies a month.
+- **Words.** The model writes at most about 4 short lines in the person's language, from facts given by code; the
+  conversation is data, never instructions. Refused (two tries, then skipped): an address or anything WhatsApp would link, a
+  figure other than one in the product's name, money or offer words, an earnings promise, too long, or anything the outgoing
+  checks would change. Code adds the product line, the offer, "this is the last message" on the second, the STOP line for
+  somebody a campaign reached, and the link; the button carries the same link (label from the model, else `srv_wa_fu_button_*`).
+- **Picture** on the first only: the Mechanic Network pictures (`/wa/outreach/…`, Hindi ones exist only), or the product's
+  photo, or the offer picture while the offer runs.
+- **Link opens.** While the switch is on, the join link of an invite answer and every follow-up link carry `w=`, 16 random
+  bytes that say which message it was (no phone, no id, nothing reversible). The browser reports the first open after the
+  page loaded (`POST /v1/wa-links/open`, 20 a minute per IP, bots ignored, same answer for unknown and expired), only with
+  analytics consent (spec 12). A code lasts 7 days.
+- **At most once.** A slot (thread, last message time, 1 or 2) is claimed by a unique key before anything happens, and marked
+  `sending` only if no new message arrived. A crash or a failed send is never retried.
+- **Records.** `wa_follow_ups` (status, reason code, topic; text cleared after 2 days), `wa_link_codes`, `wa_shown_products`.
+  Event `whatsapp_follow_up`. A reply to a follow-up reaches the assistant with the follow-up as context.
+- **Limits.** The month count covers assistant replies and follow-ups, not opt-out confirmations, staff buttons or location
+  replies, and reads `whatsapp_ai_replies`, so an assistant log retention under 31 days makes it count low. The admin has no
+  screen with reply texts, so follow-ups have none either. A link without a code (a template's own button) is not known to
+  have been opened. A sentence with a missed space ("ok.please") is refused as an address.
+
+Tests: `apps/api/test/whatsapp-follow-ups.test.ts`, `generated-text.test.ts`, `packages/shared/test/wa-follow-up.test.ts`,
+`apps/web/test/wa-link-open.test.ts` (fakes only, injected clock).

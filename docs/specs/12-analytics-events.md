@@ -923,3 +923,12 @@ Clicks in the screen carry `data-track="admin_campaign_…"` (open, new, create,
 ## Mechanic Network pop-ups (2026-12-26)
 
 `mechanic_nudge_shown {kind: mechanic_form | visitor_join}`, `mechanic_nudge_choice {kind, choice: open | later | close}` (web). Server `ustaad_joined` gains `source: approval | sheet_action | sheet_time | page`. No ids of people, no text.
+
+## WhatsApp follow-ups and link opens (2026-12-27, spec 18 "Follow-ups")
+
+- `whatsapp_follow_up` (server): `{ outcome: sent|skipped|failed, number: 1|2, topic: join_link|join_account|join_form|part|null,
+reason: code|null }`. No number, no text, no user id.
+- **Link opens** are not an analytics event: `wa_link_codes.first_opened_at` and `landing_path` (pathname only), tied to the
+  number we sent the link to. Recorded by the browser after load, only after "Allow analytics" (held in memory until the
+  visitor answers, dropped on "Essential only"); no visitor id is sent. Without consent the person counts as not opened, so
+  the follow-up words never say whether they opened anything.

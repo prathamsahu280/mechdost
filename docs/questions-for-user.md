@@ -2764,3 +2764,16 @@ One message to many people in hourly batches: Admin → Notifications → Campai
 ### Q-VISIT-2 (2026-12-26, answered the same day: yes): may an approved mechanic read the network before joining?
 
 Founder: "Yeah seems okay". The privacy page now says that approved mechanics can read posts before they join; `ustaad.general.visitor_read` is switched on after that text is live.
+
+## WhatsApp follow-ups (2026-12-27)
+
+- **Q-FU-1 (default: with consent only).** A link from our WhatsApp is noted as opened only after "Allow analytics". Somebody
+  who does not answer the banner is reminded of the link although they opened it. The other way: note the open for everybody,
+  as needed for the service, and say so on the privacy page.
+- **Q-FU-2 (default: yes).** Somebody who applied as a mechanic gets no follow-up at all, also not about a part.
+- **Q-FU-3 (P1: before switching on).** Add this line to the privacy page? EN: "If you write to us on WhatsApp, we may send
+  you up to two follow-up messages within 24 hours. Links in our messages carry a random code; with “Allow analytics” we note
+  that the link was opened, so that we do not repeat what you have already seen. Send STOP to end offers." HI: "अगर आप हमें
+  WhatsApp पर लिखते हैं, तो हम 24 घंटों के अंदर आपको ज़्यादा से ज़्यादा दो और संदेश भेज सकते हैं। हमारे संदेशों के लिंक में एक
+  बेतरतीब कोड होता है; “Analytics की अनुमति” देने पर हम दर्ज करते हैं कि लिंक खोला गया, ताकि आपको वही बात दोबारा न कहें। ऑफ़र
+  बंद करने के लिए STOP भेजें।"

@@ -1,3 +1,11 @@
+## 2026-12-27 - feat/wa-follow-ups (builder; not pushed; migration 0187, not applied)
+
+Follow-ups inside WhatsApp's free 24 hours, on top of feat/wa-voice-notes (spec 18 "Follow-ups"). `whatsapp.follow_ups` off.
+
+- **Before deploy:** apply 0187 (the schema gate stops API and worker without it). Its journal entry will need merging with 0184 to 0186.
+- **Before switching on:** Q-FU-3 (privacy line), a real model reply on the test number, the pictures on a phone.
+- **Not run:** full suites, full lint, build, browser, real Meta or model calls, concurrency on real Postgres.
+
 ## 2026-12-26 - feat/mechanic-form-push (builder; not pushed; no migration)
 
 Invited mechanics (spec 23 § 4a-quater to sexies, spec 10 "Mechanic form reminder"): approval with the form consent makes the person a member; earlier approved get a one-screen join; a read-only view for approved non-members (**switch off**, privacy notice, Q-VISIT-2); "one step left" pop-up; one WhatsApp reminder (**switch off**). Checked: touched test files, shared suite, tsc, eslint on changed files, JS gate (`/` 178.2 KB), 24 browser runs of the new screens, UI audit rows for the form, join and entry card. Open: whole `pnpm check`, Hindi crawl, audit rows for the new screens in the model.
