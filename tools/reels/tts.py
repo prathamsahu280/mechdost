@@ -17,4 +17,6 @@ if sys.argv[1]=='check': print('key saved' if key() else '')
 elif sys.argv[1]=='say': say(sys.argv[2],sys.argv[3],float(sys.argv[4]),sys.argv[5])
 else:
     L=json.load(open(f'{HERE}/{sys.argv[2]}/script.json'))
-    for x in L['lines']: say(f"{HERE}/{sys.argv[2]}/{x['id']}.mp3",L['voices'][x['who']],x.get('pace',1.0),x['text'])
+    for x in L['lines']:
+        if os.path.exists(f"{HERE}/{sys.argv[2]}/{x['id']}.mp3"): print(x['id'],'already made (delete the file for a new one)');continue
+        say(f"{HERE}/{sys.argv[2]}/{x['id']}.mp3",L['voices'][x['who']],x.get('pace',1.0),x['text'])

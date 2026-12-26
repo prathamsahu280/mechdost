@@ -14,7 +14,7 @@ Checked on the live site and `rules-in-force.md` on 2026-12-24.
 - **Cash on delivery** is never promised: approved customers and verified mechanics only.
 - **No returns or exchanges**; faulty, damaged or wrong parts go through support.
 - **Coins** are never called a wallet or cash. The coupon FIRSTORDER is paused, so no post mentions it.
-- **Prices** stay out of images: they change and old posts stay up.
+- **Prices** stay out of images: they change and old posts stay up. Exception for Reels (owner, 2026-12-26): a real screen of mechdost.com may show its price. Record it again when the price changes, and do not post it after an offer on the screen has ended.
 - **Name:** "Mechanic Network" in English, "उस्ताद अड्डा" in Hindi.
 - **People:** a mechanic's or shop's name, face or video only with written consent.
 - The support WhatsApp number runs the assistant on the Cloud API: link to it with `wa.me`; do not connect it inside Instagram or Business Suite without checking first.
@@ -32,7 +32,7 @@ Checked on the live site and `rules-in-force.md` on 2026-12-24.
 
 - **Instagram (2026-12-02):** AI content that could pass for a real photo needs the AI label; without it the post is not recommended to new people. The label itself does not cut reach. Drawings and cartoons are exempt ([TechCrunch](https://techcrunch.com/2026/12/02/instagram-cracks-down-on-undisclosed-realistic-ai-generated-content/)).
 - **ASCI guidelines of 2026-09-17**, in force three months after publication, so treat them as in force. Banned even with a label: fake testimonials or endorsements, exaggerated results, places that do not exist shown as real. Label needed: AI people, invented situations that affect how the product is understood ([Lex Orbis summary](https://conventuslaw.com/report/india-analysing-ascis-guidelines-on-labelling-synthetically-generated-content-in-advertising/); the ASCI text itself was not read, and label size and placement are not known).
-- **Our rule:** AI makes drawings only, in brand colours and without text; words are added in Canva. Products use real photos, people are real.
+- **Our rule:** AI makes drawings only, in brand colours and without text; words are added in Canva. Products use real photos, people are real. Changed for Reels (owner, 2026-12-26): realistic AI scenes and talking animals are fine with the AI label on; never a made-up customer, review or product photo. Voices: Sarvam text to speech. Music: Mixkit or FreePD, licence kept with the file.
 - Paid or gifted creator posts carry an upfront label (`promotions-referrals.md`, ASCI).
 
 ## Tools (free plans)

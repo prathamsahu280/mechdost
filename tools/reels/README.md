@@ -28,7 +28,8 @@ Pictures, clips, music and finished videos stay outside git, in `~/Downloads/mec
 | Cover, sound and picture checks                | `bash check.sh <ad> <final name> <L> <scratch folder>`              |
 
 `hf.py` asks for the price before every paid request and stops at `CAP`, the owner's total limit (`spend.json` in the
-media folder is the ledger).
+media folder is the ledger). A picture or clip that exists is not paid for again unless you pass `--again`. Sarvam has no
+limit here: it costs about ₹3 per 1,000 characters from the account's own credit.
 
 If a download is cut off, `python3 hf.py fetch <name> <request id>` gets a paid result again without paying twice. For
 talking Reels, `python3 mouth.py <ad>` shows when the mouth speaks; put those seconds in `fit` in `config.js`.

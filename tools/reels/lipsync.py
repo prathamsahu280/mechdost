@@ -14,8 +14,12 @@ MODEL = 'alibaba/happy-wan/reference-to-video'
 ad = sys.argv[1]
 script = json.load(open(f'{W}/{ad}/script.json'))
 jobs = []
+# a line with a clip is skipped; naming its id pays for a new clip
 for x in script['lines']:
     if sys.argv[2:] and x['id'] not in sys.argv[2:]:
+        continue
+    if not sys.argv[2:] and os.path.exists(f"{W}/{ad}/talk-{x['id']}.mp4"):
+        print(x['id'], 'already made')
         continue
     mp3 = f"{W}/{ad}/{x['id']}.mp3"
     probe = ['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', mp3]
@@ -37,7 +41,7 @@ for x in script['lines']:
         'aspect_ratio': '9:16',
     }
     log = open(f"{W}/{ad}/talk-{x['id']}.log", 'w')
-    cmd = [*HF, 'run', f"{ad}/talk-{x['id']}", MODEL, json.dumps(body), '--max', '0.60']
+    cmd = [*HF, 'run', f"{ad}/talk-{x['id']}", MODEL, json.dumps(body), '--max', '0.60', *(['--again'] if sys.argv[2:] else [])]
     jobs.append((x['id'], body['duration'], subprocess.Popen(cmd, stdout=log, stderr=log)))
 for i, length, job in jobs:
     print(i, f'{length} s', 'done' if job.wait() == 0 else 'FAILED')
