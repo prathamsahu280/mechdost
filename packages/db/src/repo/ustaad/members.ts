@@ -7,6 +7,7 @@
  * (SR-34).
  */
 import { queueMechanicWelcome } from '../account-welcome';
+import type { UstaadJoinSource } from '@mechdost/shared/ustaad/approval-join';
 import { randomInt } from 'node:crypto';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import {
@@ -190,6 +191,13 @@ async function statusBeforeLeaving(
 
 export interface JoinContext {
   via: 'ustaad' | 'partners_apply';
+  /** What brought the person in (analytics only, spec 12). */
+  source?: UstaadJoinSource;
+  /**
+   * Approval (founder 2026-12-26): the consent was given and recorded with the application, so no row is written here,
+   * and the approval chooses between its own message and the welcome.
+   */
+  fromApplicationApproval?: boolean;
 }
 
 /**
@@ -203,7 +211,20 @@ export async function joinUstaad(
   input: Join,
   ctx: JoinContext,
 ): Promise<MemberView> {
-  const s = await readUstaadSettingValues(db, [
+  return db.transaction((tx) => createUstaadMembership(tx, actor, input, ctx));
+}
+
+/**
+ * The join itself, inside the caller's transaction: `joinUstaad` and the approval of a mechanic application share it
+ * (every guard, event, counter, the role grant and the welcome). The caller's transaction rolls it all back together.
+ */
+export async function createUstaadMembership(
+  tx: Tx,
+  actor: { userId: string },
+  input: Join,
+  ctx: JoinContext,
+): Promise<MemberView> {
+  const s = await readUstaadSettingValues(tx, [
     'ustaad.general.join_mode',
     'ustaad.verify.owner_enabled',
     'ustaad.verify.vouch_enabled',
@@ -222,129 +243,136 @@ export async function joinUstaad(
   // `fromApplication` counts only when the invite row matches this user's verified phone (a code alone proves nothing;
   // review 2026-11-26). `invite_only` lets in only such invites.
   const invite = input.fromApplication
-    ? await ustaadInviteFor(db, actor.userId, input.fromApplication)
+    ? await ustaadInviteFor(tx, actor.userId, input.fromApplication)
     : null;
   if (s['ustaad.general.join_mode'] === 'invite_only' && !invite)
     throw new ValidationError('Joining is by invite right now', 'USTAAD_JOIN_CLOSED');
-  await assertUstaadNameAllowed(db, input.displayName, { userId: actor.userId });
+  await assertUstaadNameAllowed(tx, input.displayName, { userId: actor.userId });
 
-  return db.transaction(async (tx) => {
-    const cityId = await ustaadRegionFor(tx, { pincode: input.pincode });
-    if (!cityId) throw new ValidationError('Mechanic Network is opening in your city soon', 'USTAAD_REGION');
-    const existing = await memberRowOfUser(tx, actor.userId);
-    if (existing?.status === 'banned')
-      throw new ForbiddenError('This account cannot use the network', 'USTAAD_BANNED');
-    if (existing && existing.status !== 'left')
-      throw new ConflictError('You are already a member', 'USTAAD_ALREADY_MEMBER');
+  const cityId = await ustaadRegionFor(tx, { pincode: input.pincode });
+  if (!cityId) throw new ValidationError('Mechanic Network is opening in your city soon', 'USTAAD_REGION');
+  const existing = await memberRowOfUser(tx, actor.userId);
+  if (existing?.status === 'banned')
+    throw new ForbiddenError('This account cannot use the network', 'USTAAD_BANNED');
+  if (existing && existing.status !== 'left')
+    throw new ConflictError('You are already a member', 'USTAAD_ALREADY_MEMBER');
 
-    const verificationState = input.verifyMethods.length > 0 ? 'pending_verification' : 'unverified';
-    const profile = {
-      displayName: input.displayName,
-      cityId,
-      areaLabel: input.areaLabel,
-      pincode: input.pincode,
-      workPlace: input.workPlace,
-      garageName: input.garageName ?? null,
-      showGarage: input.showGarage,
-      yearsClaimed: input.yearsClaimed,
-      ...(invite ? { sourceApplicationId: invite.applicationId } : {}),
-    };
-    let row: MemberRow | undefined;
-    if (existing) {
-      // Rejoin: same row, same handle, same earned track and level; profile refreshed. A moderation standing never
-      // resets by leaving (security review 2026-11-26): the status before leaving comes back (a restricted member stays
-      // restricted), `restricted_mode`, `perks_frozen_until` and `banned_until` are not touched, and a verified or
-      // revoked verification state is kept.
-      const standing = await statusBeforeLeaving(tx, existing.id);
-      const keepVerification =
-        existing.verificationState === 'verified' || existing.verificationState === 'revoked';
+  const verificationState = input.verifyMethods.length > 0 ? 'pending_verification' : 'unverified';
+  const profile = {
+    displayName: input.displayName,
+    cityId,
+    areaLabel: input.areaLabel,
+    pincode: input.pincode,
+    workPlace: input.workPlace,
+    garageName: input.garageName ?? null,
+    showGarage: input.showGarage,
+    yearsClaimed: input.yearsClaimed,
+    ...(invite ? { sourceApplicationId: invite.applicationId } : {}),
+  };
+  let row: MemberRow | undefined;
+  if (existing) {
+    // Rejoin: same row, same handle, same earned track and level; profile refreshed. A moderation standing never
+    // resets by leaving (security review 2026-11-26): the status before leaving comes back (a restricted member stays
+    // restricted), `restricted_mode`, `perks_frozen_until` and `banned_until` are not touched, and a verified or
+    // revoked verification state is kept.
+    const standing = await statusBeforeLeaving(tx, existing.id);
+    const keepVerification =
+      existing.verificationState === 'verified' || existing.verificationState === 'revoked';
+    [row] = await tx
+      .update(ustaadMembers)
+      .set({
+        ...profile,
+        status: standing.status,
+        restrictedUntil: standing.restrictedUntil,
+        leftAt: null,
+        verificationState: keepVerification ? existing.verificationState : verificationState,
+        lastActiveAt: new Date(),
+      })
+      .where(
+        and(
+          eq(ustaadMembers.id, existing.id),
+          eq(ustaadMembers.status, 'left'),
+          eq(ustaadMembers.version, existing.version),
+        ),
+      )
+      .returning();
+    if (!row) throw new ConflictError('Your membership changed meanwhile; try again', 'STALE_MEMBER');
+    await tx.delete(ustaadMemberSpecialities).where(eq(ustaadMemberSpecialities.memberId, row.id));
+  } else {
+    for (let attempt = 0; attempt < 5 && !row; attempt += 1) {
       [row] = await tx
-        .update(ustaadMembers)
-        .set({
+        .insert(ustaadMembers)
+        .values({
           ...profile,
-          status: standing.status,
-          restrictedUntil: standing.restrictedUntil,
-          leftAt: null,
-          verificationState: keepVerification ? existing.verificationState : verificationState,
+          userId: actor.userId,
+          handle: handleCandidate(input.displayName),
+          track: input.track,
+          level: startLevel(input.track),
+          verificationState,
+          dmMode: s['ustaad.dm.default_mode'] as MemberRow['dmMode'],
+          lang: s['ustaad.general.default_lang'] as MemberRow['lang'],
+          // The start only (a rejoin above keeps the row's own value): the member changes it on the Learn page.
+          dataSaver: s['ustaad.media.data_saver_default'] === true,
+          createdBy: actor.userId,
           lastActiveAt: new Date(),
         })
-        .where(
-          and(
-            eq(ustaadMembers.id, existing.id),
-            eq(ustaadMembers.status, 'left'),
-            eq(ustaadMembers.version, existing.version),
-          ),
-        )
+        // Either the handle is taken (try another) or this account joined at the same moment (another tab, or staff
+        // approving while the person joins).
+        .onConflictDoNothing()
         .returning();
-      if (!row) throw new ConflictError('Your membership changed meanwhile; try again', 'STALE_MEMBER');
-      await tx.delete(ustaadMemberSpecialities).where(eq(ustaadMemberSpecialities.memberId, row.id));
-    } else {
-      for (let attempt = 0; attempt < 5 && !row; attempt += 1) {
-        [row] = await tx
-          .insert(ustaadMembers)
-          .values({
-            ...profile,
-            userId: actor.userId,
-            handle: handleCandidate(input.displayName),
-            track: input.track,
-            level: startLevel(input.track),
-            verificationState,
-            dmMode: s['ustaad.dm.default_mode'] as MemberRow['dmMode'],
-            lang: s['ustaad.general.default_lang'] as MemberRow['lang'],
-            // The start only (a rejoin above keeps the row's own value): the member changes it on the Learn page.
-            dataSaver: s['ustaad.media.data_saver_default'] === true,
-            createdBy: actor.userId,
-            lastActiveAt: new Date(),
-          })
-          .onConflictDoNothing({ target: ustaadMembers.handle })
-          .returning();
-      }
-      if (!row) throw new ConflictError('Could not pick a handle; try again', 'RETRY');
+      if (!row && (await memberRowOfUser(tx, actor.userId)))
+        throw new ConflictError('You are already a member', 'USTAAD_ALREADY_MEMBER');
     }
-    const member = row;
+    if (!row) throw new ConflictError('Could not pick a handle; try again', 'RETRY');
+  }
+  const member = row;
+  await tx
+    .insert(ustaadMemberSpecialities)
+    .values([...new Set(input.specialities)].map((code) => ({ memberId: member.id, code })));
+  await tx.insert(ustaadMemberCounters).values({ memberId: member.id }).onConflictDoNothing();
+  await tx.insert(ustaadMemberOnboarding).values({ memberId: member.id }).onConflictDoNothing();
+  if (!ctx.fromApplicationApproval) await writeConsents(tx, actor.userId, input.consents, 'ustaad_join');
+  // No automatic request for a verified member, nor for a revoked one (staff decide what happens next).
+  if (
+    input.verifyMethods.length > 0 &&
+    member.verificationState !== 'verified' &&
+    member.verificationState !== 'revoked'
+  ) {
     await tx
-      .insert(ustaadMemberSpecialities)
-      .values([...new Set(input.specialities)].map((code) => ({ memberId: member.id, code })));
-    await tx.insert(ustaadMemberCounters).values({ memberId: member.id }).onConflictDoNothing();
-    await tx.insert(ustaadMemberOnboarding).values({ memberId: member.id }).onConflictDoNothing();
-    await writeConsents(tx, actor.userId, input.consents, 'ustaad_join');
-    // No automatic request for a verified member, nor for a revoked one (staff decide what happens next).
-    if (
-      input.verifyMethods.length > 0 &&
-      member.verificationState !== 'verified' &&
-      member.verificationState !== 'revoked'
-    ) {
-      await tx
-        .insert(ustaadVerifications)
-        .values({ memberId: member.id, proofKinds: [...new Set(input.verifyMethods)] })
-        .onConflictDoNothing();
-    }
-    if (invite) await markUstaadInviteJoined(tx, invite, member.id);
-    await grantMechanic(tx, actor.userId);
-    // The mechanic welcome on WhatsApp: once ever, for a NEW member only (never a re-join); gated and swallowed inside.
-    if (!existing) await queueMechanicWelcome(tx, actor.userId);
-    await recordUstaadEvent(
-      tx,
-      {
-        entityType: 'member',
-        entityId: member.id,
-        kind: existing ? 'rejoined' : 'joined',
-        fromStatus: existing ? 'left' : null,
-        toStatus: member.status,
-        actorId: actor.userId,
-        actorRole: 'member',
-        cityId,
-        props: { via: ctx.via, track: member.track },
-      },
-      {
-        name: 'ustaad_joined',
+      .insert(ustaadVerifications)
+      .values({ memberId: member.id, proofKinds: [...new Set(input.verifyMethods)] })
+      .onConflictDoNothing();
+  }
+  if (invite) await markUstaadInviteJoined(tx, invite, member.id);
+  await grantMechanic(tx, actor.userId);
+  // The mechanic welcome on WhatsApp: once ever, for a NEW member only (never a re-join); gated and swallowed inside.
+  if (!existing && !ctx.fromApplicationApproval) await queueMechanicWelcome(tx, actor.userId);
+  await recordUstaadEvent(
+    tx,
+    {
+      entityType: 'member',
+      entityId: member.id,
+      kind: existing ? 'rejoined' : 'joined',
+      fromStatus: existing ? 'left' : null,
+      toStatus: member.status,
+      actorId: actor.userId,
+      actorRole: 'member',
+      cityId,
+      props: { via: ctx.via, track: member.track, source: ctx.source ?? 'page' },
+    },
+    {
+      name: 'ustaad_joined',
+      memberId: member.id,
+      userId: actor.userId,
+      props: {
         memberId: member.id,
-        userId: actor.userId,
-        props: { memberId: member.id, track: member.track as 'apprentice' | 'ustaad', via: ctx.via },
+        track: member.track as 'apprentice' | 'ustaad',
+        via: ctx.via,
+        source: ctx.source ?? 'page',
       },
-    );
-    return viewOf(tx, member);
-  });
+    },
+  );
+  return viewOf(tx, member);
 }
 
 /** Leave the network: the MechDost account stays; the profile is hidden; the handle stays reserved. */

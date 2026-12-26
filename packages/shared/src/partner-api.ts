@@ -6,6 +6,7 @@
  * Loaded only by dynamically imported API screens, never by demo pages (JS budget, spec 16).
  */
 import { z } from 'zod';
+import { APPROVAL_JOIN_BLOCKS } from './ustaad/approval-join';
 import { WORKSHOP_APPLICANT_ROLES, WORKSHOP_APPLICATION_VEHICLES } from './partner-codes';
 import { APPLICATION_STATES, INVITE_STATES, PRICE_REQUEST_STATES } from './state';
 
@@ -89,6 +90,14 @@ export const ApplicationDetail = z.object({
       }),
     )
     .default([]),
+  /** An approved mechanic: did the approval make the person a member (2026-12-26); absent from an older API. */
+  membership: z
+    .union([
+      z.object({ created: z.literal(true) }),
+      z.object({ created: z.literal(false), reason: z.enum(APPROVAL_JOIN_BLOCKS) }),
+    ])
+    .nullable()
+    .default(null),
   /** Mechanic applications: the typed answers (null on other kinds and on older free-text applications). */
   mechanic: z
     .object({

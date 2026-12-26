@@ -45,6 +45,7 @@ import {
   WorkshopApplicationSchema,
 } from '@mechdost/shared/partners';
 import { APPLICATION_STATES, PRICE_REQUEST_STATES } from '@mechdost/shared/state';
+import { APPROVAL_JOIN_BLOCKS } from '@mechdost/shared/ustaad/approval-join';
 import type { SessionCache } from '../auth/session-cache';
 import { ApiError } from '../errors';
 import { log, safeError } from '../logger';
@@ -391,18 +392,35 @@ export function partnerAdminRoutes(deps: AppDeps, cache: SessionCache) {
         params: z.object({ code: Code }),
         ...body(z.object({ version: VersionInt, note: z.string().trim().max(300).optional() }).strict()),
       },
-      responses: { 200: json(z.object({ status: z.string() }), 'Approved'), ...conflict, ...errorResponses },
+      responses: {
+        200: json(
+          z.object({
+            status: z.string(),
+            membership: z.union([
+              z.object({ created: z.literal(true) }),
+              z.object({ created: z.literal(false), reason: z.enum(APPROVAL_JOIN_BLOCKS) }),
+            ]),
+          }),
+          'Approved',
+        ),
+        ...conflict,
+        ...errorResponses,
+      },
     }),
     async (c) => {
       const b = c.req.valid('json');
-      await approveMechanicApplication(deps.db, {
+      const r = await approveMechanicApplication(deps.db, {
         scope: scope(c, 'partners:approve'),
         code: c.req.valid('param').code,
         expectedVersion: b.version,
         staffUserId: c.get('auth').user.id,
         note: b.note ?? null,
       });
-      return c.json({ status: 'approved' }, 200);
+      // The new `mechanic` grant applies on this instance at once (the member guard reads the row anyway).
+      if (r.applicantUserId) cache.invalidateUser(r.applicantUserId);
+      if (!r.membership.created && r.membership.reason === 'unexpected')
+        log('error', 'approval_join_failed', { code: c.req.valid('param').code });
+      return c.json({ status: 'approved', membership: r.membership }, 200);
     },
   );
 

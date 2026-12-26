@@ -443,6 +443,7 @@ export function appsCardsMocks(c: AuditCase): Mock[] {
               : null,
           applicantRole: kind === 'garage' ? 'owner' : null,
           vehicleTypes: kind === 'garage' ? ['2W', 'EV'] : null,
+          membership: null,
           servicePincodes:
             kind === 'garage'
               ? [

@@ -16,6 +16,7 @@ import { localePath } from '@/lib/locale-path';
 import { StaffResignInCard } from '@/components/auth/staff-resign-in-card';
 import { UstaadNotEligible } from '../not-eligible';
 import { Choice, Group } from './choice';
+import { OneScreenJoin, type JoinFacts } from './one-screen-join';
 import {
   emptyJoinDraft,
   JOIN_STEPS,
@@ -135,6 +136,9 @@ export function UstaadJoinFlow({
   // Bug 2026-12-08: an existing member was walked through all five steps, then told "already joined" with nowhere to
   // go. The membership check answers first (the steps wait for it); a member goes straight to the network home.
   const [checked, setChecked] = useState(false);
+  const [facts, setFacts] = useState<JoinFacts | null>(null);
+  // The steps wait until we know whether one screen is enough, so five steps never flash first.
+  const [asked, setAsked] = useState(false);
   // Joined meanwhile in another tab or device (the submit is refused): say so and offer the network home.
   const [alreadyMember, setAlreadyMember] = useState(false);
   const router = useRouter();
@@ -179,7 +183,14 @@ export function UstaadJoinFlow({
       async ([{ myMechanicApplication }, { cityPincodes }]) => {
         const mine = await myMechanicApplication(locale);
         const a = mine.ok ? mine.data.application : null;
-        if (!run.live || a?.status !== 'approved' || !a.specialities) return;
+        if (!run.live) return;
+        setAsked(true);
+        // Everything is known: one screen instead of five steps (founder 2026-12-26).
+        if (a?.join) {
+          setFacts(a.join);
+          return;
+        }
+        if (a?.status !== 'approved' || !a.specialities) return;
         const pin = a.pincode ?? '';
         const list = await cityPincodes('RPR', locale);
         const area = (list.ok ? list.data.find((p) => p.pincode === pin)?.area : null) ?? '';
@@ -234,7 +245,7 @@ export function UstaadJoinFlow({
     );
   }
 
-  if (!checked)
+  if (!checked || !asked)
     return (
       <div role="status">
         <span className="sr-only">{tShell('loading')}</span>
@@ -275,6 +286,22 @@ export function UstaadJoinFlow({
         >
           {t('doneCta')}
         </Link>
+      </div>
+    );
+
+  if (facts)
+    return (
+      <div className="grid gap-4">
+        <h2 className="font-heading text-2xl font-extrabold text-ink">{t('oneTitle')}</h2>
+        <p className="text-base text-ink-muted">{t('oneLead')}</p>
+        <OneScreenJoin
+          facts={facts}
+          source="page"
+          onJoined={() => {
+            setFacts(null);
+            setDone(true);
+          }}
+        />
       </div>
     );
 

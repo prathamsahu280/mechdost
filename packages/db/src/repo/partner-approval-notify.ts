@@ -28,7 +28,8 @@ import { queueWhatsApp } from './whatsapp-send';
 export async function notifyApplicationDecided(
   tx: Tx,
   input: { applicationId: string; decision: 'approved' | 'rejected'; reasonCode?: string | null },
-): Promise<void> {
+): Promise<{ whatsapp: boolean }> {
+  const none = { whatsapp: false };
   const [app] = await tx
     .select({
       kind: partnerApplications.kind,
@@ -43,7 +44,7 @@ export async function notifyApplicationDecided(
     .from(partnerApplications)
     .where(eq(partnerApplications.id, input.applicationId))
     .limit(1);
-  if (!app || app.kind === 'delivery_agent') return;
+  if (!app || app.kind === 'delivery_agent') return none;
 
   const accountId = app.applicantUserId ?? app.ownerUserId;
   const [account] = await tx
@@ -76,7 +77,7 @@ export async function notifyApplicationDecided(
     locale,
   });
 
-  if (!isApprovalKind(app.kind)) return;
+  if (!isApprovalKind(app.kind)) return none;
   const phone = holder?.phoneVerifiedAt && holder.phone ? holder.phone : app.phone;
   if (input.decision === 'rejected') {
     const kind = app.kind;
@@ -106,9 +107,9 @@ export async function notifyApplicationDecided(
         }),
         linkParams: { kindCode: kind },
       });
-    return;
+    return none;
   }
-  await queueWhatsApp(tx, {
+  const whatsapp = await queueWhatsApp(tx, {
     event: 'partner.application_approved',
     dedupeKey: `partner_application_approved:${input.applicationId}:whatsapp`,
     to: { userId: holder?.id ?? null, phone, locale },
@@ -123,4 +124,5 @@ export async function notifyApplicationDecided(
       params: (l) => ({ kind: kindWord(l, app.kind), applicationCode: app.code }),
       linkParams: { kindCode: app.kind },
     });
+  return { whatsapp };
 }

@@ -23,10 +23,22 @@ export interface MechanicDraft {
   servicePincodes: string[];
   note: string;
   consent: boolean;
+  /** What membership needs (founder 2026-12-26): asked here, so that approval makes the person a member. */
+  track: MechanicApplication['track'] | null;
+  workPlace: MechanicApplication['workPlace'] | null;
+  profileConsent: boolean;
 }
 
 export type MechanicField =
-  'name' | 'pincode' | 'specialities' | 'yearsClaimed' | 'serviceRadiusKm' | 'consent';
+  | 'name'
+  | 'track'
+  | 'pincode'
+  | 'specialities'
+  | 'yearsClaimed'
+  | 'workPlace'
+  | 'serviceRadiusKm'
+  | 'consent'
+  | 'profileConsent';
 export type MechanicErrorKey =
   | 'errName'
   | 'errPincode'
@@ -35,7 +47,10 @@ export type MechanicErrorKey =
   | 'mechErrSkillsMax'
   | 'mechErrYears'
   | 'mechErrRadius'
-  | 'errConsent';
+  | 'errConsent'
+  | 'mechErrTrack'
+  | 'mechErrWorkPlace'
+  | 'mechErrProfileConsent';
 
 export const MECHANIC_RADII = MECHANIC_SERVICE_RADII_KM;
 export const MECHANIC_YEARS = Array.from({ length: 61 }, (_, i) => i);
@@ -50,6 +65,9 @@ export function emptyMechanicDraft(): MechanicDraft {
     servicePincodes: [],
     note: '',
     consent: false,
+    track: null,
+    workPlace: null,
+    profileConsent: false,
   };
 }
 
@@ -57,6 +75,7 @@ export function emptyMechanicDraft(): MechanicDraft {
 export function mechanicErrors(d: MechanicDraft): Partial<Record<MechanicField, MechanicErrorKey>> {
   const e: Partial<Record<MechanicField, MechanicErrorKey>> = {};
   if (d.name.trim().length < 2) e.name = 'errName';
+  if (!d.track) e.track = 'mechErrTrack';
   if (!/^[1-9]\d{5}$/.test(d.pincode)) e.pincode = 'errPincode';
   else if (!isChhattisgarhPin(d.pincode)) e.pincode = 'mechErrPincodeOutside';
   const has = (codes: readonly UstaadSpecialityCode[]) => codes.some((c) => d.specialities.includes(c));
@@ -65,8 +84,10 @@ export function mechanicErrors(d: MechanicDraft): Partial<Record<MechanicField, 
   const years = Number(d.yearsClaimed);
   if (d.yearsClaimed.trim() === '' || !Number.isInteger(years) || years < 0 || years > 60)
     e.yearsClaimed = 'mechErrYears';
+  if (!d.workPlace) e.workPlace = 'mechErrWorkPlace';
   if (d.serviceRadiusKm === null) e.serviceRadiusKm = 'mechErrRadius';
   if (!d.consent) e.consent = 'errConsent';
+  if (!d.profileConsent) e.profileConsent = 'mechErrProfileConsent';
   return e;
 }
 
@@ -81,6 +102,9 @@ export function mechanicBody(d: MechanicDraft): MechanicApplication {
     serviceRadiusKm: d.serviceRadiusKm ?? MECHANIC_SERVICE_RADII_KM[0],
     ...(d.servicePincodes.length > 0 ? { servicePincodes: d.servicePincodes } : {}),
     ...(note ? { note } : {}),
+    ...(d.track ? { track: d.track } : {}),
+    ...(d.workPlace ? { workPlace: d.workPlace } : {}),
+    ...(d.profileConsent ? { profileConsent: true as const } : {}),
   };
 }
 

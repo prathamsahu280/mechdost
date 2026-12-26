@@ -166,7 +166,10 @@ export function ustaadMemberRoutes(deps: AppDeps, sessions: SessionCache) {
         throw new ApiError(403, 'USTAAD_NOT_ELIGIBLE', 'The Mechanic Network is for approved mechanics');
       const b = c.req.valid('json');
       await human(c, b.turnstileToken);
-      const member = await joinUstaad(deps.db, { userId: auth.user.id }, b, { via: b.via ?? 'ustaad' });
+      const member = await joinUstaad(deps.db, { userId: auth.user.id }, b, {
+        via: b.via ?? 'ustaad',
+        source: b.source ?? 'page',
+      });
       // The new grant applies on this instance now; elsewhere the member guard reads the row (never the cache).
       sessions.invalidateUser(auth.user.id);
       return c.json(member, 201);

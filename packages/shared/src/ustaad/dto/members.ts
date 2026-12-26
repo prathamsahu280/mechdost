@@ -57,6 +57,8 @@ export const JoinDto = z
     turnstileToken: z.string().min(10).max(4096).optional(),
     /** Which entry point the join came from (analytics only): `/ustaad/join` or `/partners/apply/mechanic`. */
     via: z.enum(['ustaad', 'partners_apply']).optional(),
+    /** What brought the person to join (analytics only, spec 12). */
+    source: z.enum(['sheet_action', 'sheet_time', 'page']).optional(),
   })
   .strict();
 export type Join = z.infer<typeof JoinDto>;
