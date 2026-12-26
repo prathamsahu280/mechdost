@@ -704,7 +704,10 @@ describe('The interim filter bar stands only over a list (founder 2026-12-25)', 
     for (const place of ['queue', 'holds', 'members', 'verify', 'analytics', 'settings'])
       expect(hasListToFilter('ustaad', place), place).toBe(false);
   });
-  it.each(LISTS)('%s has a list', (section) => {
+  it('the home layout without tabs is its form, never cut after eight rows', () => {
+    expect(hasListToFilter('layout', null)).toBe(false);
+  });
+  it.each(LISTS.filter((section) => section !== 'layout'))('%s has a list', (section) => {
     expect(hasListToFilter(section, null)).toBe(true);
   });
   it.each([

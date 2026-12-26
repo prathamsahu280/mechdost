@@ -90,7 +90,7 @@ export function hasOwnListFilters(section: string, signedIn: boolean, part: stri
  * Network's settings said "Show all (16)", and a meter the search jumped to was not on the page). `true` = the whole
  * screen, otherwise its parts.
  */
-const NO_LIST: Readonly<Partial<Record<string, true | readonly string[]>>> = {
+const NO_LIST: Readonly<Partial<Record<string, true | readonly (string | null)[]>>> = {
   analytics: true,
   usage: true,
   ai_cost: true,
@@ -99,7 +99,8 @@ const NO_LIST: Readonly<Partial<Record<string, true | readonly string[]>>> = {
   settings: true,
   // Its own form asks the server (who, what, when, which record): a second box over the loaded rows found less than it says.
   audit: true,
-  layout: ['home'],
+  // Without tabs (the demo store) the screen is the home form itself.
+  layout: ['home', null],
   content: ['policies'],
   partners: ['agreement'],
   roadside: ['settings'],
@@ -112,5 +113,5 @@ const NETWORK_LISTS: readonly (string | null)[] = ['names', 'audit'];
 export function hasListToFilter(section: string, part: string | null): boolean {
   if (section === 'ustaad') return NETWORK_LISTS.includes(part);
   const none = NO_LIST[section];
-  return none === undefined || (none !== true && (part === null || !none.includes(part)));
+  return none === undefined || (none !== true && !none.includes(part));
 }

@@ -100,6 +100,8 @@ const PLAIN_ANCHOR_FILES: Record<string, string> = {
   'components/catalogue/shop-browser.tsx': 'category chip: onClick prevents default and filters client-side',
   'components/portal/shop-empty.tsx': 'in-page `#id` anchor on the same screen (portal paths use LocalLink)',
   'components/portal/admin-errors-api.tsx': 'Sentry issue link (external)',
+  'components/portal/admin-settings-workbench.tsx':
+    'the Settings categories and the way back: onClick prevents default and changes the address in place; a new tab still opens the link',
   'components/assistant/assistant-panel.tsx': 'the `external` branch of the assistant action',
 };
 
