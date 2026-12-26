@@ -221,5 +221,11 @@ export async function mechanicFormVerdict(
   if (!campaignWindowOpen(now, HOURS)) return { kind: 'later' };
   if (!found?.userId || !(await mechanicFormPerson(tx, found.userId)))
     return { kind: 'skip', code: 'reminder_not_needed' };
+  const [followedUp] = rowsOf(
+    await tx.execute(
+      sql`select 1 as x from users u where u.id = ${found.userId} and ${followedUpSince(now)}`,
+    ),
+  );
+  if (followedUp) return { kind: 'later' };
   return { kind: 'send' };
 }

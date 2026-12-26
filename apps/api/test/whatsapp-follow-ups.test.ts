@@ -5,12 +5,21 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq } from '@mechdost/db/testing';
-import { applyWhatsAppOptMessage, events, followUpsSentSince, saveShownProduct } from '@mechdost/db/repo';
+import {
+  applyWhatsAppOptMessage,
+  events,
+  followUpsSentSince,
+  saveShownProduct,
+  setMarketingOff,
+  syncRbacCatalogue,
+  type Tx,
+} from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
 import { runWhatsAppFollowUps } from '../src/assistant/follow-up';
 import { AssistantUnavailableError } from '../src/assistant/provider';
 import type { AssistantData } from '../src/assistant/tools';
 import { setLogSink } from '../src/logger';
+import { whatsAppMessage } from '../src/notify/whatsapp';
 import { buildApp } from './helpers';
 import { harness, setting, type SendRecord } from './wa-voice-harness';
 
@@ -44,6 +53,20 @@ const data: AssistantData = {
   policy: () => Promise.resolve(null),
   productDetail: () => Promise.resolve(product),
 };
+
+async function cityId(db: Tx): Promise<string> {
+  const [found] = await db.select({ id: s.cities.id }).from(s.cities).limit(1);
+  if (found) return found.id;
+  const [state] = await db
+    .insert(s.states)
+    .values({ code: 'CG', name: 'Chhattisgarh', gstStateCode: '22' })
+    .returning();
+  const [city] = await db
+    .insert(s.cities)
+    .values({ stateId: state!.id, code: 'RPR', slug: 'raipur', name: 'Raipur', status: 'live' })
+    .returning();
+  return city!.id;
+}
 
 let day = 0;
 /** Each case gets its own days, so one case's threads are never inside another's window. */
@@ -239,7 +262,7 @@ describe('a part', () => {
     const e = extraOf(w.sent[0]);
     expect(e.url).toMatch(/^https:\/\/mechdost\.com\/shop\/exide-mileage\?.*utm_content=part&w=[\w-]{22}$/u);
     expect(w.sent[0]!.body).toContain('Exide Mileage 35Ah');
-    expect(w.sent[0]!.body).toMatch(/Rs 100 off an order of Rs 2000 or more/u);
+    expect(w.sent[0]!.body).toMatch(/₹100 off an order of ₹2,000 or more/u);
     expect(w.sent[0]!.body).not.toContain('STOP');
     expect(e.label).toBe('View battery');
     expect(e.header?.image).toBe(`https://api.mechdost.com/v1/product-photos-jpeg/${product.photoId}/640`);
@@ -251,7 +274,7 @@ describe('a part', () => {
     await offer(w, w.at(12));
     await shown(w);
     await w.run(w.at(13));
-    expect(w.sent[0]!.body).not.toMatch(/Rs 100/u);
+    expect(w.sent[0]!.body).not.toMatch(/₹100/u);
   });
 
   it('remembers the product the assistant showed from a tapped row', async () => {
@@ -265,8 +288,12 @@ describe('a part', () => {
       w.at(11),
     );
     await w.h.tick(w.at(11));
-    const all = await w.h.db.select().from(s.waShownProducts);
-    expect(all.map((p) => p.productSlug)).toContain('exide-mileage');
+    const mine = await w.h.db
+      .select({ slug: s.waShownProducts.productSlug })
+      .from(s.waShownProducts)
+      .innerJoin(s.whatsappAiThreads, eq(s.whatsappAiThreads.id, s.waShownProducts.threadId))
+      .where(eq(s.whatsappAiThreads.phone, `+${w.phone}`));
+    expect(mine).toEqual([{ slug: 'exide-mileage' }]);
   });
 });
 
@@ -332,6 +359,95 @@ describe('when it stops', () => {
     });
     expect(await w.run(w.at(13))).toBe(0);
     expect(await w.reasons()).toEqual(['staff_replied']);
+  });
+
+  it.each([
+    ['STOP kept on a verified account', 'account'],
+    ['marketing off for the number', 'marketing'],
+  ])('opted out: %s', async (_label, how) => {
+    const w = await world();
+    await w.wantsToJoin();
+    const [user] = await w.h.db
+      .insert(s.users)
+      .values({ firebaseUid: `fu-stop-${w.phone}`, phone: `+${w.phone}`, phoneVerifiedAt: w.at(9) })
+      .returning();
+    if (how === 'account')
+      await applyWhatsAppOptMessage(w.h.t, { phone: user!.phone!, message: 'stop_notifications' });
+    else await setMarketingOff(w.h.t, user!.phone!, w.at(11, 5));
+    expect(await w.run(w.at(13))).toBe(0);
+    expect(await w.reasons()).toEqual(['opted_out']);
+  });
+
+  it('an open ticket', async () => {
+    const w = await world();
+    await w.wantsToJoin();
+    const [user] = await w.h.db
+      .insert(s.users)
+      .values({ firebaseUid: `fu-open-${w.phone}`, phone: `+${w.phone}` })
+      .returning();
+    await w.h.db.insert(s.supportTickets).values({
+      code: 'REQ-RPR-2031-OPEN01',
+      userId: user!.id,
+      kind: 'other',
+      status: 'awaiting_customer',
+      slaAckDue: w.at(20),
+      slaResolveDue: w.at(20, 0, 1),
+    });
+    expect(await w.run(w.at(13))).toBe(0);
+    expect(await w.reasons()).toEqual(['human']);
+  });
+
+  it('only an automatic greeting from another business', async () => {
+    const w = await world();
+    await w.say('Thank you for contacting Speed Riders! Please let us know how we can help you.', w.at(11));
+    await w.run(w.at(13));
+    expect(await w.reasons()).toEqual(['auto_greeting']);
+  });
+
+  it('the day budget of the assistant is used up', async () => {
+    const w = await world();
+    await w.wantsToJoin();
+    const allows = w.h.runtime.spend.allows.bind(w.h.runtime.spend);
+    w.h.runtime.spend.allows = () => Promise.resolve(false);
+    expect(await w.run(w.at(13))).toBe(0);
+    w.h.runtime.spend.allows = allows;
+    expect(await w.reasons()).toEqual(['capped']);
+  });
+
+  it('a part for a staff number, and a part already ordered', async () => {
+    for (const reason of ['staff_or_partner', 'reached_goal'] as const) {
+      const w = await world();
+      w.h.model.text = 'Ji.';
+      await w.say('exide battery', w.at(11));
+      const [thread] = await w.h.db
+        .select()
+        .from(s.whatsappAiThreads)
+        .where(eq(s.whatsappAiThreads.phone, `+${w.phone}`));
+      await saveShownProduct(w.h.t, { threadId: thread!.id, slug: product.slug, at: w.at(11) });
+      const [user] = await w.h.db
+        .insert(s.users)
+        .values({ firebaseUid: `fu-${reason}-${w.phone}`, phone: `+${w.phone}` })
+        .returning();
+      if (reason === 'staff_or_partner') {
+        await syncRbacCatalogue(w.h.t);
+        const [role] = await w.h.db.select().from(s.roles).where(eq(s.roles.key, 'support_agent'));
+        await w.h.db.insert(s.userRoles).values({ userId: user!.id, roleId: role!.id });
+      } else {
+        const city = await cityId(w.h.t);
+        await w.h.db.insert(s.orderGroups).values({
+          code: `MD-RPR-2031-${String(Math.floor(Math.random() * 900_000) + 100_000)}`,
+          userId: user!.id,
+          cityId: city,
+          paymentMethod: 'cod',
+          subtotalPaise: 100,
+          totalPaise: 100,
+          idempotencyKey: `fu-${w.phone}`,
+          createdAt: w.at(11, 30),
+        });
+      }
+      await w.run(w.at(13));
+      expect(await w.reasons()).toEqual([reason]);
+    }
   });
 
   it('STOP', async () => {
@@ -493,6 +609,40 @@ describe('the words', () => {
     expect(await w.reasons()).toEqual(['bad_text']);
   });
 
+  it('makes no code for an answer that carries no link', async () => {
+    const w = await world();
+    await w.invited(w.at(11));
+    w.h.model.text = 'Hum MechDost hain, Raipur se.';
+    await w.say('who is this?', w.at(11));
+    const codes = await w.h.db
+      .select()
+      .from(s.waLinkCodes)
+      .where(eq(s.waLinkCodes.phone, `+${w.phone}`));
+    expect(codes).toEqual([]);
+  });
+
+  it('a product name is put in as it is, and never as a link', async () => {
+    for (const [name, expected] of [
+      ['Cable $& $1 set', 'Cable $& $1 set'],
+      ['Horn from cheapparts.xyz', 'Horn from cheapparts xyz'],
+    ] as const) {
+      const w = await world();
+      w.h.model.text = 'Ji.';
+      await w.say('horn chahiye', w.at(11));
+      const [thread] = await w.h.db
+        .select()
+        .from(s.whatsappAiThreads)
+        .where(eq(s.whatsappAiThreads.phone, `+${w.phone}`));
+      await saveShownProduct(w.h.t, { threadId: thread!.id, slug: product.slug, at: w.at(11) });
+      w.h.model.text = good('Kya yeh aapke liye sahi hai?', 'Dekhein');
+      product.name = name;
+      await w.run(w.at(13));
+      product.name = 'Exide Mileage 35Ah';
+      expect(w.sent[0]!.body).toContain(expected);
+      expect(w.sent[0]!.body).not.toContain('.xyz');
+    }
+  });
+
   it('keeps quiet when the model is down', async () => {
     const w = await world();
     await w.wantsToJoin();
@@ -508,6 +658,35 @@ describe('the words', () => {
     w.h.model.text = good(WORDS, 'This button label is far too long');
     await w.run(w.at(13));
     expect(extraOf(w.sent[0]).label).toBe('Abhi judein');
+  });
+});
+
+describe('what Meta is handed', () => {
+  it('keeps the picture and the button of a joining and of a part follow-up', async () => {
+    const w = await world();
+    await w.wantsToJoin();
+    await w.run(w.at(13));
+    const x = await world();
+    x.h.model.text = 'Ji.';
+    await x.say('exide battery', x.at(11));
+    const [thread] = await x.h.db
+      .select()
+      .from(s.whatsappAiThreads)
+      .where(eq(s.whatsappAiThreads.phone, `+${x.phone}`));
+    await saveShownProduct(x.h.t, { threadId: thread!.id, slug: product.slug, at: x.at(11) });
+    x.h.model.text = good('Kya yeh sahi battery hai?', 'Dekhein');
+    await x.run(x.at(13));
+    for (const m of [w.sent[0]!, x.sent[0]!]) {
+      const e = extraOf(m);
+      expect(whatsAppMessage(m.body, e)).toMatchObject({
+        type: 'interactive',
+        interactive: {
+          type: 'cta_url',
+          header: { type: 'image', image: { link: e.header!.image } },
+          action: { parameters: { display_text: e.label, url: e.url } },
+        },
+      });
+    }
   });
 });
 

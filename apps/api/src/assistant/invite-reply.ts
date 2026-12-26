@@ -1,3 +1,4 @@
+import { neutraliseLinkable } from './whatsapp-format';
 import { foldWords } from '@mechdost/shared/whatsapp-optout';
 
 /**
@@ -118,7 +119,22 @@ const WEB = /https?:|www\.|\b[a-z0-9-]{2,}\.(?:com|in|org|net|co|app|me|ly)\b/iu
 const MONEY =
   /₹|\brs\b|\brs\.|rupee|रुपय|रुपए|discount|डिस्काउंट|छूट|chh?oot|cash ?back|coupon|कूपन|%|free (?:delivery|shipping|part|service)|मुफ़?्त (?:डिलीवरी|पार्ट|सर्विस)/iu;
 const EARNINGS =
-  /\b(?:earn|earnings?|income|salary|commission|kamaa?[eioyn]\w*|paise|paisa|guarantee)\b|कमाई|कमाएँ|कमाएं|कमाइ|कमाओ|कमाने|कमाना|पैसे|पैसा|वेतन|कमीशन|गारंटी/iu;
+  /\b(?:earn|earnings?|income|salary|commission|kamaa?(?:i|o|e|y|n[ae])\w*|guarantee)\b|कमाई|कमाएँ|कमाएं|कमाइ|कमाओ|कमाने|कमाना|वेतन|कमीशन|गारंटी/iu;
+
+/** A domain needs an ending of two letters or more: "e.g." and "a.m." are not one. */
+const ABBREVIATION = /(?<![\p{L}\p{M}\p{N}.])(?:\p{L}\.){2,}(?![\p{L}\p{M}\p{N}])/gu;
+
+/**
+ * Would WhatsApp's link rules (`neutraliseLinkable`, the one definition of them) change it? Compared with the same text after
+ * the same harmless normalising, so an ellipsis, a nukta letter or a joined emoji is not mistaken for an address.
+ */
+function linkable(text: string): boolean {
+  const clean = text
+    .replace(ABBREVIATION, ' ')
+    .normalize('NFKC')
+    .replace(/\p{Cf}/gu, '');
+  return neutraliseLinkable(clean) !== clean;
+}
 
 export type TextProblem = 'link' | 'number' | 'offer' | 'earnings';
 
@@ -131,7 +147,7 @@ export function generatedTextProblem(
   allowed: { numbers: ReadonlySet<string>; money: boolean },
 ): TextProblem | null {
   const plain = digitsOf(text);
-  if (WEB.test(plain)) return 'link';
+  if (WEB.test(plain) || linkable(text)) return 'link';
   if ((plain.match(/\d+/gu) ?? []).some((n) => !allowed.numbers.has(n))) return 'number';
   if (!allowed.money && MONEY.test(plain)) return 'offer';
   return EARNINGS.test(plain) ? 'earnings' : null;

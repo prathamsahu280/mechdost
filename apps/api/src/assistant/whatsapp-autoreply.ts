@@ -790,10 +790,10 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       // The reply asks or invites them to join: the link is ours, as text and as a button. The invite went to the Hindi
       // page; only somebody who writes English gets the English one.
       const page = `${deps.siteOrigin}${spoken === 'en' ? '' : '/hi'}${JOIN_PATH}`;
-      // With follow-ups on, the link says which message was opened: a random code, nothing about the person.
-      const url = (await followUpsOn())
-        ? `${page}&${WA_LINK_CODE_PARAM}=${await createWaLinkCode(deps.db, { phone: job.phone, purpose: 'join', now })}`
-        : page;
+      // With follow-ups on, the link says which message was opened: a random code, nothing about the person. Made only
+      // when the link really goes; its room is counted before.
+      const coded = await followUpsOn();
+      const urlLength = page.length + (coded ? WA_LINK_CODE_PARAM.length + 24 : 0);
       const invited = (text: string) =>
         joining.mechanic === null &&
         !declined &&
@@ -806,7 +806,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
           : written === ''
             ? ('unavailable' as const)
             : (inviteReplyProblem(r.reply, { offer: joining.offer, declined }) ??
-              (written.length + url.length + 1 > WA_INTERACTIVE_BODY_MAX ? ('length' as const) : null));
+              (written.length + urlLength + 1 > WA_INTERACTIVE_BODY_MAX ? ('length' as const) : null));
       // Fixed words: once when the model cannot answer (a cap or an outage then takes its normal course), and whenever
       // what it wrote about the invite is refused. A hand-over the model itself asks for stays a hand-over.
       // A link alone for a passing mention: only when what was written passes the same checks.
@@ -822,6 +822,10 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
             text = `${text}\n${fixedText(style, 'srv_wa_invite_offer')}`;
           link = answer === 'join';
         }
+        const url =
+          link && coded
+            ? `${page}&${WA_LINK_CODE_PARAM}=${await createWaLinkCode(deps.db, { phone: job.phone, purpose: 'join', now })}`
+            : page;
         const done = await send(
           link ? `${text}\n${url}` : text,
           problem === null ? 'answer' : 'faq',

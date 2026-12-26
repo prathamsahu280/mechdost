@@ -6,7 +6,9 @@ import {
   followUpCandidates,
   followUpFacts,
   followUpSettings,
+  firstOrderOfferRuns,
   markFollowUpSending,
+  newWaLinkCode,
   nextOrderIsFirst,
   runningFirstOrderOffer,
   whatsAppAutoReplyGate,
@@ -42,7 +44,7 @@ import { WA_LAST_SENT_MS, isCampaign, isMechanicInvite, knownTemplates } from '.
 import type { AssistantModel } from './provider';
 import { paiseToMicro, type AssistantRuntime } from './runtime';
 import type { AssistantData } from './tools';
-import { waPhotoUrl } from './whatsapp-format';
+import { neutraliseLinkable, rupeesText, waPhotoUrl } from './whatsapp-format';
 
 /**
  * Follow-ups inside WhatsApp's free 24 hour window (founder 2026-12-27; spec 18 "Follow-ups"), run by the worker. Code
@@ -125,7 +127,7 @@ async function decide(
   if (facts.shown && !(joining && aboutJoining(last))) {
     if (facts.staffOrPartner) return 'staff_or_partner';
     if (facts.orderedSince) return 'reached_goal';
-    const detail = await deps.data.productDetail?.(facts.shown.slug, style === 'en' ? 'en' : 'hi', null);
+    const detail = await deps.data.productDetail?.(facts.shown.slug, style === 'hi' ? 'hi' : 'en', null);
     if (!detail) return 'no_topic';
     return {
       ...base,
@@ -141,40 +143,40 @@ async function decide(
 /** The first order offer, only while it runs and only to somebody who has not ordered. Figures from the coupon. */
 async function offerFor(db: Tx, subject: Subject, now: Date): Promise<string | null> {
   if (subject.topic !== 'part') return null;
+  if (!(await firstOrderOfferRuns(db, now))) return null;
   const offer = await runningFirstOrderOffer(db, now);
   if (!offer) return null;
   const { userId } = subject.facts;
   if (userId && !(await nextOrderIsFirst(db, userId))) return null;
+  // Function replacers: "$" in a value is never read as a pattern.
   return fixedText(subject.style, 'srv_wa_fu_offer')
-    .replace('{off}', String(offer.offPaise / 100))
-    .replace('{min}', String(offer.minSubtotalPaise / 100));
+    .replace('{off}', () => rupeesText(offer.offPaise))
+    .replace('{min}', () => rupeesText(offer.minSubtotalPaise));
 }
 
 /** The words, the link, the button and the picture, put together by code. Null = too long for a button message. */
 async function compose(
   deps: FollowUpDeps,
   input: {
-    thread: FollowUpThread;
     number: FollowUpNumber;
     subject: Subject;
     written: WrittenFollowUp;
     now: Date;
   },
 ) {
-  const { thread, number, subject, written, now } = input;
+  const { number, subject, written, now } = input;
   const { topic, style, product } = subject;
   const offer = await offerFor(deps.db, subject, now);
-  const code = await createWaLinkCode(deps.db, {
-    phone: thread.phone,
-    purpose: topic === 'part' ? 'part' : 'join',
-    now,
-  });
+  // Stored only once it is certain that the message goes (`handle`).
+  const code = newWaLinkCode();
   const home = `${deps.siteOrigin}${style === 'en' ? '' : '/hi'}`;
   const path = product ? `/shop/${product.slug}${PATHS.part}` : PATHS.join;
   const url = `${home}${path}&${WA_LINK_CODE_PARAM}=${code}`;
   const lines = [
     written.text,
-    product ? fixedText(style, 'srv_wa_fu_part').replace('{name}', product.name) : null,
+    product
+      ? fixedText(style, 'srv_wa_fu_part').replace('{name}', () => neutraliseLinkable(product.name))
+      : null,
     offer,
     number === 2 ? fixedText(style, 'srv_wa_fu_last') : null,
     subject.campaign ? fixedText(style, 'srv_wa_fu_stop') : null,
@@ -196,7 +198,7 @@ async function compose(
   }
   const label =
     written.label ?? fixedText(style, topic === 'part' ? 'srv_wa_fu_button_part' : 'srv_wa_fu_button_join');
-  return { body, link: { label, url, ...(image ? { header: { image } } : {}) } };
+  return { body, code, link: { label, url, ...(image ? { header: { image } } : {}) } };
 }
 
 /** One claimed slot, to its end. True = a message went to Meta. */
@@ -253,10 +255,16 @@ async function handle(
   const again = await decide(deps, thread, now);
   if (typeof again === 'string') return skip(again, first.topic);
   if (again.topic !== first.topic) return skip('reached_goal', first.topic);
-  const message = await compose(deps, { thread, number, subject: again, written, now });
+  const message = await compose(deps, { number, subject: again, written, now });
   if (!message) return skip('bad_text', again.topic);
   if (!(await markFollowUpSending(db, id))) return skip('replied', again.topic);
   try {
+    await createWaLinkCode(db, {
+      phone: thread.phone,
+      purpose: again.topic === 'part' ? 'part' : 'join',
+      code: message.code,
+      now,
+    });
     const { providerId } = await deps.send(thread.phone, message.body, message.link);
     await finishFollowUp(db, {
       id,

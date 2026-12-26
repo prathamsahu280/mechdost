@@ -17,6 +17,7 @@ import {
   type FollowUpReason,
   type FollowUpTopic,
 } from '@mechdost/shared/wa-follow-up';
+import { TICKET_STATES } from '@mechdost/shared/state';
 import {
   notificationOutbox,
   orderGroups,
@@ -35,11 +36,13 @@ import {
 import { recordServerEvent } from './events';
 import { MECHANIC_FORM_EVENT } from './mechanic-form';
 import { numberStance } from './marketing-optout';
+import { whatsAppUpdatesOn } from './notification-admin';
 import type { Tx } from './orders';
 import { globalFlagSetting, globalIntSetting } from './settings-admin';
 import { rowsOf } from './sql-rows';
 
 const DAY = 86_400_000;
+const OPEN_TICKETS = TICKET_STATES.filter((state) => state !== 'resolved' && state !== 'closed');
 const iso = (d: Date) => sql`${d.toISOString()}::timestamptz`;
 const digits = (phone: string) => [phone, phone.replace(/^\+/u, '')];
 
@@ -243,7 +246,7 @@ export async function followUpFacts(db: Tx, t: FollowUpThread, now: Date): Promi
   const [openTicket] = await db
     .select({ id: supportTickets.id })
     .from(supportTickets)
-    .where(and(owner, inArray(supportTickets.status, ['open', 'in_review', 'awaiting_customer'])))
+    .where(and(owner, inArray(supportTickets.status, OPEN_TICKETS)))
     .limit(1);
   const [staffMessage] = await db
     .select({ id: ticketMessages.id })
@@ -341,7 +344,11 @@ export async function followUpFacts(db: Tx, t: FollowUpThread, now: Date): Promi
     turns: turns.reverse().map((r) => ({ question: r.question ?? '', reply: r.reply, outcome: r.outcome })),
     human: (thread?.pausedUntil?.getTime() ?? 0) > now.getTime() || openTicket !== undefined,
     staffReplied: staffMessage !== undefined,
-    optedOut: stance.off || stance.marketingOffAt !== null,
+    // A registered person's STOP may be kept on the account, a number's on its own entry: either one is enough.
+    optedOut:
+      stance.off ||
+      stance.marketingOffAt !== null ||
+      (userId !== null && !(await whatsAppUpdatesOn(db, userId))),
     formReminder: reminder !== undefined,
     monthSends: month?.n ?? 0,
     member: member !== undefined,
@@ -371,12 +378,14 @@ export async function followUpsSentSince(
   return rows.flatMap((r) => (r.body !== null && r.sentAt ? [{ body: r.body, sentAt: r.sentAt }] : []));
 }
 
-/** A new random code for one of our links, valid 7 days. */
+export const newWaLinkCode = () => randomBytes(16).toString('base64url');
+
+/** A code for one of our links, valid 7 days. */
 export async function createWaLinkCode(
   db: Tx,
-  input: { phone: string; purpose: 'join' | 'part'; now: Date },
+  input: { phone: string; purpose: 'join' | 'part'; now: Date; code?: string },
 ): Promise<string> {
-  const code = randomBytes(16).toString('base64url');
+  const code = input.code ?? newWaLinkCode();
   await db.insert(waLinkCodes).values({
     code,
     phone: input.phone,
