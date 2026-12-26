@@ -327,7 +327,7 @@ test.describe('change a price in two steps', () => {
   test('a product found by the search opens its price form', async ({ page, open }) => {
     await open(
       home(
-        [searchMock(() => ({ body: { groups: [FOUND.groups[2]!] } })), ...catalogue([])],
+        [searchMock(() => ({ body: { groups: FOUND.groups.slice(2, 3) } })), ...catalogue([])],
         'en',
         '/admin/catalogue',
       ),
@@ -391,7 +391,8 @@ test.describe('the address opens one record', () => {
   const panel = (page: Page) => page.locator('dialog[open]');
 
   test('a service request that is not in the loaded list', async ({ page, open }) => {
-    const found = homeRequestMocks({ locale: 'en', state: {} } as AuditCase).at(-1)!;
+    const found = homeRequestMocks({ locale: 'en', state: {} } as AuditCase).at(-1);
+    if (!found) throw new Error('no request to open');
     const detail: Mock = { ...found, path: /^\/admin\/service-requests\/SR-RPR-2026-HND401$/ };
     await open(home([detail, ...quietAdmin()], 'en', '/admin/services?open=SR-RPR-2026-HND401'));
     await expect(panel(page)).toContainText('SR-RPR-2026-HND401');
