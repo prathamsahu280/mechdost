@@ -50,6 +50,7 @@ export default function VisitorSheet({
           id={titleId}
           tabIndex={-1}
           data-sheet-title=""
+          data-dialog-title=""
           className="font-heading text-xl font-extrabold text-ink"
         >
           {t('oneTitle')}

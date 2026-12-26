@@ -112,7 +112,8 @@ export function MechanicFormPopup({ labels, locale }: { labels: MechanicFormPopu
             id={titleId}
             tabIndex={-1}
             data-sheet-title=""
-            className="font-heading text-2xl leading-snug font-extrabold text-white focus-visible:outline-none"
+            data-dialog-title=""
+            className="font-heading text-2xl leading-snug font-extrabold text-white"
           >
             {labels.title}
             <br />
