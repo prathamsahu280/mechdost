@@ -93,8 +93,8 @@ export async function forYouPage(
   actor: UstaadViewer,
   page: { cursor?: string | undefined; limit: number },
 ): Promise<FeedPage> {
-  // A staff reader's snapshot is keyed by their user id, never a member id (Q-U-STAFF1).
-  const owner = 'memberId' in actor ? actor.memberId : `staff-${actor.userId}`;
+  // A staff reader's and a visitor's snapshot is keyed by their user id, never a member id (Q-U-STAFF1, § 4a-quinquies).
+  const owner = 'memberId' in actor ? actor.memberId : `${actor.kind}-${actor.userId}`;
   let snap: string;
   let ids: string[];
   let from = 0;

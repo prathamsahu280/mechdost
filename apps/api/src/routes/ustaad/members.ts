@@ -12,6 +12,7 @@ import {
   readUstaadSettingValues,
   ustaadEligibilityOf,
   ustaadMemberOfUser,
+  ustaadVisitorOf,
 } from '@mechdost/db/repo';
 import { canAnswerQuestions, JoinDto, MemberViewDto } from '@mechdost/shared/ustaad/dto/members';
 import { ANSWER_RULE_KEYS, answerRuleOf } from '@mechdost/shared/ustaad/answer-rule';
@@ -121,7 +122,12 @@ export function ustaadMemberRoutes(deps: AppDeps, sessions: SessionCache) {
       }
       const member = await ustaadMemberOfUser(deps.db, c.get('auth').user.id);
       const active = member && member.status !== 'left' ? member : null;
-      if (!active && !isUstaadStaff(c))
+      // § 4a-quinquies: an approved mechanic who has not joined reads the network while the switch is on.
+      const visitor =
+        !active && !isUstaadStaff(c)
+          ? (await ustaadVisitorOf(deps.db, c.get('auth').user.id)) !== null
+          : false;
+      if (!active && !isUstaadStaff(c) && !visitor)
         throw new ApiError(404, 'USTAAD_NOT_MEMBER', 'Join the network first');
       const s = await readUstaadSettingValues(deps.db, [
         ...ANSWER_RULE_KEYS,
@@ -134,7 +140,8 @@ export function ustaadMemberRoutes(deps: AppDeps, sessions: SessionCache) {
       return c.json(
         {
           member: active,
-          staffPreview: !active,
+          staffPreview: !active && !visitor,
+          ...(visitor ? { visitor } : {}),
           // Q-U-STAFF1: staff without a membership who may read the network (read-only view in the web).
           staffReadOnly: !active && ustaadStaffReadScope(c) !== null,
           ...(active

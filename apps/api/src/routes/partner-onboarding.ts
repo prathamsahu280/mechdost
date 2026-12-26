@@ -17,7 +17,9 @@ import {
   listApplications,
   listInvites,
   listPriceRequests,
+  mechanicNudgeFor,
   myMechanicApplication,
+  recordMechanicNudgeShown,
   myWorkshopApplication,
   NotFoundError,
   findOpenInvite,
@@ -49,6 +51,12 @@ import { APPROVAL_JOIN_BLOCKS } from '@mechdost/shared/ustaad/approval-join';
 import type { SessionCache } from '../auth/session-cache';
 import { ApiError } from '../errors';
 import { log, safeError } from '../logger';
+import { isStaffGrant } from '@mechdost/shared/auth';
+import {
+  MechanicNudgeResultDto,
+  MechanicNudgeShownDto,
+  MechanicNudgeViewDto,
+} from '@mechdost/shared/ustaad/nudge';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
 import {
   accountRateLimit,
@@ -834,7 +842,41 @@ export function partnerMechanicRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   app.use('/me/mechanic-application', authenticate(deps, cache));
   app.use('/me/mechanic-application', accountRateLimit(deps.rateLimiter));
+  app.use('/me/mechanic-nudge', authenticate(deps, cache));
+  app.use('/me/mechanic-nudge', accountRateLimit(deps.rateLimiter));
   return app
+    .openapi(
+      createRoute({
+        method: 'get',
+        path: '/me/mechanic-nudge',
+        tags: ['partners'],
+        summary: 'The Mechanic Network pop-up that may be shown to me now, or none',
+        security: [{ bearerAuth: [] }],
+        responses: { 200: json(MechanicNudgeViewDto, 'Which pop-up'), ...errorResponses },
+      }),
+      async (c) => {
+        // A staff account is never asked to apply or join.
+        const prompt = c.get('auth').grants.some(isStaffGrant)
+          ? null
+          : await mechanicNudgeFor(deps.db, { userId: c.get('auth').user.id });
+        return c.json({ prompt }, 200);
+      },
+    )
+    .openapi(
+      createRoute({
+        method: 'post',
+        path: '/me/mechanic-nudge',
+        tags: ['partners'],
+        summary: 'The pop-up was shown to me (counted: 3 days apart, 3 times at most)',
+        security: [{ bearerAuth: [] }],
+        request: body(MechanicNudgeShownDto),
+        responses: { 200: json(MechanicNudgeResultDto, 'Recorded'), ...errorResponses },
+      }),
+      async (c) => {
+        await recordMechanicNudgeShown(deps.db, { userId: c.get('auth').user.id }, c.req.valid('json').kind);
+        return c.json({ ok: true as const }, 200);
+      },
+    )
     .openapi(
       createRoute({
         method: 'get',

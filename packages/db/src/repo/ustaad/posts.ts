@@ -55,7 +55,6 @@ import { grantUstaadFirstPostIzzat } from './first-post-izzat';
 import { reverseUstaadPostUsefulIzzat } from './post-useful-izzat';
 import {
   auditUstaadStaffRead,
-  isUstaadStaffViewer,
   resolveUstaadViewer,
   type ResolvedUstaadViewer,
   type UstaadViewer,
@@ -495,9 +494,10 @@ export async function ustaadPostsByIds(
 ): Promise<PostView[]> {
   if (ids.length === 0) return [];
   // A staff reader (Q-U-STAFF1) resolves to "no member": nothing liked, saved, voted or mine.
-  const v: ResolvedUstaadViewer = isUstaadStaffViewer(who)
-    ? await resolveUstaadViewer(db, who)
-    : { id: who.memberId, cityId: '', staff: null, row: null };
+  const v: ResolvedUstaadViewer =
+    'kind' in who
+      ? await resolveUstaadViewer(db, who)
+      : { id: who.memberId, cityId: '', staff: null, row: null };
   const viewer = v.id;
   const rows = await db
     .select({

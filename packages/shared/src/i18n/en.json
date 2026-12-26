@@ -9992,6 +9992,8 @@
       "help_access": "Off, staff preview or open for every mechanic.",
       "lbl_general_enabled": "Network switched on",
       "help_general_enabled": "Off hides the network from every member. Nothing is deleted.",
+      "lbl_general_visitor_read": "Approved mechanics may read before joining",
+      "help_general_visitor_read": "On: a mechanic whose application is approved can read the feed and questions without joining. Turn on only after the privacy notice says so.",
       "lbl_general_all_state": "Open in every Chhattisgarh district",
       "help_general_all_state": "On opens the network in all districts, now and later, instead of the chosen cities.",
       "lbl_general_join_mode": "Who can join",

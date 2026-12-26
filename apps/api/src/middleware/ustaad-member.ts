@@ -12,6 +12,7 @@
  *    `@mechdost/shared/ustaad/staff-read` and gets 403 `USTAAD_STAFF_READ_ONLY` elsewhere (Q-U-STAFF1). The row and
  *    the `mechanic` grant are written in one transaction, so the guard reads the row (fresh) and never trusts a cached
  *    session: a member who just left is out at once, a member who just joined is in at once.
+ *    An approved mechanic with no membership reads as a visitor while the switch is on (§ 4a-quinquies).
  * 3. Eligibility (founder 2026-12-06, reverses 2026-11-30; `@mechdost/shared/ustaad/eligibility`): only approved
  *    mechanics, a workshop owner or staff grant never counts. Read fresh with the member row; a member who lost the link is treated as not a member (404,
  *    content kept). Staff in a staff session preview without a link.
@@ -25,12 +26,14 @@ import {
   readUstaadSettingValues,
   ustaadEligibilityOf,
   ustaadMemberOfUser,
+  ustaadVisitorOf,
   type CityScope,
   type UstaadStaffViewer,
   type UstaadViewer,
 } from '@mechdost/db/repo';
 import { isUstaadStaffReadCall, USTAAD_STAFF_READ_ONLY } from '@mechdost/shared/ustaad/staff-read';
 import { isStaffGrant } from '@mechdost/shared/auth';
+import { isUstaadVisitorReadCall, USTAAD_JOIN_NEEDED } from '@mechdost/shared/ustaad/visitor';
 import { ustaadAccessDecision } from '@mechdost/shared/ustaad/access';
 import type { UstaadAccessMode } from '@mechdost/shared/ustaad/codes';
 import type { SessionCache } from '../auth/session-cache';
@@ -168,14 +171,33 @@ function asStaffReader(c: Context<AppEnv>): 'next' | 'not_found' {
   return 'next';
 }
 
-/** The viewer of an allow-listed read route: the member, or the staff reader; 404 otherwise. */
+/**
+ * An approved mechanic who has not joined (founder 2026-12-26; § 4a-quinquies): reads the allowlisted GET routes as a
+ * visitor; every other member route answers `USTAAD_JOIN_NEEDED`, which the web turns into the one-screen join.
+ */
+async function asVisitor(deps: Pick<AppDeps, 'db'>, c: Context<AppEnv>): Promise<boolean> {
+  const userId = c.get('auth').user.id;
+  const visitor = await ustaadVisitorOf(deps.db, userId);
+  if (!visitor) return false;
+  if (!isUstaadVisitorReadCall(c.req.method, c.req.path))
+    throw new ApiError(403, USTAAD_JOIN_NEEDED, 'Join the network to do this');
+  c.set('ustaadVisitor', { kind: 'visitor', userId, ...visitor });
+  return true;
+}
+
+/** The viewer of an allow-listed read route: the member, the staff reader or the visitor; 404 otherwise. */
 export function ustaadViewerOf(c: Context<AppEnv>): UstaadViewer {
   const staff = c.get('ustaadStaffViewer');
   if (staff) return staff;
+  const visitor = c.get('ustaadVisitor');
+  if (visitor) return visitor;
   const member = c.get('ustaadMember');
   if (!member) throw new ApiError(404, 'NOT_FOUND', 'Not found');
   return { userId: c.get('auth').user.id, memberId: member.id };
 }
+
+/** The visitor of this request, if any. */
+export const ustaadVisitorViewerOf = (c: Context<AppEnv>) => c.get('ustaadVisitor') ?? null;
 
 /** The staff reader of this request, if any. */
 export const ustaadStaffViewerOf = (c: Context<AppEnv>): UstaadStaffViewer | null =>
@@ -216,7 +238,7 @@ export function requireUstaadMember(deps: Pick<AppDeps, 'db'>): MiddlewareHandle
   return createMiddleware<AppEnv>(async (c, next) => {
     const member = await ustaadMemberOfUser(deps.db, c.get('auth').user.id);
     if (!member || member.status === 'left') {
-      if (asStaffReader(c) === 'not_found') return handleNotFound(c);
+      if (asStaffReader(c) === 'not_found' && !(await asVisitor(deps, c))) return handleNotFound(c);
       await next();
       return;
     }

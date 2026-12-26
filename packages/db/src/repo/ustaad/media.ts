@@ -27,6 +27,7 @@ import { rowsOf } from '../sql-rows';
 import type { CityScope } from '../routing';
 import { recordUstaadEvent } from './events';
 import { ustaadConsentGranted } from './profile';
+import { NO_MEMBER } from './viewer';
 import { readUstaadSettingValues } from './settings';
 
 export type UstaadMediaRow = typeof ustaadMedia.$inferSelect;
@@ -381,6 +382,8 @@ export async function readableUstaadMedia(
     now?: Date;
     /** A staff reader (Q-U-STAFF1): only media whose host item is in a city of this scope (security review). */
     staffScope?: CityScope;
+    /** A visitor (§ 4a-quinquies): media of network items only, never messages or job applications. */
+    networkOnly?: boolean;
   },
 ): Promise<UstaadMediaRow | null> {
   const now = input.now ?? new Date();
@@ -396,7 +399,7 @@ export async function readableUstaadMedia(
     )
     .limit(1);
   if (!row) return null;
-  if (row.ownerMemberId === input.viewerMemberId) return row;
+  if (!input.networkOnly && row.ownerMemberId === input.viewerMemberId) return row;
   const [blocked] = await tx
     .select({ x: sql`1` })
     .from(ustaadBlocks)
@@ -443,7 +446,7 @@ export async function readableUstaadMedia(
       or exists (select 1 from ustaad_messages msg join ustaad_threads t on t.id = msg.thread_id
               where msg.media_id = ${m} and msg.deleted_at is null and msg.held_reason_code is null
                 and t.status = 'open'
-                and ${v} in (t.low_id, t.high_id))
+                and ${input.networkOnly ? NO_MEMBER : v} in (t.low_id, t.high_id))
       or (exists (select 1 from ustaad_members mb where mb.photo_media_id = ${m} and mb.status in ('active', 'restricted')
               and ${inCity(sql`mb.city_id`)})
           and not exists (select 1 from ustaad_events se where se.entity_type = 'media'
@@ -451,7 +454,7 @@ export async function readableUstaadMedia(
           and not exists (select 1 from settings st where st.city_id is null
               and st.key = 'ustaad.profile.photos_enabled' and st.value = 'false'::jsonb))
       or exists (select 1 from ustaad_job_applications ja join ustaad_jobs j on j.id = ja.job_id
-              where ja.voice_intro_media_id = ${m} and ${v} in (ja.member_id, j.employer_member_id))
+              where ja.voice_intro_media_id = ${m} and ${input.networkOnly ? NO_MEMBER : v} in (ja.member_id, j.employer_member_id))
       or exists (select 1 from ustaad_learning_resources lr where lr.media_id = ${m} and lr.active)
       or exists (select 1 from ustaad_tutorial_cards tc
               where tc.active and ${m} in (tc.image_media_id, tc.audio_en_media_id, tc.audio_hi_media_id))

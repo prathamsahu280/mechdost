@@ -184,6 +184,8 @@ export const MeResponseDto = z.object({
   staffPreview: z.boolean(),
   /** Q-U-STAFF1: staff without a membership who may read the network (the web opens the read-only staff view). */
   staffReadOnly: z.boolean().optional(),
+  /** An approved mechanic reading before joining (§ 4a-quinquies): read-only, an action opens the one-screen join. */
+  visitor: z.boolean().optional(),
   /** SIM-P7: from the admin setting, so the Home "questions waiting" block follows it. Absent = unknown (shown). */
   canAnswer: z.boolean().optional(),
   /** Admin switch `ustaad.posts.types.question`: off hides every "ask" entry (the API refuses too). Absent = on. */

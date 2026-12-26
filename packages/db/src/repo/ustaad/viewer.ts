@@ -30,9 +30,21 @@ export interface UstaadStaffViewer {
   moderate: CityScope | null;
 }
 
-export type UstaadViewer = UstaadActor | UstaadStaffViewer;
+/**
+ * An approved mechanic reading before joining (founder 2026-12-26; § 4a-quinquies): no member id, so nothing can be
+ * written with it; resolved like a member of their city who follows, likes and saves nothing.
+ */
+export interface UstaadVisitorViewer {
+  kind: 'visitor';
+  userId: string;
+  cityId: string;
+  leftMemberId: string | null;
+}
 
-export const isUstaadStaffViewer = (v: UstaadViewer): v is UstaadStaffViewer => 'kind' in v;
+export type UstaadViewer = UstaadActor | UstaadStaffViewer | UstaadVisitorViewer;
+
+export const isUstaadStaffViewer = (v: UstaadViewer): v is UstaadStaffViewer =>
+  'kind' in v && v.kind === 'staff';
 
 /** "No member": the viewer id a staff reader resolves to (see the file comment). */
 export const NO_MEMBER = '00000000-0000-0000-0000-000000000000';
@@ -67,8 +79,10 @@ export async function ustaadStaffHomeCity(tx: Tx, scope: CityScope): Promise<str
   return c.id;
 }
 
-/** The member's row (404 when they left or are banned) or the staff reader's lens. */
+/** The member's row (404 when they left or are banned), or the staff reader's or visitor's lens. */
 export async function resolveUstaadViewer(tx: Tx, viewer: UstaadViewer): Promise<ResolvedUstaadViewer> {
+  if ('kind' in viewer && viewer.kind === 'visitor')
+    return { id: viewer.leftMemberId ?? NO_MEMBER, cityId: viewer.cityId, staff: null, row: null };
   if (isUstaadStaffViewer(viewer))
     return { id: NO_MEMBER, cityId: await ustaadStaffHomeCity(tx, viewer.scope), staff: viewer, row: null };
   const [row] = await tx.select().from(ustaadMembers).where(eq(ustaadMembers.id, viewer.memberId)).limit(1);
