@@ -11,7 +11,9 @@ import {
   type ApiResult,
   type Schema,
 } from '../orders-api';
+import { USTAAD_JOIN_NEEDED } from '@mechdost/shared/ustaad/visitor';
 import { isUstaadStaffReaderNow } from './staff-reader-state';
+import { opensJoinSheet, requestJoin } from './visitor-state';
 
 export { setUstaadStaffReader } from './staff-reader-state';
 
@@ -34,7 +36,10 @@ export async function authed<T>(
 ): Promise<ApiResult<T>> {
   const refused = staffReaderRefusal(init?.method ?? 'GET', path);
   if (refused) return { ok: false, ...refused };
-  return baseAuthed(locale, path, schema, init);
+  const res = await baseAuthed(locale, path, schema, init);
+  // § 4a-quinquies: a visitor's tap opens the one-screen join; once joined the same call goes out again.
+  if (res.ok || res.code !== USTAAD_JOIN_NEEDED || !opensJoinSheet(init?.method ?? 'GET', path)) return res;
+  return (await requestJoin('sheet_action')) ? baseAuthed(locale, path, schema, init) : res;
 }
 
 export async function authedBytes(
