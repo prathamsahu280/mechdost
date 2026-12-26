@@ -960,6 +960,10 @@ Worker job every 5 minutes (`follow-up.ts`); the AI auto-reply switch and its te
   figure other than one in the product's name, money or offer words, an earnings promise, too long, or anything the outgoing
   checks would change. Code adds the product line, the offer, "this is the last message" on the second, the STOP line for
   somebody a campaign reached, and the link; the button carries the same link (label from the model, else `srv_wa_fu_button_*`).
+- **Language**: that of the assistant's last answer, so "Yes" to a Hindi invite is not followed up in English letters.
+- **Measured** with the real model (2026-12-27): 72 of 72 texts passed the checks. Before the fix 5 of 48 were refused: "our
+  team will check it" counts as a promised reply (the prompt now asks for "our team checks each form"), and a 500 token
+  ceiling cut words, because the model's thinking counts against it.
 - **Picture** on the first only: the Mechanic Network pictures (`/wa/outreach/…`, Hindi ones exist only), or the product's
   photo, or the offer picture while the offer runs.
 - **Link opens.** While the switch is on, the join link of an invite answer and every follow-up link carry `w=`, 16 random

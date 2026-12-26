@@ -15,6 +15,7 @@ import {
   type Tx,
 } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
+import { assistantMaxTokens } from '../src/assistant/engine';
 import { runWhatsAppFollowUps } from '../src/assistant/follow-up';
 import { AssistantUnavailableError } from '../src/assistant/provider';
 import type { AssistantData } from '../src/assistant/tools';
@@ -195,6 +196,8 @@ describe('joining', () => {
     w.h.model.text = good('उस्ताद अड्डा का छोटा फ़ॉर्म बाकी है।', 'फ़ॉर्म भरें');
     expect(await w.run(w.at(12, 31))).toBe(1);
     expect(JSON.stringify(w.h.model.calls.at(-1))).toContain('simple Hindi in Devanagari letters');
+    // Hindi needs the room, and the model's thinking counts too: a low ceiling cuts the words.
+    expect(w.h.model.calls.at(-1)).toMatchObject({ maxTokens: assistantMaxTokens('hi') });
     expect(w.sent[0]!.body).toContain('आगे ऑफ़र नहीं चाहिए');
   });
 
