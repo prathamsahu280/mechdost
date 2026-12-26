@@ -1043,3 +1043,21 @@ A build made with `next build` directly lacks the map worker: run `node scripts/
 - **Unit:** `admin-palette-search.test.ts` holds the table "typed words → first result" in both languages; "X finds nothing" becomes a row.
 
 Workshops page and workshop listing (2026-12-25): `API-WS-PICKER` (every chip, bike and car), `API-WS-CHOOSE` (the pop-up from each place that opens it: clean, errors, filled, sent), `API-WS-LISTING` (the owner's "Finish your listing"), `API-ADM-WSLISTING` (the staff's box on the workshop's card). Run the first two at the founder's laptop too: `STATE_AUDIT_FIT=1280x575`, and at `390x664`. Behaviour on the real build: `e2e/real/workshop-choose.api.ts`, `service-picker.api.ts`, `workshop-listing.api.ts`, `workshop-listing-staff.api.ts`; the application form: `e2e/workshop-apply-api.spec.ts`. Old demo spec: `e2e/workshop-services.spec.ts` (tiles, sheet, service page, Home row).
+
+### 9.18 The admin in the founder's window, 1280 x 575 (2026-12-25, spec 08 "Admin usability, stage 2")
+
+- **`e2e/real/admin-laptop-screens.api.ts`** (real build, `playwright.real.config.ts`, desktop only): one test per admin line of the Hindi crawl, at 1280 x 575, in both languages, what is behind a tab or a search included
+  (lines with something opened on top are the same screens and left out). It measures where the content's box starts (184 px or higher: the rule of 200 with 16 px to spare), again with letters about 6 % wider,
+  that nothing is wider than the window, that the header has one "…" menu, that the open entry of the side tree is in sight, that no status word breaks or runs out of its pill, and how many answers one opening asks
+  the API for. A new admin line of the crawl is measured without another word here.
+- **The calls of one opening** have a ceiling in that file (`PER_SCREEN`); `apps/api/test/admin-browsing-limit.test.ts` replays forty screens with the same numbers on the limiter of production. A screen that asks for more moves both.
+- **`e2e/real/admin-laptop.api.ts`** (both projects): what the screens say and do. Analytics: tabs, dates and four figures inside the window, the change, own dates in place, days that cannot be read, the switch off, the
+  five tabs. The eight empty queues, Customers, Partner applications (none, two, eleven decided), the menu and its memory, a tab as a step for Back, the filter box, axe in both themes. `LAPTOP_SHOTS=<dir>` saves
+  the window and the whole page in both files.
+- **The live picture as a fixture:** `e2e/real/admin-quiet.ts` (nothing waits, nothing ever came in, 19 new accounts) and the state `young` of row `API-ADM-ANALYTICS`. Use them beside the full ones for every new admin screen.
+- **UI audit:** every `API-ADM-*` row runs at 1280 px with a height of 575 (`LAPTOP`, `e2e/state-audit/fit.ts`). `API-ADM-HEADER`, `-TABS` and `-HOME` got the width; `API-ADM-ANALYTICS` the states `young` and
+  `before`, `API-ADM-CUSTOMERS` `newest`, `nobody` and `listerror`, `API-ADM-APPS-CARDS` `none`.
+
+**2026-12-26 (the menu folds, Settings one thing at a time).** New rows `API-ADM-SIDE` (menu open, folded, panel; 1024 to 1920), `API-ADM-SETTINGS-HOME` (the list
+of categories), `API-ADM-SETTINGS-CITY` ("Applies to"; taken out of `API-ADM-COMPANY`, whose category has nothing per city). Browser tests: `e2e/real/admin-laptop.api.ts`
+"the side menu folds" and "Settings shows one thing at a time".

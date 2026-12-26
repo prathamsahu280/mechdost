@@ -23,9 +23,10 @@ import {
 } from '@/lib/quote-views';
 import { PhotoPicker, QuoteAttachments, SeenMark } from '@/components/quotes/quote-attachments';
 import { portalField, portalFieldBare, portalPrimary, portalQuiet } from './portal-styles';
-import { adminCard } from './admin-ui';
+import { adminCard, EmptyState } from './admin-ui';
+import { SectionTabs } from './admin-ia/header-tabs';
+import { QuietQueue } from './admin-ia/quiet-queue';
 import { useTabParam } from './admin-ia/sub-sections';
-import { AdminToolbar } from './admin-page-header';
 
 type List =
   | { kind: 'loading' }
@@ -101,29 +102,22 @@ export function QuoteDeskApi() {
     await Promise.all([loadDetail(), loadList()]);
   }, [loadDetail, loadList]);
 
+  // Nothing in this view and nothing open: one column, and no "choose a quote" beside an empty list.
+  const bare = list.kind === 'ok' && list.items.length === 0 && detail.kind === 'none';
+
   return (
-    <div className="grid gap-6 xl:grid-cols-[320px_minmax(0,1fr)] xl:items-start">
+    <div className={bare ? undefined : 'grid gap-6 xl:grid-cols-[320px_minmax(0,1fr)] xl:items-start'}>
       <section aria-labelledby="admin-page-title">
-        <AdminToolbar label={q('api_admin_views')}>
-          {ADMIN_QUOTE_VIEWS.map((v) => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={view === v}
-              data-consistency-exempt="view chips are toggles, not action buttons"
-              onClick={() => {
-                setView(v);
-              }}
-              className={`press min-h-10 rounded-button px-3 text-sm font-bold ${
-                view === v
-                  ? 'bg-accent-soft text-accent-soft-text'
-                  : 'border border-line-card text-ink hover:bg-pill'
-              }`}
-            >
-              {q(`api_admin_view_${v}`)}
-            </button>
-          ))}
-        </AdminToolbar>
+        <SectionTabs
+          label={q('api_admin_views')}
+          items={ADMIN_QUOTE_VIEWS.map((v) => ({
+            id: v,
+            label: q(`api_admin_view_${v}`),
+            track: `admin_quotes_tab_${v}`,
+          }))}
+          active={view}
+          onSelect={setView}
+        />
         {list.kind === 'loading' ? (
           <p role="status" className="mt-3 text-sm text-muted">
             {q('api_loading')}
@@ -140,7 +134,26 @@ export function QuoteDeskApi() {
           </div>
         ) : null}
         {list.kind === 'ok' && list.items.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">{t('emptyQueue')}</p>
+          <div>
+            {view === 'waiting' ? (
+              <QuietQueue
+                queue="quotes"
+                history={(tab) => {
+                  const to = ADMIN_QUOTE_VIEWS.find((v) => v === tab && v !== view);
+                  return to
+                    ? {
+                        name: q(`api_admin_view_${to}`),
+                        onSelect: () => {
+                          setView(to);
+                        },
+                      }
+                    : null;
+                }}
+              />
+            ) : (
+              <EmptyState title={t('emptyQueue')} />
+            )}
+          </div>
         ) : null}
         {list.kind === 'ok' && list.items.length > 0 ? (
           <ul className="mt-3 space-y-2">
@@ -181,7 +194,7 @@ export function QuoteDeskApi() {
         ) : null}
       </section>
 
-      {detail.kind === 'none' ? <p className="text-sm text-muted">{t('selectQuote')}</p> : null}
+      {detail.kind === 'none' && !bare ? <p className="text-sm text-muted">{t('selectQuote')}</p> : null}
       {detail.kind === 'loading' ? (
         <p role="status" className="text-sm text-muted">
           {q('api_loading')}

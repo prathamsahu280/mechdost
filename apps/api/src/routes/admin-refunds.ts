@@ -24,7 +24,7 @@ import {
 import type { SessionCache } from '../auth/session-cache';
 import { ApiError } from '../errors';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit, enforceRate, RATE_RULES } from '../middleware/rate-limit';
 import { dispatchRefund } from '../payments/refunds';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
@@ -150,10 +150,7 @@ export function adminRefundRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   // One pattern only: '/admin/refunds/*' also matches '/admin/refunds' (see admin-orders.ts).
   app.use('/admin/refunds/*', authenticate(deps, cache));
-  app.use(
-    '/admin/refunds/*',
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use('/admin/refunds/*', accountRateLimit(deps.rateLimiter));
   app.use('/admin/refunds/*', requireVerified);
   app.use('/admin/refunds/*', requirePermission('refunds:read'));
   app.on('POST', '/admin/refunds', requirePermission('refunds:initiate'));
@@ -265,6 +262,7 @@ export function adminRefundRoutes(deps: AppDeps, cache: SessionCache) {
       return c.json(r, 200);
     })
     .openapi(destination, async (c) => {
+      await enforceRate(c, deps.rateLimiter, RATE_RULES.adminPersonal, c.get('auth').user.id);
       if (!deps.keyring)
         throw new ApiError(503, 'ENCRYPTION_UNAVAILABLE', 'Payout details cannot be read right now');
       const d = await revealRefundDestination(deps.db, {

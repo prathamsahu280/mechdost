@@ -10,10 +10,13 @@ import { track } from '@/lib/analytics';
 import { diffJson } from '@/lib/audit-diff';
 import { ACTION_CODES, ENTITY_CODES, auditLabel, type AuditDict } from '@/lib/audit-label';
 import { isUstaadAction, ustaadAuditKind } from '@/lib/ustaad-audit-labels';
-import { portalField, portalPrimary, portalQuiet } from './portal-styles';
+import { portalField, portalFieldBare, portalPrimary, portalQuiet } from './portal-styles';
 import { adminCard } from './admin-ui';
 
 const EMPTY: AuditQuery = { entity: '', entityId: '', code: '', actor: '', action: '', from: '', to: '' };
+/** A field with its label beside it, in the row above the log; on a phone each takes a line. */
+const INLINE = 'flex w-full items-center gap-2 tab:w-auto';
+const INLINE_FIELD = `${portalFieldBare} tab:w-auto`;
 const text = (v: FormDataEntryValue | null) => (typeof v === 'string' ? v : '');
 
 /** The locale wording of audit codes (`adminPeople.auditWord` per token, `auditAction` per whole code). */
@@ -47,7 +50,9 @@ function CodeLabel({ code, dict }: { code: string; dict: AuditDict }) {
 export function AdminAuditApi() {
   const t = useTranslations('adminPeople');
   const tc = useTranslations('portal');
+  const s = useTranslations('adminShell');
   const locale = useLocale();
+  const [more, setMore] = useState(false);
   const [query, setQuery] = useState<AuditQuery>(EMPTY);
   const [rows, setRows] = useState<AuditRowDto[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -99,6 +104,8 @@ export function AdminAuditApi() {
   function onlyActor(actor: string) {
     const q = { ...query, actor };
     setQuery(q);
+    // The person stands in the folded part: open it, so the filter is seen.
+    setMore(true);
     const input = formRef.current?.elements.namedItem('actor');
     if (input instanceof HTMLInputElement) input.value = actor;
     void run(q);
@@ -106,9 +113,14 @@ export function AdminAuditApi() {
 
   const dict = useAuditDict();
   const own = error ? peopleErrorKey(error) : null;
-  const field = (name: keyof AuditQuery, label: string, extra: { type?: string; max?: number } = {}) => (
-    <div>
-      <label htmlFor={`audit-${name}`} className="text-sm font-bold text-ink">
+  // In the row above the log a label stands beside its field, in the folded part above it.
+  const field = (
+    name: keyof AuditQuery,
+    label: string,
+    extra: { type?: string; max?: number; inline?: boolean } = {},
+  ) => (
+    <div className={extra.inline ? INLINE : undefined}>
+      <label htmlFor={`audit-${name}`} className="shrink-0 text-sm font-bold text-ink">
         {label}
       </label>
       <input
@@ -118,22 +130,27 @@ export function AdminAuditApi() {
         autoComplete="off"
         spellCheck={false}
         maxLength={extra.max ?? 80}
-        className={portalField}
+        className={extra.inline ? INLINE_FIELD : portalField}
         defaultValue={query[name]}
       />
     </div>
   );
 
-  const choice = (name: 'entity' | 'action', label: string, codes: readonly string[]) => {
+  const choice = (name: 'entity' | 'action', label: string, codes: readonly string[], inline = false) => {
     const options = codes
       .map((code) => ({ code, text: auditLabel(code, dict).text }))
       .sort((a, b) => a.text.localeCompare(b.text, locale));
     return (
-      <div>
-        <label htmlFor={`audit-${name}`} className="text-sm font-bold text-ink">
+      <div className={inline ? INLINE : undefined}>
+        <label htmlFor={`audit-${name}`} className="shrink-0 text-sm font-bold text-ink">
           {label}
         </label>
-        <select id={`audit-${name}`} name={name} className={portalField} defaultValue={query[name]}>
+        <select
+          id={`audit-${name}`}
+          name={name}
+          className={inline ? `${INLINE_FIELD} tab:max-w-36` : portalField}
+          defaultValue={query[name]}
+        >
           <option value="">{t('audit_any')}</option>
           {options.map((o) => (
             <option key={o.code} value={o.code}>
@@ -152,35 +169,56 @@ export function AdminAuditApi() {
         onSubmit={onSearch}
         noValidate
         role="search"
-        className={`${adminCard} grid gap-3 min-[600px]:grid-cols-2 min-[1000px]:grid-cols-3`}
+        // One row over the log (founder 2026-12-25: seven fields pushed the first entry to 396 px of his 575); the rest folds.
+        className="space-y-3 nav:mb-2"
       >
-        {choice('entity', t('audit_entity'), ENTITY_CODES)}
-        {field('entityId', t('audit_entityId'))}
-        {field('code', t('audit_code'), { max: 40 })}
-        {field('actor', t('audit_actor'), { max: 40 })}
-        {choice('action', t('audit_action'), ACTION_CODES)}
-        <div className="grid grid-cols-2 gap-2">
-          {field('from', t('audit_from'), { type: 'date', max: 10 })}
-          {field('to', t('audit_to'), { type: 'date', max: 10 })}
-        </div>
-        <div className="flex flex-wrap items-end gap-2 min-[600px]:col-span-2 min-[1000px]:col-span-3">
-          <button type="submit" disabled={loading} className={portalPrimary}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 nav:gap-x-2">
+          {choice('action', t('audit_action'), ACTION_CODES, true)}
+          {field('from', t('audit_from'), { type: 'date', max: 10, inline: true })}
+          {field('to', t('audit_to'), { type: 'date', max: 10, inline: true })}
+          <button type="submit" disabled={loading} className={`${portalPrimary} nav:!px-3`}>
             {t('audit_search')}
           </button>
           <button
             type="button"
-            className={portalQuiet}
+            data-track="admin_audit_more"
+            aria-expanded={more}
+            aria-controls="audit-more"
+            className={`${portalQuiet} nav:!px-3`}
             onClick={() => {
-              formRef.current?.reset();
-              setQuery(EMPTY);
-              void run(EMPTY);
+              setMore((m) => !m);
             }}
           >
-            {t('audit_reset')}
+            {s('moreFilters')}
           </button>
+          {filledFilters(query) > 0 ? (
+            <button
+              type="button"
+              className={portalQuiet}
+              onClick={() => {
+                formRef.current?.reset();
+                setQuery(EMPTY);
+                void run(EMPTY);
+              }}
+            >
+              {t('audit_reset')}
+            </button>
+          ) : null}
+        </div>
+        {/* Folded, not gone: what is typed here is part of the search all the same. */}
+        <div
+          id="audit-more"
+          hidden={!more}
+          className={
+            more ? `${adminCard} grid gap-3 min-[600px]:grid-cols-2 min-[1000px]:grid-cols-4` : undefined
+          }
+        >
+          {choice('entity', t('audit_entity'), ENTITY_CODES)}
+          {field('entityId', t('audit_entityId'))}
+          {field('code', t('audit_code'), { max: 40 })}
+          {field('actor', t('audit_actor'), { max: 40 })}
         </div>
       </form>
-      <p className="text-xs text-muted">{t('audit_maskedNote')}</p>
 
       {error ? (
         <div role="alert" className={`${adminCard} flex flex-wrap items-center gap-3`}>
@@ -227,6 +265,7 @@ export function AdminAuditApi() {
           {t('audit_more')}
         </button>
       ) : null}
+      <p className="text-xs text-muted">{t('audit_maskedNote')}</p>
     </section>
   );
 }

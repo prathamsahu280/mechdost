@@ -19,3 +19,5 @@ export const NOTIFICATION_TABS = ['whatsapp', 'emails', 'notices', 'campaigns'] 
 export const SERVICE_VIEWS = ['needs_routing', 'awaiting', 'active', 'closed'] as const;
 export const GARAGE_TABS = ['flags', 'odometer', 'photos', 'parts', 'papers'] as const;
 export const CHATBOT_TABS = ['suggestions', 'answers', 'notes'] as const;
+/** Partner applications: what waits for a decision, and what has one. */
+export const APPLICATION_TABS = ['waiting', 'decided'] as const;

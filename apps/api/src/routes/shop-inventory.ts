@@ -16,7 +16,7 @@ import { MyShops, OwnShopHoursSchema } from '@mechdost/shared/shop-api';
 import type { SessionCache } from '../auth/session-cache';
 import { Forbidden } from '../errors';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit } from '../middleware/rate-limit';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
 import { errorResponses, ErrorSchema } from './schemas';
@@ -209,10 +209,7 @@ export function shopInventoryRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   for (const prefix of ['/shops/*', '/shop/me', '/shop/hours/*']) {
     app.use(prefix, authenticate(deps, cache));
-    app.use(
-      prefix,
-      rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-    );
+    app.use(prefix, accountRateLimit(deps.rateLimiter));
     app.use(prefix, requireVerified);
   }
   app.use('/shops/*', requirePermission('inventory:write'));

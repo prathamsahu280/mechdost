@@ -4,10 +4,10 @@ import { Wrench } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
-import { MoreMenu } from './admin-ia/more-menu';
 import { SidePanel } from './admin-ia/side-panel';
 import { SERVICE_VIEWS } from './admin-ia/section-parts';
-import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
+import { QuietQueue } from './admin-ia/quiet-queue';
+import { partHref, useSectionParts, useSubSections } from './admin-ia/sub-sections';
 import { AdminHeaderActions } from './admin-page-header';
 import { AdminServiceTypes } from './admin-service-types';
 import {
@@ -118,45 +118,64 @@ function ServiceQueue() {
 
   return (
     <section aria-labelledby="admin-page-title" className="space-y-4">
-      <AdminHeaderActions>
-        <button
-          type="button"
-          disabled={!first}
-          onClick={() => {
-            if (first) openRequest(first.code, 'admin_services_open_next');
-          }}
-          className={portalPrimary}
-        >
-          {t(routable ? 'ws_api_routeNext' : 'ws_api_openNext')}
-        </button>
-        <MoreMenu
-          actions={[
-            {
-              id: 'refresh',
-              label: t('ws_api_refresh'),
-              onSelect: () => {
-                track('click', { id: 'admin_services_refresh', path: window.location.pathname });
-                void list.reload();
-              },
+      <AdminHeaderActions
+        menu={[
+          {
+            id: 'refresh',
+            label: t('ws_api_refresh'),
+            onSelect: () => {
+              track('click', { id: 'admin_services_refresh', path: window.location.pathname });
+              void list.reload();
             },
-          ]}
-        />
+          },
+        ]}
+      >
+        {first ? (
+          <button
+            type="button"
+            onClick={() => {
+              openRequest(first.code, 'admin_services_open_next');
+            }}
+            className={portalPrimary}
+          >
+            {t(routable ? 'ws_api_routeNext' : 'ws_api_openNext')}
+          </button>
+        ) : null}
       </AdminHeaderActions>
-      <ListFilterBar
-        filters={filterDefs}
-        state={filters.state}
-        onQuery={filters.setQuery}
-        onToggle={filters.toggle}
-        onClear={filters.clear}
-        shown={visible.length}
-        total={list.items.length}
-      />
+      {list.items.length > 0 ? (
+        <ListFilterBar
+          filters={filterDefs}
+          state={filters.state}
+          onQuery={filters.setQuery}
+          onToggle={filters.toggle}
+          onClear={filters.clear}
+          shown={visible.length}
+          total={list.items.length}
+        />
+      ) : null}
       <div id="svc-panel" className="space-y-3">
         <ApiListState
           loading={list.loading}
           error={list.error}
           count={list.items.length}
-          empty={t('emptyQueue')}
+          empty={
+            view === 'needs_routing' ? (
+              <QuietQueue
+                queue="services"
+                history={(tab) => {
+                  const to = VIEWS.find((v) => v === tab && v !== view);
+                  return to
+                    ? {
+                        name: t(`ws_api_view_${to}`),
+                        href: partHref(locale === 'hi' ? '/hi' : '', 'services', to),
+                      }
+                    : null;
+                }}
+              />
+            ) : (
+              t('emptyQueue')
+            )
+          }
           onRetry={() => void list.reload()}
         />
         {visible.length > 0 ? (
@@ -600,7 +619,7 @@ function RoutingCard({
                   disabled={busy}
                   aria-describedby={`why-${r.code}-${s.workshopId}`}
                   onClick={() => void send(s.workshopId, s.rank)}
-                  className={`${s.rank === 1 ? portalPrimary : portalQuiet} w-full justify-between`}
+                  className={`${s.rank === 1 ? portalPrimary : portalQuiet} w-full !justify-between gap-3 text-left`}
                 >
                   <span>
                     <Wrench aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
@@ -629,7 +648,7 @@ function RoutingCard({
                   type="button"
                   disabled={busy}
                   onClick={() => void send(w.id)}
-                  className={`${i === 0 ? portalPrimary : portalQuiet} w-full justify-between`}
+                  className={`${i === 0 ? portalPrimary : portalQuiet} w-full !justify-between gap-3 text-left`}
                 >
                   <span>
                     <Wrench aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />

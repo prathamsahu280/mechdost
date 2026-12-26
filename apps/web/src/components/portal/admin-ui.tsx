@@ -11,8 +11,9 @@ import { BADGE_TONE_CLASS, statusToneClass, type BadgeTone } from '@/lib/admin-s
 export const adminCard = 'rounded-card border border-line-card bg-surface p-4 shadow-card tab:p-5';
 
 /**
- * A status badge: always text (never colour alone), 12 px minimum, wraps inside narrow cells so long Hindi labels
- * never break a header or push a row wider. Pass `tone` or a status `code` (see `admin-status-tone.ts`).
+ * A status badge: always text (never colour alone), 12 px minimum, one line from tablet width ("Active" stood as "Activ" over "e" in
+ * the founder's list of partners, 2026-12-25: a table may scroll, a word may not break). On a phone a long Hindi label wraps between
+ * words. Pass `tone` or a status `code` (see `admin-status-tone.ts`).
  */
 export function StatusBadge({
   children,
@@ -31,9 +32,15 @@ export function StatusBadge({
   return (
     <Tag
       data-status-badge
-      className={`inline-flex max-w-full items-center rounded-pill px-2.5 py-0.5 text-xs leading-5 font-extrabold [overflow-wrap:anywhere] ${colours} ${className}`}
+      className={`inline-flex max-w-full items-center rounded-pill px-2.5 py-0.5 text-xs leading-5 font-extrabold ${colours} ${className}`}
     >
-      {children}
+      {/* In a place narrower than its words it ends in "…"; a reader and the tip still have all of them. */}
+      <span
+        className="min-w-0 break-words tab:truncate"
+        title={typeof children === 'string' ? children : undefined}
+      >
+        {children}
+      </span>
     </Tag>
   );
 }

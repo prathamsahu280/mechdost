@@ -391,6 +391,20 @@ beforeAll(async () => {
     anon: 'v2',
     props: { path: '/shop/castrol-activ', locale: 'hi' },
   });
+  // One of our own phones: a staff sign-in, then a look at a product, the cart and a search. None of it counts.
+  await event({
+    event: 'auth_signin_completed',
+    at: '2026-10-20T05:00:00Z',
+    anon: 'ours',
+    props: { actor: 'staff' },
+  });
+  for (const [name, props] of [
+    ['page_view', { path: '/shop/castrol-activ', locale: 'en' }],
+    ['add_to_cart', { slug: 'castrol-activ', qty: 1 }],
+    ['begin_checkout', { items: 1, valuePaise: 50000 }],
+    ['search', { query: 'xyzzy', source: 'shop' }],
+  ] as const)
+    await event({ event: name, at: '2026-11-02T09:00:00Z', anon: 'ours', props });
   // Searches: three visitors each for "engine oil" (a product matches) and "xyzzy" (nothing does); "brake" by two
   // and a phrase by one visitor (never shown: k-anonymity of 3). v4 only searches (no page view).
   for (const [anon, query, at] of [
@@ -659,6 +673,7 @@ describe('admin overview queues', () => {
       ordersToday: 0,
       gmvTodayPaise: 0,
       homeToday: true,
+      analyticsGlance: true,
     });
   });
 });

@@ -245,10 +245,11 @@ export function AdminExportsApi() {
 function Heading({ id, title, lead }: { id: string; title: string; lead: string }) {
   return (
     <div>
-      <h2 id={id} className="font-heading text-xl font-extrabold text-ink">
+      {/* The page title right above says the same. */}
+      <h2 id={id} className="sr-only">
         {title}
       </h2>
-      <p className="mt-1 max-w-2xl text-sm text-muted">{lead}</p>
+      <p className="max-w-2xl text-sm text-muted">{lead}</p>
     </div>
   );
 }

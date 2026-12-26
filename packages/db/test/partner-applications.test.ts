@@ -7,7 +7,7 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { SellerApplication } from '@mechdost/shared/partners';
 import { loadKeyring } from '../src/crypto';
 import { seedRaipurDemo, type DemoFixture } from '../src/demo-seed';
@@ -160,6 +160,63 @@ describe('public seller applications', () => {
     expect((await listApplications(t(), ALL, {})).items.some((i) => i.code === r.code)).toBe(true);
     expect((await getApplication(t(), ALL, r.code, keyring)).pincode).toBe('495999');
   });
+
+  it('splits what waits from what is decided: together the whole list, each application once', async () => {
+    const everything = (await listApplications(t(), ALL, { limit: 100 })).items;
+    const some = everything.slice(0, 1).map((i) => i.id);
+    await db
+      .update(s.partnerApplications)
+      .set({ status: 'rejected' })
+      .where(eq(s.partnerApplications.id, some[0]!));
+    const page = async (view: 'waiting' | 'decided') =>
+      (await listApplications(t(), ALL, { view, limit: 100 })).items;
+    const [waiting, decided] = [await page('waiting'), await page('decided')];
+    expect(waiting.every((i) => i.status === 'new' || i.status === 'in_review')).toBe(true);
+    expect(decided.map((i) => i.id)).toContain(some[0]);
+    expect([...waiting, ...decided].map((i) => i.id).sort()).toEqual(everything.map((i) => i.id).sort());
+    // The longest wait first; decided ones newest first.
+    const times = (l: typeof waiting) => l.map((i) => i.createdAt.getTime());
+    expect(times(waiting)).toEqual([...times(waiting)].sort((a, b) => a - b));
+    expect(times(decided)).toEqual([...times(decided)].sort((a, b) => b - a));
+    await db
+      .update(s.partnerApplications)
+      .set({ status: 'new' })
+      .where(eq(s.partnerApplications.id, some[0]!));
+  });
+
+  it.each(['waiting', 'decided'] as const)(
+    '%s: pages without a repeat or a gap, also inside one millisecond',
+    async (view) => {
+      // Postgres keeps microseconds, a JavaScript date does not: cut to milliseconds the cursor repeated the last row of a page
+      // (review 2026-12-25), and newest first it would leave one out.
+      const all = (await listApplications(t(), ALL, { limit: 100 })).items.map((i) => i.id);
+      const status = view === 'waiting' ? 'new' : 'approved';
+      for (const [i, id] of all.entries())
+        await db.execute(sql`update partner_applications set status = ${status},
+          created_at = '2026-12-01T05:00:00.123000Z'::timestamptz + ${`${String(i * 7 + 1)} microseconds`}::interval
+          where id = ${id}::uuid`);
+      const whole = (await listApplications(t(), ALL, { view, limit: 100 })).items.map((i) => i.id);
+      expect(whole).toHaveLength(all.length);
+      for (const limit of [1, 2]) {
+        const seen: string[] = [];
+        let cursor: string | null = null;
+        do {
+          const page: Awaited<ReturnType<typeof listApplications>> = await listApplications(t(), ALL, {
+            view,
+            limit,
+            cursor,
+          });
+          seen.push(...page.items.map((i) => i.id));
+          cursor = page.nextCursor;
+        } while (cursor && seen.length <= all.length * 2);
+        expect(seen).toEqual(whole);
+      }
+      await db.execute(sql`update partner_applications set status = 'new'`);
+      await expect(listApplications(t(), ALL, { cursor: 'x' })).rejects.toMatchObject({
+        code: 'INVALID_CURSOR',
+      });
+    },
+  );
 
   it('flags a GSTIN that another application already used; refuses unknown products', async () => {
     const r = await submitSellerApplication(t(), { application: application(), source: 'public', keyring });

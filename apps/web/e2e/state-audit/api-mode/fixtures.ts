@@ -11,6 +11,7 @@ import { AdminContentList, CustomerBlockList } from '@mechdost/shared/admin-conf
 import {
   AuditPageDto,
   CustomerSearchDto,
+  NewestCustomersDto,
   CustomerViewDto,
   StaffListDto,
 } from '@mechdost/shared/admin-people-api';
@@ -1085,7 +1086,7 @@ function errorsMocks(): Mock[] {
 
 type Overview = Dto<typeof AdminOverviewDto>;
 /** The counts of the overview, without the switch that travels with them. */
-type QueueField = Exclude<keyof Overview, 'homeToday'>;
+type QueueField = Exclude<keyof Overview, 'homeToday' | 'analyticsGlance'>;
 const NO_QUEUES: Overview = {
   ordersNeedRouting: null,
   ordersAwaitingShop: null,
@@ -1109,6 +1110,7 @@ const NO_QUEUES: Overview = {
   ordersToday: null,
   gmvTodayPaise: null,
   homeToday: true,
+  analyticsGlance: true,
 };
 const BUSY: Overview = {
   ordersNeedRouting: 3,
@@ -1133,6 +1135,7 @@ const BUSY: Overview = {
   ordersToday: 12,
   gmvTodayPaise: 4_589_900,
   homeToday: true,
+  analyticsGlance: true,
 };
 /** Seven kinds of work wait (the fold is measured with these), and one kind only: a partner's application. */
 const SEVEN: Partial<Overview> = {
@@ -1425,6 +1428,136 @@ function homeMocks(): Mock[] {
 
 // ── Admin: analytics, coins, reviews, bulk quotes ─────────────────────────────────────────────────────────────
 
+/** The days an answer is about: what was asked for, or a preset of the visitors report that ends today. */
+function askedDays(query: URLSearchParams): string[] {
+  const today = new Date(NOW + 5.5 * 3_600_000).toISOString().slice(0, 10);
+  const preset = { today: 1, yesterday: 1, '7d': 7, '30d': 30 }[query.get('range') ?? ''];
+  const to = query.get('to') ?? (query.get('range') === 'yesterday' ? addDays(today, -1) : today);
+  const from = query.get('from') ?? addDays(to, 1 - (preset ?? 30));
+  const n = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
+  return Array.from({ length: n }, (_, i) => addDays(from, i));
+}
+
+/**
+ * Visitors and sign-ins for the days asked: `young` is the live picture of 25 December 2026 (19 accounts, 45 sign-ins, 1,478 page
+ * views), `full` a busy month. Days further back count a third less, so the change under the figures has something to say.
+ */
+function audienceAnswer(mode: string, query: URLSearchParams): Audience {
+  const days = askedDays(query);
+  const hourly = days.length === 1;
+  const past = (days.at(-1) ?? '') < new Date(NOW).toISOString().slice(0, 10);
+  const none = mode === 'empty';
+  const young = mode === 'young';
+  const n = (little: number, busy: number) =>
+    none ? 0 : Math.round((young ? little : busy) * (past ? 0.66 : 1) * (hourly ? 0.1 : 1));
+  const keys = hourly ? Array.from({ length: 24 }, (_, h) => String(h)) : days;
+  return {
+    range: query.get('range') === '30d' ? '30d' : 'custom',
+    from: days[0] ?? '',
+    to: days.at(-1) ?? '',
+    bucket: hourly ? 'hour' : 'day',
+    totals: {
+      visitors: n(212, 5_400),
+      pageViews: n(1_478, 48_210),
+      newVisitors: n(150, 3_900),
+      returningVisitors: n(62, 1_500),
+      signIns: n(45, 940),
+      signedInUsers: n(21, 610),
+      signUps: n(19, 312),
+      activeUsers: none ? 0 : n(12, 480),
+    },
+    signInsByRole: none
+      ? []
+      : [
+          { role: 'customer', signIns: n(31, 700), users: n(15, 480) },
+          { role: 'mechanic', signIns: n(9, 160), users: n(4, 90) },
+          { role: 'staff', signIns: n(5, 80), users: 2 },
+        ],
+    series: keys.map((key, i) => ({
+      key,
+      visitors: none ? 0 : young ? ([4, 9, 6, 11, 3, 8, 12][i % 7] ?? 0) : 150 + ((i * 37) % 90),
+      signIns: none ? 0 : young ? ([1, 0, 3, 2, 0, 1, 3][i % 7] ?? 0) : 20 + ((i * 11) % 18),
+      signUps: none ? 0 : young ? ([1, 0, 1, 0, 0, 2, 0][i % 7] ?? 0) : 6 + ((i * 5) % 9),
+    })),
+    topPages: none
+      ? []
+      : [
+          { path: '/', views: n(420, 9_100), visitors: n(160, 3_800) },
+          { path: '/shop', views: n(310, 8_400), visitors: n(120, 3_100) },
+          { path: '/mechanics', views: n(96, 2_050), visitors: n(41, 900) },
+        ],
+    sources: none
+      ? []
+      : [
+          { group: 'direct', source: null, visitors: n(118, 2_600) },
+          { group: 'search', source: 'google.com', visitors: n(64, 1_900) },
+          { group: 'social', source: 'instagram.com', visitors: n(21, 700) },
+          { group: 'whatsapp', source: null, visitors: n(9, 200) },
+        ],
+  };
+}
+
+/** The dashboard of the same days: not one order, a few product pages looked at. */
+function youngDashboard(query: URLSearchParams): Dto<typeof AnalyticsDashboardDto> {
+  const days = askedDays(query);
+  return {
+    range: { from: days[0] ?? '', to: days.at(-1) ?? '', days: days.length },
+    city: null,
+    cities: [{ code: 'RPR', name: 'Raipur', nameHi: 'रायपुर' }],
+    traffic: {
+      visitors: 212,
+      sessions: 340,
+      productViews: 388,
+      searches: 27,
+      cartVisitors: 6,
+      checkoutVisitors: 1,
+    },
+    kpis: {
+      ordersPlaced: 0,
+      gmvPaise: 0,
+      aovPaise: null,
+      codOrders: 0,
+      onlineOrders: 0,
+      paymentsNotCompleted: 0,
+      cancelled: 0,
+      cancelReasons: [],
+      rejected: 0,
+      rejectReasons: [],
+      customers: 0,
+      newCustomers: 0,
+      repeatCustomers: 0,
+      serviceRequests: 0,
+      bookingsConfirmed: 0,
+      bookingsCompleted: 0,
+      bookingsCancelled: 0,
+      offersAnswered: 0,
+      offersAccepted: 0,
+      medianSecondsToAccept: null,
+    },
+    daily: days.map((date) => ({ date, visitors: 7, orders: 0, gmvPaise: 0, bookings: 0 })),
+    funnel: [
+      { step: 'product_view', count: 94 },
+      { step: 'add_to_cart', count: 6 },
+      { step: 'checkout_started', count: 1 },
+      { step: 'order_placed', count: 0 },
+      { step: 'order_delivered', count: 0 },
+    ],
+    topViewed: [
+      {
+        slug: 'castrol-activ-4t-20w40-900ml',
+        name: 'Castrol Activ 4T 20W-40 900 ml',
+        nameHi: 'कैस्ट्रॉल एक्टिव',
+        views: 41,
+      },
+    ],
+    topOrdered: [],
+    topSearches: [{ query: 'engine oil', count: 9, matches: true }],
+    areas: [],
+    shops: [],
+    workshops: [],
+  };
+}
+
 function analyticsMocks(): Mock[] {
   const day = (i: number) => new Date(NOW - (29 - i) * 86_400_000).toISOString().slice(0, 10);
   return [
@@ -1433,7 +1566,7 @@ function analyticsMocks(): Mock[] {
       method: 'GET',
       path: /^\/admin\/overview$/,
       schema: AdminOverviewDto,
-      reply: () => ({
+      reply: ({ c }) => ({
         body: {
           ordersNeedRouting: 3,
           ordersAwaitingShop: 2,
@@ -1457,8 +1590,20 @@ function analyticsMocks(): Mock[] {
           ordersToday: 12,
           gmvTodayPaise: 4_589_900,
           homeToday: true,
+          analyticsGlance: c.state.analytics !== 'before',
         } satisfies Dto<typeof AdminOverviewDto>,
       }),
+    },
+    {
+      method: 'GET',
+      path: /^\/admin\/analytics\/audience$/,
+      schema: AudienceDto,
+      reply: ({ c, query }): Reply => {
+        const mode = c.state.analytics ?? 'full';
+        if (mode === 'city-scoped') return { status: 403, code: 'ALL_CITIES_REQUIRED' };
+        if (mode === 'error') return { status: 503, code: 'QUERY_TIMEOUT' };
+        return { body: audienceAnswer(mode, query) };
+      },
     },
     {
       method: 'GET',
@@ -1467,7 +1612,8 @@ function analyticsMocks(): Mock[] {
       reply: ({ c, query }): Reply => {
         const mode = c.state.analytics ?? 'full';
         if (mode === 'error') return { status: 503, code: 'QUERY_TIMEOUT' };
-        const full = mode === 'full' || mode === 'long-text';
+        if (mode === 'young') return { body: youngDashboard(query) };
+        const full = mode === 'full' || mode === 'long-text' || mode === 'before';
         const name = mode === 'long-text' ? loc(c) : 'Castrol Activ 4T 20W-40 900 ml';
         const n = (v: number) => (full ? v : 0);
         return {
@@ -2206,6 +2352,30 @@ function customerMocks(): Mock[] {
     meMock(),
     {
       method: 'GET',
+      path: /^\/admin\/customers$/,
+      schema: NewestCustomersDto,
+      reply: ({ c, query }): Reply => {
+        const s = c.state.customers ?? 'newest';
+        if (s === 'listerror') return { status: 503, code: 'INTERNAL' };
+        const later = query.get('cursor') !== null;
+        return {
+          body: {
+            items:
+              s === 'nobody'
+                ? []
+                : Array.from({ length: later ? 3 : 12 }, (_, i) => ({
+                    ...result(i + (later ? 20 : 4), c),
+                    name: i === 3 ? null : long(c) ? loc(c) : `Rekha Sahu ${String(i + 1)}`,
+                    createdAt: iso(-60 * 9 * (i + 1)),
+                    ordered: i === 5,
+                  })),
+            nextCursor: s === 'nobody' || later ? null : 'next-page',
+          } satisfies Dto<typeof NewestCustomersDto>,
+        };
+      },
+    },
+    {
+      method: 'GET',
       path: /^\/admin\/customers\/search$/,
       schema: CustomerSearchDto,
       reply: ({ c }): Reply => {
@@ -2410,6 +2580,7 @@ export function mocksFor(c: AuditCase): Mock[] {
     case 'API-ADM-SHOPS':
       return [...adminShopsMocks(), serviceTypesMock(c)];
     case 'API-ADM-QUEUE':
+    case 'API-ADM-SIDE':
       return queueMocks();
     case 'API-ADM-ERRORS':
       return errorsMocks();
@@ -2467,6 +2638,8 @@ export function mocksFor(c: AuditCase): Mock[] {
     case 'API-ADM-LAYOUT':
       return [meMock(), ...layoutMocks(c)];
     case 'API-ADM-SETTINGS':
+    case 'API-ADM-SETTINGS-HOME':
+    case 'API-ADM-SETTINGS-CITY':
     case 'API-ADM-COMPANY':
       // The PIN waiting list sits under Service area on the same screen (design 2026-11-15 item 7).
       return [meMock(), ...settingsMocks(c), ...demandMocks(c)];

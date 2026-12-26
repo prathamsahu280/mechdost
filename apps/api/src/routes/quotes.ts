@@ -50,7 +50,7 @@ import { PHOTO_MAX_BYTES } from '@mechdost/shared/service-photos';
 import type { SessionCache } from '../auth/session-cache';
 import { ApiError, errorBody } from '../errors';
 import { authenticate, forbidSellers, requirePermission, requireVerified } from '../middleware/auth';
-import { enforceRate, rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit, enforceRate, rateLimit } from '../middleware/rate-limit';
 import { formFiles, signQuotePhoto, storeImages, uploadKit, type UploadKit } from '../photos/message-upload';
 import { verifyPhotoUrl } from '../photos/url-token';
 import { ensureRazorpayOrder } from '../payments/service';
@@ -255,10 +255,7 @@ export function quoteRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   // One pattern: '/quotes/*' also matches '/quotes' (L54).
   app.use('/quotes/*', authenticate(deps, cache));
-  app.use(
-    '/quotes/*',
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use('/quotes/*', accountRateLimit(deps.rateLimiter));
   app.use('/quotes/*', requirePermission('quotes:request'));
   // Shop accounts never buy (user 2026-11-22): asking, messaging, accepting and paying are refused; reading stays.
   app.on('POST', '/quotes/*', forbidSellers);
@@ -488,10 +485,7 @@ const adminWithdraw = createRoute({
 export function adminQuoteRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   app.use('/admin/quotes/*', authenticate(deps, cache));
-  app.use(
-    '/admin/quotes/*',
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use('/admin/quotes/*', accountRateLimit(deps.rateLimiter));
   app.use('/admin/quotes/*', requireVerified);
   app.use('/admin/quotes/*', requirePermission('quotes:read'));
   app.on('POST', '/admin/quotes/*', requirePermission('quotes:negotiate'));

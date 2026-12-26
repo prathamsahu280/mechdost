@@ -3,6 +3,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { AdminSection } from '@/lib/sections';
+import { claimHeaderMenu, HeaderMenu } from './admin-ia/header-menu';
+import type { MenuAction } from './admin-ia/more-menu';
 import { AdminSectionHeader } from './admin-ia/section-header';
 
 /** Id of the heading every admin section's landmark points at (`aria-labelledby`). */
@@ -22,14 +24,31 @@ export function AdminPageHeader({ section }: { section: AdminSection }) {
 /**
  * Puts a section's single primary action into the header's right-hand slot. The children stay part of the section's
  * React tree (state, handlers, focus), only their place in the page changes. Renders nothing until the header is
- * mounted.
+ * mounted. `menu` = the screen's secondary actions: they open the header's one "…" menu, which also holds how this person
+ * likes to read the admin (`admin-ia/header-menu.tsx`).
  */
-export function AdminHeaderActions({ children }: { children: ReactNode }) {
+export function AdminHeaderActions({
+  children,
+  menu,
+}: {
+  children?: ReactNode;
+  menu?: readonly MenuAction[];
+}) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const claims = menu !== undefined;
   useEffect(() => {
     setSlot(document.getElementById(ACTIONS_SLOT_ID));
   }, []);
-  return slot ? createPortal(children, slot) : null;
+  useEffect(() => (claims ? claimHeaderMenu() : undefined), [claims]);
+  return slot
+    ? createPortal(
+        <>
+          {children}
+          {menu ? <HeaderMenu actions={menu} /> : null}
+        </>,
+        slot,
+      )
+    : null;
 }
 
 /** Filters and search under the header: one wrapping row, controls at the portal's field height. */

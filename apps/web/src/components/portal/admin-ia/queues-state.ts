@@ -89,6 +89,8 @@ export interface QueuesValue {
   stale: boolean;
   /** The work feed could not be read (the rows above it are fine). */
   feedFailed: boolean;
+  /** The work feed of this visit to Home is still on its way: an older one may name what is done by now. */
+  feedPending: boolean;
   queues: readonly QueueCount[];
   /** The oldest waiting items across queues, oldest first (API builds only; the browser demo has none). */
   feed: readonly FeedEntry[];
@@ -99,16 +101,20 @@ export interface QueuesValue {
    * which: neither is drawn and neither asks for its reports before that.
    */
   homeToday: boolean | null;
+  /** The admin setting `ui.admin_analytics_glance`, null until the first answer. */
+  analyticsGlance: boolean | null;
 }
 
 export const INITIAL_QUEUES: QueuesValue = {
   status: 'loading',
   stale: false,
   feedFailed: false,
+  feedPending: true,
   queues: [],
   feed: [],
   valuePaise: null,
   homeToday: null,
+  analyticsGlance: null,
 };
 
 function row(
@@ -125,7 +131,7 @@ function row(
 /** Queues from `GET /v1/admin/overview`: already limited to the staff member's cities and permissions (null = hidden). */
 export function queuesFromOverview(
   o: AdminOverview,
-): Pick<QueuesValue, 'queues' | 'valuePaise' | 'homeToday'> {
+): Pick<QueuesValue, 'queues' | 'valuePaise' | 'homeToday' | 'analyticsGlance'> {
   // `attention` is whatever waits for a person here (founder 2026-12-25: applications and reviews too, so Home never says
   // "everything is clear" over them); `progress` waits for somebody else, or is a number to know.
   // The order is the urgency, and Home keeps it whatever the numbers are: somebody waits on the road or for an order, then
@@ -156,6 +162,7 @@ export function queuesFromOverview(
     queues: rows.filter((r): r is QueueCount => r !== null),
     valuePaise: o.gmvTodayPaise,
     homeToday: o.homeToday,
+    analyticsGlance: o.analyticsGlance,
   };
 }
 
@@ -195,23 +202,37 @@ export function feedFromApi(f: AdminFeed): FeedEntry[] {
   ].sort((a, b) => a.at - b.at);
 }
 
-/** The next value after a poll: `overview` null = the request failed; `feed` null = the feed request failed. */
+/**
+ * The next value after an answer: `overview` null = the request failed; `feed` null = the feed request failed, left out = nobody asked
+ * for the feed (another screen, or the counts another tab read), so what is known about it stays: also that it could not be read.
+ */
 export function nextQueuesState(
   prev: QueuesValue,
-  result: { overview: AdminOverview | null; feed: readonly FeedEntry[] | null },
+  result: { overview: AdminOverview | null; feed?: readonly FeedEntry[] | null },
 ): QueuesValue {
   if (result.overview === null) {
-    if (prev.status === 'ok') return { ...prev, stale: true };
-    return { ...INITIAL_QUEUES, status: 'failed' };
+    if (prev.status !== 'ok') return { ...INITIAL_QUEUES, status: 'failed' };
+    // The counts stay, marked old. A feed this visit waited for did not come in one piece with them: say so, do not wait for ever.
+    const waited = prev.feedPending && result.feed !== undefined;
+    return { ...prev, stale: true, ...(waited ? { feedPending: false, feedFailed: true } : {}) };
   }
   return {
     ...queuesFromOverview(result.overview),
     status: 'ok',
     stale: false,
-    feedFailed: result.feed === null,
-    feed: result.feed ?? [],
+    ...(result.feed === undefined
+      ? { feed: prev.feed, feedFailed: prev.feedFailed, feedPending: prev.feedPending }
+      : { feed: result.feed ?? [], feedFailed: result.feed === null, feedPending: false }),
   };
 }
+
+/** Home is left: its list is thrown away, so the next visit waits for its own instead of showing this one. */
+export const withoutFeed = (prev: QueuesValue): QueuesValue => ({
+  ...prev,
+  feed: [],
+  feedFailed: false,
+  feedPending: true,
+});
 
 export type HomeMode = 'loading' | 'failed' | 'no-queues' | 'all-clear' | 'rows';
 

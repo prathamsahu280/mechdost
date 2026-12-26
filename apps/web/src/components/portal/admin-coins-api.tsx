@@ -23,7 +23,6 @@ import { LoadMore } from './api-list-state';
 import { AdminHeaderActions } from './admin-page-header';
 import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
-import { MoreMenu } from './admin-ia/more-menu';
 import { SidePanel } from './admin-ia/side-panel';
 
 type ErrorText = CoinErrorKey | CommonErrorKey | 'coins_api_err_reason';
@@ -500,7 +499,18 @@ function Activity({ onOpen }: { onOpen: (userId: string) => void }) {
 
   return (
     <section aria-labelledby="coins-activity-title" className="space-y-3">
-      <AdminHeaderActions>
+      <AdminHeaderActions
+        menu={[
+          {
+            id: 'refresh',
+            label: t('coins_refresh'),
+            onSelect: () => {
+              track('click', { id: 'admin_coins_refresh', path: window.location.pathname });
+              void load(null);
+            },
+          },
+        ]}
+      >
         <button
           type="button"
           onClick={() => {
@@ -510,18 +520,6 @@ function Activity({ onOpen }: { onOpen: (userId: string) => void }) {
         >
           {t('coins_lookup')}
         </button>
-        <MoreMenu
-          actions={[
-            {
-              id: 'refresh',
-              label: t('coins_refresh'),
-              onSelect: () => {
-                track('click', { id: 'admin_coins_refresh', path: window.location.pathname });
-                void load(null);
-              },
-            },
-          ]}
-        />
       </AdminHeaderActions>
       <h3 id="coins-activity-title" className="font-heading text-lg font-extrabold text-ink">
         {t('coinsActivity')}

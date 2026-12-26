@@ -33,7 +33,7 @@ import { ApiError, Forbidden } from '../errors';
 import { signExportToken, verifyExportToken, type ExportTokenInput } from '../exports/token';
 import { log, safeError } from '../logger';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit, RATE_RULES, rateLimit } from '../middleware/rate-limit';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
 import { errorResponses } from './schemas';
@@ -130,7 +130,7 @@ export function adminExportRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   const guard = [
     authenticate(deps, cache),
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
+    accountRateLimit(deps.rateLimiter),
     requireVerified,
     requirePermission('exports:run'),
     rateLimit(deps.rateLimiter, RATE_RULES.adminExport, (c) => c.get('auth').user.id),

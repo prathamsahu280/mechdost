@@ -32,7 +32,7 @@ import {
   requirePermission,
   requireVerified,
 } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit, rateLimit } from '../middleware/rate-limit';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
@@ -194,10 +194,7 @@ export function codRoutes(deps: AppDeps, cache: SessionCache) {
   app.use('/me/cod', authenticate(deps, cache));
   app.use('/me/cod/*', authenticate(deps, cache));
   for (const path of ['/me/cod', '/me/cod/*']) {
-    app.use(
-      path,
-      rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-    );
+    app.use(path, accountRateLimit(deps.rateLimiter));
     app.use(path, forbidSellers);
   }
   app.on('POST', '/me/cod/requests', requireCustomerVerified(deps));
@@ -206,10 +203,7 @@ export function codRoutes(deps: AppDeps, cache: SessionCache) {
   app.use('/admin/cod-requests', authenticate(deps, cache));
   app.use('/admin/cod-requests/*', authenticate(deps, cache));
   for (const path of ['/admin/cod-requests', '/admin/cod-requests/*']) {
-    app.use(
-      path,
-      rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-    );
+    app.use(path, accountRateLimit(deps.rateLimiter));
     app.use(path, requireVerified);
     app.use(path, requirePermission('customers:cod_approve'));
   }

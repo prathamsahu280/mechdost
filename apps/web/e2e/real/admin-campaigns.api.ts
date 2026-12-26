@@ -91,7 +91,11 @@ for (const [locale, t] of [
   }, info) => {
     await open({ ...ROW, locale });
     const list = page.locator(LIST);
-    await expect(page.getByRole('tab', { name: w.tab })).toHaveAttribute('aria-selected', 'true');
+    // The one tab row of the admin (usability 2): buttons with aria-current.
+    await expect(page.getByRole('button', { name: w.tab, exact: true })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
     for (const state of CAMPAIGN_STATES)
       await expect(list.getByText(w[`status_${state}`], { exact: true }).first()).toBeVisible();
     // What the button brought stands with the campaigns that have started.
@@ -411,11 +415,11 @@ test('who may only edit the texts has no Campaigns, not even by its address', as
   const asked: string[] = [];
   page.on('request', (r) => asked.push(new URL(r.url()).pathname));
   await open({ ...ROW, own: [campaignStaff('en', false)] });
-  await expect(page.getByRole('tab', { name: en.adminEmails.tab_whatsapp })).toHaveAttribute(
-    'aria-selected',
+  await expect(page.getByRole('button', { name: en.adminEmails.tab_whatsapp, exact: true })).toHaveAttribute(
+    'aria-current',
     'true',
   );
-  await expect(page.getByRole('tab', { name: c.tab })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: c.tab, exact: true })).toHaveCount(0);
   expect(asked.filter((p) => p.includes('/admin/campaigns'))).toEqual([]);
 });
 

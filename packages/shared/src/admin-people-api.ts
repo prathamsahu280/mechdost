@@ -72,6 +72,13 @@ export const CustomerSearchResultDto = z.object({
   status: z.string(),
   createdAt: z.string(),
 });
+/** `GET /admin/customers?cursor=&limit=`: the newest accounts, masked for every role; `ordered` is null without `orders:read`. */
+export const NewestCustomerDto = CustomerSearchResultDto.extend({ ordered: z.boolean().nullable() });
+export const NewestCustomersDto = z.object({
+  items: z.array(NewestCustomerDto),
+  nextCursor: z.string().nullable(),
+});
+export type NewestCustomersDto = z.infer<typeof NewestCustomersDto>;
 export const CustomerSearchDto = z.object({
   kind: z.enum(['code', 'email', 'phone', 'name']),
   /** At most 20 results. */

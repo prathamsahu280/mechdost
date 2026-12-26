@@ -48,6 +48,7 @@ import {
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { adminCard } from './admin-ui';
 import { NOTIFICATION_TABS } from './admin-ia/section-parts';
+import { SectionTabs } from './admin-ia/header-tabs';
 import { useTabParam } from './admin-ia/sub-sections';
 
 /** The Emails tab (spec 10, design 2026-11-15) is loaded on demand: its template catalogue and preview code stay out of the WhatsApp tab. */
@@ -119,26 +120,21 @@ export function NotificationsApi({ defaults }: { defaults: NotifyDefaults }) {
 
   return (
     <section aria-labelledby="admin-page-title" className="space-y-5">
-      <div role="tablist" aria-label={tabs('tabs_label')} className="flex flex-wrap gap-2">
-        {NOTIFICATION_TABS.filter((id) => id !== 'campaigns' || mayCampaign).map((id) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            className={`${portalQuiet} ${tab === id ? 'bg-pill' : ''}`}
-            onClick={() => {
-              setTab(id);
-            }}
-          >
-            {id === 'campaigns'
+      <SectionTabs
+        label={tabs('tabs_label')}
+        items={NOTIFICATION_TABS.filter((id) => id !== 'campaigns' || mayCampaign).map((id) => ({
+          id,
+          label:
+            id === 'campaigns'
               ? campaigns('tab')
               : id === 'notices'
                 ? notices('tab_notices')
-                : tabs(id === 'whatsapp' ? 'tab_whatsapp' : 'tab_emails')}
-          </button>
-        ))}
-      </div>
+                : tabs(id === 'whatsapp' ? 'tab_whatsapp' : 'tab_emails'),
+          track: `admin_notifications_tab_${id}`,
+        }))}
+        active={tab}
+        onSelect={setTab}
+      />
       {tab === 'emails' ? <EmailsPanel /> : null}
       {tab === 'notices' ? <NoticesPanel /> : null}
       {tab === 'campaigns' && mayCampaign ? <CampaignsPanel /> : null}

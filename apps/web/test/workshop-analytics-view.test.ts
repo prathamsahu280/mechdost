@@ -104,7 +104,7 @@ describe('JS budget: the workshop analytics screens load on demand', () => {
   it('the old toggle wrapper is gone and the admin tab loads on demand, never in the shell', () => {
     expect(all.some((f) => f.path === 'components/portal/workshop-performance-lazy.tsx')).toBe(false);
     for (const f of all) expect(f.text, f.path).not.toMatch(staticImport('admin-workshop-analytics-api'));
-    const tab = all.find((f) => f.path === 'components/portal/admin-analytics-api.tsx');
+    const tab = all.find((f) => f.path === 'components/portal/admin-analytics-glance.tsx');
     expect(tab?.text).toMatch(/import\(\s*['"]\.\/admin-workshop-analytics-api['"]\s*\)/);
   });
 

@@ -34,7 +34,7 @@ import {
 } from '@mechdost/shared/shop-api';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit } from '../middleware/rate-limit';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
 import { errorResponses } from './schemas';
@@ -188,10 +188,7 @@ export function adminShopRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   // '/admin/shops/*' also matches '/admin/shops' (Hono): one pattern, so nothing runs twice.
   app.use('/admin/shops/*', authenticate(deps, cache));
-  app.use(
-    '/admin/shops/*',
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use('/admin/shops/*', accountRateLimit(deps.rateLimiter));
   app.use('/admin/shops/*', requireVerified);
   app.use('/admin/shops/*', requirePermission('partners:read'));
   app.on(['POST', 'PATCH', 'PUT'], '/admin/shops/*', requirePermission('partners:write'));

@@ -1,6 +1,7 @@
 'use client';
 
 import { USTAAD_SPECIALITY_CODES, type UstaadSpecialityCode } from '@mechdost/shared/ustaad/codes';
+import dynamic from 'next/dynamic';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type ReactNode, type SyntheticEvent } from 'react';
@@ -37,10 +38,13 @@ import { track } from '@/lib/analytics';
 import { formatDate, formatMrp, formatPrice } from '@/lib/format';
 import { parseCoverage } from '@/lib/partner-onboarding-view';
 import { AdminApplicationProducts } from './admin-application-products';
+import { SectionTabs } from './admin-ia/header-tabs';
 import { RecordMissing, useNamedRecord } from './admin-ia/open-record';
+import { APPLICATION_TABS } from './admin-ia/section-parts';
+import { useTabParam } from './admin-ia/sub-sections';
 import { GenuineClauseButton } from './genuine-clause';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
-import { StatusBadge, adminCard } from './admin-ui';
+import { EmptyState, StatusBadge, adminCard } from './admin-ui';
 import { UstaadMechanicNotice } from './admin-ustaad/ustaad-mechanic-notice';
 
 /**
@@ -173,19 +177,73 @@ export function MoreButton({
 
 /** The card has no panel to shut. */
 const nothing = () => undefined;
+const isWaiting = (a: { status: string }) => a.status === 'new' || a.status === 'in_review';
 
+/** Trade accounts and fleet enquiries (audience entry design 2026-11-22) stand under the partners, in the same tab. */
+const BusinessApplicationsApi = dynamic(
+  () => import('./admin-business-api').then((m) => m.BusinessApplicationsApi),
+  { ssr: false },
+);
+
+/**
+ * Admin → Partner applications (founder 2026-12-25: eleven approved ones as big cards, and nothing said what waits). "Waiting" is the
+ * screen: each application open, as staff decide from what they see, the longest wait first; when none waits one line says so.
+ * "Decided" has the others as rows, newest first. Both have an address (`?tab=`), and Home's `#application-<code>` still finds its
+ * application wherever it stands.
+ */
 export function ApplicationsApi() {
   const t = useTranslations('portal');
+  const [chosen, setTab] = useTabParam(APPLICATION_TABS);
+  const tab = chosen ?? 'waiting';
+  return (
+    <section aria-labelledby="admin-page-title">
+      <SectionTabs
+        items={APPLICATION_TABS.map((id) => ({
+          id,
+          label: t(`apps_tab_${id}`),
+          track: `admin_applications_tab_${id}`,
+        }))}
+        active={tab}
+        onSelect={setTab}
+      />
+      <ApplicationList
+        key={tab}
+        view={tab}
+        onDecided={() => {
+          setTab('decided');
+        }}
+      />
+    </section>
+  );
+}
+
+function ApplicationList({
+  view,
+  onDecided,
+}: {
+  view: (typeof APPLICATION_TABS)[number];
+  /** Opens the other tab. */
+  onDecided: () => void;
+}) {
+  const t = useTranslations('portal');
   const locale = useLocale();
-  const list = usePaged<ApplicationRowDto>('/admin/partner-applications', ApplicationPage);
-  // A row on Home names an application (`#application-<code>`). The newest stand first here, so an old one that still waits is
-  // often on a later page: it is asked for by itself and stands above the list.
+  const waiting = view === 'waiting';
+  const list = usePaged<ApplicationRowDto>(`/admin/partner-applications?view=${view}`, ApplicationPage);
+  /** How many trade and fleet applications stand under these; null while they load. */
+  const [business, setBusiness] = useState<number | null>(null);
+  /**
+   * Decided here a moment ago: the card stays with its decision until the tab is left, although the list no longer has it. Without
+   * this an approval would look like a card that vanished.
+   */
+  const [kept, setKept] = useState<ApplicationRowDto[]>([]);
+  // A row on Home names an application (`#application-<code>`). The longest wait stands first here, but the list has pages: one
+  // that is not on this page is asked for by itself and stands above the list.
   const named = applicationOf(useHashId()?.id ?? null);
   const inList = list.items.find((a) => a.code === named) ?? null;
   const { record, missing, acted } = useNamedRecord<ApplicationRowDto>({
     open: named,
     close: nothing,
-    // A decided application stays in this list and keeps its card: it is read again, so its badge says what was decided.
+    // A decided application keeps its card: it is read again, so its badge says what was decided.
     staysOpen: () => true,
     inList,
     settled: !list.loading && list.error === null,
@@ -202,40 +260,96 @@ export function ApplicationsApi() {
     await list.reloaded();
     acted();
   };
+  const apart = record !== null && inList === null ? record : null;
+  const rows = [
+    ...list.items,
+    ...kept.filter((k) => k.code !== apart?.code && !list.items.some((a) => a.code === k.code)),
+  ].sort((a, b) =>
+    waiting ? a.createdAt.localeCompare(b.createdAt) : b.createdAt.localeCompare(a.createdAt),
+  );
+  const none = !list.loading && list.error === null && rows.length === 0 && apart === null && business === 0;
   return (
-    <section aria-labelledby="admin-page-title">
-      <UstaadMechanicNotice />
+    <div className="space-y-4">
       <RecordMissing missing={missing} />
-      {record !== null && inList === null ? (
-        <ul className="mt-3 grid gap-3 xl:grid-cols-2">
-          <ApplicationCard key={record.code} row={record} onChanged={() => void changed()} />
+      {apart ? (
+        <ul className="grid gap-3 xl:grid-cols-2">
+          <ApplicationCard key={apart.code} row={apart} onChanged={() => void changed()} />
         </ul>
       ) : null}
-      <ListState
-        loading={list.loading}
-        error={list.error}
-        empty={list.items.length === 0}
-        emptyText={t('emptyQueue')}
-        onRetry={list.reload}
-      >
-        <ul className="mt-3 grid gap-3 xl:grid-cols-2">
-          {list.items.map((a) => (
-            <ApplicationCard key={a.code} row={a} onChanged={list.reload} />
+      {none ? (
+        <div data-applications-none={view}>
+          <EmptyState
+            title={t(waiting ? 'apps_noneWaiting' : 'apps_noneDecided')}
+            action={
+              waiting ? (
+                <button
+                  type="button"
+                  data-track="admin_applications_decided"
+                  onClick={onDecided}
+                  className={portalQuiet}
+                >
+                  {t('apps_seeDecided')}
+                </button>
+              ) : null
+            }
+          />
+        </div>
+      ) : null}
+      {list.error !== null || (list.loading && rows.length === 0) ? (
+        <ListState
+          loading={list.loading}
+          error={list.error}
+          empty={rows.length === 0}
+          emptyText={t('emptyQueue')}
+          onRetry={list.reload}
+        >
+          {null}
+        </ListState>
+      ) : null}
+      {rows.length === 0 ? null : (
+        <ul
+          className={
+            waiting
+              ? 'grid gap-3 xl:grid-cols-2'
+              : 'divide-y divide-line rounded-card border border-line-card bg-surface shadow-card'
+          }
+        >
+          {rows.map((a) => (
+            <ApplicationCard
+              key={a.code}
+              row={a}
+              slim={!waiting}
+              onChanged={() => {
+                if (waiting) setKept((k) => (k.some((x) => x.code === a.code) ? k : [...k, a]));
+                list.reload();
+              }}
+            />
           ))}
         </ul>
-      </ListState>
+      )}
       <MoreButton next={list.next} loading={list.loading} onMore={list.more} />
-    </section>
+      <BusinessApplicationsApi view={view} onCount={setBusiness} />
+      {waiting ? <UstaadMechanicNotice /> : null}
+    </div>
   );
 }
 
-function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChanged: () => void }) {
+function ApplicationCard({
+  row: a,
+  slim = false,
+  onChanged,
+}: {
+  row: ApplicationRowDto;
+  /** A row of the decided list: one line, its details on request. */
+  slim?: boolean;
+  onChanged: () => void;
+}) {
   const t = useTranslations('portal');
   const locale = useLocale();
   const errorText = useErrorText();
   const [detail, setDetail] = useState<ApplicationDetailDto | null>(null);
   /** Waiting applications open on their own: staff decide from what they see (founder 2026-12-01). */
-  const pending = a.status === 'new' || a.status === 'in_review';
+  const pending = isWaiting(a);
   const [open, setOpen] = useState(pending);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<'idle' | 'approve' | 'reject'>('idle');
@@ -315,39 +429,77 @@ function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChan
   }
 
   const title = a.shopName ?? a.name;
+  // Decided on this card: the row it was given still says "new", its own answer knows better.
+  const status = detail?.status ?? a.status;
+  const name = (
+    <p
+      data-user-content
+      className={`min-w-0 font-extrabold [overflow-wrap:anywhere] text-ink ${slim ? 'text-sm' : 'font-heading text-lg'}`}
+    >
+      {title}
+    </p>
+  );
+  const badge = (
+    <StatusBadge code={status}>
+      {a.kind === 'seller' ? t('kind_seller') : a.kind === 'garage' ? t('kind_garage') : t('kind_mechanic')}
+      {' · '}
+      {t(`api_on_status_${status}`)}
+      {a.source === 'invite' ? ` · ${t('appInvited')}` : ''}
+      {/* A Garage Malik's pre-filled workshop application (founder 2026-12-08): staff still review it. */}
+      {a.source === 'ustaad' ? ` · ${t('appFastTrack')}` : ''}
+    </StatusBadge>
+  );
+  const facts = (
+    <p className={slim ? 'text-xs text-muted' : 'mt-1 text-sm text-muted'}>
+      {a.code}
+      {title === a.name ? null : (
+        <>
+          {' · '}
+          <span data-user-content>{a.name}</span>
+        </>
+      )}
+      {` · PIN ${a.pincode} · ${formatDate(a.createdAt, locale)}`}
+    </p>
+  );
+  const toggleButton = pending ? null : (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-controls={`${field}-detail`}
+      data-disclosure-trigger={`review-${a.code}`}
+      data-panel-cancel={open ? `review-${a.code}` : undefined}
+      aria-label={slim ? `${open ? t('api_on_hide') : t('apps_show')}: ${a.code}` : undefined}
+      onClick={toggle}
+      className={`${portalQuiet} ${slim ? '' : 'mt-3'}`}
+    >
+      {open ? t('api_on_hide') : slim ? t('apps_show') : t('api_on_review', { code: a.code })}
+    </button>
+  );
   return (
     // The id is the address of the card: a row on Home leads here.
-    <li id={adminAnchor.application(a.code)} className={`${adminCard} scroll-mt-28`}>
-      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-        <p
-          data-user-content
-          className="min-w-0 font-heading text-lg font-extrabold [overflow-wrap:anywhere] text-ink"
-        >
-          {title}
-        </p>
-        <StatusBadge code={a.status}>
-          {a.kind === 'seller'
-            ? t('kind_seller')
-            : a.kind === 'garage'
-              ? t('kind_garage')
-              : t('kind_mechanic')}
-          {' · '}
-          {t(`api_on_status_${a.status}`)}
-          {a.source === 'invite' ? ` · ${t('appInvited')}` : ''}
-          {/* A Garage Malik's pre-filled workshop application (founder 2026-12-08): staff still review it. */}
-          {a.source === 'ustaad' ? ` · ${t('appFastTrack')}` : ''}
-        </StatusBadge>
-      </div>
-      <p className="mt-1 text-sm text-muted">
-        {a.code}
-        {title === a.name ? null : (
-          <>
-            {' · '}
-            <span data-user-content>{a.name}</span>
-          </>
-        )}
-        {` · PIN ${a.pincode} · ${formatDate(a.createdAt, locale)}`}
-      </p>
+    <li
+      id={adminAnchor.application(a.code)}
+      className={`${slim ? 'px-4 py-2 tab:px-5' : adminCard} scroll-mt-28`}
+    >
+      {slim ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <div className="min-w-0 flex-1 basis-56">
+            {name}
+            {facts}
+          </div>
+          {badge}
+          {toggleButton}
+        </div>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+            {name}
+            {badge}
+          </div>
+          {facts}
+          {toggleButton}
+        </>
+      )}
       <p role="status" className="mt-2 text-sm font-bold text-ink empty:hidden">
         {made ? (
           <>
@@ -361,19 +513,6 @@ function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChan
           </>
         ) : null}
       </p>
-      {pending ? null : (
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={`${field}-detail`}
-          data-disclosure-trigger={`review-${a.code}`}
-          data-panel-cancel={open ? `review-${a.code}` : undefined}
-          onClick={toggle}
-          className={`${portalQuiet} mt-3`}
-        >
-          {open ? t('api_on_hide') : t('api_on_review', { code: a.code })}
-        </button>
-      )}
       {open ? (
         <div id={`${field}-detail`} data-panel-for={`review-${a.code}`} className="mt-3">
           <Alert text={error} />
@@ -382,7 +521,7 @@ function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChan
               {t('api_on_loading')}
             </p>
           ) : null}
-          {detail ? <ApplicationDetails app={detail} kind={a.kind} /> : null}
+          {detail ? <ApplicationDetails app={detail} kind={a.kind} title={title} /> : null}
           {detail && !decided ? (
             mode === 'approve' ? (
               <CoverageForm
@@ -489,7 +628,16 @@ function Chips({ label, items }: { label: string; items: readonly string[] }) {
 }
 
 /** What the applicant told us, by kind: a mechanic never shows shop fields (founder 2026-12-01). */
-function ApplicationDetails({ app: a, kind }: { app: ApplicationDetailDto; kind: string }) {
+function ApplicationDetails({
+  app: a,
+  kind,
+  title,
+}: {
+  app: ApplicationDetailDto;
+  kind: string;
+  /** The card's heading: a business of the same name is not written a second time. */
+  title: string;
+}) {
   const t = useTranslations('portal');
   const tj = useTranslations('ustaad.join');
   const source = a.location?.source;
@@ -527,7 +675,7 @@ function ApplicationDetails({ app: a, kind }: { app: ApplicationDetailDto; kind:
         </dl>
       ) : (
         <>
-          {a.businessName ? (
+          {a.businessName && a.businessName !== title ? (
             <p data-user-content className="text-sm font-bold text-ink">
               {a.businessName}
             </p>

@@ -40,7 +40,7 @@ import type { SessionCache } from '../auth/session-cache';
 import { ApiError, errorBody } from '../errors';
 import { log } from '../logger';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit, rateLimit } from '../middleware/rate-limit';
 import { processProductPhoto } from '../photos/image';
 import { productPhotoStore, type ProductPhotoStore } from '../photos/product-photo-store';
 import { signPhotoUrl, verifyPhotoUrl } from '../photos/url-token';
@@ -417,10 +417,7 @@ export function productPhotoRoutes(deps: AppDeps, cache: SessionCache) {
   });
 
   app.use('/shop/products/*', authenticate(deps, cache));
-  app.use(
-    '/shop/products/*',
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use('/shop/products/*', accountRateLimit(deps.rateLimiter));
   app.use('/shop/products/*', requireVerified);
   app.use('/shop/products/*', requirePermission('inventory:write'));
   app.use(

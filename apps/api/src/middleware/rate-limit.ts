@@ -1,6 +1,7 @@
 import { isIPv6 } from 'node:net';
 import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
+import { isStaffGrant } from '@mechdost/shared/auth';
 import { ApiError } from '../errors';
 import type { RateLimiter, RateResult, RateRule } from '../rate-limit/limiter';
 import type { AppEnv } from '../types';
@@ -11,6 +12,19 @@ export const RATE_RULES = {
   apiPerIp: { name: 'api_ip', limit: 600, windowSeconds: 60 },
   /** Per-route cap on one signed-in account. The global /v1 limits are admin settings (`api_user`, `api_guest`, `api_ip_flood`; middleware/api-rate-limit.ts). */
   apiPerUser: { name: 'api_route_user', limit: 120, windowSeconds: 60 },
+  /**
+   * What a signed-in staff member reads in the admin (`accountRateLimit`; founder 2026-12-25: thirty screens in four minutes ended in
+   * "Too many tries at once"). The rule above is ONE budget for every route that has it, the bell and the profile included, and one
+   * screen asks several of them. Reading only, a proven staff session only, the same number as the global limit of an account
+   * (`api_user`) and as the network's console; writes and everybody else keep 120.
+   */
+  staffRead: { name: 'api_staff_read', limit: 300, windowSeconds: 60 },
+  /**
+   * On top of `staffRead`, for the admin answers that show whole personal data: a customer's own page, the numbers of unfinished
+   * sign-ups, where a refund is paid to, a document of a delivery agent. Nobody reads thirty of them in a minute; a stolen session
+   * would. Its own bucket, so searching for a customer does not use up opening one.
+   */
+  adminPersonal: { name: 'admin_personal', limit: 30, windowSeconds: 60 },
   /** CSV catalogue imports (checks and real runs) per staff user: up to 500 rows each (plan 2026-11-14 B). */
   catalogueImport: { name: 'catalogue_import', limit: 30, windowSeconds: 3600 },
   /** Staff test sends of an email template to their own address (spec 10): a typo must not become a mail loop. */
@@ -62,6 +76,21 @@ export function rateLimit(
     // already counted in `api_ssr` by the global limit. Every other route keeps its limit even with the header.
     const viaSsr = opts.allowSsr === true && c.get('ssrTrusted') === true && k === c.get('clientIp');
     if (!viaSsr) await enforceRate(c, limiter, rule, k);
+    await next();
+  });
+}
+
+/**
+ * The limit of one signed-in account on a route file that serves the admin: `staffRead` for a GET of `/v1/admin/…` in a staff session
+ * (both steps done: `authenticate` leaves the staff grants out otherwise), `apiPerUser` for every write, every other path and
+ * everybody else. Stands behind `authenticate`.
+ */
+export function accountRateLimit(limiter: RateLimiter) {
+  return createMiddleware<AppEnv>(async (c, next) => {
+    const auth = c.get('auth');
+    const reads = c.req.method === 'GET' || c.req.method === 'HEAD';
+    const staff = reads && c.req.path.startsWith('/v1/admin/') && auth.grants.some(isStaffGrant);
+    await enforceRate(c, limiter, staff ? RATE_RULES.staffRead : RATE_RULES.apiPerUser, auth.user.id);
     await next();
   });
 }

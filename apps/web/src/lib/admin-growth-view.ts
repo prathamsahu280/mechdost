@@ -28,6 +28,15 @@ export function growthRange(
   return { from: shiftDate(to, preset === '7d' ? -6 : -29), to };
 }
 
+/** The preset whose days these are, for the event of a view; anything else is `custom`. */
+export function growthPresetOf(range: { from: string; to: string }, now: Date): GrowthPreset {
+  const same = (p: Exclude<GrowthPreset, 'custom'>) => {
+    const r = growthRange(p, now);
+    return r.from === range.from && r.to === range.to;
+  };
+  return (['today', '7d', '30d', 'month'] as const).find(same) ?? 'custom';
+}
+
 /** Basis points → whole percent (one decimal under 10 %), or null. */
 export function bpPercent(bp: number | null): string | null {
   if (bp === null) return null;

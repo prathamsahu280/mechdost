@@ -14,7 +14,7 @@ import { AdminChatbotView, FaqEntryInput } from '@mechdost/shared/assistant';
 import type { AssistantRuntime } from '../assistant/runtime';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit } from '../middleware/rate-limit';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
 import { scopedCity } from './city-scope';
@@ -143,10 +143,7 @@ export function adminAssistantRoutes(deps: AppDeps, cache: SessionCache, runtime
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   for (const prefix of ['/admin/ai-usage', '/admin/assistant', '/admin/assistant/*']) {
     app.use(prefix, authenticate(deps, cache));
-    app.use(
-      prefix,
-      rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-    );
+    app.use(prefix, accountRateLimit(deps.rateLimiter));
     app.use(prefix, requireVerified);
   }
   app.use('/admin/ai-usage', requirePermission('ai_cost:read'));

@@ -7,8 +7,10 @@ import type { Page } from '@playwright/test';
 import en from '../../../../packages/shared/src/i18n/en.json' with { type: 'json' };
 import hi from '../../../../packages/shared/src/i18n/hi.json' with { type: 'json' };
 import { refundVariant } from '../state-audit/api-mode/fixtures.ts';
+import { navQuietMocks } from '../state-audit/api-mode/nav-fixtures.ts';
 import type { Mock } from '../state-audit/api-mode/mock-api.ts';
 import { roadsideQueue } from './hindi-answers.ts';
+import { quietAdmin } from './admin-quiet.ts';
 import type { Opening } from './open.ts';
 import { expect, test } from './open.ts';
 
@@ -37,6 +39,7 @@ const EVERY_COUNT = {
   ordersToday: 12,
   gmvTodayPaise: 4_589_900,
   homeToday: true,
+  analyticsGlance: true,
 };
 const home = (state: Opening['state'], more: Partial<Opening> = {}): Opening => ({
   role: 'admin',
@@ -51,7 +54,7 @@ const box = (page: Page) => page.locator('dialog[open]').getByRole('combobox');
 const rows = (page: Page) => page.locator('dialog[open] [role="option"]');
 const openSearch = async (page: Page) => {
   // The shell listens for the keys once it is there.
-  await page.locator('[data-admin-shell] [aria-keyshortcuts]').waitFor({ state: 'visible' });
+  await page.locator('[data-admin-shell] [aria-keyshortcuts^="Control+K"]').waitFor({ state: 'visible' });
   await page.keyboard.press('Control+k');
   await expect(box(page)).toBeFocused();
 };
@@ -792,7 +795,8 @@ test.describe('a waiting record opens itself', () => {
 
 test.describe('the search of the admin', () => {
   test('finds a tab, opens it, and offers it first the next time', async ({ page, open }) => {
-    await open(home({ home: 'busy' }));
+    // It passes through Notifications, which asks for its texts as soon as it is there.
+    await open(home({ home: 'busy' }, { own: navQuietMocks() }));
     const seen = await events(page);
     await openSearch(page);
     // Nothing opened yet: only the list of screens, in the order of the menu.
@@ -819,7 +823,8 @@ test.describe('the search of the admin', () => {
     page,
     open,
   }) => {
-    await open(home({ home: 'busy' }));
+    // It ends on Refunds, which asks for its list at once.
+    await open(home({ home: 'busy' }, { own: quietAdmin() }));
     const seen = await events(page);
     await openSearch(page);
     await box(page).pressSequentially('paisa wapas');
@@ -935,7 +940,7 @@ test.describe('the search of the admin', () => {
       await expect(page).toHaveURL(new RegExp(`/admin/analytics\\?tab=${tab}$`));
       await expect(page.locator('dialog[open]')).toHaveCount(0);
       await expect(page.locator(`[data-track="admin_analytics_tab_${tab}"]`)).toHaveAttribute(
-        'aria-pressed',
+        'aria-current',
         'true',
       );
     });
@@ -953,7 +958,8 @@ test.describe('the search of the admin', () => {
       await held;
       await route.fulfill({ response: answer }).catch(() => undefined);
     });
-    await open(home({ home: 'busy' }));
+    // It ends on Refunds, which asks for its list at once.
+    await open(home({ home: 'busy' }, { own: quietAdmin() }));
     await openSearch(page);
     await page.keyboard.press('Enter');
     await box(page).fill('refund');
@@ -997,12 +1003,15 @@ test.describe('the search of the admin', () => {
           path: /^\/admin\/ustaad\/reserved-names$/,
           reply: () => ({
             body: {
-              names: ['MechDost', 'Official', 'Support', 'Admin', 'Castrol'].map((name, i) => ({
-                id: `0190a000-0000-7000-8000-00000000000${String(i)}`,
-                name,
-                active: true,
-                version: 1,
-              })),
+              // Ten: the filter stands over a list longer than the window (eight rows; spec 08 "stage 2").
+              names: ['MechDost', 'Official', 'Support', 'Admin', 'Castrol', 'A', 'B', 'C', 'D', 'E'].map(
+                (name, i) => ({
+                  id: `0190a000-0000-7000-8000-00000000000${String(i)}`,
+                  name,
+                  active: true,
+                  version: 1,
+                }),
+              ),
             },
           }),
         },
@@ -1019,7 +1028,7 @@ test.describe('the search of the admin', () => {
     }
     await expect(page.getByRole('button', { name: /^Show all \(/ })).toHaveCount(0);
     await page.getByPlaceholder(en.adminShell.filterPlaceholder).fill('castrol');
-    await expect(page.getByText(`${en.adminShell.showing} 1 ${en.adminShell.of} 5`)).toBeVisible();
+    await expect(page.getByText(`${en.adminShell.showing} 1 ${en.adminShell.of} 10`)).toBeVisible();
     await expect(
       page.locator('[data-portal-section] li:visible').filter({ hasText: 'MechDost' }),
     ).toHaveCount(0);
@@ -1047,7 +1056,7 @@ test.describe('the search of the admin', () => {
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/admin\/analytics\?tab=whatsapp$/);
     await expect(page.locator('[data-track="admin_analytics_tab_whatsapp"]')).toHaveAttribute(
-      'aria-pressed',
+      'aria-current',
       'true',
     );
     await expect(

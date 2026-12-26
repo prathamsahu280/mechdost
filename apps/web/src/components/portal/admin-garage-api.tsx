@@ -9,8 +9,8 @@ import { AdminGaragePhotos } from './admin-garage-photos';
 import { AdminGarageParts } from './admin-garage-parts';
 import { AdminGaragePapers } from './admin-garage-papers';
 import { GARAGE_TABS } from './admin-ia/section-parts';
+import { SectionTabs } from './admin-ia/header-tabs';
 import { useTabParam } from './admin-ia/sub-sections';
-import { portalPrimary, portalQuiet } from './portal-styles';
 
 /**
  * Admin → Customers' vehicles (spec 08, spec 01, 2026-11-29): five tabs (Owner photos since 2026-12-08), each with its
@@ -42,27 +42,17 @@ export function AdminGarageApi() {
 
   return (
     <div className="space-y-4">
-      <div role="group" aria-label={t('tabs_label')} className="flex flex-wrap gap-2">
-        {tabs.map((k) => (
-          <button
-            key={k}
-            type="button"
-            data-track={`admin_garage_tab_${k}`}
-            aria-pressed={tab === k}
-            onClick={() => {
-              setTab(k);
-            }}
-            className={tab === k ? portalPrimary : portalQuiet}
-          >
-            {t(`tab_${k}`)}
-          </button>
-        ))}
-      </div>
+      <SectionTabs
+        label={t('tabs_label')}
+        items={tabs.map((id) => ({ id, label: t(`tab_${id}`), track: `admin_garage_tab_${id}` }))}
+        active={tab}
+        onSelect={setTab}
+      />
       <p
         ref={status}
         role="status"
         tabIndex={-1}
-        className="min-h-5 text-sm font-bold text-ink outline-none focus-visible:outline-3 focus-visible:outline-focus"
+        className="text-sm font-bold text-ink outline-none empty:absolute focus-visible:outline-3 focus-visible:outline-focus"
       >
         {notice}
       </p>

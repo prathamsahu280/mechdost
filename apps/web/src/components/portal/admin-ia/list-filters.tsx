@@ -74,6 +74,7 @@ export function ListFilterBar({
   searchPlaceholder,
   describedBy,
   hideCount = false,
+  note = null,
 }: {
   filters: readonly FlagFilter[];
   state: ListFilterState;
@@ -90,6 +91,8 @@ export function ListFilterBar({
   describedBy?: string;
   /** The page announces its own result text (a server search): the bar keeps no count of its own. */
   hideCount?: boolean;
+  /** What is known about the whole list ("3 waiting, 1 overdue"), at the end of the row while nothing is filtered. */
+  note?: string | null;
 }) {
   const s = useTranslations('adminShell');
   const panel = useId();
@@ -99,6 +102,8 @@ export function ListFilterBar({
   const visible = filters.slice(0, VISIBLE);
   const more = filters.slice(VISIBLE);
   const active = filters.filter((f) => state.flags.includes(f.id));
+  const folded = active.filter((f) => !visible.includes(f));
+  const used = active.length > 0 || state.query !== '';
   const chip = (on: boolean) =>
     `press inline-flex min-h-11 shrink-0 items-center rounded-pill border px-3 whitespace-nowrap text-sm font-bold focus-visible:outline-3 focus-visible:outline-focus ${
       on
@@ -106,9 +111,9 @@ export function ListFilterBar({
         : 'border-input-border text-ink hover:bg-pill'
     }`;
   return (
-    <div role="search" aria-label={s('filtersLabel')} className="space-y-2">
+    <div role="search" aria-label={s('filtersLabel')} className="space-y-2 nav:mb-2">
       <div className="flex flex-wrap items-center gap-2">
-        <label className="relative block min-w-0 flex-1 basis-full tab:basis-56 tab:max-w-sm">
+        <label className="relative block min-w-0 flex-1 basis-full tab:basis-56 tab:max-w-sm nav:basis-36">
           <span className="sr-only">{searchLabel ?? s('filterLabel')}</span>
           <Search
             aria-hidden="true"
@@ -163,6 +168,32 @@ export function ListFilterBar({
             </button>
           ) : null}
         </div>
+        {used ? (
+          <button
+            type="button"
+            onClick={() => {
+              onClear();
+              search.current?.focus();
+            }}
+            data-consistency-exempt="list toolbar controls are chips and text links, not action buttons"
+            className="press min-h-11 rounded-button px-2 text-sm font-bold text-accent-soft-text underline-offset-2 hover:underline focus-visible:outline-3 focus-visible:outline-focus"
+          >
+            {s('clearAll')}
+          </button>
+        ) : null}
+        {hideCount ? null : (
+          <span
+            role="status"
+            className={used ? 'text-sm whitespace-nowrap text-muted tabular-nums' : 'sr-only'}
+          >
+            {used
+              ? shown === 0
+                ? s('noMatch')
+                : `${s('showing')} ${String(shown)} ${s('of')} ${String(total)}`
+              : ''}
+          </span>
+        )}
+        {note && !used ? <p className="ml-auto text-sm text-muted">{note}</p> : null}
       </div>
       {open && more.length > 0 ? (
         <div
@@ -204,9 +235,10 @@ export function ListFilterBar({
           </button>
         </div>
       ) : null}
-      {active.length > 0 || state.query ? (
+      {/* A chip in the row above shows by itself that it is on; only the ones of the folded group are named here. */}
+      {folded.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2">
-          {active.map((f) => (
+          {folded.map((f) => (
             <span
               key={f.id}
               className="inline-flex min-h-11 items-center gap-1 rounded-pill bg-pill px-3 text-sm font-bold text-ink"
@@ -225,31 +257,8 @@ export function ListFilterBar({
               </button>
             </span>
           ))}
-          <button
-            type="button"
-            onClick={() => {
-              onClear();
-              search.current?.focus();
-            }}
-            data-consistency-exempt="list toolbar controls are chips and text links, not action buttons"
-            className="press min-h-11 rounded-button px-2 text-sm font-bold text-accent-soft-text underline-offset-2 hover:underline focus-visible:outline-3 focus-visible:outline-focus"
-          >
-            {s('clearAll')}
-          </button>
         </div>
       ) : null}
-      {hideCount ? null : (
-        <span
-          role="status"
-          className={active.length > 0 || state.query ? 'text-sm text-muted tabular-nums' : 'sr-only'}
-        >
-          {active.length > 0 || state.query
-            ? shown === 0
-              ? s('noMatch')
-              : `${s('showing')} ${String(shown)} ${s('of')} ${String(total)}`
-            : ''}
-        </span>
-      )}
     </div>
   );
 }

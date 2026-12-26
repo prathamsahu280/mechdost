@@ -54,6 +54,7 @@ describe('admin queues from the overview endpoint', () => {
     ordersToday: 9,
     gmvTodayPaise: 123_400,
     homeToday: true,
+    analyticsGlance: true,
   };
 
   it('keeps a queue only when the API sent a count, and links each to its part', () => {

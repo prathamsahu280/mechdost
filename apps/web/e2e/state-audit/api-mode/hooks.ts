@@ -187,7 +187,12 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
   if (c.code === 'ADM-CHATBOT') {
     const state = String(c.state.chatbot);
     const tab = state === 'answers' || state === 'flagged' ? 1 : state === 'notes' ? 2 : 0;
-    if (tab > 0) await clickIfPresent(main.locator('[role="tab"]').nth(tab), notes, 'chatbot tab not found');
+    if (tab > 0)
+      await clickIfPresent(
+        main.locator('[data-track^="admin_chatbot_tab_"]').nth(tab),
+        notes,
+        'chatbot tab not found',
+      );
     await settleApi(page);
     const editor = c.state.editor ?? 'closed';
     if (editor === 'approve')
@@ -204,7 +209,11 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
       );
     if (editor === 'edit' || editor === 'stale') {
       if (tab === 0)
-        await clickIfPresent(main.locator('[role="tab"]').nth(1), notes, 'chatbot tab not found');
+        await clickIfPresent(
+          main.locator('[data-track^="admin_chatbot_tab_"]').nth(1),
+          notes,
+          'chatbot tab not found',
+        );
       await clickIfPresent(
         main.locator('button[data-track="admin_chatbot_edit"]').first(),
         notes,
@@ -320,7 +329,17 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
     }
   }
 
-  if (c.code === 'API-ADM-CUSTOMERS') {
+  // Decided applications stand behind their own tab (2026-12-25).
+  if (c.code === 'API-ADM-APPS-CARDS' && ['approved', 'rejected'].includes(String(c.state.status))) {
+    await page.locator('[data-track="admin_applications_tab_decided"]').click();
+    await settleApi(page);
+  }
+
+  // The newest accounts stand there before anybody searches.
+  if (
+    c.code === 'API-ADM-CUSTOMERS' &&
+    !['newest', 'nobody', 'listerror'].includes(String(c.state.customers))
+  ) {
     // The search is the shared filter bar's box: typing asks the server after a short pause (no submit button).
     await main.locator('#customer-q').fill('asha verma');
     await page.waitForTimeout(700);
@@ -454,9 +473,21 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
   }
 
   // Settings: pick the city so the values show as inherited or overridden.
-  if (c.code === 'API-ADM-COMPANY' && c.state.city !== 'all') {
+  if (c.code === 'API-ADM-SETTINGS-CITY' && c.state.city !== 'all') {
     await main.locator('#settings-city').selectOption('RPR');
     await settleApi(page);
+  }
+
+  // The side menu (founder 2026-12-26): folded, and one group's panel open (below 1024 px there is no side menu).
+  if (c.code === 'API-ADM-SIDE') {
+    if (c.state.side !== 'open') await page.locator('[data-side-fold]').click();
+    if (c.state.side === 'panel') await page.locator('[data-rail-group="b_operate"] button').click();
+    const shows = {
+      open: '[data-side-fold][aria-expanded="true"]',
+      folded: '[data-side-rail]',
+      panel: '[data-rail-panel]',
+    };
+    await page.locator(shows[c.state.side as keyof typeof shows]).waitFor({ state: 'visible' });
   }
 
   // Settings screen (design 2026-11-24): an unsaved edit, an invalid one, a search, or the confirm step.

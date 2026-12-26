@@ -13,6 +13,7 @@ import {
   NOTIFICATION_TABS,
   ORDER_PARTS,
   SERVICE_VIEWS,
+  APPLICATION_TABS,
 } from '../src/components/portal/admin-ia/section-parts';
 import { tabFrom } from '../src/components/portal/admin-ia/sub-sections';
 import { ANALYTICS_TABS } from '../src/lib/admin-analytics-view';
@@ -34,6 +35,7 @@ describe('the search knows every tab of every admin screen', () => {
     ['refunds', ADMIN_REFUND_VIEWS],
     ['services', [...SERVICE_VIEWS, 'types']],
     ['quotes', ADMIN_QUOTE_VIEWS],
+    ['applications', APPLICATION_TABS],
     ['reviews', REVIEW_STATES],
     ['notifications', NOTIFICATION_TABS],
     ['chatbot', CHATBOT_TABS],

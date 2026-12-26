@@ -19,7 +19,7 @@ import {
 import { RecoProductListDto, RecoProductSearchQuerySchema } from '@mechdost/shared/recommendations';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit } from '../middleware/rate-limit';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
 import { errorResponses, ErrorSchema } from './schemas';
@@ -106,10 +106,7 @@ export function productBoostRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   for (const path of ['/admin/product-boosts', '/admin/product-boosts/*']) {
     app.use(path, authenticate(deps, cache));
-    app.use(
-      path,
-      rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-    );
+    app.use(path, accountRateLimit(deps.rateLimiter));
     app.use(path, requireVerified);
     app.use(path, requirePermission(BOOSTS_PERMISSION));
   }

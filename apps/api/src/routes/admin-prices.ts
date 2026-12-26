@@ -3,7 +3,7 @@ import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import { clearPinPrice, getPriceBoard, listSellOnOrderPrices, setAdminPrice } from '@mechdost/db/repo';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit } from '../middleware/rate-limit';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
 import { errorResponses, ErrorSchema } from './schemas';
@@ -155,10 +155,7 @@ export function adminPriceRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   const prefix = '/admin/prices/*'; // one pattern per prefix (L54)
   app.use(prefix, authenticate(deps, cache));
-  app.use(
-    prefix,
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use(prefix, accountRateLimit(deps.rateLimiter));
   app.use(prefix, requireVerified);
   app.use(prefix, requirePermission('prices:write'));
 

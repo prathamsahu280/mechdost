@@ -10,7 +10,8 @@ import type { AdminSection } from '@/lib/sections';
  * `useSectionParts` and wraps each panel in `<Part id>`. The shell shows the declared parts as one tab row in the
  * sticky header and as the nested list under the section in the side tree; one part shows at a time. The chosen part
  * lives in the address (`?tab=<id>`), so a Home row, the command palette or a shared link opens the right one.
- * Nothing is read from the page: a panel not wrapped in `Part` is simply always shown.
+ * Nothing is read from the page: a panel not wrapped in `Part` is simply always shown, and one in a `Part` needs its section
+ * to declare it.
  */
 export interface PartInfo {
   /** Stable code used in `?tab=` (never translated). */
@@ -70,11 +71,14 @@ export function SubSectionsProvider({ section, children }: { section: AdminSecti
   const select = useCallback(
     (id: string) => {
       track('click', { id: `admin_part_${section}_${id}`, path: pathname });
+      // The part that is open already is no step to come back from.
+      if (id === active) return;
       const next = new URLSearchParams(params.toString());
       next.set('tab', id);
-      router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+      // A step of its own: Back returns to the part before, not to the screen before (review 2026-12-25).
+      router.push(`${pathname}?${next.toString()}`, { scroll: false });
     },
-    [params, pathname, router, section],
+    [active, params, pathname, router, section],
   );
 
   const value = useMemo<PartsState>(
@@ -102,39 +106,62 @@ export function useSectionParts(parts: readonly PartInfo[], preferred: string | 
   useEffect(() => clear, [clear]);
 }
 
-/** One panel of a section. Shown when it is the active part, or when the section declared fewer than two parts. */
+/**
+ * One panel of a section: on screen when it is the open part. Until the section has declared its parts nothing is: for a
+ * moment every panel stood there, and each asked the API for its list (Partners seven, Catalogue six), which is how thirty
+ * screens became too many requests (founder 2026-12-25; spec 13 "Staff reading the admin").
+ */
 export function Part({ id, children }: { id: string; children: ReactNode }) {
-  const { active } = useContext(PartsContext);
-  if (active !== null && active !== id) return null;
-  return <>{children}</>;
+  const { items, active } = useContext(PartsContext);
+  return partShown(id, items, active) ? <>{children}</> : null;
+}
+
+/** `active` is null with fewer than two parts: a single one is the section. */
+export function partShown(id: string, items: readonly PartInfo[], active: string | null): boolean {
+  return items.length > 0 && (active ?? items[0]?.id) === id;
+}
+
+function addressWith(name: string, value: string | null): string {
+  const next = new URLSearchParams(window.location.search);
+  if (value === null) next.delete(name);
+  else next.set(name, value);
+  const query = next.toString();
+  return `${window.location.pathname}${query ? `?${query}` : ''}`;
 }
 
 /**
  * One parameter of the address changes without asking the server for the page again: Next keeps `useSearchParams` in
  * step with `history.replaceState`, as long as the call does not hand it Next's own state object. `null` takes it out.
+ * The address only follows what is on the page (the dates, an opened record); for a step somebody takes: `pushParam`.
  */
 export function replaceParam(name: string, value: string | null): void {
-  const next = new URLSearchParams(window.location.search);
-  if (value === null) next.delete(name);
-  else next.set(name, value);
-  const query = next.toString();
-  window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}`);
+  window.history.replaceState(null, '', addressWith(name, value));
+}
+
+/** The same as a step of its own, for a tab somebody presses: Back returns to the tab before it (review 2026-12-25). */
+export function pushParam(name: string, value: string): void {
+  window.history.pushState(null, '', addressWith(name, value));
 }
 
 /**
  * A screen's own row of tabs (Delivery, Quotes, Reviews, Analytics ...) with an address, like the shell's parts:
  * `/admin/<section>?tab=<id>`. The tab the address names wins as long as this person has it; without one the screen
- * opens on `preferred`, else on its first tab. `null` = no tab yet (the access is still loading).
+ * opens on `preferred`, else on its first tab. `null` = no tab yet (the access is still loading). `param` = another name in the
+ * address, for a row of tabs inside a part (`?tab=cod&view=approved`).
  */
 export function useTabParam<T extends string>(
   tabs: readonly T[],
   preferred: T | null = null,
+  param: 'tab' | 'view' = 'tab',
 ): [tab: T | null, open: (tab: T) => void] {
-  const wanted = useSearchParams().get('tab');
+  const wanted = useSearchParams().get(param);
   const tab = tabFrom(tabs, wanted, preferred);
-  const open = useCallback((next: T) => {
-    replaceParam('tab', next);
-  }, []);
+  const open = useCallback(
+    (next: T) => {
+      if (next !== tab) pushParam(param, next);
+    },
+    [param, tab],
+  );
   return [tab, open];
 }
 

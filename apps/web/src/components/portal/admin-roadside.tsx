@@ -3,9 +3,9 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
-import { MoreMenu } from './admin-ia/more-menu';
 import { RecordMissing, useNamedRecord, useOpenRecord } from './admin-ia/open-record';
 import { SidePanel } from './admin-ia/side-panel';
+import { QuietQueue } from './admin-ia/quiet-queue';
 import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
 import { AdminHeaderActions } from './admin-page-header';
 import { StatusBadge } from './admin-ui';
@@ -130,9 +130,16 @@ function Queue() {
   }, [locale]);
   useEffect(() => {
     void load();
-    const id = window.setInterval(() => void load(), POLL_MS);
+    // A tab nobody looks at asks for nothing (the other queues of the admin do the same). One that is looked at again asks at once:
+    // somebody may have waited at the roadside since.
+    const look = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    const id = window.setInterval(look, POLL_MS);
+    document.addEventListener('visibilitychange', look);
     return () => {
       window.clearInterval(id);
+      document.removeEventListener('visibilitychange', look);
     };
   }, [load]);
   const rows = DEMO
@@ -154,6 +161,7 @@ function Queue() {
     await load();
     acted();
   };
+  const next = visible[0];
   const manage = (code: string, id: string) => {
     track('click', { id, path: window.location.pathname });
     show(code);
@@ -163,47 +171,49 @@ function Queue() {
       <h2 id="rsa-queue" className="sr-only">
         {t('admin_queue')}
       </h2>
-      <AdminHeaderActions>
-        <button
-          type="button"
-          disabled={visible.length === 0}
-          onClick={() => {
-            const first = visible[0];
-            if (first) manage(first.code, 'admin_roadside_dispatch_next');
-          }}
-          className={portalPrimary}
-        >
-          {t('admin_dispatchNext')}
-        </button>
-        <MoreMenu
-          actions={[
-            {
-              id: 'refresh',
-              label: t('admin_refresh'),
-              onSelect: () => {
-                track('click', { id: 'admin_roadside_refresh', path: window.location.pathname });
-                void load();
-              },
+      <AdminHeaderActions
+        menu={[
+          {
+            id: 'refresh',
+            label: t('admin_refresh'),
+            onSelect: () => {
+              track('click', { id: 'admin_roadside_refresh', path: window.location.pathname });
+              void load();
             },
-          ]}
-        />
+          },
+        ]}
+      >
+        {next ? (
+          <button
+            type="button"
+            onClick={() => {
+              manage(next.code, 'admin_roadside_dispatch_next');
+            }}
+            className={portalPrimary}
+          >
+            {t('admin_dispatchNext')}
+          </button>
+        ) : null}
       </AdminHeaderActions>
-      <ListFilterBar
-        filters={filterDefs}
-        state={filters.state}
-        onQuery={filters.setQuery}
-        onToggle={filters.toggle}
-        onClear={filters.clear}
-        shown={visible.length}
-        total={rows.length}
-      />
+      {rows.length > 0 ? (
+        <ListFilterBar
+          filters={filterDefs}
+          state={filters.state}
+          onQuery={filters.setQuery}
+          onToggle={filters.toggle}
+          onClear={filters.clear}
+          shown={visible.length}
+          total={rows.length}
+        />
+      ) : null}
       {error ? (
         <p role="alert" className="text-sm font-bold text-error">
           {t(roadsideErrorKey(error) as 'err_generic')}
         </p>
       ) : null}
       <RecordMissing missing={missing} />
-      {rows.length === 0 ? <p className="text-sm text-muted">{t('admin_queueEmpty')}</p> : null}
+      {!loaded && !error ? <div className="skeleton h-40 rounded-card" aria-hidden="true" /> : null}
+      {loaded && rows.length === 0 ? <QuietQueue queue="roadside" /> : null}
       <p role="status" className="sr-only">
         {t('admin_queueCount', { count: rows.length })}
       </p>

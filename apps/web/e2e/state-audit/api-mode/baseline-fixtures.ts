@@ -5,6 +5,7 @@
  * card). They answer with the quiet, empty case; a row that wants something else lists its own mock first
  * (`mocksFor` order wins). Every body carries its shared schema (hard rule 4).
  */
+import { QuietQueueDto } from '@mechdost/shared/admin-analytics-api';
 import { CartDto, CartUnchangedDto } from '@mechdost/shared/cart-api';
 import { FirstOrderDto } from '@mechdost/shared/checkout-api';
 import { PublicOffersDto } from '@mechdost/shared/coupon-api';
@@ -13,6 +14,8 @@ import { CurrentAgreement, InvitePage, PriceRequestPage } from '@mechdost/shared
 import { AdminProductPhotosDto, PhotoQueueDto } from '@mechdost/shared/product-photos';
 import { ReviewTargetsDto } from '@mechdost/shared/reviews-api';
 import { QuotePageDto } from '@mechdost/shared/quote-api';
+import { ServiceTypesDto } from '@mechdost/shared/service-types';
+import { seedPublicServiceTypes } from '@mechdost/shared/service-types-seed';
 import {
   AdminWorkshopListDto,
   HomeSettingsListDto,
@@ -269,6 +272,7 @@ export function adminShellQuietMocks(): Mock[] {
       ordersToday: null,
       gmvTodayPaise: null,
       homeToday: true,
+      analyticsGlance: true,
     }),
     empty(/^\/admin\/overview\/feed$/, {
       orders: null,
@@ -279,6 +283,23 @@ export function adminShellQuietMocks(): Mock[] {
       workshopChanges: null,
       workshopsToFinish: null,
     }),
+    // "Add workshop" on Partners offers the services by name; the browser asks for them itself.
+    {
+      method: 'GET',
+      path: /^\/service-types$/,
+      schema: ServiceTypesDto,
+      reply: (): Reply => ({ body: { services: seedPublicServiceTypes('en'), buttonShine: true } }),
+    },
+    // What an empty queue says about itself, and the newest accounts (2026-12-25): the live picture of that day.
+    {
+      method: 'GET',
+      path: /^\/admin\/overview\/quiet$/,
+      schema: QuietQueueDto,
+      reply: ({ query }): Reply => ({
+        body: { queue: query.get('queue'), lastAt: null, lastTab: null, newAccounts: 19 },
+      }),
+    },
+    empty(/^\/admin\/customers$/, { items: [], nextCursor: null }),
     forbidden(/^\/admin\/analytics\/audience$/),
     forbidden(/^\/admin\/ops-health$/),
   ];

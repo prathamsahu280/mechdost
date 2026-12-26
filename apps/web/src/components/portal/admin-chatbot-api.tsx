@@ -1,16 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type SyntheticEvent,
-} from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import {
   AdminChatbotView,
   FAQ_TOPICS,
@@ -41,6 +32,7 @@ import {
 import type { BadgeTone } from '@/lib/admin-status-tone';
 import { ApiError } from './api-list-state';
 import { CHATBOT_TABS } from './admin-ia/section-parts';
+import { SectionTabs } from './admin-ia/header-tabs';
 import { useTabParam } from './admin-ia/sub-sections';
 import { AdminHeaderActions } from './admin-page-header';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
@@ -95,7 +87,6 @@ export function AdminChatbotApi() {
   const alertRef = useRef<HTMLParagraphElement>(null);
   const [retrying, setRetrying] = useState(false);
   const [busy, setBusy] = useState(false);
-  const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
 
   const load = useCallback(async () => {
     const res = await adminApi(locale, '/admin/assistant?suggestions=all', AdminChatbotView);
@@ -142,20 +133,6 @@ export function AdminChatbotApi() {
     },
     [busy, load, locale, t],
   );
-
-  const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const i = CHATBOT_TABS.indexOf(tab);
-    const next =
-      e.key === 'ArrowRight'
-        ? CHATBOT_TABS[(i + 1) % CHATBOT_TABS.length]
-        : e.key === 'ArrowLeft'
-          ? CHATBOT_TABS[(i + CHATBOT_TABS.length - 1) % CHATBOT_TABS.length]
-          : null;
-    if (!next) return;
-    e.preventDefault();
-    setTab(next);
-    tabRefs.current[next]?.focus();
-  };
 
   if (state.kind === 'loading') {
     return (
@@ -226,36 +203,18 @@ export function AdminChatbotApi() {
         </p>
       ) : null}
 
-      <div role="tablist" aria-label={t('tabs_label')} onKeyDown={onTabKey} className="flex flex-wrap gap-2">
-        {CHATBOT_TABS.map((k) => (
-          <button
-            key={k}
-            ref={(el) => {
-              tabRefs.current[k] = el;
-            }}
-            type="button"
-            role="tab"
-            id={`chatbot-tab-${k}`}
-            aria-selected={tab === k}
-            aria-controls={`chatbot-panel-${k}`}
-            tabIndex={tab === k ? 0 : -1}
-            data-track="admin_chatbot_tab"
-            onClick={() => {
-              setTab(k);
-            }}
-            className={`${portalQuiet} aria-selected:border-accent-button aria-selected:bg-accent-soft aria-selected:text-accent-soft-text`}
-          >
-            {t(`tab_${k}`)} ({formatCount(counts[k], locale)})
-          </button>
-        ))}
-      </div>
+      <SectionTabs
+        label={t('tabs_label')}
+        items={CHATBOT_TABS.map((id) => ({
+          id,
+          label: `${t(`tab_${id}`)} (${formatCount(counts[id], locale)})`,
+          track: `admin_chatbot_tab_${id}`,
+        }))}
+        active={tab}
+        onSelect={setTab}
+      />
 
-      <div
-        role="tabpanel"
-        id={`chatbot-panel-${tab}`}
-        aria-labelledby={`chatbot-tab-${tab}`}
-        className="space-y-3"
-      >
+      <div className="space-y-3">
         {tab === 'suggestions' ? (
           <SuggestionsTab
             pending={pending}

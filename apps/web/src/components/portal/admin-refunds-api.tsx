@@ -29,15 +29,16 @@ import {
 } from '@/lib/refund-views';
 import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
-import { MoreMenu, type MenuAction } from './admin-ia/more-menu';
+import type { MenuAction } from './admin-ia/more-menu';
 import { RecordMissing, useNamedRecord, useOpenRecord } from './admin-ia/open-record';
 import { SidePanel } from './admin-ia/side-panel';
-import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
+import { QuietQueue } from './admin-ia/quiet-queue';
+import { partHref, useSectionParts, useSubSections } from './admin-ia/sub-sections';
 import { AdminHeaderActions } from './admin-page-header';
 import { useDisclosureFocus } from '@/lib/use-disclosure-focus';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { RefundSettleForm } from './refund-settle-form';
-import { StatusBadge } from './admin-ui';
+import { EmptyState, StatusBadge } from './admin-ui';
 
 type List =
   | { kind: 'loading' }
@@ -146,6 +147,7 @@ export function RefundQueueApi() {
     acted();
   };
   const nextCursor = list.kind === 'ok' ? list.nextCursor : null;
+  const next = visible[0];
   const hasNext = nextCursor !== null;
   const open = (id: string, trigger: string) => {
     click(trigger);
@@ -176,34 +178,35 @@ export function RefundQueueApi() {
 
   return (
     <div className="space-y-4">
-      <AdminHeaderActions>
-        <button
-          type="button"
-          disabled={visible.length === 0}
-          onClick={() => {
-            const first = visible[0];
-            if (first) open(first.id, 'admin_refund_review_next');
-          }}
-          className={portalPrimary}
-        >
-          {t('reviewNext')}
-        </button>
-        <MoreMenu actions={menu} />
+      <AdminHeaderActions menu={menu}>
+        {next ? (
+          <button
+            type="button"
+            onClick={() => {
+              open(next.id, 'admin_refund_review_next');
+            }}
+            className={portalPrimary}
+          >
+            {t('reviewNext')}
+          </button>
+        ) : null}
       </AdminHeaderActions>
-      {counts ? (
-        <p className="text-sm text-muted" role="status">
-          {t('waitingCount', { count: counts.waiting, overdue: counts.overdue })}
-        </p>
+      {all.length > 0 ? (
+        <ListFilterBar
+          filters={filterDefs}
+          state={filters.state}
+          onQuery={filters.setQuery}
+          onToggle={filters.toggle}
+          onClear={filters.clear}
+          shown={visible.length}
+          total={all.length}
+          note={
+            counts && counts.waiting + counts.overdue > 0
+              ? t('waitingCount', { count: counts.waiting, overdue: counts.overdue })
+              : null
+          }
+        />
       ) : null}
-      <ListFilterBar
-        filters={filterDefs}
-        state={filters.state}
-        onQuery={filters.setQuery}
-        onToggle={filters.toggle}
-        onClear={filters.clear}
-        shown={visible.length}
-        total={all.length}
-      />
       <RecordMissing missing={missing} />
       {list.kind === 'loading' ? (
         <p role="status" className="text-sm text-muted">
@@ -220,7 +223,21 @@ export function RefundQueueApi() {
           </button>
         </div>
       ) : null}
-      {list.kind === 'ok' && all.length === 0 ? <p className="text-sm text-muted">{t('empty')}</p> : null}
+      {list.kind === 'ok' && all.length === 0 ? (
+        view === 'waiting' ? (
+          <QuietQueue
+            queue="refunds"
+            history={(tab) => {
+              const to = ADMIN_REFUND_VIEWS.find((v) => v === tab && v !== view);
+              return to
+                ? { name: t(`view_${to}`), href: partHref(locale === 'hi' ? '/hi' : '', 'refunds', to) }
+                : null;
+            }}
+          />
+        ) : (
+          <EmptyState title={t('empty')} />
+        )
+      ) : null}
       {visible.length > 0 ? (
         <RefundRows
           rows={visible}

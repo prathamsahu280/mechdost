@@ -109,7 +109,13 @@ import type { SessionCache } from '../auth/session-cache';
 import { ApiError, errorBody } from '../errors';
 import { log } from '../logger';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { enforceRateRefundable, rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import {
+  accountRateLimit,
+  enforceRate,
+  enforceRateRefundable,
+  RATE_RULES,
+  rateLimit,
+} from '../middleware/rate-limit';
 import { processPhoto } from '../photos/image';
 import { signPhotoUrl, verifyPhotoUrl } from '../photos/url-token';
 import type { RateRule } from '../rate-limit/limiter';
@@ -225,10 +231,7 @@ export function deliveryAgentRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   for (const path of ['/agent/*', '/me/delivery-invites/*', '/me/delivery-agent-applications']) {
     app.use(path, authenticate(deps, cache));
-    app.use(
-      path,
-      rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-    );
+    app.use(path, accountRateLimit(deps.rateLimiter));
     app.use(path, requirePhoneVerified);
   }
   app.on('GET', '/agent/*', requirePermission('deliveries:read'));
@@ -601,10 +604,7 @@ export function deliveryShopRoutes(deps: AppDeps, cache: SessionCache) {
     '/shop/delivery-mode/*',
   ]) {
     app.use(path, authenticate(deps, cache));
-    app.use(
-      path,
-      rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-    );
+    app.use(path, accountRateLimit(deps.rateLimiter));
     app.use(path, requireVerified);
   }
   app.on('POST', '/shop/delivery-mode/*', requirePermission('orders:fulfil'));
@@ -786,10 +786,7 @@ export function deliveryAdminRoutes(deps: AppDeps, cache: SessionCache) {
     '/admin/delivery/*',
   ]) {
     app.use(path, authenticate(deps, cache));
-    app.use(
-      path,
-      rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-    );
+    app.use(path, accountRateLimit(deps.rateLimiter));
     app.use(path, requireVerified);
   }
   const manage: Permission = 'delivery_agents:manage';
@@ -1113,6 +1110,7 @@ export function deliveryAdminRoutes(deps: AppDeps, cache: SessionCache) {
       ),
       async (c) => {
         const p = c.req.valid('param');
+        await enforceRate(c, deps.rateLimiter, RATE_RULES.adminPersonal, me(c));
         const d = await viewAgentDocument(deps.db, {
           scope: scope(c, manage),
           staffUserId: me(c),

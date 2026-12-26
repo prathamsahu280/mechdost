@@ -96,7 +96,7 @@ import { useNow } from './use-now';
 import { StatusBadge, adminCard } from './admin-ui';
 import { AdminPageHeader } from './admin-page-header';
 import { AdminHome } from './admin-ia/home';
-import { Part, useSectionParts, useSubSections } from './admin-ia/sub-sections';
+import { Part, useSectionParts } from './admin-ia/sub-sections';
 import { AdminShell } from './admin-ia/shell';
 import { portalField, portalFieldBare, portalPrimary, portalQuiet } from './portal-styles';
 import { offerLeftParams } from '@/lib/offer-time';
@@ -318,7 +318,7 @@ export function AdminConsole({
   const account = usePortalAccount();
   if (!account) return null;
   return (
-    <div data-portal-section className="min-w-0 scroll-mt-28 space-y-5">
+    <div data-portal-section className="min-w-0 scroll-mt-28 space-y-5 nav:space-y-4">
       <AdminPageHeader section={section} />
       {section === 'overview' ? (
         <>
@@ -506,10 +506,6 @@ function CustomersSection({ actor }: { actor: string }) {
   const panels = useAdminPanels('customers');
   const shell = useTranslations('adminShell');
   const signups = AUTH_MODE === 'firebase' && panels.includes('signups');
-  // Mounted only when it is the part on screen. `Part` shows every panel until the parts are declared, for a moment, and this one
-  // would then fetch people's numbers (and leave an audit row) for somebody who opened Accounts.
-  const { active, items } = useSubSections();
-  const signupsChosen = active === 'signups' || (items.length === 1 && items[0]?.id === 'signups');
   useSectionParts([
     ...(panels.includes('accounts') ? [{ id: 'accounts', label: shell('part_accounts') }] : []),
     ...(panels.includes('cod') ? [{ id: 'cod', label: shell('part_cod') }] : []),
@@ -527,7 +523,11 @@ function CustomersSection({ actor }: { actor: string }) {
           <AdminCodRequests actor={actor} />
         </Part>
       ) : null}
-      {signups && signupsChosen ? <AdminSignups /> : null}
+      {signups ? (
+        <Part id="signups">
+          <AdminSignups />
+        </Part>
+      ) : null}
     </>
   );
 }

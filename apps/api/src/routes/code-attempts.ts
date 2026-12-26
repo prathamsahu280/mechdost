@@ -11,7 +11,7 @@ import { can } from '@mechdost/shared/rbac';
 import type { SessionCache } from '../auth/session-cache';
 import { log, safeError } from '../logger';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { enforceRate, networkKey, rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit, enforceRate, networkKey, RATE_RULES } from '../middleware/rate-limit';
 import { takeOnce, type RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
@@ -115,10 +115,7 @@ export function codeAttemptRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   for (const path of ['/admin/code-attempts', '/admin/code-attempts/*']) {
     app.use(path, authenticate(deps, cache));
-    app.use(
-      path,
-      rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-    );
+    app.use(path, accountRateLimit(deps.rateLimiter));
     app.use(path, requireVerified);
     app.use(path, requirePermission('signups:follow_up'));
     app.use(path, requireAllCities('signups:follow_up'));
@@ -190,6 +187,7 @@ export function codeAttemptRoutes(deps: AppDeps, cache: SessionCache) {
     .openapi(listRoute, async (c) => {
       const { view, cursor, limit } = c.req.valid('query');
       const { user, grants } = c.get('auth');
+      await enforceRate(c, deps.rateLimiter, RATE_RULES.adminPersonal, user.id);
       const page = await listCodeAttempts(deps.db, {
         view,
         cursor: cursor ?? null,

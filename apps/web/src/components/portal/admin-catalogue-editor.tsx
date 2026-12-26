@@ -35,8 +35,8 @@ import { formatPrice } from '@/lib/format';
 import { parseRupees } from '@/lib/money-input';
 import { AddProductForm, ImportCsv } from './admin-catalogue-add';
 import { ProductsView, type ProductScope } from './admin-catalogue-list';
+import { SectionTabs } from './admin-ia/header-tabs';
 import { AdminHeaderActions } from './admin-page-header';
-import { MoreMenu } from './admin-ia/more-menu';
 import { SizesTab } from './admin-catalogue-sizes';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { adminCard } from './admin-ui';
@@ -130,7 +130,29 @@ export function CatalogueEditor() {
 
   return (
     <div className="space-y-4">
-      <AdminHeaderActions>
+      <AdminHeaderActions
+        menu={[
+          {
+            id: 'import',
+            label: t('cat_import_open'),
+            onSelect: () => {
+              setAdding('import');
+            },
+          },
+          ...(view === 'products'
+            ? [
+                {
+                  id: 'refresh',
+                  label: t('cat_refresh'),
+                  onSelect: () => {
+                    track('click', { id: 'admin_catalogue_refresh', path: window.location.pathname });
+                    reloadList.current();
+                  },
+                },
+              ]
+            : []),
+        ]}
+      >
         <button
           data-disclosure-trigger="catalogue-add"
           type="button"
@@ -141,52 +163,17 @@ export function CatalogueEditor() {
         >
           {t('cat_add_open')}
         </button>
-        <MoreMenu
-          actions={[
-            {
-              id: 'import',
-              label: t('cat_import_open'),
-              onSelect: () => {
-                setAdding('import');
-              },
-            },
-            ...(view === 'products'
-              ? [
-                  {
-                    id: 'refresh',
-                    label: t('cat_refresh'),
-                    onSelect: () => {
-                      track('click', { id: 'admin_catalogue_refresh', path: window.location.pathname });
-                      reloadList.current();
-                    },
-                  },
-                ]
-              : []),
-          ]}
-        />
       </AdminHeaderActions>
-      <div role="group" aria-label={t('cat_title')} className="flex flex-wrap gap-2">
-        {(['products', 'groups', 'sell_on_order'] as const).map((k) => (
-          <button
-            key={k}
-            type="button"
-            id={`cat-view-${k}`}
-            aria-pressed={view === k}
-            onClick={() => {
-              setView(k);
-            }}
-            className={`${portalQuiet} aria-pressed:border-accent-button aria-pressed:bg-accent-soft`}
-          >
-            {t(
-              k === 'products'
-                ? 'grp_tab_products'
-                : k === 'groups'
-                  ? 'grp_tab_groups'
-                  : 'sellOnOrderPricesTab',
-            )}
-          </button>
-        ))}
-      </div>
+      <SectionTabs
+        label={t('cat_title')}
+        items={[
+          { id: 'products', label: t('grp_tab_products') },
+          { id: 'groups', label: t('grp_tab_groups') },
+          { id: 'sell_on_order', label: t('sellOnOrderPricesTab') },
+        ]}
+        active={view}
+        onSelect={setView}
+      />
       {view === 'sell_on_order' ? (
         <AdminSellOnOrderPrices />
       ) : view === 'groups' ? (

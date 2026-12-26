@@ -1838,7 +1838,8 @@ export async function getAgentJob(db: Tx, input: { userId: string; jobId: string
 }
 
 export type AdminJobView = 'needs_agent' | 'offered' | 'active' | 'failed' | 'returning' | 'done' | 'all';
-const VIEW_STATUSES: Record<AdminJobView, readonly DeliveryJobStatus[]> = {
+/** Which jobs stand in which tab; also tells an empty tab where the last one is (`quiet-queue.ts`). */
+export const JOB_VIEW_STATUSES: Record<AdminJobView, readonly DeliveryJobStatus[]> = {
   needs_agent: ['needs_agent'],
   offered: ['offered'],
   active: ['accepted', 'picked_up'],
@@ -1878,7 +1879,7 @@ export async function listAdminJobs(
           input.scope.cityIds.map((id) => sql`${id}::uuid`),
           sql`, `,
         )})`;
-  const statuses = VIEW_STATUSES[input.view];
+  const statuses = JOB_VIEW_STATUSES[input.view];
   const rows = rowsOf<{
     job_id: string;
     code: string;

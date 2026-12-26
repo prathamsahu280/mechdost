@@ -384,9 +384,13 @@ export function appsCardsMocks(c: AuditCase): Mock[] {
       method: 'GET',
       path: /^\/admin\/partner-applications$/,
       schema: ApplicationPage,
-      reply: (): Reply => ({
-        body: { items: [row], nextCursor: null } satisfies Dto<typeof ApplicationPage>,
-      }),
+      // `view` splits what waits from what is decided (2026-12-25), as the API does.
+      reply: ({ query }): Reply => {
+        const here = c.state.status !== 'none' && (query.get('view') === 'waiting') === (status === 'new');
+        return {
+          body: { items: here ? [row] : [], nextCursor: null } satisfies Dto<typeof ApplicationPage>,
+        };
+      },
     },
     {
       method: 'GET',

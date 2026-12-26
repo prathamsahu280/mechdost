@@ -166,7 +166,9 @@ export function PinAreaInput({ value, onPinChange, onAreaPick, className, ...res
   return (
     <div className="relative">
       {/* The input and its keyboard button share their own box, so the area line below never moves the button (founder 2026-12-21). */}
-      <div className="relative">
+      {/* `flex`: as part of a line of text the input stood on the baseline, with room for descenders under it, and the taller lines of
+          Hindi moved the middle of the box, and the button, down onto the field's border (audit 2026-12-25). */}
+      <div className="relative flex">
         <input
           {...rest}
           ref={inputRef}
@@ -219,7 +221,7 @@ export function PinAreaInput({ value, onPinChange, onAreaPick, className, ...res
               inputRef.current?.blur();
               inputRef.current?.focus();
             }}
-            className={`absolute end-1 top-1/2 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-input text-muted ${textKeys ? 'bg-pill text-ink' : 'hover:bg-pill'}`}
+            className={`absolute end-1 bottom-1 inline-flex size-9 items-center justify-center rounded-input text-muted ${textKeys ? 'bg-pill text-ink' : 'hover:bg-pill'}`}
           >
             <Type aria-hidden="true" size={18} />
           </button>

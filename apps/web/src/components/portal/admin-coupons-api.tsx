@@ -612,7 +612,7 @@ export function AdminCouponsApi() {
                   <div className="min-w-0">
                     <p className="font-heading text-lg font-extrabold text-ink">
                       <span className="font-mono">{c.code}</span>
-                      <span className="ml-2 rounded-pill bg-pill px-2 py-0.5 text-xs font-bold text-ink">
+                      <span className="ml-2 rounded-pill bg-pill px-2 py-0.5 text-xs font-bold whitespace-nowrap text-ink">
                         {t(`status_${status}`)}
                       </span>
                     </p>

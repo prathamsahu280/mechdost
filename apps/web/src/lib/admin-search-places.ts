@@ -201,6 +201,21 @@ export const ADMIN_TAB_PLACES: readonly AdminTabPlace[] = [
   // Quotes
   ...ADMIN_QUOTE_VIEWS.map((v) => tab('quotes', v, `quote.api_admin_view_${v}`, QUOTE_WORDS[v])),
   // Reviews
+  tab('applications', 'waiting', 'portal.apps_tab_waiting', [
+    'new application',
+    'application to approve',
+    'approve shop',
+    'approve workshop',
+    'naya aavedan',
+    'नया आवेदन',
+  ]),
+  tab('applications', 'decided', 'portal.apps_tab_decided', [
+    'approved applications',
+    'rejected applications',
+    'old applications',
+    'purane aavedan',
+    'पुराने आवेदन',
+  ]),
   tab('reviews', 'pending', 'reviews.api_admin_tab_pending', ['approve review', 'new review']),
   tab('reviews', 'approved', 'reviews.api_admin_tab_approved', ['published reviews']),
   tab('reviews', 'hidden', 'reviews.api_admin_tab_hidden', ['hidden reviews']),

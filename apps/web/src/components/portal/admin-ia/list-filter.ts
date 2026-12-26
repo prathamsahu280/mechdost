@@ -62,10 +62,15 @@ function hiddenByPanel(el: HTMLElement): boolean {
   return false;
 }
 
+/** Rows of 44 px and more that stand under the header in a window 575 px high: a longer list gets the interim filter row. */
+export const LIST_FITS = 8;
+
+/** The interim filter row stands over a list that is longer than the window shows, and stays while something is typed. */
+export const filterBarStands = (rows: number, query: string): boolean => rows > LIST_FITS || query !== '';
+
 /**
  * Sections that carry their own real filter bar, table and side panel (spec 08 "Admin shell"): the interim DOM
- * text-filter row (search, "Show all", Compact, Details) is not rendered for them. Roadside's Settings tab is still a
- * form page, so it keeps the Details switch. Refunds and Support use the API screens only (real sign-in). A section with
+ * text-filter row (search, "Show all") is not rendered for them. Refunds and Support use the API screens only (real sign-in). A section with
  * several parts (`?tab=`) drops the layer only on the part that carries the list; with fewer than two parts the part is
  * `null` and the list is the page.
  */
@@ -83,15 +88,19 @@ export function hasOwnListFilters(section: string, signedIn: boolean, part: stri
  * Screens that show a report, a form or an editor: nothing there is a list a person would filter by "name, code or
  * phone", and cutting after eight rows hid numbers, settings and the sections of a page (founder 2026-12-25; the Mechanic
  * Network's settings said "Show all (16)", and a meter the search jumped to was not on the page). `true` = the whole
- * screen, otherwise its parts. They keep only the "Details" switch, and only while a long text is folded away.
+ * screen, otherwise its parts.
  */
-const NO_LIST: Readonly<Partial<Record<string, true | readonly string[]>>> = {
+const NO_LIST: Readonly<Partial<Record<string, true | readonly (string | null)[]>>> = {
   analytics: true,
   usage: true,
   ai_cost: true,
   exports: true,
   account: true,
-  layout: ['home'],
+  settings: true,
+  // Its own form asks the server (who, what, when, which record): a second box over the loaded rows found less than it says.
+  audit: true,
+  // Without tabs (the demo store) the screen is the home form itself.
+  layout: ['home', null],
   content: ['policies'],
   partners: ['agreement'],
   roadside: ['settings'],
@@ -104,5 +113,5 @@ const NETWORK_LISTS: readonly (string | null)[] = ['names', 'audit'];
 export function hasListToFilter(section: string, part: string | null): boolean {
   if (section === 'ustaad') return NETWORK_LISTS.includes(part);
   const none = NO_LIST[section];
-  return none === undefined || (none !== true && (part === null || !none.includes(part)));
+  return none === undefined || (none !== true && !none.includes(part));
 }

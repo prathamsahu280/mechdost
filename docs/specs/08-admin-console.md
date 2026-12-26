@@ -184,6 +184,9 @@ Stream D of the real-API launch (`docs/superpowers/plans/2026-11-14-real-api-lau
 
 ## Analytics (built 2026-11-14)
 
+**What the page looks like since 2026-12-25: "Admin usability, stage 2", "Analytics at a glance" below.** The screens described in this section and in the Growth and Visitors sections (a card with
+the dates, tabs under it, Growth's own presets) are what `ui.admin_analytics_glance` off brings back (`admin-analytics-before.tsx`). The API, the definitions and the permissions here still hold.
+
 User (2026-11-14): "i want to be able to view them in our website for the admin" — a built-in Analytics page from our
 own data (not embedded PostHog). Real sign-in builds only (`AUTH_MODE === 'firebase'`); the browser demo has no
 Analytics section.
@@ -460,7 +463,7 @@ Admin → Catalogue has two views. **Products**: filters All / Missing Hindi / *
 `/admin/settings` is one screen with categories instead of one long stack. Nothing was added or removed: every setting, API call, validation and demo behaviour is unchanged; only the arrangement and the controls changed.
 
 - **Categories** (registry `apps/web/src/lib/admin-settings-registry.ts`; adding one is one entry plus `cat_<id>` and `cat_<id>_help` in the `adminSettings` messages): Store and company (`customers.*`, company details), Orders and delivery (`orders.*`, `checkout.*` except the payment keys, `quotes.*`), Payments and refunds (`checkout.cod_cap_paise`, `checkout.cod_fee_paise`, `checkout.online_payment_minutes`, `quotes.cod_cap_paise`, `refunds.*`), MechDost Coins (`coins.*`), Shops and partners (`partners.*`), Service and workshops (`service.*`), Service area and cities (PIN codes, PIN waiting list), Notifications (`notifications.*`: retention days, push prompt snooze, promotions per week, offer reminder minutes and, since 2026-11-25, **`notifications.info_clear_days`** (default 30, 1–365: read status updates and good news leave the bell after this many days; things that still need action stay); link to Admin → Notifications), Catalogue and pricing (`catalogue.*`), Support (`support.*`), Limits and security (`api.*`, `assistant.*`), **Roadside assistance** (prefix `roadside.`; empty and hidden until the keys exist, so the roadside branch only adds its keys, labels and help) and More settings (anything no category claims; a unit test keeps this empty today so a new key is placed on purpose). A category with no settings and no panel is not shown (the browser demo shows Orders, Coins and Service).
-- **Layout:** category icons are lucide SVGs (no emoji); a select on phones (< 760 px), pill tabs from 760 px, a side list from 1200 px (the admin side bar already uses 220 px). `?cat=<id>` opens a category (the address follows the choice without a navigation).
+- **Layout (since 2026-12-26, "One thing at a time" below):** category icons are lucide SVGs (no emoji); without `?cat=` the screen is the list of categories, `?cat=<id>` is one category.
 - **Search** over name, one-line help, range/default text and key, in the language of the page (the page's own locale file is what is searched; English key words such as "cod" also work on `/hi`). Results are grouped by category; the panels (company details, service area, PIN waiting list) are searchable by title and description.
 - **Each setting** shows its label, a one-line help (`adminSettings.help_<key>`; demo: the existing `setting_*_hint`), the range and default, the current value as a number input with its unit (₹, minutes, days, requests per minute, %) or a switch with On/Off text, a "Changed" tag when edited, and where the data exists whether it is a custom or default value and whether it is the same in every city or can differ by city. The API has no per-setting "changed by" in the settings rows, so that is not shown; the screen links to Admin → Audit log instead (demo: the existing Recent changes list).
 - **Saving:** inline validation of edited fields as you type (same checks as before: `fromInput`/`settingProblem`, limits in the demo), one **sticky save bar** that is hidden while nothing has changed and slides in with the first edit (unsaved count, Discard changes, Save changes; its status line is the live region that announces "Saved." and stays a few seconds after a save; a spacer keeps the last rows clear of it), per-category counts of unsaved changes, and a confirm dialog (native `<dialog>`) before risky changes: cash-on-delivery cap set to 0, assistant daily messages 0, coins redeem share 0, requiring a verified email, requiring the seller agreement, and lowering an API request limit (`riskOfChange`). Switching city with unsaved changes asks first (Discard and switch / Keep editing).
@@ -963,8 +966,8 @@ Replaces the earlier grouped side bar and the Overview tiles (2026-11-24, 2026-1
 - **Home and the search (Ctrl/Cmd+K):** rebuilt on 2026-12-25, see "Admin usability, stage 1" below. The Home described here before (rows,
   "In progress" counts, order value, one card per workspace) is what `ui.admin_home_today` off brings back.
 - **Page anatomy** (shared header): title, one-line purpose, queue chips, ONE primary action in the header slot (`AdminHeaderActions`), tab
-  row, filter row. The filter row is a text filter over the rows already on the page, a result count, a removable chip with Clear all, "Show
-  all (n)" over 11 rows, Compact and Details switches (calm mode folds paragraphs over 90 characters; nothing is removed). Interim: it reads
+  row, filter row (since 2026-12-25: one row, see "stage 2" below). The filter row is a text filter over the rows already on the page, how many match with
+  Clear all and "Show all (n)" over 11 rows; calm mode folds paragraphs over 90 characters, nothing is removed. Interim: it reads
   the page's rows from the DOM; real per-section filters, a "More" menu for secondary actions, a "More filters" panel, a row detail
   side panel with sticky actions, settings as small titled cards and tables to cards on phones are NOT built yet (queued below).
 - **Settings.** Category chips run across the full width, grouped by area (Selling, Partners & service, Messages & support, Platform);
@@ -1014,14 +1017,15 @@ Replaces the earlier grouped side bar and the Overview tiles (2026-11-24, 2026-1
   - **Customers → accounts** (`admin-customer-view-api.tsx`): the shared search box is the server search (id `customer-q`), debounced 450 ms, from
     3 typed characters, newest answer wins, never kept in the filter memory (a phone number is not stored). Results in the table (name,
     masked contact, joined); the customer opens in the panel (profile, orders, requests, tickets, refunds, coins, consents, blocks with block and
-    lift, unmasking audit as before). Header primary "Search" focuses the box; More: Clear search. No API change: the route, its `customers:read`
+    lift, unmasking audit as before). The header buttons "Search" and "Clear search" went on 2026-12-25 (the box stands
+    right there, the newest accounts under it: "stage 2" below). No API change in this round: the route, its `customers:read`
     permission, the all-cities requirement and the masking are untouched, so the role-leak tests stand.
   - **Content, Layout and Notifications** keep their editor bodies; their header is the shared one (title, one-line purpose in `adminHeader_*`,
     the declared parts as tabs, no header action of their own), pinned by a test.
   - **Phone layout:** the admin shell reserves the bottom bar's height plus the safe area under the last control (`f-sticky-cover`, below).
     Events: `admin_partners_open|add_workshop|review_next|refresh`, `admin_catalogue_open|edit|refresh`, `admin_coins_open|refresh`,
     `admin_customer_search` (unchanged), `admin_filter_<page>_<chip>`.
-- **Interim layer (DOM text filter, "Show all (n)", Compact, Details):** since 2026-12-25 only over a real list (`hasListToFilter`, see "Admin
+- **Interim layer (DOM text filter, "Show all (n)"):** since 2026-12-25 only over a real list of more than eight rows (`hasListToFilter`, `filterBarStands`, see "Admin
   usability, stage 1"). Off (`hasOwnListFilters`, `admin-ia/list-filter.ts`) for Refunds, Support, Orders,
   Services, Partners list, Catalogue products, Coins and Customers accounts (real sign-in), and the Roadside queue tab. It is still rendered by the
   remaining list sections (Shops/Workshops are gone from Partners, but Quotes, Applications, Reviews, Coupons, Delivery, Staff, Audit, Garage,
@@ -1154,7 +1158,89 @@ open pages with the next poll. Until the first answer is there, Home shows grey 
 "Filter by name, code or phone" stands only over a list a person would filter (`hasListToFilter`, `admin-ia/list-filter.ts`; the test names every
 screen). Gone from Analytics, the Mechanic Network (but for its two plain lists, Reserved names and My actions), Usage & limits, AI usage & cost, Exports and My account, and from the parts Home layout, Policy
 pages, Seller agreement and Roadside settings: there it cut the page after eight rows ("Show all (16)" hid settings, and a meter the search jumped to
-was not on the page). They keep the "Details" switch beside the title, only while a long text is folded away. An open quote is read whole.
+was not on the page). Since stage 2 also gone from Settings and the Audit log, and from every list of eight rows or fewer. An open quote is read whole.
+
+## Admin usability, stage 2: the founder's window (2026-12-25)
+
+Founder: "check each and everything in the admin section", "each and every filter and stuff", "its just bad bad". Two findings behind it: he works in a window of
+about **1280 x 575 px** (a 1366 x 768 laptop), and the business is young, so almost every list is empty. Every screen has to be useful there and worth opening on a
+quiet day. Decision 2026-12-25 "Admin: the founder's window". No migration, no new dependency, nothing new for customers.
+
+### The header
+
+One row on a laptop (`admin-ia/section-header.tsx`): title, waiting counts, one line of purpose, the one primary action, one "…" menu. Under it the screen's tabs; under
+them a filter row only where a list needs it. **Measure: the content of every screen starts at 200 px or higher at 1280 x 575.** Meant is its **box**: the top edge of the
+first thing one sees, a card, a table, a row of figures or a line of text; its first words may stand a card's padding lower. Not content: the header, the tabs, a filter
+row, the dates of Analytics. The counters of Delivery are content: they are the numbers of the queue. The test (`e2e/real/admin-laptop-screens.api.ts`, one test per screen,
+English and Hindi, what is behind a tab or a search included) asks for **184 px**, so 16 px stay free, and asks again with letters about 6 % wider, as Linux draws them. Measured on 2026-12-25 over
+45 openings: 118 to 142 px without tabs, 169 with tabs, 178 under a list's own filters. **One exception:** Catalogue starts at 221, because its three views and the products' own filters do not fit in one row.
+
+- **"Compact" and "Details"** left the header of every screen. Both live in the **"…" menu** as sentences that say what a press does ("Show all explanations" / "Hide long
+  explanations", "Tighter rows" / "Normal rows"). A screen's own secondary actions stand above them in the same menu (`AdminHeaderActions menu`, `header-menu.tsx`),
+  so there is never a second "…". The choice is kept per person on this device (`md-admin-calm:<account>`, `md-admin-compact:<account>`), and holds on every screen.
+- **A tab somebody presses is a step:** Back returns to the tab before it, then to the screen before (parts in the side tree and tabs in the header alike; until 2026-12-25 the address was
+  replaced and Back left the screen). The dates of Analytics, an opened record and a tab the page corrects by itself still replace the address, and so do the categories of Settings.
+- **The interim filter** ("Filter by name, code or phone") stands **in the row of the tabs**, at its right end, and in a row of its own where a screen has no tabs. It stands only over a list of more than eight rows, what fits under the header in that window
+  (`LIST_FITS`), and never beside a filter form of the screen (Audit log). The bare number beside it is gone; "Showing 3 of 22" with
+  "Clear all" comes while something is typed (the chip that repeated the typed word is gone). What is typed belongs to the open tab: another tab starts with an empty box.
+- **A list's own filters are one row** (`ListFilterBar`): search, up to three chips, "More filters", and while something is filtered "Clear all" and "Showing 3 of 22" in the same row. A chip that is on
+  shows it by itself; only filters of the folded group are named again below. What is known about the whole list ("3 waiting, 1 overdue" in Refunds) stands at the end of the row.
+- **The audit log** has one row over it, what happened, from, to, "Search" and "More filters"; what was changed, the entity, a code and the person are folded and still part of the search.
+  "Only this person" on an entry opens the folded part. Before, seven fields pushed the first entry to 396 px.
+- **One tab row** (`header-tabs.tsx`, `SectionTabs`) for every screen with tabs of its own: Analytics, Catalogue (products, brands and ranges, sell on order; without an address), Partner applications, Delivery, Bulk quotes, Reviews, Customers' vehicles,
+  Notifications, Chatbot, and the states of the cash-on-delivery requests (`?tab=cod&view=approved`). Names in a line under the title, the open one dark and underlined. They
+  stay on the page and out of the side tree (decision 2026-12-25, stage 1).
+- **The side tree** has rows of 32 px for a mouse (44 px for a finger): Home, the six workspaces and one open group stand in 575 px without a scrollbar of their own. A section
+  that lists its parts in the tree (Orders seven, Partners six, Catalogue six ...) is still longer and scrolls; the open entry is then brought into view. The parts stay in the tree the founder
+  approved on 2026-12-13.
+- **A status pill** never breaks from 760 px on; in a place narrower than its words it ends in "…", with all of them for a reader and in the tip. **Settings** shows one thing at a time (below); "Who can open the Mechanic Network" stands
+  first in the network's own settings only, where it has been since 2026-11-26.
+
+### Analytics at a glance
+
+- **Tabs under the title, dates in the title's row:** Today, Yesterday, 7, 30, 90 days, and "Custom", which opens the two dates and the city in place. One range for all five
+  tabs, Growth included (its own presets and "This month" are gone; own dates do the same).
+- **Overview:** the days in words and what they are compared with; **four figures** with the change against as many days before, in words with an arrow (never red, "so far"
+  while today runs); **one chart**, the others behind "More charts"; then the sections **in the order of the data**. With an order in the range orders and their value lead;
+  without one visitors, new accounts, sign-ins and page views do. A section with nothing in it is no empty table and no flat chart: one sentence at the end names them.
+  Reasons, sources and roles are ranked bars. Staff of one city see orders, value, first-time customers and service requests.
+- **One meaning of "Visitors":** devices that allowed analytics, without our own (spec 12 "One definition of a visitor"). The funnel, visits, product views and searches of
+  this page follow it since 2026-12-25; before, they counted our own phones.
+- **Numbers never stand under other days than their own** (`lib/answer-for.ts`, all five tabs): with the press on another preset the old ones are gone; when the new ones cannot be read there is the
+  message and "Try again", nothing else.
+- **The change** is a second question to the same two endpoints for the days before. The API keeps each answer two minutes, and the open page as long again (`lib/report-cache.ts`, one person, one IST
+  day), so the page says when it read them: "Numbers as of 8:31 pm, or up to 2 minutes older"; Home's "as of" is the same time.
+- **Nothing in the chosen days:** the way to 90 days, for today, 7 and 30 days alike.
+- **Switch:** `ui.admin_analytics_glance` (Settings → Store and company → Interface, global, on). Off: the page as it was (`admin-analytics-before.tsx`), loaded only then. It travels
+  in the staff-only overview like Home's.
+
+### Empty queues
+
+Orders, Services, Roadside, Refunds, Support, Bulk quotes, Reviews and Delivery say one thing when nothing waits (`admin-ia/quiet-queue.tsx`): "No refund is waiting for approval.
+The last one came in on 12 Nov 2026" with the way to the earlier ones, or "There has been none yet. 19 people signed up in the last 30 days" with "See who". Filters, counters
+of zero and the primary button come back with the first row. "Mine" and "Not assigned" in Support are answered by the API, so with one of them on the filters stay.
+
+The way leads to the tab the last one **stands in now**, never to a fixed "Closed" that may be empty as well; without such a tab there is no step.
+
+`GET /v1/admin/overview/quiet?queue=<queue>` → `{queue, lastAt, lastTab, newAccounts}`, asked only by an empty screen. Permission: the one that reads the queue; `lastAt` in the person's
+cities; `lastTab` is the `?tab=` code, decided by the very rules the list uses (`SERVICE_VIEW_SQL`, `REFUND_VIEW_SQL`, `QUOTE_VIEW_SQL`, `JOB_VIEW_STATUSES`), null for Orders and Roadside;
+`newAccounts` null without `customers:read` for every city. Read newest first by primary key (uuid v7), in a read-only report with a time limit.
+
+### Customers
+
+Before a search the newest accounts stand there: name, masked contact, has ordered or not, joined; 25 at a time. `GET /v1/admin/customers?cursor=&limit=` (`customers:read` for every city;
+masked for every role; `ordered` null without `orders:read`; the budget of the searches, 30 a minute). The same people the visitors report counts as new accounts, so "19 people signed
+up" opens those 19. Index: `users_created_id_idx`, which was there.
+
+### Partner applications
+
+Two tabs with an address: **Waiting** (`?tab=waiting`, the longest wait first, each application open) and **Decided** (`?tab=decided`, newest first, one row each with "Details"). When none waits one line
+says so. Trade and fleet applications follow the same split and show only when there are some. A card decided a moment ago keeps its place, with the decision, until the tab is left. The
+API splits (`view=waiting|decided` on both lists), because a waiting application can stand on a later page. The notice about mechanics is one line under the list.
+
+### Reading the admin without a limit
+
+Spec 13 "Staff reading the admin".
 
 ## Admin IA proposal (2026-12-10, demo only; superseded by "Admin shell" above)
 
@@ -1242,3 +1328,37 @@ One WhatsApp message to many people, in batches (rules: spec 10 "WhatsApp campai
 ## Workshops that customers cannot see (2026-12-25)
 
 Admin → Partners says why a workshop is not on the public page and whose turn it is; the steps are in spec 07 "A workshop's place". What an owner sends waits on Home like every other request (one count, `workshopChangesPending`, and a row that opens the request). After the owner's part, "Workshops to check or show" counts what still waits for staff. Setting `notifications.workshop_listing_enabled` (starts off) switches the owners' bell notices and emails.
+
+## Admin usability, stage 2: the menu folds, Settings shows one thing at a time (2026-12-26)
+
+Founder, looking at Settings in his 1280 x 575 window: "Ok the admin looks better but could still be improved and the sidebar could be like toggleable so we can get
+more space" and "And this page has too much in one man". Decision 2026-12-26 "Admin: the menu folds, one thing at a time". No new permission, nothing saved differently.
+
+### The side menu folds (from 1024 px; below it nothing changed)
+
+- One button at the top of the side menu (at the right end of the Home row; first in the rail) folds it to a rail of 44 px icons and opens it again. `aria-expanded`,
+  `aria-controls`, **Ctrl+B** (not while typing), the shortcut in its tooltip. The content takes the width at once; no width is animated.
+- **The rail** (`admin-ia/side-rail.tsx`): Home and one icon per group, with the name as tooltip and accessible name, what waits as a small number, the group of the
+  open page by colour. A press opens the group's sections in a panel beside the rail: one at a time, focus goes in, closed by choosing,
+  Escape (focus comes back), pressing outside or tabbing out.
+- **Parts of a section** stand in the side tree, so while it is folded the open part is also a button beside the screen's title that opens the others.
+- **Remembered per person** on this device (`md-admin-side:<account>`), beside "Tighter rows". The console is drawn only in the browser after the account is known,
+  so its first frame already has the chosen width.
+- Analytics events: `track('click')` ids `admin_side_fold`, `admin_side_open`, `admin_rail_<group>`.
+
+### Settings
+
+- **`/admin/settings`** is only the list of categories, under the four areas in two columns (one on phones), each with icon, name and one sentence, and the search.
+  No setting below it and no "Applies to".
+- **One category** (`?cat=<id>`, the address every link and search result already used): one row with "Settings" (back), the category's name as a button that opens a
+  menu of the others, "Applies to" only where a setting of the category can differ by city (or a city is still chosen), and the search. The link to the category's
+  other screen stands under the rows. From the list a category is a step (Back returns); between categories the address is replaced. A link to one setting
+  (`#api-setting-<key>`) opens its category, a folded "Advanced" group included.
+- **A row:** name, the first sentence of its help, the control. Under it, only when the **saved** value is not the default: "Changed, default: Off"; for a city's own
+  value: "Set for this city, default: …" with "Use the all-cities value" (the only reset there is; an all-cities value has none, as before). An edit not saved yet says
+  "Not saved". **"More"** holds the rest of the help, range, default, "Same in every city / Can differ by city", "Default value / Custom value" and, with a city, where
+  the value comes from. Search still matches all of it.
+- Groups with one setting share the first card, without a heading; the first card's heading is for readers only. Tuning groups stay folded under "Advanced".
+- Choosing a category or going back while a city is chosen returns to "All cities" when the next view has nothing per city and nothing is unsaved.
+
+The same fault elsewhere: the chart's sentence no longer repeats its title; an application no longer writes the business name under a title that is that name.

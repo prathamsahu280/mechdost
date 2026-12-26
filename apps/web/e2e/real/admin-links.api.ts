@@ -32,7 +32,7 @@ for (const [locale, t] of [
     const section = page.locator('[aria-labelledby="admin-links-title"]');
     await expect(section.getByRole('heading', { name: t.adminLinks.group_given })).toBeVisible();
     await expect(section.getByRole('heading', { name: t.adminLinks.group_own })).toBeVisible();
-    await expect(tab(page)).toHaveAttribute('aria-pressed', 'true');
+    await expect(tab(page)).toHaveAttribute('aria-current', 'true');
     const poster = locale === 'en' ? 'Poster 1: battery' : 'पोस्टर 1: बैटरी';
     await expect(section.getByText(poster).filter({ visible: true })).toHaveCount(1);
     await expect(section.getByText('poster / qr / battery').filter({ visible: true })).toHaveCount(1);

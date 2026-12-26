@@ -2,7 +2,7 @@ import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import { AdminErrors } from '@mechdost/shared/admin-errors-api';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit } from '../middleware/rate-limit';
 import { NOT_CONNECTED } from '../monitoring/sentry-issues';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
@@ -31,10 +31,7 @@ export function adminErrorRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   const path = '/admin/errors';
   app.use(path, authenticate(deps, cache));
-  app.use(
-    path,
-    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-  );
+  app.use(path, accountRateLimit(deps.rateLimiter));
   app.use(path, requireVerified);
   app.use(path, requirePermission('settings:read'));
 

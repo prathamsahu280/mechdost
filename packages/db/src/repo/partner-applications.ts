@@ -1,5 +1,5 @@
 import { stockTracked, UNTRACKED_ON_HAND } from './stock-mode';
-import { and, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { publicCode } from '@mechdost/shared/ids';
 import {
@@ -33,6 +33,7 @@ import {
   shops,
   users,
 } from '../schema';
+import { decodeCursor, encodeCursor, pageSize } from './cursor';
 import { queueApplicationEmail } from './email-events';
 import { notifyApplicationDecided } from './partner-approval-notify';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from './errors';
@@ -964,20 +965,35 @@ export async function getApplication(
   };
 }
 
-/** Applications in the staff member's cities, newest first (keyset on created_at, id). */
+/** The applications that wait for a decision: the same two states Home and the menu count (`applicationsPending`). */
+export const WAITING_APPLICATIONS = ['new', 'in_review'] as const satisfies readonly ApplicationStatus[];
+export type ApplicationView = 'waiting' | 'decided';
+
+/**
+ * Applications in the staff member's cities, newest first (keyset on created_at, id). `view` splits them (founder 2026-12-25: eleven
+ * decided ones hid what waits): `waiting` has the longest wait first, `decided` everything else, newest first.
+ */
 export async function listApplications(
   db: Tx,
   scope: CityScope,
   opts: {
     status?: ApplicationStatus | null;
-    before?: { createdAt: string; id: string } | null;
+    view?: ApplicationView | null;
+    cursor?: string | null;
     limit?: number;
   },
 ) {
-  const limit = Math.min(Math.max(opts.limit ?? 30, 1), 100);
+  const limit = pageSize(opts.limit, 30, 100);
+  const at = opts.cursor ? decodeCursor(opts.cursor, 'timestamp') : null;
   // Left join: a Chhattisgarh PIN that is not in `pincodes` still lists (city falls back like everywhere, founder 2026-12-21).
   const p = alias(pincodes, 'p');
   const cityOf = sql<string>`${APPLICATION_CITY_SQL}`;
+  const oldestFirst = opts.view === 'waiting';
+  const along = oldestFirst ? asc : desc;
+  // The whole timestamp, as Postgres writes it: cut to milliseconds it repeated the last row of a page, oldest first (review).
+  const past = at
+    ? sql`(${partnerApplications.createdAt}, ${partnerApplications.id}) ${sql.raw(oldestFirst ? '>' : '<')} (${at.k}::timestamptz, ${at.id}::uuid)`
+    : undefined;
   const rows = await db
     .select({
       id: partnerApplications.id,
@@ -991,6 +1007,7 @@ export async function listApplications(
       gstStatus: partnerApplications.gstStatus,
       createdAt: partnerApplications.createdAt,
       cityId: cityOf,
+      k: sql<string>`${partnerApplications.createdAt}::text`,
     })
     .from(partnerApplications)
     .leftJoin(p, eq(p.pincode, partnerApplications.pincode))
@@ -1000,20 +1017,21 @@ export async function listApplications(
           ? undefined
           : inArray(cityOf, scope.cityIds.length ? scope.cityIds : ['00000000-0000-0000-0000-000000000000']),
         opts.status ? eq(partnerApplications.status, opts.status) : undefined,
-        opts.before
-          ? or(
-              lt(partnerApplications.createdAt, new Date(opts.before.createdAt)),
-              and(
-                eq(partnerApplications.createdAt, new Date(opts.before.createdAt)),
-                lt(partnerApplications.id, opts.before.id),
-              ),
-            )
+        opts.view === 'waiting' ? inArray(partnerApplications.status, [...WAITING_APPLICATIONS]) : undefined,
+        opts.view === 'decided'
+          ? notInArray(partnerApplications.status, [...WAITING_APPLICATIONS])
           : undefined,
+        past,
       ),
     )
-    .orderBy(desc(partnerApplications.createdAt), desc(partnerApplications.id))
+    .orderBy(along(partnerApplications.createdAt), along(partnerApplications.id))
     .limit(limit + 1);
-  return { items: rows.slice(0, limit), more: rows.length > limit };
+  const page = rows.slice(0, limit);
+  const last = page.at(-1);
+  return {
+    items: page.map(({ k: _k, ...row }) => row),
+    nextCursor: rows.length > limit && last ? encodeCursor({ k: last.k, id: last.id }) : null,
+  };
 }
 
 /**

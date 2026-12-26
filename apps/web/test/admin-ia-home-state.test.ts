@@ -6,6 +6,7 @@ import {
   INITIAL_QUEUES,
   nextQueuesState,
   recordHref,
+  withoutFeed,
   recordName,
 } from '../src/components/portal/admin-ia/queues-state';
 import { queuesFromOverview } from '../src/components/portal/admin-ia/queues';
@@ -37,6 +38,7 @@ const overview = (over: Partial<AdminOverview> = {}): AdminOverview => ({
   recordFlagsOpen: 0,
   signupsUnfinished: 0,
   homeToday: true,
+  analyticsGlance: true,
   ...over,
 });
 
@@ -76,6 +78,35 @@ describe('queue state', () => {
     expect(s.stale).toBe(true);
     expect(s.queues).toEqual(ok.queues);
     expect(nextQueuesState(s, { overview: overview(), feed: [] }).stale).toBe(false);
+  });
+
+  it('counts another tab read say nothing about the list: what could not be loaded stays so', () => {
+    const failed = nextQueuesState(INITIAL_QUEUES, { overview: overview(), feed: null });
+    const s = nextQueuesState(failed, { overview: overview({ ordersNeedRouting: 5 }) });
+    expect(s.feedFailed).toBe(true);
+    expect(nextQueuesState(s, { overview: overview(), feed: [] }).feedFailed).toBe(false);
+  });
+
+  it('a new visit to Home waits for its own list, and never for ever', () => {
+    const entry = {
+      section: 'orders',
+      code: 'MD-RPR-2026-000001',
+      at: 1,
+      kind: null,
+      amountPaise: null,
+    } as const;
+    const home = nextQueuesState(INITIAL_QUEUES, { overview: overview(), feed: [entry] });
+    expect(home).toMatchObject({ feedPending: false, feed: [entry] });
+    const left = withoutFeed(home);
+    expect(left).toMatchObject({ feedPending: true, feed: [], status: 'ok' });
+    // The counts of another screen, or of another tab, are not the list.
+    expect(nextQueuesState(left, { overview: overview() }).feedPending).toBe(true);
+    expect(nextQueuesState(left, { overview: overview(), feed: [] }).feedPending).toBe(false);
+    expect(nextQueuesState(left, { overview: null, feed: null })).toMatchObject({
+      feedPending: false,
+      feedFailed: true,
+      stale: true,
+    });
   });
 
   it('a failed feed keeps the rows and says so', () => {

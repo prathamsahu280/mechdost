@@ -22,7 +22,7 @@ import type { CategoryOption } from '@/lib/business-api';
 import { formatDate } from '@/lib/format';
 import { Alert, ListState, MoreButton, useErrorText, usePaged } from './admin-onboarding-api';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
-import { adminCard } from './admin-ui';
+import { adminCard, StatusBadge } from './admin-ui';
 import { AdminToolbar } from './admin-page-header';
 
 /**
@@ -35,43 +35,81 @@ type Kind = '' | BusinessApplicationKind;
 const KINDS: readonly Kind[] = ['', 'trade', 'fleet'];
 const kindLabel = (k: Kind) => (k === '' ? 'admin_kind_all' : (`admin_kind_${k}` as const));
 
-export function BusinessApplicationsApi() {
+export function BusinessApplicationsApi({
+  view,
+  onCount,
+}: {
+  /** The tab of the screen: what waits, or what is decided. */
+  view: 'waiting' | 'decided';
+  /** How many stand here, so the screen can say that nothing waits at all. */
+  onCount: (n: number) => void;
+}) {
   const t = useTranslations('business');
   const [kind, setKind] = useState<Kind>('');
   const list = usePaged<BusinessApplicationRowDto>(
-    `/admin/business-applications${kind ? `?kind=${kind}` : ''}`,
+    `/admin/business-applications?view=${view}${kind ? `&kind=${kind}` : ''}`,
     BusinessApplicationPage,
   );
+  /** Decided on its card a moment ago: it keeps its place, with what was decided, until the tab is left. */
+  const [kept, setKept] = useState<BusinessApplicationRowDto[]>([]);
+  const rows = [...list.items, ...kept.filter((k) => !list.items.some((a) => a.code === k.code))].sort(
+    (a, b) => b.createdAt.localeCompare(a.createdAt),
+  );
+  const count = rows.length;
+  // A list that could not be read says nothing about what waits.
+  const settled = !list.loading && list.error === null;
+  useEffect(() => {
+    // A choice of kind with nothing in it is not an empty list.
+    if (settled) onCount(kind === '' ? count : Math.max(1, count));
+  }, [settled, count, kind, onCount]);
+  // Nothing of either kind: no heading and no choice over an empty space. The screen says that nothing waits.
+  if (kind === '' && count === 0 && list.error === null) return null;
   return (
-    <section aria-labelledby="business-applications-title" className="mt-10">
-      <h2 id="business-applications-title" className="font-heading text-xl font-extrabold text-ink">
-        {t('admin_title')}
-      </h2>
-      <AdminToolbar label={t('admin_filterKind')}>
-        {KINDS.map((k) => (
-          <button
-            key={k || 'all'}
-            type="button"
-            aria-pressed={kind === k}
-            onClick={() => {
-              setKind(k);
-            }}
-            className={`${portalQuiet} aria-pressed:border-accent-button aria-pressed:bg-accent-soft aria-pressed:text-accent-soft-text`}
-          >
-            {t(kindLabel(k))}
-          </button>
-        ))}
-      </AdminToolbar>
+    <section aria-labelledby="business-applications-title" className="space-y-3 pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 id="business-applications-title" className="font-heading text-lg font-extrabold text-ink">
+          {t('admin_title')}
+        </h3>
+        <AdminToolbar label={t('admin_filterKind')}>
+          {KINDS.map((k) => (
+            <button
+              key={k || 'all'}
+              type="button"
+              aria-pressed={kind === k}
+              onClick={() => {
+                setKind(k);
+              }}
+              className={`${portalQuiet} aria-pressed:border-accent-button aria-pressed:bg-accent-soft aria-pressed:text-accent-soft-text`}
+            >
+              {t(kindLabel(k))}
+            </button>
+          ))}
+        </AdminToolbar>
+      </div>
       <ListState
         loading={list.loading}
         error={list.error}
-        empty={list.items.length === 0}
+        empty={count === 0}
         emptyText={t('admin_empty')}
         onRetry={list.reload}
       >
-        <ul className="mt-3 grid gap-3 xl:grid-cols-2">
-          {list.items.map((a) => (
-            <BusinessCard key={a.code} row={a} onChanged={list.reload} />
+        <ul
+          className={
+            view === 'waiting'
+              ? 'grid gap-3 xl:grid-cols-2'
+              : 'divide-y divide-line rounded-card border border-line-card bg-surface shadow-card'
+          }
+        >
+          {rows.map((a) => (
+            <BusinessCard
+              key={a.code}
+              row={a}
+              slim={view === 'decided'}
+              onChanged={() => {
+                if (view === 'waiting') setKept((k) => (k.some((x) => x.code === a.code) ? k : [...k, a]));
+                list.reload();
+              }}
+            />
           ))}
         </ul>
       </ListState>
@@ -82,7 +120,16 @@ export function BusinessApplicationsApi() {
 
 type Mode = 'idle' | 'reject' | 'revoke';
 
-function BusinessCard({ row: a, onChanged }: { row: BusinessApplicationRowDto; onChanged: () => void }) {
+function BusinessCard({
+  row: a,
+  slim = false,
+  onChanged,
+}: {
+  row: BusinessApplicationRowDto;
+  /** A row of the decided list: one line, its details on request. */
+  slim?: boolean;
+  onChanged: () => void;
+}) {
   const t = useTranslations('business');
   const locale = useLocale();
   const errorText = useErrorText();
@@ -162,29 +209,54 @@ function BusinessCard({ row: a, onChanged }: { row: BusinessApplicationRowDto; o
   const decide = (decision: 'in_review' | 'approved' | 'closed') =>
     detail ? post('decide', { version: detail.version, decision }, `admin_business_${decision}`) : undefined;
 
-  return (
-    <li className={adminCard}>
-      <p className="mb-2 inline-flex rounded-pill bg-pill px-3 py-1 text-xs font-extrabold text-ink">
-        {t(`admin_label_${a.kind}`)} · {t(`admin_status_${a.status}`)}
-      </p>
-      <p data-user-content className="font-heading text-lg font-extrabold text-ink">
+  const status = detail?.status ?? a.status;
+  const badge = (
+    <StatusBadge code={status}>
+      {t(`admin_label_${a.kind}`)} · {t(`admin_status_${status}`)}
+    </StatusBadge>
+  );
+  const facts = (
+    <>
+      <p
+        data-user-content
+        className={`font-extrabold [overflow-wrap:anywhere] text-ink ${slim ? 'text-sm' : 'font-heading text-lg'}`}
+      >
         {a.businessName}
       </p>
-      <p className="text-sm text-muted">
+      <p className={slim ? 'text-xs text-muted' : 'text-sm text-muted'}>
         {a.code} · <span data-user-content>{a.contactName}</span> · PIN {a.pincode} ·{' '}
         {formatDate(a.createdAt, locale)}
       </p>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={`${field}-detail`}
-        data-disclosure-trigger={`review-${a.code}`}
-        data-panel-cancel={open ? `review-${a.code}` : undefined}
-        onClick={toggle}
-        className={`${portalQuiet} mt-3`}
-      >
-        {open ? t('admin_hide') : t('admin_review', { code: a.code })}
-      </button>
+    </>
+  );
+  const toggleButton = (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-controls={`${field}-detail`}
+      data-disclosure-trigger={`review-${a.code}`}
+      data-panel-cancel={open ? `review-${a.code}` : undefined}
+      onClick={toggle}
+      className={`${portalQuiet} ${slim ? '' : 'mt-3'}`}
+    >
+      {open ? t('admin_hide') : t('admin_review', { code: a.code })}
+    </button>
+  );
+  return (
+    <li className={slim ? 'px-4 py-2 tab:px-5' : adminCard}>
+      {slim ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <div className="min-w-0 flex-1 basis-56">{facts}</div>
+          {badge}
+          {toggleButton}
+        </div>
+      ) : (
+        <>
+          <div className="mb-2">{badge}</div>
+          {facts}
+          {toggleButton}
+        </>
+      )}
       {open ? (
         <div id={`${field}-detail`} data-panel-for={`review-${a.code}`} className="mt-3">
           <Alert text={error} />

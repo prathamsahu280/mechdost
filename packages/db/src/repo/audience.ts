@@ -1,4 +1,4 @@
-import { sql, type SQL } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import {
   AUDIENCE_MIN_VISITORS,
   AUDIENCE_ROLES,
@@ -14,6 +14,9 @@ import { istDateString, istStartOfDay } from '@mechdost/shared/time';
 import { readOnlyReport } from './analytics';
 import type { Tx } from './orders';
 import { num, numOrNull, rowsOf } from './sql-rows';
+import { staffDevices, WEB_EVENT } from './web-visitors';
+
+export { staffDevices, WEB_EVENT };
 
 /**
  * Admin → Analytics → Audience (founder 2026-12-03). Site-wide visitors, page views, sign-ins, sign-ups and active
@@ -33,8 +36,6 @@ import { num, numOrNull, rowsOf } from './sql-rows';
  * transaction with a statement timeout; the API caches the answer for two minutes.
  */
 const IST = sql.raw(`'Asia/Kolkata'`);
-/** A browser event `e` of a visitor. */
-export const WEB_EVENT = sql.raw(`e.source in ('web', 'app') and e.anonymous_id is not null`);
 const WEB = WEB_EVENT;
 const STAFF_KEYS = Object.entries(ROLES)
   .filter(([, r]) => r.staff)
@@ -46,11 +47,6 @@ const keyList = (keys: readonly string[]) =>
   );
 const ts = (d: Date) => sql`${d.toISOString()}::timestamptz`;
 
-/** CTE `staff_anon`: devices that completed a staff sign-in in the window (90 days before a report's range to its end). */
-export const staffDevices = (from: SQL, to: SQL): SQL => sql`staff_anon as (
-    select distinct e.anonymous_id from events e
-    where e.event = 'auth_signin_completed' and ${WEB} and e.props->>'actor' = 'staff'
-      and e.occurred_at >= ${from} and e.occurred_at < ${to})`;
 /** CTE `staff_users`: accounts holding any staff role. */
 export const STAFF_USERS = sql`staff_users as (
     select distinct ur.user_id from user_roles ur join roles r on r.id = ur.role_id where r.key in (${keyList(STAFF_KEYS)}))`;

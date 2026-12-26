@@ -52,7 +52,8 @@ const inScopeRaw = (scope: CityScope): SQL =>
 
 export type AdminServiceView = 'needs_routing' | 'awaiting' | 'active' | 'closed';
 
-const VIEW_SQL: Record<AdminServiceView, SQL> = {
+/** Which requests stand in which tab (`r` = the request); also tells an empty tab where the last one is (`quiet-queue.ts`). */
+export const SERVICE_VIEW_SQL: Record<AdminServiceView, SQL> = {
   needs_routing: sql`r.status = 'needs_routing'`,
   awaiting: sql`r.status in ('awaiting_workshop', 'proposed')`,
   active: sql`r.status in ('confirmed', 'vehicle_received', 'estimate_sent', 'approved', 'no_work_approved',
@@ -69,7 +70,7 @@ export async function listAdminServiceRequests(
 ) {
   return pageSummaries(
     db,
-    sql`${inScopeRaw(scope)} and ${VIEW_SQL[view]}`,
+    sql`${inScopeRaw(scope)} and ${SERVICE_VIEW_SQL[view]}`,
     view === 'closed' ? 'updated_at' : 'created_at',
     page,
     locale,

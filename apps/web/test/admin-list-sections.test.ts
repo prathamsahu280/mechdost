@@ -685,14 +685,12 @@ describe('The interim filter bar stands only over a list (founder 2026-12-25)', 
     'coupons',
     'content',
     'layout',
-    'settings',
     'notifications',
     'staff',
-    'audit',
     'errors',
     'chatbot',
   ];
-  const NO_LIST = ['analytics', 'ustaad', 'usage', 'ai_cost', 'exports', 'account'];
+  const NO_LIST = ['analytics', 'ustaad', 'usage', 'ai_cost', 'exports', 'account', 'settings', 'audit'];
 
   it('names every screen once', () => {
     expect([...LISTS, ...NO_LIST, 'overview'].sort()).toEqual([...ALL_ADMIN_SECTIONS].sort());
@@ -706,7 +704,10 @@ describe('The interim filter bar stands only over a list (founder 2026-12-25)', 
     for (const place of ['queue', 'holds', 'members', 'verify', 'analytics', 'settings'])
       expect(hasListToFilter('ustaad', place), place).toBe(false);
   });
-  it.each(LISTS)('%s has a list', (section) => {
+  it('the home layout without tabs is its form, never cut after eight rows', () => {
+    expect(hasListToFilter('layout', null)).toBe(false);
+  });
+  it.each(LISTS.filter((section) => section !== 'layout'))('%s has a list', (section) => {
     expect(hasListToFilter(section, null)).toBe(true);
   });
   it.each([
@@ -733,8 +734,7 @@ describe('Side panel wiring (guards; the behaviour is the shared SidePanel)', ()
     expect(src).toContain('<SidePanel');
     expect(src).toContain('<ListFilterBar');
     expect(src).toContain('<DataTable');
-    expect(src).toContain('<AdminHeaderActions>');
-    expect(src).toContain('<MoreMenu');
+    expect(src).toMatch(/<AdminHeaderActions\s+menu=/);
     expect(src).not.toContain('aria-expanded={open}');
   });
   it.each(['admin-refunds-api.tsx', 'admin-orders-api.tsx', 'admin-services-api.tsx'])(

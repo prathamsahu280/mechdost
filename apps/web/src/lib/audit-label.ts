@@ -95,6 +95,7 @@ export const ACTION_CODES = [
   'created',
   'customer.block_expired_closed',
   'customer.blocked',
+  'customer.list_viewed',
   'customer.pii_viewed',
   'customer.unblocked',
   'data_export.downloaded',

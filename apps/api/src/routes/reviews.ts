@@ -28,7 +28,7 @@ import {
   requirePermission,
   requireVerified,
 } from '../middleware/auth';
-import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { accountRateLimit, rateLimit } from '../middleware/rate-limit';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
@@ -301,10 +301,7 @@ export function reviewRoutes(deps: AppDeps, cache: SessionCache) {
   // One pattern each: '/my-reviews/*' also matches '/my-reviews'.
   for (const path of ['/my-reviews/*', '/me/review-requests/*', '/admin/reviews/*']) {
     app.use(path, authenticate(deps, cache));
-    app.use(
-      path,
-      rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
-    );
+    app.use(path, accountRateLimit(deps.rateLimiter));
   }
   app.use('/my-reviews/*', requirePermission('reviews:write'));
   app.use('/me/review-requests/*', requirePermission('reviews:write'));

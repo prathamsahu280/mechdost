@@ -91,14 +91,18 @@ function HomeNow({ allowed }: { allowed: readonly AdminSection[] }) {
   );
   const feedGone = state.feedFailed && state.status === 'ok';
   const feed = state.feed.filter((f) => allowed.includes(f.section)).slice(0, FEED_ROWS);
+  const waiting = visible.filter((q) => q.kind === 'attention' && q.count > 0);
   return (
     <section aria-labelledby="admin-page-title" className="space-y-4">
       {allowed.includes('analytics') ? <TodayStrip /> : null}
-      <Attention allowed={allowed} queues={visible.filter((q) => q.kind === 'attention' && q.count > 0)} />
+      <Attention allowed={allowed} queues={waiting} />
       <p role="status" className={feedGone ? 'text-sm text-muted' : 'sr-only'}>
         {feedGone ? s('homeFeedFailed') : ''}
       </p>
       {feed.length > 0 ? <Feed rows={feed} /> : null}
+      {state.feedPending && waiting.length > 0 ? (
+        <div aria-hidden="true" className="skeleton h-28 rounded-card" />
+      ) : null}
       {progress.length > 0 ? <Progress queues={progress} /> : null}
       <Workspaces allowed={allowed} />
     </section>

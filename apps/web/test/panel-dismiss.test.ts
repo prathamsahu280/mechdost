@@ -165,6 +165,8 @@ const EXEMPT: Record<string, string> = {
   'components/site/search-trigger.tsx':
     'header search palette: modal dialog with a close button, Escape, a tap on the dimmed page and focus return (header-search.tsx)',
   'components/notices/bell-controller.tsx': 'menu with own Escape handler, outside-click and focus return',
+  'components/portal/admin-ia/side-rail.tsx':
+    'the folded side menu: a group icon is a toggle; Escape, a press outside, tabbing out and choosing close it; focus returns to the icon',
   'components/assistant/assistant-launcher.tsx': 'chat dialog with its own close button and Escape handler',
   'components/partners/partner-status.tsx':
     'status-lookup wizard (form, code, result): a visible restart button per step',

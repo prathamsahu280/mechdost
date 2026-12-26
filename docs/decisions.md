@@ -1350,6 +1350,28 @@ Founder, on a laptop: "current one is ok but its not good, im still not able to 
 - **Kept from the two rejected rounds of November:** nothing invented, no copied look, existing tokens only.
 - **Left for later stages:** records in the search; codes in the notice "new application"; the remaining screens that still use the interim filter bar.
 
+## 2026-12-25 – Admin: the founder's window (founder; stage 2 of the usability work)
+
+Founder, after stage 1 was designed: "check each and everything in the admin section", "each and every filter and stuff", "its just bad bad". The lead then went through 33 screens of the live admin in his own browser. **The finding: his window is
+about 1280 x 575 px** (a 1366 x 768 laptop), while the admin was designed and tested at 1366 x 768 and up with full test data; and almost every list is empty, because the business is young. Built on `feat/admin-usability-2`; details in spec 08
+"Admin usability, stage 2".
+
+- **Measure: at 1280 x 575 the content of every screen starts at 200 px or higher.** Meant is its box (the first card, table, figure or line one sees), not the first words inside a card's padding; the test asks for 184, also with wider letters (code review, same day). The size is now a height of the UI audit for every admin row at 1280 px. B
+- **"Compact" and "Details" move into the header's one "…" menu,** as sentences, kept per person. Rejected: My account (nobody would know that a text is folded on the screen in front of them) and deleting them (calm mode is the founder's wish of 2026-12-10). B
+- **The interim filter row needs more than eight rows,** and its bare number goes. On a laptop it stands in the row of the tabs. B
+- **A tab somebody presses is a step for Back** (parts and tabs); what the page changes by itself is not. Rejected: keeping `replace`, where Back left the screen. B
+- **One tab row for every screen's own tabs, on the page, under the title.** The side tree keeps the parts it had (2026-12-13). B
+- **Analytics starts with four figures, their change and one chart; the order below comes from the data.** Without an order the visits lead. The dates stand in the title's row; Growth uses the same ones and loses "This month". The old page comes back with `ui.admin_analytics_glance`. B
+- **"Visitors" means one thing on the page:** the visitors report's definition, without our own devices. The dashboard's funnel and visits followed another one. Rejected: showing both with a note. B
+- **The change is never red.** Today is not over, and a young business swings by a handful of people. B
+- **An empty queue says when the last one came in and offers one step.** The facts are a question of their own, asked only by an empty screen; the minute poll stays as light as it is (stage 1). B
+- **Customers opens on the newest accounts, masked for everybody,** the same people the reports count. No migration: the index was there. B
+- **Partner applications: "Waiting" is the screen, "Decided" a tab with rows.** The split is the API's, or a waiting one on page two would be missed. B
+- **"Who can open the Mechanic Network" leaves Settings.** It came there with the network's first commit (2026-11-26), whose own comment said it would move; the network's settings have shown the same card first ever since. No ruling of the founder put it on top. B
+- **Staff reading the admin have a budget of their own, 300 a minute** (spec 13 "Staff reading the admin"); fewer calls first. Writes, customers and public routes keep their limits, and the answers with whole personal data get a smaller one, 30 a minute together. B
+- **Every page of the newest accounts leaves an audit row** (how many, never who). Rejected: smaller pages instead, because 25 rows is what a screen shows and the trace is what is missing. B
+- **The side tree may scroll when a section lists its parts in it,** with the open entry in sight. Moving the parts to the page would change the tree the founder approved on 2026-12-13: his call, not part of this release. B
+
 ## 2026-12-25 – WhatsApp campaigns in batches; a bare STOP now ends offers and invites
 
 Founder, about 1,711 mechanics of Raipur whose name and mobile number he has in a sheet: "We need to make a really nice, eye catchy message for these mechanics … so we can send it to those mechanics"; how to send it: "We can make it in batches every hour so we send like 100-200 every hour"; where the numbers come from: "They gave them to us"; "it's fine if it gets flagged as marketing"; "yes we can send Hindi to the whole list tho let me still ask me partner". The same machine sends the launch offer to customers. Spec 10 "WhatsApp campaigns", spec 08, 13, 14; runbook `whatsapp-campaigns.md`. Points marked B are the builder's.
@@ -1426,6 +1448,15 @@ Founder: "is their real location not there?"; "we need to somehow notify those w
 - **An address sent as chat text is not taken (B):** it would have to be guessed from ordinary text and could end up on a public page. The answer sends the link.
 - **Opening hours are not in the application (B):** there is no column for them. The owner confirms them in the portal; they never hold a workshop back.
 - **Follow-ups with the next migration:** a CHECK that a new garage application has an address and a place, as `not valid` or from a date on, because older rows have none; a column for the hours if the application should ask for them. The Garage Malik fast track asks for neither yet.
+
+## 2026-12-26 – Admin: the menu folds, one thing at a time (founder)
+
+Founder, looking at Settings at 1280 x 575: "Ok the admin looks better but could still be improved and the sidebar could be like toggleable so we can get more space"
+and "And this page has too much in one man". Spec 08 "Admin usability, stage 2: the menu folds, Settings shows one thing at a time".
+
+- **One button folds the side menu to a rail of icons** (from 1024 px), kept per person, Ctrl+B. B: the parts of a section are named in its header while folded.
+- **Settings without a category is only the list of categories;** one category shows its rows with one sentence each, and the facts behind "More". A default is not
+  announced; a changed value is, in one line. B: "Advanced" groups stay folded; reset exists only for a city's own value, as before.
 
 ## 2026-12-26 – The hero texts and the map's first view reach the real site (founder's rule "make them work")
 
