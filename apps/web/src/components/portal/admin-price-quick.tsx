@@ -7,8 +7,8 @@ import { AdminScopeCities } from '@mechdost/shared/admin-config-api';
 import { adminApi } from '@/lib/admin-api';
 import { localName } from '@/lib/admin-analytics-view';
 import { errorKey, type PriceBoard } from '@/lib/admin-prices-view';
-import { DEMO_CITY } from '@/demo/city';
 import { productFullName } from '@/lib/product-name';
+import { site } from '@/lib/site';
 import { SidePanel } from './admin-ia/side-panel';
 import { CityPriceForm, type PriceNotice } from './admin-price-form';
 import { portalField, portalQuiet } from './portal-styles';
@@ -63,7 +63,8 @@ export function QuickPricePanel({
       }
       const codes = scope.data.cities.map((c) => c.code);
       setCities(codes);
-      setCity(codes.includes(DEMO_CITY.code) ? DEMO_CITY.code : (codes[0] ?? null));
+      const first = scope.data.cities.find((c) => c.name.toLowerCase() === site.defaultCity);
+      setCity(first?.code ?? codes[0] ?? null);
     });
     return () => {
       live = false;
