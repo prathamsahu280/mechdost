@@ -82,7 +82,7 @@ export function QuickPricePanel({
     void load();
   }, [load]);
 
-  const packs = board !== null && board.productSlug === shown ? board.variants : null;
+  const packs = board?.productSlug === shown ? board.variants : null;
   return (
     <SidePanel
       open={slug !== null}

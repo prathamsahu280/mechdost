@@ -184,6 +184,8 @@ export function AdminCustomersApi() {
   const current = [...hits, ...newest.items].find((r) => r.id === openId) ?? null;
   if (current) last.current = current;
   const row = current ?? last.current;
+  // While the panel closes there is no open id: the last person's name stays.
+  const titled = row?.id === (openId ?? row?.id) ? row : null;
   const typed = query.trim();
   const openHit = (r: CustomerHit) => {
     show(r.id);
@@ -251,8 +253,8 @@ export function AdminCustomersApi() {
       <SidePanel
         open={openId !== null}
         onClose={close}
-        title={row && row.id === (openId ?? row.id) ? (row.name ?? t('customer_noName')) : t('customer_open')}
-        titleIsUserText={row !== null && row.id === (openId ?? row.id) && row.name !== null}
+        title={titled ? (titled.name ?? t('customer_noName')) : t('customer_open')}
+        titleIsUserText={titled ? titled.name !== null : false}
       >
         {openId ? <CustomerView key={openId} id={openId} /> : null}
       </SidePanel>
