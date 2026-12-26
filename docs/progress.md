@@ -3,7 +3,7 @@
 Follow-ups inside WhatsApp's free 24 hours, on top of feat/wa-voice-notes (spec 18 "Follow-ups"). `whatsapp.follow_ups` off.
 
 - **Before deploy:** apply 0187 (the schema gate stops API and worker without it). Its journal entry will need merging with 0184 to 0186.
-- **Before switching on:** Q-FU-3 (privacy line), a real model reply on the test number, the pictures on a phone.
+- **Before switching on:** a real model reply on the test number, the pictures on a phone.
 - **Not run:** full suites, full lint, build, browser, real Meta or model calls, concurrency on real Postgres.
 
 ## 2026-12-26 - feat/mechanic-form-push (builder; not pushed; no migration)

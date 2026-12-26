@@ -1523,5 +1523,7 @@ Founder: push invited mechanics to apply ("First we can mainly get them to apply
 "Send them follow ups within the 24 hours which is free", an hour or two late is fine, written by the model, link and button.
 Built as spec 18 "Follow-ups": at most two, code decides whether and about what, the model writes only the words, off until
 `whatsapp.follow_ups` is switched on. Builder's choices, open to the founder: the link's open is recorded only with analytics
-consent (Q-FU-1); any mechanic application stops the part follow-up too (Q-FU-2); the privacy line waits for approval (Q-FU-3).
+consent (Q-FU-1); any mechanic application stops the part follow-up too (Q-FU-2); the privacy line is approved and on the page (Q-FU-3). Founder,
+27 Dec: "U can turn the WhatsApp follow ups on" and "yes add that line to the privacy page": switched on after the release and a
+test on his phone.
 Migration 0187 must be applied before the code ships, switch on or off.
