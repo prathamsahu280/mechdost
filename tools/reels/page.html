@@ -1,0 +1,75 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&display=swap"
+    />
+    <style>
+      body {
+        margin: 0;
+        background: #00122e;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        position: relative;
+      }
+      svg text {
+        font-family: Poppins;
+      }
+      svg,
+      #clip,
+      #ph {
+        position: absolute;
+        left: 0;
+        top: 0;
+      }
+      #clip {
+        width: 1080px;
+        height: 1920px;
+        object-fit: cover;
+        transform-origin: 50% 60%;
+      }
+      #ph {
+        width: 640px;
+        height: 1385px;
+        left: 220px;
+        top: 490px;
+        border-radius: 74px;
+        box-shadow:
+          0 0 0 20px #0a0f18,
+          0 0 0 24px #46556d,
+          0 40px 90px rgba(0, 0, 0, 0.45);
+        overflow: hidden;
+        background: #fff;
+      }
+      #scr {
+        width: 640px;
+        display: block;
+      }
+      #tap {
+        position: absolute;
+        width: 110px;
+        height: 110px;
+        margin: -55px;
+        border-radius: 50%;
+        background: rgba(0, 18, 46, 0.35);
+        border: 6px solid #fff;
+        box-sizing: border-box;
+        opacity: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <svg id="back" width="1080" height="1920"></svg><img id="clip" />
+    <div id="ph">
+      <img id="scr" />
+      <div id="tap"></div>
+    </div>
+    <svg id="s" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+    <script src="lib.js"></script>
+    <script src="config.js"></script>
+    <script src="page.js"></script>
+  </body>
+</html>

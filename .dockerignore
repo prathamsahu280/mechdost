@@ -19,6 +19,8 @@
 .playwright-mcp
 .git
 docs
+# Local scripts with their own ignored key file (tools/reels/.env.reels); no image needs them.
+tools
 firebase
 # drizzle-kit's schema snapshot: only `drizzle-kit generate` on a developer's machine reads it. The migrations and
 # `_journal.json` stay in, because the migrate step needs them.

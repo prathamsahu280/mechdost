@@ -1,0 +1,1580 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>MechDost Instagram playbook</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Manrope:wght@700;800&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#fff, #0c1828);
+        --ink: light-dark(#101f34, #eef3f9);
+        --mut: light-dark(#51617a, #a9b8cc);
+        --line: light-dark(#d9e1eb, #26394f);
+        --soft: light-dark(#fff0e9, #2a211f);
+        --card: light-dark(#fff, #13243a);
+        --acc: light-dark(#bf3c12, #ff8b59);
+        --btn: #d2461a;
+        --navy: #101f34;
+        --or: #ea5728;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html {
+        scroll-padding-top: 64px;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.55 'DM Sans',
+          'Noto Sans Devanagari',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: Manrope, 'Noto Sans Devanagari', sans-serif;
+        font-weight: 800;
+        line-height: 1.1;
+        margin: 0;
+        text-wrap: balance;
+      }
+      h2 {
+        font-size: clamp(26px, 3.6vw, 38px);
+        margin-bottom: 12px;
+      }
+      h3 {
+        font-size: 19px;
+        line-height: 1.25;
+      }
+      p {
+        margin: 0 0 12px;
+        max-width: 68ch;
+      }
+      a {
+        color: var(--acc);
+      }
+      ul,
+      ol {
+        margin: 0;
+        padding-left: 1.2em;
+      }
+      li {
+        margin-bottom: 7px;
+        max-width: 68ch;
+      }
+      .band {
+        padding: clamp(32px, 4.5vw, 64px) max(5vw, 16px);
+      }
+      .in {
+        max-width: 1180px;
+        margin: auto;
+      }
+      .hero {
+        background: var(--navy);
+        color: #fff;
+        padding-top: clamp(28px, 4vw, 56px);
+      }
+      .hero .in {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+        gap: clamp(24px, 5vw, 64px);
+        align-items: center;
+      }
+      .hero h1 {
+        font-size: clamp(34px, 5vw, 52px);
+        line-height: 1.05;
+        margin-bottom: 16px;
+      }
+      .hero p {
+        color: #d5deea;
+        font-size: 17px;
+      }
+      .hero li {
+        color: #d5deea;
+      }
+      .hero b {
+        color: #fff;
+      }
+      .prof {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .prof svg {
+        flex: none;
+      }
+      .prof b {
+        display: block;
+      }
+      .prof span {
+        color: #b7c4d6;
+        font-size: 14px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 3px;
+        max-width: 470px;
+      }
+      .tile {
+        container-type: inline-size;
+        position: relative;
+        aspect-ratio: 3/4;
+        overflow: hidden;
+        text-decoration: none;
+        display: block;
+      }
+      .tile b {
+        position: absolute;
+        inset: 9% 8% auto;
+        font:
+          800 13.5cqw/1.08 Manrope,
+          sans-serif;
+        color: inherit;
+      }
+      .tile svg {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        height: 54%;
+        overflow: visible;
+      }
+      .tile i {
+        position: absolute;
+        right: 6%;
+        bottom: 5%;
+        font: 700 13px/1 'DM Sans';
+        background: #101f34;
+        color: #fff;
+        padding: 5px 7px;
+        border-radius: 99px;
+      }
+      .tile:focus-visible,
+      a:focus-visible,
+      button:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #ff8b59;
+        outline-offset: 2px;
+      }
+      .c0 {
+        background: #ea5728;
+        color: #101f34;
+      }
+      .c1 {
+        background: #fff0e9;
+        color: #101f34;
+      }
+      .c2 {
+        background: #23405f;
+        color: #fff;
+      }
+      nav {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: var(--bg);
+        border-bottom: 1px solid var(--line);
+      }
+      nav .scroll {
+        display: flex;
+        gap: 4px;
+        overflow-x: auto;
+        padding: 0 max(5vw, 16px);
+        max-width: 1212px;
+        margin: auto;
+      }
+      nav a {
+        flex: none;
+        color: var(--ink);
+        text-decoration: none;
+        font-weight: 700;
+        font-size: 15px;
+        padding: 13px 10px;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: clamp(20px, 3vw, 40px);
+      }
+      .stop {
+        background: var(--soft);
+      }
+      .stop li::marker {
+        color: var(--acc);
+      }
+      .week {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 4px;
+        margin: 18px 0 26px;
+      }
+      .week div {
+        background: var(--navy);
+        color: #fff;
+        padding: 10px 6px;
+        text-align: center;
+        font-size: 14px;
+        border-radius: 8px;
+      }
+      .week .C {
+        background: var(--or);
+        color: #101f34;
+      }
+      .week .S {
+        background: var(--soft);
+        color: var(--ink);
+      }
+      .week b {
+        display: block;
+      }
+      details {
+        border-top: 1px solid var(--line);
+      }
+      details:last-child {
+        border-bottom: 1px solid var(--line);
+      }
+      summary {
+        cursor: pointer;
+        list-style: none;
+        display: grid;
+        grid-template-columns: 92px 84px minmax(0, 1fr) 20px;
+        gap: 12px;
+        align-items: center;
+        padding: 13px 0;
+        min-height: 52px;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary::after {
+        content: '+';
+        font: 700 22px/1 Manrope;
+        color: var(--acc);
+      }
+      details[open] summary::after {
+        content: '–';
+      }
+      .dt {
+        font-weight: 700;
+      }
+      .pill {
+        justify-self: start;
+        font-size: 13px;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 99px;
+        background: var(--navy);
+        color: #fff;
+        border: 1px solid var(--line);
+      }
+      .pill.C {
+        background: var(--or);
+        color: #101f34;
+        border-color: var(--or);
+      }
+      .post {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 20px clamp(20px, 3vw, 40px);
+        padding: 6px 0 26px;
+      }
+      .lp {
+        border-top: 1px solid var(--line);
+        padding-top: 24px;
+        margin-top: 8px;
+        scroll-margin-top: 64px;
+      }
+      .lp > h3 {
+        font-size: 22px;
+        margin: 8px 0 14px;
+      }
+      .box {
+        position: relative;
+        background: light-dark(#f4f7fb, #13243a);
+        border-radius: 12px;
+        padding: 14px 16px;
+        margin-bottom: 12px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font-size: 15.5px;
+      }
+      .lab {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 15px;
+        min-height: 44px;
+        margin-bottom: 8px;
+      }
+      button {
+        font:
+          700 14px 'DM Sans',
+          sans-serif;
+        color: #fff;
+        background: var(--btn);
+        border: 0;
+        border-radius: 99px;
+        min-height: 44px;
+        padding: 0 16px;
+        cursor: pointer;
+        flex: none;
+      }
+      .warn {
+        background: var(--soft);
+        border-radius: 12px;
+        padding: 12px 16px;
+        margin: 0 0 12px;
+        font-size: 15px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 15.5px;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 11px 14px 11px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        font-size: 14px;
+        color: var(--mut);
+      }
+      .small {
+        font-size: 14px;
+        color: var(--mut);
+      }
+      .dark {
+        background: var(--navy);
+        color: #fff;
+      }
+      .dark p,
+      .dark li {
+        color: #d5deea;
+      }
+      .dark a {
+        color: #ff8b59;
+      }
+      .big {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+        margin: 18px 0;
+      }
+      .big b {
+        display: block;
+        font:
+          800 clamp(26px, 3.4vw, 38px)/1.1 Manrope,
+          sans-serif;
+        color: #ff8b59;
+      }
+      @media (max-width: 820px) {
+        .hero .in,
+        .two,
+        .post {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .big {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .grid {
+          max-width: none;
+        }
+      }
+      @media (max-width: 600px) {
+        summary {
+          grid-template-columns: 62px minmax(0, 1fr) 20px;
+          gap: 2px 10px;
+        }
+        summary .pill {
+          grid-column: 2;
+          grid-row: 1;
+        }
+        summary .ti {
+          grid-column: 2;
+          grid-row: 2;
+        }
+        summary::after {
+          grid-column: 3;
+          grid-row: 1/3;
+        }
+        summary .dt {
+          grid-row: 1/3;
+          align-self: start;
+          line-height: 1.3;
+        }
+        .week {
+          gap: 2px;
+        }
+        .week div {
+          font-size: 13px;
+          padding: 8px 0;
+        }
+        .stack thead {
+          display: none;
+        }
+        .stack tr {
+          display: block;
+          padding: 10px 0;
+          border-bottom: 1px solid var(--line);
+        }
+        .stack td {
+          display: block;
+          border: 0;
+          padding: 2px 0;
+        }
+        .stack td:first-child {
+          font-weight: 700;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="band hero">
+      <div class="in">
+        <div>
+          <h1>30 days of Instagram for @mech.dost</h1>
+          <p>
+            Everything here is already written: 32 posts with scripts, AI prompts, and Hindi and English
+            captions you can copy. Launch on <b>Monday 28 December</b>. After that it takes about 20 minutes a
+            day and costs ₹0.
+          </p>
+          <ul>
+            <li><b>Now to Sunday:</b> set up the profile and make the first nine posts.</li>
+            <li><b>28 to 30 December:</b> post three a day, so the profile looks full.</li>
+            <li><b>From 31 December:</b> four Reels and two carousels a week.</li>
+          </ul>
+        </div>
+        <div>
+          <div class="prof">
+            <img
+              alt=""
+              width="46"
+              height="46"
+              style="border-radius: 50%; flex: none"
+              src="data:image/png;base64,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"
+            />
+            <div><b>mech.dost</b><span>How your profile looks on day 3. Tap a post to open it.</span></div>
+          </div>
+          <div class="grid" id="grid"></div>
+        </div>
+      </div>
+    </header>
+
+    <nav aria-label="Sections">
+      <div class="scroll">
+        <a href="#dont">Read first</a><a href="#setup">Profile</a><a href="#launch">First 9 posts</a
+        ><a href="#calendar">Calendar</a><a href="#ai">AI and tools</a><a href="#daily">Daily routine</a
+        ><a href="#replies">Replies</a><a href="#numbers">Numbers</a>
+      </div>
+    </nav>
+
+    <main>
+      <section class="band stop" id="dont">
+        <div class="in">
+          <h2>Read this before you post anything</h2>
+          <div class="two">
+            <ul>
+              <li>
+                <b>Don't promote workshop booking yet.</b> On 24 December the site showed no workshops for
+                Raipur PINs. People would tap and find nothing. Start these posts the day the first workshop
+                goes live.
+              </li>
+              <li><b>Don't promise cash on delivery.</b> It is only for customers your team has approved.</li>
+              <li>
+                <b>Say "24 hours" only for Raipur</b>, and only for parts a shop has listed. Other places take
+                2 to 4 days.
+              </li>
+              <li>
+                <b>Don't say "easy returns".</b> We take no returns or exchanges. Faulty, damaged or wrong
+                parts go to support.
+              </li>
+            </ul>
+            <ul>
+              <li>
+                <b>Never use AI to fake a customer, review, mechanic, workshop or product photo.</b> India's
+                ad rules (ASCI) ban this even with an AI label.
+              </li>
+              <li>
+                <b>Keep prices out of images.</b> Prices change and old posts stay up. Send people to the
+                product page.
+              </li>
+              <li>
+                <b>Don't use film songs or trending tracks</b> unless Instagram offers them to your business
+                account. Use your own voice, or Meta's free Sound Collection.
+              </li>
+              <li>
+                <b>Never buy followers or join follow-for-follow groups.</b> They don't watch, so Instagram
+                shows your posts to fewer people.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="setup">
+        <div class="in">
+          <h2>Set up the profile</h2>
+          <p>People decide in a few seconds whether to follow. Do this once, before the first post.</p>
+          <div class="two">
+            <div id="setupA"></div>
+            <div>
+              <h3 style="margin: 10px 0">Other settings</h3>
+              <ul>
+                <li>
+                  <b>Photo:</b> the square MechDost icon,
+                  <a href="https://mechdost.com/brand/icons/icon-512.png"
+                    >mechdost.com/brand/icons/icon-512.png</a
+                  >. Check it is readable when tiny.
+                </li>
+                <li><b>Category:</b> search for "Automotive parts store" and show it on the profile.</li>
+                <li><b>Contact:</b> call 7978776551, plus the registered address in Tatibandh, Raipur.</li>
+                <li>
+                  <b>Facebook Page:</b> create or connect one. Meta Business Suite needs it to schedule and to
+                  save replies.
+                </li>
+                <li>
+                  <b>WhatsApp:</b> use the link on this page. Don't connect the number inside Instagram or
+                  Business Suite until your teammate agrees, because it already runs our WhatsApp assistant.
+                </li>
+                <li>
+                  <b>Google:</b> in Settings, check that public posts may appear in search engines. This
+                  should be on by default, and it helps people who search "mechdost".
+                </li>
+                <li>
+                  <b>Highlights:</b> make four: "Order kaise karein", "Gaadi tips", "Mechanics", "Help". Use a
+                  plain orange or navy cover with one icon.
+                </li>
+                <li>
+                  <b>Pin three posts</b> after day 3: the hello Reel, "Order kaise karein" and the battery
+                  signs.
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="launch" style="padding-top: 0">
+        <div class="in">
+          <h2>The first nine posts</h2>
+          <p>
+            Post them in this order, three a day. The first post ends up at the bottom right of the grid
+            above. Make images 1080 × 1440 (3:4) and Reels 1080 × 1920, with the text in the middle.
+          </p>
+          <div id="L"></div>
+        </div>
+      </section>
+
+      <section class="band" id="calendar" style="padding-top: 0">
+        <div class="in">
+          <h2>Calendar, 31 December to 26 January</h2>
+          <p>
+            Tap a day for the script and captions. Start with evenings, 7 to 9 pm. In week 3, try 12 to 2 pm
+            for a few posts and keep whichever does better.
+          </p>
+          <div class="week">
+            <div><b>Mon</b>Reel</div>
+            <div class="C"><b>Tue</b>Slides</div>
+            <div><b>Wed</b>Reel</div>
+            <div class="C"><b>Thu</b>Slides</div>
+            <div><b>Fri</b>Reel</div>
+            <div class="S"><b>Sat</b>Rest</div>
+            <div><b>Sun</b>Reel</div>
+          </div>
+          <div id="C"></div>
+        </div>
+      </section>
+
+      <section class="band dark" id="ai">
+        <div class="in">
+          <h2>Making posts with AI</h2>
+          <div class="two">
+            <div>
+              <p>
+                Ask AI for a <b>drawing</b>, not a fake photo. Instagram asks for an AI label on images that
+                could pass for real photos, and stops recommending them to new people without one. Drawings
+                and cartoons don't need the label.
+              </p>
+              <p>
+                If you do make a realistic AI video, turn on the AI label before posting. Instagram says the
+                label itself doesn't cut reach.
+              </p>
+              <p>
+                Ask for <b>no text</b> in the picture, then add the words in Canva. AI often misspells Hindi.
+              </p>
+              <p>
+                For products, use the real photo from our shop page. For people, film real people and ask
+                their permission first.
+              </p>
+            </div>
+            <div id="style"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band">
+        <div class="in">
+          <h2>Tools, all with a free plan</h2>
+          <table class="stack">
+            <thead>
+              <tr>
+                <th>Job</th>
+                <th>Use</th>
+                <th>Good to know</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Drawings</td>
+                <td>Google Gemini app</td>
+                <td>
+                  Free image making with a daily limit (about 50 a day was reported in March). Free video
+                  wasn't included in what I found.
+                </td>
+              </tr>
+              <tr>
+                <td>Slides and covers</td>
+                <td>Canva Free</td>
+                <td>
+                  About 20 AI uses a month, so make drawings in Gemini and use Canva for layout. Save navy
+                  #101F34, orange #EA5728 and pale #FFF0E9.
+                </td>
+              </tr>
+              <tr>
+                <td>Video editing</td>
+                <td>Edits, by Instagram</td>
+                <td>
+                  Free, made for Reels, with captions. CapCut is blocked in India, so skip guides that use it.
+                </td>
+              </tr>
+              <tr>
+                <td>Voice</td>
+                <td>Your own voice on the phone</td>
+                <td>
+                  Sounds local and has no licence problems. Record in a quiet room, phone close to your mouth.
+                </td>
+              </tr>
+              <tr>
+                <td>Scheduling from Claude</td>
+                <td>Buffer first, Metricool as backup</td>
+                <td>
+                  Both free. Buffer holds 10 waiting posts, Metricool 20 a month. Keep each post in one tool
+                  only, or it goes out twice.
+                </td>
+              </tr>
+              <tr>
+                <td>Inbox and backup scheduling</td>
+                <td>Meta Business Suite</td>
+                <td>
+                  Schedule the week on Sunday. It also has a first-message reply and up to 5 ready FAQ
+                  answers.
+                </td>
+              </tr>
+              <tr>
+                <td>Comment "BATTERY", get a link</td>
+                <td>Meta Business Suite on a computer</td>
+                <td>
+                  "Comment to message" is built in and free. ManyChat's free plan is reported to stop at 25
+                  contacts a month, so you don't need it now.
+                </td>
+              </tr>
+              <tr>
+                <td>Results</td>
+                <td>Instagram Insights</td>
+                <td>Enough for the first months. Metricool Free (20 posts a month) is optional.</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="small" style="margin-top: 14px">
+            Free limits come mostly from third-party guides read on 24 December 2026 and change often. The app
+            shows your real limit. The connected Higgsfield account can make AI videos, but it spends credits.
+          </p>
+        </div>
+      </section>
+
+      <section class="band" id="daily" style="padding-top: 0">
+        <div class="in">
+          <h2>About 20 minutes a day</h2>
+          <div class="two">
+            <div>
+              <h3 style="margin-bottom: 10px">Every day</h3>
+              <ol>
+                <li>
+                  <b>Post, or check the scheduled post went out</b> (2 min). Share it to your Story with a
+                  poll.
+                </li>
+                <li>
+                  <b>Stay for the first replies</b> (8 min). Answer every comment, and ask something back.
+                </li>
+                <li>
+                  <b>Go and be seen</b> (8 min). Leave real comments on 10 Raipur pages: bike and car clubs,
+                  city pages, garages, colleges. No "follow us".
+                </li>
+                <li><b>Answer DMs</b> (2 min). Use the replies below.</li>
+              </ol>
+            </div>
+            <div>
+              <h3 style="margin-bottom: 10px">Every week</h3>
+              <ul>
+                <li><b>Sunday, 90 minutes:</b> make and schedule all six posts.</li>
+                <li>
+                  <b>Friday, 15 minutes:</b> look at the numbers. Make two more posts like the best one.
+                </li>
+                <li>
+                  <b>One Collab post</b> with a partner shop, mechanic or bike club. It appears on both
+                  profiles, which is the best free way to reach new local people.
+                </li>
+                <li>
+                  <b>Same video everywhere:</b> upload the clean file to YouTube Shorts, Facebook and WhatsApp
+                  Status, without a watermark.
+                </li>
+                <li>
+                  <b>Offline:</b> put a "Follow @mech.dost" QR sticker on parcels and partner shop counters.
+                </li>
+              </ul>
+            </div>
+          </div>
+          <h3 style="margin: 26px 0 10px">Story ideas, one a day</h3>
+          <p>
+            Monday poll "Car ya bike?". Tuesday quiz "10W-30 mein W ka matlab?". Wednesday question box "Gaadi
+            ka sawaal poochho". Thursday slider "Aapki battery kitni purani?". Friday product link. Saturday
+            behind the scenes while packing. Sunday "Is hafte ka best sawaal".
+          </p>
+        </div>
+      </section>
+
+      <section class="band" id="replies" style="padding-top: 0">
+        <div class="in">
+          <h2>Ready replies</h2>
+          <p>Save these as quick replies in Instagram. Change the words so it still sounds like you.</p>
+          <div class="two" id="R"></div>
+        </div>
+      </section>
+
+      <section class="band dark" id="numbers">
+        <div class="in">
+          <h2>What to aim for by 26 January</h2>
+          <div class="big">
+            <div><b>32</b>posts published</div>
+            <div><b>300–500</b>real local followers</div>
+            <div><b>1 in 100</b>viewers share or save a Reel</div>
+            <div><b>50+</b>taps on the bio link</div>
+          </div>
+          <p>
+            These are my starting targets, not industry figures. A new ₹0 account can land well above or below
+            them. After two weeks, reset them from your own Insights.
+          </p>
+          <div class="two" style="margin-top: 20px">
+            <ul>
+              <li>
+                <b>People leave in 3 seconds:</b> the first line is weak. Start with the question or the
+                mistake.
+              </li>
+              <li>
+                <b>Watched but not shared:</b> make it more useful to a friend, such as a checklist or a
+                warning.
+              </li>
+            </ul>
+            <ul>
+              <li><b>Many views, few follows:</b> say what they get, "Roz ek gaadi tip, Hindi mein".</li>
+              <li><b>Follows but no taps:</b> end two posts a week with one product and "link bio mein".</li>
+            </ul>
+          </div>
+          <h3 style="margin: 26px 0 10px">Month 2, once you know what works</h3>
+          <ul>
+            <li>
+              <b>Trial Reels:</b> show a Reel only to non-followers first. Guides disagree on when it unlocks
+              (200 or 1,000 followers), so watch for the "Trial" switch.
+            </li>
+            <li>
+              <b>Small ad test:</b> put ₹150 to ₹300 a day for 7 days behind your best Reel, Raipur only.
+              Decide after seeing month 1.
+            </li>
+            <li>
+              <b>Local creators:</b> bike and car creators in Raipur, Durg and Bhilai. A paid or gifted post
+              must say "Ad" or "Collaboration" at the start.
+            </li>
+            <li><b>Workshops:</b> begin a weekly workshop Collab when the first ones are live.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="band">
+        <div class="in">
+          <h2>Where this comes from</h2>
+          <ul class="small">
+            <li>
+              Reach, Reels and posting:
+              <a href="https://blog.hootsuite.com/instagram-algorithm/">Hootsuite on the algorithm</a>,
+              <a href="https://blog.hootsuite.com/instagram-reels/">Hootsuite on Reels</a>
+            </li>
+            <li>
+              Five hashtags at most:
+              <a
+                href="https://www.businesstoday.in/technology/news/story/no-more-hashtag-stuffing-instagram-limits-hashtag-usage-to-just-5-per-reel-and-post-507444-2025-12-19"
+                >Business Today</a
+              >. 3:4 grid: <a href="https://buffer.com/resources/instagram-grid/">Buffer</a>
+            </li>
+            <li>
+              AI labels:
+              <a
+                href="https://techcrunch.com/2026/12/02/instagram-cracks-down-on-undisclosed-realistic-ai-generated-content/"
+                >TechCrunch, 2 December 2026</a
+              >. ASCI rules:
+              <a
+                href="https://conventuslaw.com/report/india-analysing-ascis-guidelines-on-labelling-synthetically-generated-content-in-advertising/"
+                >Lex Orbis summary</a
+              >
+            </li>
+            <li>
+              Posts in Google: <a href="https://metricool.com/instagram-indexing-on-google/">Metricool</a>.
+              Trial Reels: <a href="https://creators.instagram.com/blog/instagram-trial-reels">Instagram</a>.
+              CapCut in India: <a href="https://fluxnote.io/guides/capcut-alternative-india">Fluxnote</a>
+            </li>
+            <li>
+              Free limits: <a href="https://support.google.com/gemini/answer/16275805">Gemini</a>,
+              <a href="https://www.canva.com/en_in/pricing/">Canva</a>,
+              <a href="https://setsmart.io/blog/free-instagram-auto-dm-tools">DM tools</a>
+            </li>
+          </ul>
+        </div>
+      </section>
+    </main>
+    <script>
+      // Each post: t = R (Reel) or C (carousel), h = cover text / hook, s = slides or shots, vo = voice-over, hi / en = captions, tag = two topic hashtags, art = AI drawing request, chk = check before posting
+      const LAUNCH = [
+        {
+          t: 'C',
+          h: 'Raipur, namaste!',
+          ico: 'pin',
+          name: 'Hello from MechDost',
+          s: [
+            'Raipur, namaste! Hum hain MechDost.',
+            'Car aur bike ke parts: battery, tyre, engine oil, filter',
+            'Har order ke saath bill',
+            'Poore Chhattisgarh mein delivery',
+            'Mechanics ke liye free Ustaad Adda',
+            'Aapke paas kaun si gaadi hai? Comment karo',
+          ],
+          hi: 'रायपुर, नमस्ते! MechDost पर कार और बाइक के पार्ट्स मिलते हैं: बैटरी, टायर, इंजन ऑयल, फ़िल्टर और बहुत कुछ। हर ऑर्डर के साथ बिल, और पूरे छत्तीसगढ़ में डिलीवरी।\n\nआपके पास कौन सी गाड़ी है? कमेंट में बताइए।',
+          en: 'Hello Raipur! MechDost sells car and bike parts online: batteries, tyres, engine oil, filters and more. A bill with every order, delivered across Chhattisgarh. What do you drive or ride?',
+          tag: '#CarParts #BikeParts',
+          art: 'A cheerful Raipur street corner in the morning with one scooter, one small hatchback and one auto parts counter',
+        },
+        {
+          t: 'R',
+          h: 'Battery zameen par = khatam?',
+          ico: 'bat',
+          name: 'Myth: battery on the floor',
+          s: [
+            'Battery on a floor, big text: "Battery zameen par rakhi = khatam?"',
+            'Shake your head, text: "Purani baat hai"',
+            'Show the plastic case, text: "Aaj ki battery ka case plastic ka hai"',
+            'Text: "Asli wajah: hafton tak band khadi gaadi"',
+          ],
+          vo: 'Kya battery zameen par rakhne se khatam ho jaati hai? Nahi. Yeh purane zamane ki baat hai. Aaj ki battery ka case plastic ka hota hai. Battery khatam hoti hai jab gaadi hafton tak band khadi rehti hai. Isliye hafte mein ek baar gaadi chalao. Yeh us dost ko bhejo jo abhi bhi battery ke neeche lakdi rakhta hai.',
+          hi: 'बैटरी ज़मीन पर रखने से डिस्चार्ज नहीं होती। आज की बैटरी का केस प्लास्टिक का होता है। असली वजह है गाड़ी का हफ़्तों तक बंद खड़ा रहना।\n\nयह उस दोस्त को भेजिए जो आज भी बैटरी के नीचे लकड़ी रखता है।',
+          en: 'Does a battery die if you keep it on the floor? No. Modern batteries have plastic cases. What drains them is a vehicle parked for weeks. Send this to the friend who still puts wood under the battery.',
+          tag: '#CarBattery #GaadiGyaan',
+          art: 'A car battery on a garage floor looking healthy, with a small wooden plank pushed aside',
+        },
+        {
+          t: 'C',
+          h: 'Order kaise karein? 5 steps',
+          ico: 'box',
+          name: 'How to order',
+          s: [
+            'Order kaise karein? 5 aasaan steps',
+            '1. Part dhoondo: naam, brand ya apni gaadi se',
+            '2. PIN code daalo: delivery ki date aur charge dekho',
+            '3. Order karo. Bill saath milega',
+            '4. Shop order confirm karti hai, phir part nikalta hai',
+            '5. Parcel haath mein aaye, tabhi delivery code batao',
+            'Link bio mein hai',
+          ],
+          hi: 'MechDost पर ऑर्डर करना आसान है। पार्ट खोजिए, पिन कोड डालिए, डिलीवरी की तारीख़ और चार्ज देखिए, फिर ऑर्डर कीजिए। दुकान कन्फ़र्म करती है, और पार्सल हाथ में आने पर आप डिलीवरी कोड बताते हैं।\n\nसेव कर लीजिए, काम आएगा।',
+          en: 'How to order on MechDost: find the part, enter your PIN code to see the delivery date and charge, then order. The shop confirms it, and you share your delivery code only when the parcel is in your hands. Save this for later.',
+          tag: '#AutoParts #OnlineShopping',
+          art: 'Five small scenes in a row: a phone, a map pin, a bill, a shop counter, a parcel at a door',
+        },
+        {
+          t: 'C',
+          h: 'Battery kamzor? 5 signs',
+          ico: 'low',
+          name: 'Five signs of a weak battery',
+          s: [
+            'Battery kamzor hai? 5 signs',
+            '1. Self dheere ghoomta hai',
+            '2. Headlight kam roshni deti hai',
+            '3. Horn ki awaaz halki ho gayi',
+            '4. Terminal par safed ya hara powder',
+            '5. Case phoola hua hai: gaadi mat chalao, turant dikhao',
+            'Save karo. Ek bhi sign dikhe to battery test karao',
+          ],
+          hi: 'बैटरी अचानक नहीं, इशारे देकर ख़राब होती है। सेल्फ़ धीरे घूमना, हल्की हेडलाइट, धीमा हॉर्न, टर्मिनल पर पाउडर और फूला हुआ केस। एक भी दिखे तो बैटरी टेस्ट कराइए।\n\nआपकी बैटरी कितनी पुरानी है?',
+          en: 'A battery usually warns you before it dies: slow cranking, dim headlights, a weak horn, powder on the terminals, a swollen case. If you see even one, get it tested. How old is yours?',
+          tag: '#CarBattery #CarCare',
+          art: 'A tired looking car battery with a low charge bar, next to a car with dim headlights at dawn',
+        },
+        {
+          t: 'R',
+          h: 'Hawa subah check karo!',
+          ico: 'gauge',
+          name: 'Check tyre pressure cold',
+          s: [
+            'At a petrol pump, text: "Tyre ki hawa kab check karein?"',
+            'Tyre close-up, text: "Chalane se pehle, tyre thanda ho"',
+            'Car door sticker or bike manual, text: "Sahi number yahan likha hai"',
+            'Text: "Tyre par likha MAX number mat bharo"',
+          ],
+          vo: 'Tyre ki hawa check karne ka sahi time? Subah, jab tyre thanda ho. Chalne ke baad tyre garam hota hai aur pressure zyada dikhta hai. Sahi number car ke driver door par likha hota hai, aur bike ke manual mein. Tyre par jo max likha hai, woh mat bharo. Mahine mein ek baar check karo. Bas.',
+          hi: 'टायर की हवा ठंडे टायर में चेक कीजिए, यानी गाड़ी चलाने से पहले। सही नंबर कार के ड्राइवर डोर पर और बाइक के मैनुअल में लिखा होता है। टायर पर लिखा MAX नंबर मत भरिए।\n\nपिछली बार हवा कब चेक की थी?',
+          en: 'Check tyre pressure when the tyre is cold, before you drive. The right number is on the driver door sticker, or in your bike manual. Don’t fill to the MAX number on the tyre. When did you last check?',
+          tag: '#TyreCare #RoadSafety',
+          art: 'A tyre pressure gauge on a scooter wheel in soft morning light',
+        },
+        {
+          t: 'C',
+          h: '10W-30 ka matlab kya?',
+          ico: 'oil',
+          name: 'What 10W-30 means',
+          s: [
+            'Oil par likha 10W-30: matlab kya?',
+            '10W: thand mein oil kitna aasani se behta hai. W = Winter',
+            '30: garam engine mein oil kitna gaadha rehta hai',
+            'Bada number = zyada gaadha, zyada achha nahi',
+            'Sahi grade aapki gaadi ke manual mein likha hai',
+            'Bike mein bike wala hi oil: clutch bhi usi oil mein hota hai',
+            'Apni gaadi ka naam comment karo',
+          ],
+          hi: 'इंजन ऑयल पर लिखे 10W-30 का मतलब: 10W बताता है कि ठंड में ऑयल कितनी आसानी से बहता है, और 30 बताता है कि गर्म इंजन में वह कितना गाढ़ा रहता है। ज़्यादा गाढ़ा मतलब ज़्यादा अच्छा नहीं। मैनुअल में लिखा ग्रेड ही डालिए।',
+          en: '10W-30 on engine oil: 10W tells you how easily it flows in the cold, 30 how thick it stays in a hot engine. Thicker is not better. Use the grade in your manual. Tell us your vehicle in the comments.',
+          tag: '#EngineOil #BikeCare',
+          art: 'An engine oil can pouring one large golden drop, half of the scene cold blue and half warm orange',
+        },
+        {
+          t: 'R',
+          h: 'Bike start nahi ho rahi?',
+          ico: 'bike',
+          name: 'Three checks before you call anyone',
+          s: [
+            'Press the self, nothing happens. Text: "Bike start nahi ho rahi?"',
+            'Red switch close-up, text: "1. Kill switch ON hai?"',
+            'Side stand, text: "2. Stand upar hai?"',
+            'Fuel gauge, text: "3. Petrol hai?"',
+            'Bike starts, smile',
+          ],
+          vo: 'Bike start nahi ho rahi? Mechanic ko call karne se pehle teen cheezein dekho. Ek, yeh laal kill switch. Kisi ne band to nahi kiya? Do, side stand. Kai bikes stand neeche ho to start nahi hoti. Teen, petrol. Haan, sach mein. Teeno theek hain? Tab mechanic ko dikhao.',
+          hi: 'बाइक स्टार्ट नहीं हो रही? पहले तीन चीज़ें देखिए: किल स्विच ऑन है, साइड स्टैंड ऊपर है, और टंकी में पेट्रोल है। कई बार बस इतनी सी बात होती है।\n\nसच बताइए, आपके साथ कौन सा हुआ है?',
+          en: 'Bike not starting? Check three things first: the kill switch is on, the side stand is up, and there is petrol. Quite often that is all it is. Be honest, which one got you?',
+          tag: '#BikeTips #BikeLovers',
+          art: 'A puzzled rider beside a commuter motorcycle, with the red kill switch drawn large',
+        },
+        {
+          t: 'C',
+          h: 'Mechanic bhai, yeh aapke liye',
+          ico: 'span',
+          name: 'For mechanics: Ustaad Adda',
+          s: [
+            'Mechanic bhai, yeh aapke liye hai',
+            'Kaam mein atak gaye? Mic daba kar Ustaad se poocho',
+            'Jawab Hindi, Hinglish ya English mein',
+            'Apna fix share karo, naam banao',
+            'Paas ki naukri dekho. Naukri ke liye kabhi paisa mat do',
+            'Free hai, aur free rahega',
+            'Apply karo: link bio mein',
+          ],
+          hi: 'छत्तीसगढ़ के मैकेनिकों के लिए उस्ताद अड्डा। काम में अटक गए तो अनुभवी उस्तादों से पूछिए, अपना काम दिखाइए और पास की नौकरियाँ देखिए। बिल्कुल मुफ़्त। आवेदन के बाद हमारी टीम मंज़ूरी देती है।\n\nअपने मैकेनिक को टैग कीजिए।',
+          en: 'The MechDost Mechanic Network is free for mechanics in Chhattisgarh. Ask when you are stuck, show your work and find jobs nearby. Our team approves each application. Tag your mechanic.',
+          tag: '#Mechanic #Ustaad',
+          art: 'Two mechanics of different ages looking at an engine together, one pointing, a speech bubble above them',
+        },
+        {
+          t: 'R',
+          h: 'Raipur ki apni parts dukaan',
+          ico: 'play',
+          name: 'Hello Reel, with your face or voice',
+          s: [
+            'You, facing the camera in a Raipur street: "Gaadi ka part chahiye?"',
+            'Screen recording of the shop: search a battery',
+            'Screen recording: PIN code and delivery date',
+            'Packing a real parcel with the bill',
+            'You again: "Follow karo. Roz gaadi ki ek kaam ki baat."',
+          ],
+          vo: 'Gaadi ka part chahiye, aur dukaan dukaan nahi ghoomna? Hum Raipur se hain, aur yeh hai MechDost. Apni gaadi ya part ka naam likho, PIN daalo, delivery ki date dekho. Bill saath milega. Aur yahan Instagram par milegi gaadi ki kaam ki baatein, seedhi Hindi mein. Follow kar lo.',
+          hi: 'हम रायपुर से हैं, और यह है MechDost: कार और बाइक के पार्ट्स, बिल के साथ, पूरे छत्तीसगढ़ में डिलीवरी।\n\nयहाँ मिलेंगी गाड़ी की काम की बातें, सीधी हिंदी में। फ़ॉलो कर लीजिए।',
+          en: 'We’re from Raipur, and this is MechDost: car and bike parts with a bill, delivered across Chhattisgarh. Follow for simple vehicle tips in Hindi.',
+          tag: '#CarParts #BikeParts',
+          art: 'No AI here. Real street, real phone screen, real parcel. This one builds trust.',
+          real: 1,
+        },
+      ];
+      const CAL = [
+        {
+          d: 'Thu 31 Dec',
+          t: 'C',
+          h: 'Naye saal se pehle 7 check',
+          s: [
+            'Naye saal se pehle gaadi ke 7 check',
+            '1. Tyre: hawa aur ghisaav',
+            '2. Brake: awaaz ya zyada dabana pade?',
+            '3. Saari lights aur indicator',
+            '4. Battery ke terminal saaf',
+            '5. Engine oil ka level',
+            '6. Wiper aur washer paani',
+            '7. Papers: insurance aur PUC ki date',
+          ],
+          hi: 'नए साल से पहले 10 मिनट गाड़ी को दीजिए। टायर, ब्रेक, लाइट, बैटरी, इंजन ऑयल, वाइपर, और इंश्योरेंस व PUC की तारीख़।\n\nसेव कीजिए और एक-एक करके टिक कीजिए।',
+          en: 'Give your vehicle 10 minutes before the new year: tyres, brakes, lights, battery, engine oil, wipers, and the dates on your insurance and PUC. Save this and tick them off.',
+          tag: '#NewYear2027 #CarCare',
+          art: 'A small car and a scooter with a tidy checklist floating beside them, night sky with soft fireworks',
+        },
+        {
+          d: 'Fri 1 Jan',
+          t: 'R',
+          h: '2027 ka sirf ek vaada',
+          s: [
+            'You writing on paper: "2027 ke vaade"',
+            'Cross out "Gym"',
+            'Cross out "Jaldi uthna"',
+            'Circle: "Gaadi ki service time par"',
+            'Text: "Yeh wala pakka"',
+          ],
+          vo: 'Gym? Dekhte hain. Jaldi uthna? Mushkil hai. Lekin ek vaada pakka: is saal gaadi ki service time par. Aapka 2027 ka gaadi wala vaada kya hai?',
+          hi: 'जिम का पता नहीं, पर इस साल गाड़ी की सर्विस टाइम पर होगी। नया साल मुबारक, छत्तीसगढ़!\n\nआपका गाड़ी वाला वादा क्या है?',
+          en: 'We can’t promise the gym, but the vehicle gets its service on time this year. Happy New Year, Chhattisgarh! What is your vehicle resolution?',
+          tag: '#NewYear2027 #HappyNewYear',
+          art: 'Not needed. Film the paper from above.',
+          real: 1,
+        },
+        {
+          d: 'Sun 3 Jan',
+          t: 'R',
+          h: '10 minute engine garam karte ho?',
+          s: [
+            'Car idling on a cold morning, text: "10 minute garam karte ho?"',
+            'Text: "Aaj ki gaadi ko zaroorat nahi"',
+            'Text: "30 second ruko, phir aaram se chalao"',
+            'Text: "Pehle kuch minute race mat do"',
+          ],
+          vo: 'Subah gaadi start karke das minute khadi rakhte ho? Aaj ki fuel injection wali gaadi ko iski zaroorat nahi. Aadha minute ruko, phir aaram se chalao. Engine chalne se jaldi garam hota hai. Khadi gaadi sirf petrol peeti hai. Papa ko bhej do, woh nahi maanenge.',
+          hi: 'सुबह 10 मिनट गाड़ी खड़ी करके गर्म करना ज़रूरी नहीं। फ़्यूल इंजेक्शन वाली गाड़ी में क़रीब 30 सेकंड काफ़ी हैं, फिर शुरू के कुछ मिनट आराम से चलाइए। पुरानी कार्बोरेटर वाली गाड़ी को थोड़ा ज़्यादा समय लग सकता है।',
+          en: 'You don’t need to idle for 10 minutes on a cold morning. With fuel injection, about 30 seconds is enough, then drive gently for the first few minutes. Older carburettor vehicles may need a little longer.',
+          tag: '#CarTips #GaadiGyaan',
+          art: 'A small car on a cool misty morning, exhaust puffing, an owner checking the time',
+        },
+        {
+          d: 'Mon 4 Jan',
+          t: 'R',
+          h: 'Kohre mein high beam? Galti!',
+          s: [
+            'Foggy road, text: "Kohre mein high beam?"',
+            'White wall of light, text: "Roshni wapas aankhon mein"',
+            'Switch to low beam, text: "Low beam + fog lamp"',
+            'Text: "Speed kam, doori zyada"',
+          ],
+          vo: 'Kohre mein high beam jalate ho? Ulta kam dikhega. Roshni kohre se takra kar aapki hi aankhon mein aati hai. Low beam rakho, fog lamp ho to jalao. Speed kam karo aur aage wali gaadi se doori badhao. Subah highway par nikalne wale dost ko bhejo.',
+          hi: 'कोहरे में हाई बीम से कम दिखता है, क्योंकि रोशनी कोहरे से टकराकर वापस आती है। लो बीम और फ़ॉग लैंप जलाइए, स्पीड कम रखिए और आगे वाली गाड़ी से दूरी बढ़ाइए।\n\nसुबह हाईवे पर निकलने वाले दोस्त को भेजिए।',
+          en: 'High beam makes fog worse, because the light bounces back at you. Use low beam and fog lamps, slow down and leave more distance. Send this to someone who drives early on the highway.',
+          tag: '#RoadSafety #WinterDriving',
+          art: 'Two views of the same foggy highway, one blinding white with high beam, one clear with low beam',
+        },
+        {
+          d: 'Tue 5 Jan',
+          t: 'C',
+          h: '165/80 R14: tyre size padhna seekho',
+          s: [
+            '165/80 R14 85T: yeh kya likha hai?',
+            '165 = tyre ki chaudai, mm mein',
+            '80 = side ki oonchai, chaudai ka 80%',
+            'R = Radial. 14 = rim, inch mein',
+            '85 = ek tyre kitna wazan uthata hai',
+            'T = tyre ki top speed ka code',
+            'Naya tyre lene se pehle iski photo le lo',
+          ],
+          hi: 'टायर पर लिखा 165/80 R14 85T समझिए: 165 चौड़ाई (मिमी), 80 साइड की ऊँचाई (चौड़ाई का 80%), R यानी रेडियल, 14 रिम (इंच), 85 वज़न और T स्पीड का कोड।\n\nनया टायर लेने से पहले इसकी फ़ोटो ले लीजिए।',
+          en: 'How to read 165/80 R14 85T: 165 mm wide, side height 80% of the width, R for radial, 14-inch rim, then load and speed codes. Take a photo of yours before you buy a new tyre.',
+          tag: '#Tyres #CarCare',
+          art: 'A large tyre seen from the side with blank arrows pointing to its sidewall',
+        },
+        {
+          d: 'Wed 6 Jan',
+          t: 'R',
+          h: 'Aapka tyre kitna purana hai?',
+          s: [
+            'Tyre close-up, text: "Tyre ki umar yahan likhi hai"',
+            'Zoom on DOT code, text: "Aakhri 4 number dekho"',
+            'Text: "2326 = 2026 ka 23va hafta"',
+            'You checking your own tyre',
+          ],
+          vo: 'Aapka tyre kitna purana hai? Tyre par DOT likha hoga. Uske aakhri chaar number dekho. Jaise do teen do chhe: matlab 2026 ka teisva hafta. Naya tyre lete time bhi yeh zaroor dekho. Abhi jao, apna number comment mein likho.',
+          hi: 'टायर की उम्र टायर पर ही लिखी होती है। DOT कोड के आख़िरी चार नंबर देखिए: 2326 यानी 2026 का 23वाँ हफ़्ता।\n\nअभी देखिए और अपना नंबर कमेंट कीजिए।',
+          en: 'Your tyre’s age is written on it. Look at the last four digits of the DOT code: 2326 means week 23 of 2026. Go and check yours, then comment the number.',
+          tag: '#Tyres #GaadiGyaan',
+          art: 'Not needed. Film a real tyre with your phone torch from the side.',
+          real: 1,
+        },
+        {
+          d: 'Thu 7 Jan',
+          t: 'C',
+          h: 'Battery lene se pehle 4 cheezein',
+          s: [
+            'Nayi battery? Yeh 4 cheezein milao',
+            '1. Ah: capacity, manual jaisi',
+            '2. Size: tray mein fit aani chahiye',
+            '3. Terminal: + left mein hai ya right mein',
+            '4. Warranty: free replacement kitne mahine?',
+            'Purani battery ki photo le lo, sab usi par likha hai',
+            'Battery dekho: link bio mein',
+          ],
+          hi: 'नई बैटरी लेने से पहले चार चीज़ें मिलाइए: Ah, साइज़, + टर्मिनल किस तरफ़ है, और वारंटी में कितने महीने फ़्री रिप्लेसमेंट है। पुरानी बैटरी की फ़ोटो ले लीजिए, ज़्यादातर बातें उसी पर लिखी होती हैं।',
+          en: 'Before you buy a battery, match four things: Ah, size, which side the + terminal is on, and how many months of free replacement the warranty gives. Take a photo of the old battery; most of it is printed there.',
+          tag: '#CarBattery #BikeBattery',
+          art: 'Two batteries side by side with the plus terminal on opposite sides, blank labels',
+        },
+        {
+          d: 'Fri 8 Jan',
+          t: 'R',
+          h: 'Repair se pehle yeh 4 sawaal poocho',
+          s: [
+            'Text: "Haan bolne se pehle 4 sawaal"',
+            '"Kya kharab hai? Dikhaiye"',
+            '"Kitna lagega? Likh kar dijiye"',
+            '"Purana part wapas milega?"',
+            '"Kab tak milegi?"',
+          ],
+          vo: 'Repair ke liye haan bolne se pehle chaar sawaal poocho. Kya kharab hai, dikhaiye. Kitna lagega, likh kar dijiye. Purana part mujhe wapas milega? Aur gaadi kab milegi? Achha mechanic in sawaalon se kabhi naaraz nahi hota.',
+          hi: 'रिपेयर के लिए हाँ कहने से पहले चार सवाल: क्या ख़राब है, दिखाइए। कितना लगेगा, लिखकर दीजिए। पुराना पार्ट वापस मिलेगा? गाड़ी कब मिलेगी?\n\nअच्छा मैकेनिक इन सवालों से कभी नाराज़ नहीं होता।',
+          en: 'Four questions before you say yes to a repair: What is wrong, can I see it? How much, in writing? Will I get the old part back? When will it be ready? A good mechanic never minds.',
+          tag: '#CarService #BikeService',
+          art: 'A vehicle owner and a mechanic talking over an open bonnet, both relaxed, a notepad between them',
+        },
+        {
+          d: 'Sun 10 Jan',
+          t: 'R',
+          h: 'Kaala oil = kharab oil?',
+          s: [
+            'Dipstick with dark oil, text: "Kaala oil = kharab oil?"',
+            'Text: "Zaroori nahi"',
+            'Text: "Oil gandagi pakadta hai, isliye kaala hota hai"',
+            'Text: "Km aur mahine dekho, rang nahi"',
+            'Dipstick marks, text: "Level zaroor dekho"',
+          ],
+          vo: 'Oil kaala ho gaya, matlab badalna padega? Zaroori nahi. Oil ka kaam hi hai gandagi pakadna, isliye rang badalta hai. Oil badlo kilometre aur mahine ke hisaab se, jo manual mein likha hai. Lekin level har mahine dekho. Level kam hai, to turant dhyaan do.',
+          hi: 'सिर्फ़ काला रंग देखकर ऑयल मत बदलिए। ऑयल गंदगी पकड़ता है, इसलिए काला होता है। मैनुअल में लिखे किलोमीटर और महीनों के हिसाब से बदलिए, और लेवल हर महीने देखिए।',
+          en: 'Dark oil isn’t always bad oil. It darkens because it holds dirt. Change it by the kilometres and months in your manual, and check the level every month.',
+          tag: '#EngineOil #GaadiGyaan',
+          art: 'A dipstick with dark oil held against a white cloth, clean min and max marks',
+        },
+        {
+          d: 'Mon 11 Jan',
+          t: 'R',
+          h: 'Delivery code kab batana hai?',
+          s: [
+            'Doorbell, parcel arrives',
+            'Text: "Code maang rahe hain. Bata dein?"',
+            'Check the parcel, text: "Pehle parcel haath mein lo"',
+            'Open the order on your phone and read the code',
+            'Text: "Phone par code maange? Mat do"',
+          ],
+          vo: 'MechDost ka parcel aata hai to ek delivery code lagta hai. Code aapke order mein dikhta hai. Yaad rakho: pehle parcel haath mein, phir code. Koi phone karke code maange, to mat do. Code ka matlab hai, parcel mil gaya.',
+          hi: 'डिलीवरी कोड आपके ऑर्डर में दिखता है। पहले पार्सल हाथ में लीजिए, फिर कोड बताइए। कोई फ़ोन करके कोड माँगे, तो मत दीजिए।\n\nघर पर जो पार्सल लेता है, उसे यह भेजिए।',
+          en: 'Your delivery code is in your order. Take the parcel first, then share the code. If someone asks for it on a call, don’t give it. Send this to whoever receives parcels at your home.',
+          tag: '#OnlineShopping #SafetyTips',
+          art: 'Not needed. Film a real parcel at a real door.',
+          real: 1,
+          chk: 'Hide the real address, phone number and code on screen.',
+        },
+        {
+          d: 'Tue 12 Jan',
+          t: 'C',
+          h: 'Part asli hai? 5 check',
+          s: [
+            'Part asli hai ya nahi? 5 check',
+            '1. Packing: seal, saaf print, sahi spelling',
+            '2. Part number: box aur part par same',
+            '3. MRP, mahina aur company ka pata likha ho',
+            '4. Daam bahut hi kam? Ruko, socho',
+            '5. Bill lo. Bina bill warranty mushkil',
+            'Save karo, agli kharidi mein kaam aayega',
+          ],
+          hi: 'असली पार्ट पहचानने के पाँच तरीक़े: सील और साफ़ प्रिंट, डिब्बे और पार्ट पर एक ही पार्ट नंबर, MRP और कंपनी का पता, बहुत कम दाम पर शक, और पक्का बिल।\n\nMechDost के हर ऑर्डर के साथ बिल मिलता है।',
+          en: 'Five checks for a genuine part: sealed pack with clean print, the same part number on box and part, MRP and company address, doubt a price that is far too low, and always take a bill. Every MechDost order comes with one.',
+          tag: '#GenuineParts #CarParts',
+          art: 'A sealed parts box under a magnifying glass, blank label, a paper bill beside it',
+        },
+        {
+          d: 'Wed 13 Jan',
+          t: 'R',
+          h: 'Raipur ke Ustaad: pehli mulaqat',
+          s: [
+            'Close-up of working hands',
+            'The mechanic says their name and area',
+            '"Sabse mushkil gaadi kaun si thi?"',
+            '"Naye ladkon ko ek salah?"',
+            'Text: "Apne Ustaad ko tag karo"',
+          ],
+          vo: 'No script. Ask the questions and let the mechanic talk. Keep the best 30 seconds.',
+          hi: 'रायपुर के उस्तादों से मिलिए। हाथ का हुनर, सालों का तजुर्बा, और नए लोगों के लिए एक सलाह।\n\nआपके इलाक़े का सबसे अच्छा मैकेनिक कौन है? टैग कीजिए।',
+          en: 'Meet the Ustaads of Raipur: skilled hands, years of experience, and one piece of advice for beginners. Who is the best mechanic in your area? Tag them.',
+          tag: '#Mechanic #Ustaad',
+          art: 'Never use AI here. Film a real mechanic.',
+          real: 1,
+          chk: 'Get a yes in writing (WhatsApp is fine) to use their name, face and video. Post it as a Collab. If the Mechanic Network has an Ustaad of the Month, the admin console can make a ready image too.',
+        },
+        {
+          d: 'Thu 14 Jan',
+          t: 'C',
+          h: 'Patang ka manja: bike par bacho',
+          s: [
+            'Patang ka mausam, bike par dhyaan',
+            'Manja gale par lag sakta hai',
+            '1. Gale par muffler ya neck guard',
+            '2. Helmet pehno, visor neeche',
+            '3. Patang wale ilaake mein speed kam',
+            '4. Bachche ko bike ke aage mat bithao',
+            'Kisi bike wale ko abhi bhejo',
+          ],
+          hi: 'मकर संक्रांति की शुभकामनाएँ! पतंग के मौसम में माँझा बाइक वालों के लिए ख़तरनाक है। गले पर मफ़लर या नेक गार्ड, हेलमेट का वाइज़र नीचे, और स्पीड कम।\n\nकिसी बाइक वाले को अभी भेजिए।',
+          en: 'Happy Makar Sankranti! Kite string is dangerous for riders. Cover your neck, keep the helmet visor down and slow down where kites are flying. Send this to someone who rides.',
+          tag: '#MakarSankranti #RoadSafety',
+          art: 'A helmeted rider with a scarf around the neck, colourful kites far above the rooftops',
+        },
+        {
+          d: 'Fri 15 Jan',
+          t: 'R',
+          h: 'Chain se awaaz? 3 step',
+          s: [
+            'Noisy chain, sound on',
+            'Text: "1. Brush aur cleaner se saaf"',
+            'Text: "2. Andar ki taraf lube"',
+            'Text: "3. 10 minute ruko, extra poncho"',
+            'Quiet chain, sound on',
+          ],
+          vo: 'Suno yeh awaaz. Chain sookhi hai. Engine band karo. Pehle brush se saaf karo. Phir pahiya haath se ghumate hue andar ki taraf lube lagao. Das minute ruko, extra ponch do. Ab suno. Har paanch sau kilometre par, aur baarish ke baad, yeh karo.',
+          hi: 'चेन से आवाज़ आ रही है? इंजन बंद करके चेन साफ़ कीजिए, अंदर की तरफ़ लुब्रिकेंट लगाइए और 10 मिनट बाद पोंछ दीजिए। आम तौर पर हर 500 किमी पर और बारिश के बाद। अपनी बाइक का मैनुअल भी देखिए।',
+          en: 'Noisy chain? With the engine off, clean it, lube the inner side and wipe off the extra after 10 minutes. About every 500 km and after rain is common; check your manual.',
+          tag: '#BikeCare #BikeTips',
+          art: 'Not needed. The before and after sound is the whole Reel.',
+          real: 1,
+          chk: 'Engine off while hands are near the chain. Turn the wheel by hand.',
+        },
+        {
+          d: 'Sun 17 Jan',
+          t: 'R',
+          h: 'Mehenga petrol = zyada mileage?',
+          s: [
+            'Fuel pump display, text: "Premium petrol = zyada mileage?"',
+            'Text: "Har gaadi mein nahi"',
+            'Fuel lid sticker, text: "Manual mein kya likha hai?"',
+            'Text: "Pehle hawa check karo, woh free hai"',
+          ],
+          vo: 'Premium petrol daalne se mileage badhta hai? Har gaadi mein nahi. Agar manual mein normal petrol likha hai, to zyada octane se khaas fark nahi padta. Mileage chahiye? Tyre ki hawa sahi rakho aur aaram se chalao. Dono free hain.',
+          hi: 'प्रीमियम पेट्रोल से हर गाड़ी का माइलेज नहीं बढ़ता। जो पेट्रोल मैनुअल में लिखा है, वही डालिए। माइलेज के लिए पहले टायर की हवा सही रखिए और आराम से चलाइए।\n\nआपकी गाड़ी कितना देती है?',
+          en: 'Premium petrol won’t raise mileage in every vehicle. Use what your manual says. For better mileage, keep the tyre pressure right and drive smoothly. What mileage do you get?',
+          tag: '#Mileage #GaadiGyaan',
+          art: 'A scooter at a fuel pump choosing between two plain nozzles, a question mark above',
+        },
+        {
+          d: 'Mon 18 Jan',
+          t: 'R',
+          h: 'Laal light = gaadi roko',
+          s: [
+            'Dashboard at ignition, text: "Yeh lights samajhte ho?"',
+            'Oil can icon, text: "Laal oil light: engine band karo"',
+            'Thermometer icon: "Engine garam: ruko, cap mat kholo"',
+            'Battery icon: "Charging mein dikkat"',
+            'Engine icon: "Peeli: jaldi dikhao"',
+          ],
+          vo: 'Dashboard ka simple rule: laal matlab ruko, peeli matlab jaldi dikhao. Laal oil light aaye, engine turant band karo. Temperature laal ho, side mein ruko, radiator cap garam mein kabhi mat kholo. Battery light, charging mein dikkat. Engine light peeli, mechanic ko dikhao. Save kar lo.',
+          hi: 'डैशबोर्ड का आसान नियम: लाल यानी सुरक्षित जगह रुकिए, पीली यानी जल्दी दिखाइए। लाल ऑयल लाइट पर इंजन बंद कीजिए। इंजन गर्म हो तो रेडिएटर कैप मत खोलिए।\n\nसेव कर लीजिए।',
+          en: 'A simple dashboard rule: red means stop somewhere safe, yellow means get it checked soon. Red oil light: switch the engine off. Overheating: never open a hot radiator cap. Save this.',
+          tag: '#CarTips #RoadSafety',
+          art: 'A clean car dashboard with four large warning symbols glowing, no words',
+        },
+        {
+          d: 'Tue 19 Jan',
+          t: 'C',
+          h: 'Road trip se pehle 8 check',
+          s: [
+            'Raipur se road trip? 8 check',
+            '1. Tyre ki hawa, stepney bhi',
+            '2. Jack aur paana gaadi mein hai?',
+            '3. Engine oil aur coolant',
+            '4. Brake',
+            '5. Saari lights',
+            '6. Papers aur FASTag',
+            '7. Paani, torch, first aid',
+            '8. Do ghante mein ek break',
+            'Kahan ja rahe ho? Comment karo',
+          ],
+          hi: 'रायपुर से चित्रकोट हो या मैनपाट, निकलने से पहले 8 चीज़ें देखिए: टायर और स्टेपनी, जैक, ऑयल और कूलेंट, ब्रेक, लाइट, काग़ज़ और FASTag, पानी और टॉर्च, और हर दो घंटे में आराम।\n\nअगली ट्रिप कहाँ की है?',
+          en: 'Chitrakote or Mainpat? Before you leave Raipur, check the tyres and spare, jack, oil and coolant, brakes, lights, papers and FASTag, water and torch, and plan a break every two hours. Where next?',
+          tag: '#RoadTrip #ChhattisgarhTourism',
+          art: 'A loaded small car on a winding road through green hills towards a wide waterfall',
+        },
+        {
+          d: 'Wed 20 Jan',
+          t: 'R',
+          h: 'Raipur se poocha: full tank ya ₹200?',
+          s: [
+            'Mic to a rider: "Full tank ya do sau ka?"',
+            '4 or 5 quick, funny answers',
+            '"Mileage kitna deti hai?"',
+            'Best answer last',
+            'Text: "Aap kitne ka daalte ho?"',
+          ],
+          vo: 'No script. Ask 10 people, keep the 5 funniest answers, two seconds each.',
+          hi: 'रायपुर से पूछा: फुल टैंक या ₹200 का? जवाब सुनिए!\n\nआप कितने का डलवाते हैं? सच-सच कमेंट कीजिए।',
+          en: 'We asked Raipur: full tank or ₹200 at a time? Listen to the answers! What about you? Be honest.',
+          tag: '#RaipurDiaries #BikeLovers',
+          art: 'Not needed. Real people, real street.',
+          real: 1,
+          chk: 'Ask each person before you use their face. Film away from the pumps, where phones aren’t allowed.',
+        },
+        {
+          d: 'Thu 21 Jan',
+          t: 'C',
+          h: 'Brake pad badalne ke 5 signs',
+          s: [
+            'Brake pad kab badlein? 5 signs',
+            '1. Brake par cheekh jaisi awaaz',
+            '2. Ghisne ki khar-khar: turant dikhao',
+            '3. Gaadi pehle se der mein rukti hai',
+            '4. Brake dabane par kaampna',
+            '5. Pad patla dikhta hai',
+            'Brake ka kaam kabhi kal par mat chhodo',
+          ],
+          hi: 'ब्रेक पैड बदलने के इशारे: चीख़ने की आवाज़, रगड़ने की खर-खर, देर से रुकना, ब्रेक पर कंपन, और पतला पैड। खर-खर आए तो उसी दिन दिखाइए।\n\nब्रेक का काम कल पर मत छोड़िए।',
+          en: 'Signs your brake pads need changing: squealing, grinding, longer stopping, vibration, or thin pads. If you hear grinding, get it checked the same day. Don’t leave brakes for tomorrow.',
+          tag: '#BrakePads #RoadSafety',
+          art: 'A disc brake and two pads side by side, one thick and one worn thin',
+        },
+        {
+          d: 'Fri 22 Jan',
+          t: 'R',
+          h: 'Raste mein gaadi band? Pehle yeh karo',
+          s: [
+            'Car with hazard lights at the roadside',
+            'Text: "1. Side mein lo, hazard ON"',
+            'Text: "2. Traffic se door khade raho"',
+            'Text: "3. Triangle peeche rakho"',
+            'Text: "4. Location bhejo, madad bulao"',
+          ],
+          vo: 'Raste mein gaadi band ho gayi? Ghabrao mat. Gaadi side mein lo, hazard light on karo. Khud traffic se door khade raho. Triangle peeche rakho. Phir location bhejo aur madad bulao. MechDost par bhi roadside help maang sakte ho.',
+          hi: 'रास्ते में गाड़ी बंद हो जाए तो: किनारे लगाइए, हैज़र्ड लाइट जलाइए, ट्रैफ़िक से दूर खड़े रहिए, पीछे ट्राएंगल रखिए, फिर लोकेशन भेजकर मदद बुलाइए।\n\nMechDost पर रोडसाइड मदद भी माँग सकते हैं।',
+          en: 'Broken down? Pull over, hazard lights on, stand away from traffic, put the triangle behind the car, then share your location and call for help. You can also ask for roadside help on MechDost.',
+          tag: '#RoadSafety #RoadsideAssistance',
+          art: 'A car safely at the roadside at dusk, hazard lights on, warning triangle behind, people standing away from traffic',
+          chk: 'Ask your team first: is a mechanic really available for roadside help in Raipur? If not, cut the last line of the script and both captions.',
+        },
+        {
+          d: 'Sun 24 Jan',
+          t: 'R',
+          h: 'Aapka sawaal, hamara jawab',
+          s: [
+            'Use Instagram’s "Reply with Reel" on a real comment',
+            'You read the question aloud',
+            'Answer in one line',
+            'Show it on a real vehicle or part',
+            'Text: "Agla sawaal aapka?"',
+          ],
+          vo: 'Pick the best real question from the month. Answer in 20 seconds. If you are not sure, ask an Ustaad first.',
+          hi: 'आपका सवाल, हमारा जवाब! अगला सवाल कमेंट में लिखिए, अगली रील उसी पर बनेगी।',
+          en: 'You asked, we answered! Write your question in the comments and the next Reel could be yours.',
+          tag: '#CarTips #BikeTips',
+          art: 'Not needed.',
+          real: 1,
+          chk: 'Never make up a question. If there is none yet, use one customers often ask on WhatsApp.',
+        },
+        {
+          d: 'Mon 25 Jan',
+          t: 'R',
+          h: 'Aapka order pack hote dekho',
+          s: [
+            'Part comes off the shelf',
+            'Match the part number with the order',
+            'Bill goes into the box',
+            'Tape sound, close-up',
+            'Rider leaves, text: "Raipur, nikal gaya!"',
+          ],
+          vo: 'No voice needed. Keep the real sounds: shelf, paper, tape, scooter.',
+          hi: 'शेल्फ़ से आपके दरवाज़े तक। पार्ट नंबर मिलाया, बिल रखा, पैक किया, और निकल गया।\n\nआपकी गाड़ी को अगला कौन सा पार्ट चाहिए?',
+          en: 'From the shelf to your door: part number checked, bill in the box, packed and on its way. What does your vehicle need next?',
+          tag: '#PackingOrders #AutoParts',
+          art: 'Not needed. Film at a partner shop.',
+          real: 1,
+          chk: 'Get the shop’s yes, post as a Collab, and hide customer names and addresses.',
+        },
+        {
+          d: 'Tue 26 Jan',
+          t: 'C',
+          h: '26 January: road ke 5 vaade',
+          s: [
+            'Gantantra Diwas ki shubhkamnayein',
+            '1. Helmet, peeche baithne wale ko bhi',
+            '2. Seat belt, har seat par',
+            '3. Chalate waqt phone nahi',
+            '4. Sharaab peekar gaadi nahi',
+            '5. Ambulance ko raasta',
+            'Kaun sa vaada aaj se? Comment karo',
+          ],
+          hi: 'गणतंत्र दिवस की शुभकामनाएँ! आज सड़क के लिए पाँच वादे: हेलमेट, सीट बेल्ट, चलाते समय फ़ोन नहीं, शराब पीकर गाड़ी नहीं, और एंबुलेंस को रास्ता।\n\nआप कौन सा वादा कर रहे हैं?',
+          en: 'Happy Republic Day! Five promises for the road: helmets, seat belts, no phone while driving, no drink driving, and give way to ambulances. Which one are you making today?',
+          tag: '#RepublicDay #RoadSafety',
+          art: 'A family on a scooter and a car stopping to let an ambulance pass, soft saffron, white and green in the sky, no flag',
+        },
+      ];
+      const BASE = '#Raipur #Chhattisgarh #MechDost';
+      const STYLE =
+        'Flat, clean, hand-drawn illustration, clearly a drawing and not a photo. Everyday Indian setting in Chhattisgarh. Colours: navy #101F34, warm orange #EA5728, pale peach #FFF0E9, white. Big simple shapes, one main subject, empty space in the top third for a headline. No text, no letters, no numbers, no logos, no brand names. Vertical 3:4.';
+      const SETUP = [
+        ['Name (this is searchable)', 'MechDost | Car & Bike Parts Raipur'],
+        [
+          'Bio',
+          'Car & bike parts, har order ke saath bill\nPoore Chhattisgarh mein delivery\nMechanics ke liye free उस्ताद अड्डा\nWhatsApp 7978776551',
+        ],
+        [
+          'Link 1: Parts kharido',
+          'https://mechdost.com/shop?utm_source=instagram&utm_medium=social&utm_campaign=bio',
+        ],
+        [
+          'Link 2: WhatsApp karo',
+          'https://wa.me/917978776551?text=Namaste%20MechDost%2C%20maine%20aapko%20Instagram%20par%20dekha.',
+        ],
+        [
+          'Link 3: Mechanics yahan',
+          'https://mechdost.com/mechanics?utm_source=instagram&utm_medium=social&utm_campaign=bio_mechanics',
+        ],
+        [
+          'Link 4: Apni shop jodo',
+          'https://mechdost.com/partners?utm_source=instagram&utm_medium=social&utm_campaign=bio_partners',
+        ],
+      ];
+      const REPLIES = [
+        [
+          '"Price kya hai?"',
+          'Namaste! Aaj ka price aur delivery charge product page par dikhega, PIN code daal dijiye. Link bio mein hai. Gaadi ka model batayenge to sahi part ka link bhej denge.\n\nHi! Today’s price and delivery charge are on the product page once you enter your PIN code. Tell us your vehicle model and we’ll send the right link.',
+        ],
+        [
+          '"Delivery kahan tak?"',
+          'Poore Chhattisgarh mein. Raipur mein, shop mein listed parts 24 ghante ke andar. Baaki jagah 2 se 4 din. PIN code daalte hi date dikh jaati hai.\n\nAcross Chhattisgarh. In Raipur, parts listed by a shop come within 24 hours. Other places take 2 to 4 days. Enter your PIN code to see the date.',
+        ],
+        [
+          '"COD hai?"',
+          'Online payment sabke liye hai. Cash on delivery sirf un customers ke liye hai jinhe hamari team approve karti hai.\n\nOnline payment is open to everyone. Cash on delivery is only for customers our team has approved.',
+        ],
+        [
+          '"Return hoga?"',
+          'Return ya exchange nahi hai. Part kharab, toota ya galat aaya ho to support ko photo bhejiye, hum replacement ya refund dekhenge.\n\nWe don’t take returns or exchanges. If a part is faulty, damaged or wrong, send support a photo and we’ll look at a replacement or refund.',
+        ],
+        [
+          '"Workshop hai kya?"',
+          'Hum abhi Raipur mein workshops jod rahe hain. Shuru hote hi yahan batayenge. Aapko kis kaam ki zaroorat hai?\n\nWe are adding workshops in Raipur now and will announce it here. What work do you need done?',
+        ],
+        [
+          'Angry or upset customer',
+          'Aapko pareshani hui, iske liye maafi. Order number DM kijiye, hum abhi dekhte hain. Support: 7978776551, roz subah 9 se raat 9.\n\nWe’re sorry about this. Please DM your order number and we’ll check now. Support: 7978776551, 9 am to 9 pm every day.',
+        ],
+      ];
+
+      {
+        const $ = (s) => document.getElementById(s),
+          E = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const store = [];
+        const box = (label, text) => {
+          store.push(text);
+          return `<div class="lab"><span>${E(label)}</span><button type="button" data-c="${store.length - 1}">Copy</button></div><div class="box">${E(text)}</div>`;
+        };
+        const N = '#101f34',
+          O = '#ea5728',
+          P = '#fff0e9',
+          W = '#fff',
+          G = '#8fa3bb';
+        const wheel = (x, y, r) =>
+          `<circle cx="${x}" cy="${y}" r="${r}" fill="${N}"/><circle cx="${x}" cy="${y}" r="${r * 0.58}" fill="${G}"/><circle cx="${x}" cy="${y}" r="${r * 0.2}" fill="${N}"/>`;
+        const batt = (lvl, col) =>
+          `<rect x="28" y="30" width="14" height="10" fill="${N}"/><rect x="78" y="30" width="14" height="10" fill="${N}"/><rect x="16" y="38" width="88" height="58" rx="5" fill="${N}"/><rect x="24" y="58" width="72" height="28" rx="3" fill="${W}"/><rect x="27" y="61" width="${lvl}" height="22" fill="${col}"/><path d="M31 48h9M35.500 43.500v9M80 48h9" stroke="${W}" stroke-width="3"/>`;
+        const ART = {
+          pin: `<path d="M0 88h120v22H0z" fill="${N}"/><path d="M60 96C38 70 30 60 30 44a30 30 0 0 1 60 0c0 16-8 26-30 52z" fill="${W}"/>${wheel(60, 44, 19)}`,
+          bat: `<path d="M0 94h120v16H0z" fill="${G}"/>${batt(66, O)}`,
+          box: `<path d="M0 98h120v12H0z" fill="${O}"/><path d="M22 44h76v56H22z" fill="#d9a06b"/><path d="M52 44h16v56H52z" fill="${P}"/><path d="M22 44l10-14h56l10 14z" fill="#b97f4c"/><rect x="28" y="70" width="64" height="20" rx="4" fill="${N}"/><g fill="${W}"><circle cx="39" cy="80" r="3.500"/><circle cx="53" cy="80" r="3.500"/><circle cx="67" cy="80" r="3.500"/><circle cx="81" cy="80" r="3.500"/></g>`,
+          low: `<path d="M0 94h120v16H0z" fill="${G}"/>${batt(12, '#c8321f')}`,
+          gauge: `<path d="M54 70h12v40H54z" fill="${W}"/><circle cx="60" cy="50" r="37" fill="${W}"/><circle cx="60" cy="50" r="30" fill="${P}"/><path d="M36 62a27 27 0 0 1 9-34" fill="none" stroke="${G}" stroke-width="7"/><path d="M50 25a27 27 0 0 1 34 37" fill="none" stroke="${O}" stroke-width="7"/><path d="M60 50l15-13" stroke="${N}" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="50" r="5" fill="${N}"/>`,
+          oil: `<path d="M18 46h56v58H18z" fill="${N}"/><path d="M26 34h24v12H26z" fill="${N}"/><path d="M74 58l30-22 6 7-36 34z" fill="${N}"/><rect x="26" y="62" width="40" height="26" rx="3" fill="${P}"/><path d="M103 56c8 12 11 17 11 23a11 11 0 0 1-22 0c0-6 3-11 11-23z" fill="${W}"/>`,
+          bike: `<path d="M0 98h120v12H0z" fill="${W}"/>${wheel(26, 80, 20)}${wheel(94, 80, 20)}<path d="M26 80l22-26h32l14 26" fill="none" stroke="${N}" stroke-width="6" stroke-linejoin="round"/><path d="M46 46h34l6 12H42z" fill="${O}"/><path d="M22 48h26v7H22z" fill="${N}"/><path d="M78 50l-4-18h12" fill="none" stroke="${N}" stroke-width="5" stroke-linecap="round"/><path d="M46 66h28v18H52z" fill="${N}"/>`,
+          span: `<g transform="rotate(38 60 62)"><path d="M53 40h14v74H53z" fill="${W}"/><path d="M40 6v20l9 14h22l9-14V6L68 12v14H52V12z" fill="${W}"/><circle cx="60" cy="100" r="3.500" fill="${N}"/></g>`,
+          play: `<rect x="28" y="8" width="64" height="112" rx="10" fill="${N}"/><rect x="33" y="16" width="54" height="100" rx="4" fill="${P}"/><circle cx="60" cy="58" r="19" fill="${O}"/><path d="M54 48l17 10-17 10z" fill="${W}"/>`,
+        };
+        const COL = ['c2', 'c1', 'c0', 'c0', 'c2', 'c1', 'c1', 'c0', 'c2'];
+        $('grid').innerHTML = LAUNCH.map((p, i) => ({ p, i }))
+          .reverse()
+          .map(
+            ({ p, i }) =>
+              `<a class="tile ${COL[i]}" href="#post-${i + 1}"><svg viewBox="0 0 120 105" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${ART[p.ico]}</svg><b>${E(p.h)}</b><i>${p.t === 'R' ? 'Reel' : 'Slides'}</i></a>`,
+          )
+          .join('');
+        const body = (
+          p,
+        ) => `<div class="post"><div>${p.chk ? `<p class="warn"><b>Check first:</b> ${E(p.chk)}</p>` : ''}
+<p style="margin-bottom:6px"><b>${p.t === 'R' ? 'Shots and on-screen text' : 'Slides'}</b></p><ol>${p.s.map((x) => `<li>${E(x)}</li>`).join('')}</ol>
+${p.vo ? box(/^(No |Pick )/.test(p.vo) ? 'How to film it' : 'Say this', p.vo) : ''}
+${p.real ? `<p><b>Picture:</b> ${E(p.art)}</p>` : box('AI drawing prompt', p.art + '. ' + STYLE.replace('Vertical 3:4', p.t === 'R' ? 'Vertical 9:16' : 'Vertical 3:4'))}</div>
+<div>${box('Caption, Hindi and English', p.hi + '\n\n' + p.en + '\n\n' + BASE + ' ' + p.tag)}</div></div>`;
+        $('L').innerHTML = LAUNCH.map(
+          (p, i) =>
+            `<article class="lp" id="post-${i + 1}"><span class="pill ${p.t}">${p.t === 'R' ? 'Reel' : 'Slides'}</span> <span class="small">${['Mon 28 Dec', 'Tue 29 Dec', 'Wed 30 Dec'][Math.floor(i / 3)]}, post ${i + 1} of 9</span><h3>${E(p.name)}</h3>${body(p)}</article>`,
+        ).join('');
+        $('C').innerHTML = CAL.map(
+          (p) =>
+            `<details><summary><span class="dt">${p.d}</span><span class="pill ${p.t}">${p.t === 'R' ? 'Reel' : 'Slides'}</span><span class="ti">${E(p.h)}</span></summary>${body(p)}</details>`,
+        ).join('');
+        $('setupA').innerHTML = SETUP.map((x) => box(...x)).join('');
+        $('R').innerHTML = REPLIES.map((x) => `<div>${box(...x)}</div>`).join('');
+        $('style').innerHTML =
+          `<div style="color:var(--ink);background:var(--bg);border-radius:14px;padding:12px 16px 6px">${box('Style line for every drawing', STYLE)}</div>`;
+        document.addEventListener('click', async (e) => {
+          const b = e.target.closest('button[data-c]');
+          if (!b) return;
+          try {
+            await navigator.clipboard.writeText(store[b.dataset.c]);
+            b.textContent = 'Copied';
+          } catch {
+            const r = document.createRange();
+            r.selectNodeContents(b.parentElement.nextElementSibling);
+            const s = getSelection();
+            s.removeAllRanges();
+            s.addRange(r);
+            b.textContent = document.execCommand('copy') ? 'Copied' : 'Selected';
+          }
+          setTimeout(() => (b.textContent = 'Copy'), 1800);
+        });
+        if (location.hash.startsWith('#post-')) document.querySelector(location.hash)?.scrollIntoView();
+      }
+    </script>
+  </body>
+</html>
