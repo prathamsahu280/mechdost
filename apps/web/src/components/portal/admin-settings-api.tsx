@@ -192,6 +192,8 @@ const SETTING_HELP = {
   'catalogue.proof_bought_enabled': 'help_catalogue_proof_bought_enabled',
   'catalogue.proof_bought_min': 'help_catalogue_proof_bought_min',
   'cart.count_animation': 'help_cart_count_animation',
+  'catalogue.offer_on_shop_pages': 'help_catalogue_offer_on_shop_pages',
+  'catalogue.offer_in_cart': 'help_catalogue_offer_in_cart',
   'ui.save_tick_animation': 'help_ui_save_tick_animation',
   'garage.vehicle_added_animation': 'help_garage_vehicle_added_animation',
   'catalogue.wishlist_heart_animation': 'help_catalogue_wishlist_heart_animation',

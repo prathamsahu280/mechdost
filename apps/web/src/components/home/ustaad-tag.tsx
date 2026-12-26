@@ -155,6 +155,87 @@ function CornerName({ name, hindi }: { name: string; hindi: boolean }) {
   );
 }
 
+/** The tag itself: its shade, its white edge, the hole for the string. */
+function Tag() {
+  return (
+    <>
+      <path
+        d={TAG}
+        transform="translate(9 12)"
+        fill={C.gold}
+        stroke={C.gold}
+        strokeWidth="18"
+        strokeLinejoin="round"
+      />
+      <path
+        d={TAG}
+        fill={C.yellow}
+        stroke="#fff"
+        strokeWidth="18"
+        strokeLinejoin="round"
+        paintOrder="stroke"
+      />
+      <circle cx="602" cy="188" r="24" fill="#fff" />
+      <circle cx="602" cy="188" r="14.4" fill={C.navy} />
+    </>
+  );
+}
+
+function Strings() {
+  return (
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+      {STRINGS.map((d) => (
+        <g key={d}>
+          <path d={d} stroke={C.navy} strokeWidth="22" />
+          <path d={d} stroke="#fff" strokeWidth="11" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/**
+ * The same picture for a small place (the shop's band, the cart's card): only the amount and "OFF" on the tag, big enough to read at
+ * 90 px wide. The words beside it say the rest.
+ */
+export function UstaadTagSmall({
+  amountPaise,
+  off,
+  hindi,
+  className,
+}: {
+  amountPaise: number;
+  off: string;
+  hindi: boolean;
+  className?: string | undefined;
+}) {
+  const amount = formatPrice(amountPaise);
+  const size = amountSize(amount);
+  return (
+    <svg viewBox="44 30 1132 520" aria-hidden="true" className={className}>
+      <Ustaad />
+      <g transform="translate(60 154) rotate(-3)" data-tag>
+        <Tag />
+        <g style={FONT} fill={C.navy}>
+          <text x="28" y="194" fontSize={size} letterSpacing={-Math.round(size / 28)}>
+            {amount}
+          </text>
+          <text
+            x="30"
+            y={hindi ? 320 : 338}
+            fontSize={hindi ? 118 : 146}
+            letterSpacing={hindi ? 0 : -4}
+            fill={C.burnt}
+          >
+            {off}
+          </text>
+        </g>
+      </g>
+      <Strings />
+    </svg>
+  );
+}
+
 export function UstaadTag({
   name,
   amountPaise,
@@ -180,24 +261,7 @@ export function UstaadTag({
       {name === null ? null : <CornerName name={name} hindi={hindi} />}
       <Ustaad />
       <g transform="translate(60 154) rotate(-3)" data-tag>
-        <path
-          d={TAG}
-          transform="translate(9 12)"
-          fill={C.gold}
-          stroke={C.gold}
-          strokeWidth="18"
-          strokeLinejoin="round"
-        />
-        <path
-          d={TAG}
-          fill={C.yellow}
-          stroke="#fff"
-          strokeWidth="18"
-          strokeLinejoin="round"
-          paintOrder="stroke"
-        />
-        <circle cx="602" cy="188" r="24" fill="#fff" />
-        <circle cx="602" cy="188" r="14.4" fill={C.navy} />
+        <Tag />
         <g style={FONT} fill={C.navy}>
           <text x="28" y="194" fontSize={size} letterSpacing={-Math.round(size / 28)}>
             {amount}
@@ -222,14 +286,7 @@ export function UstaadTag({
           </g>
         </g>
       </g>
-      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-        {STRINGS.map((d) => (
-          <g key={d}>
-            <path d={d} stroke={C.navy} strokeWidth="22" />
-            <path d={d} stroke="#fff" strokeWidth="11" />
-          </g>
-        ))}
-      </g>
+      <Strings />
     </svg>
   );
 }

@@ -1189,6 +1189,22 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     realApi: true,
   },
 
+  {
+    code: 'API-SHOP-OFFER',
+    page: 'Shop (/shop), real data, the first order offer runs',
+    component:
+      'Offer band with the page title (beside it from 1024 px, under it on a phone): the Ustaad with the tag, name, saving, minimum and last day, one link to the offers page',
+    path: '/shop',
+    scope: '#shop-offer',
+    strategy: 'pairwise',
+    params: [...env, authOutIn],
+    checks: [...BASE_CHECKS, 'axe'],
+    note:
+      API_NOTE +
+      ' Its other states, the cart card (below, reached, empty, over) and the product line are driven in e2e/offer-shop-cart.api.ts.',
+    realApi: true,
+  },
+
   // ─────────────── Home welcome for a new account (founder 2026-12-02, Q-LAND-1) ───────────────
   {
     code: 'API-HOME-WELCOME',

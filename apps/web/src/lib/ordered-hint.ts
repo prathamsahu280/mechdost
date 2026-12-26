@@ -18,11 +18,21 @@ export function markOrdered(on: boolean): void {
   else document.documentElement.removeAttribute('data-ordered');
 }
 
-/** The API was asked in this tab (`first-order-runtime.ts`). */
+/**
+ * "The next order of this signed-in account is its first": the API said so. Only then does the cart take the offer off its total
+ * (founder 2026-12-26: somebody we do not know sees the full total and "₹100 off at checkout"). No mark = not known.
+ */
+export function markFirstOrder(on: boolean): void {
+  if (on) document.documentElement.setAttribute('data-first-order', '');
+  else document.documentElement.removeAttribute('data-first-order');
+}
+
+/** What the API answered in this tab (`first-order-runtime.ts`): `open` = the next order is the first, `ordered` = it is not. */
 export const ORDERED_ASKED = 'mechdost-first-order-asked';
 
 /** At every sign-in and sign-out: neither the answer nor "already asked" is the next person's. */
 export function forgetOrdered(): void {
   writeOrderedHint(false);
+  if (typeof document !== 'undefined') markFirstOrder(false);
   if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(ORDERED_ASKED);
 }

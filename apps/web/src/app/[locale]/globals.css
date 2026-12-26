@@ -1674,8 +1674,109 @@ html[data-partner~='mechanic'] .first-offer-cart {
   display: none;
 }
 /* Ended while the cart was open and the line in view: it keeps its place, so the button under it does not move. */
-.first-offer-cart[data-over] {
+html[data-offer-ended] .first-offer-cart,
+#shop-offer[data-over],
+#product-offer[data-over] {
   visibility: hidden;
+}
+/* What the cart says about the offer is there twice, in one place (founder 2026-12-26): for an account whose next order is its first
+   (`data-first-order`, the API said so) the total has the offer taken off; for everybody else, not signed in or not known yet, it is the
+   full one and the words say "at checkout". The place is as large as the larger of the two, so nothing moves when the answer comes. */
+.offer-both {
+  display: grid;
+}
+.offer-both > * {
+  grid-area: 1 / 1;
+}
+.offer-known {
+  visibility: hidden;
+}
+html[data-first-order]:not(
+    [data-offer-over],
+    [data-offer-ended],
+    [data-ordered],
+    [data-partner~='shop'],
+    [data-partner~='mechanic']
+  ) {
+  & .offer-known {
+    visibility: visible;
+  }
+  & .offer-unknown {
+    visibility: hidden;
+  }
+}
+
+/* The shop's title with the offer beside it. The offer must not push the search and the products down, so the words of the title block
+   break where they break without it: from 1280 px there is room for both; from 1024 the offer stands beside the title only and the
+   paragraph goes under the two over the full width. The slim offer is lower than the two lines of the title. */
+@media (width >= 1024px) and (width < 1280px) {
+  .offer-beside {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    column-gap: 24px;
+  }
+  .offer-beside > header {
+    display: contents;
+  }
+  /* Named, so the title stays where it is when the offer is hidden (ended, ordered before, a shop account). */
+  .offer-beside > header > * {
+    grid-column: 1;
+  }
+  .offer-beside > header > :last-child {
+    grid-column: 1 / -1;
+  }
+  .offer-beside > .first-offer {
+    grid-area: 1 / 2 / span 2;
+    align-self: end;
+  }
+}
+@media (width >= 1280px) {
+  .offer-beside {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .offer-beside > .first-offer {
+    width: 430px;
+    flex-shrink: 0;
+  }
+}
+
+/* The campaign look in small places (docs/design-system.md "Campaign look"): the navy sticker with its thick yellow edge, the name on
+   a yellow chip, the bar to the minimum. Navy words on yellow stay navy in the dark theme. */
+.offer-panel {
+  margin-bottom: 5px;
+  border-radius: var(--radius-tile);
+  background: var(--color-navy);
+  box-shadow: 0 5px 0 var(--color-campaign);
+}
+.offer-chip {
+  display: inline-block;
+  padding: 0 7px;
+  border-radius: var(--radius-input);
+  background: var(--color-campaign);
+  color: #101f34;
+  font-weight: 800;
+}
+.offer-bar {
+  display: block;
+  height: 12px;
+  overflow: hidden;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.16);
+}
+.offer-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-campaign);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .offer-bar > span {
+    transition: width 300ms ease-out;
+  }
 }
 /* "Your partner space" (founder 2026-12-01): a signed-in partner sees their space where everyone else sees the
    "Become a partner" pitch, and the footer swaps each held kind's "Apply as …" for that kind's dashboard.

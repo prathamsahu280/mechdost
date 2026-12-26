@@ -19,6 +19,9 @@ describe('product page trust line (live check 2026-11-22)', () => {
       join(__dirname, '..', 'src', 'app', '[locale]', 'shop', '[slug]', 'page.tsx'),
       'utf8',
     );
-    expect(src).toMatch(/\{onRequest \? null : \(\s*<TrustLine\s+placement="product"/);
+    // The first order offer's line stands before it, under the same condition.
+    expect(src).toMatch(
+      /\{onRequest \? null : \(\s*<>\s*\{offer && price \? <OfferLine [^>]*\/> : null\}\s*<TrustLine\s+placement="product"/,
+    );
   });
 });

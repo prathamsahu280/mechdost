@@ -41,6 +41,12 @@
     "chhattisgarh": "Chhattisgarh",
     "raipur": "Raipur"
   },
+  "offerSpots": {
+    "minimum": "{minimum}+ of products",
+    "line": "{amount} off your first order, on products worth {minimum} or more.",
+    "lineAll": "{amount} off your first order.",
+    "terms": "Offer conditions"
+  },
   "announcement": {
     "brand": "MechDost",
     "orders": "Product orders by confirmation",
@@ -1010,8 +1016,15 @@
     "freeDeliveryGroupHint": "Free delivery on this part of your order at {amount} or more.",
     "sellOnOrderNote": "Some items are ordered for you: we confirm them first, then ship. Usually up to {days} days. Mechanic prices do not apply to these items.",
     "size": "Size",
-    "offerBelow": "Add {more} more to get {amount} off your first order.",
-    "offerReached": "{amount} off your first order. It comes off at checkout."
+    "offerBelow": "Add {more} more to get {amount} off",
+    "offerReached": "{amount} off your first order",
+    "offerProgress": "{have} of {minimum} in products",
+    "offerTaken": "It is already in your total.",
+    "offerReachedLater": "{amount} off at checkout on your first order",
+    "offerTakenLater": "No code needed.",
+    "offerLineLater": "{amount} off at checkout",
+    "offerEmpty": "{amount} off your first order, on products worth {minimum} or more.",
+    "offerEmptyAll": "{amount} off your first order."
   },
   "checkout": {
     "title": "Checkout",
@@ -4215,6 +4228,8 @@
     "api_set_catalogue_proof_orders_min": "Home: show it from this many orders",
     "api_set_catalogue_proof_bought_enabled": "Shop: \"Bought by N customers\"",
     "api_set_catalogue_proof_bought_min": "Shop: show it from this many customers",
+    "api_set_catalogue_offer_on_shop_pages": "Shop: first order offer on shop and product pages",
+    "api_set_catalogue_offer_in_cart": "Shop: first order offer card in the cart",
     "api_set_cart_count_animation": "Shop: cart count pops when it changes",
     "api_set_ui_save_tick_animation": "Everyday Save buttons: tick and “Saved” after saving",
     "api_set_ui_admin_home_today": "Admin Home: today's figures and denser rows",
@@ -8363,6 +8378,8 @@
     "help_catalogue_proof_orders_min": "The line appears only from this many delivered orders in the calendar month. It cannot go below 10, so a small number is never dressed up as popularity.",
     "help_catalogue_proof_bought_enabled": "Show how many customers got a product. On: a product page says how many different customers received the product in the last 90 days, without test accounts or refunded orders. It shows nothing below the minimum. Off: never shown.",
     "help_catalogue_proof_bought_min": "The fewest customers before the line appears. The line appears only from this many different customers in the last 90 days. It cannot go below 5.",
+    "help_catalogue_offer_on_shop_pages": "The first order offer on shopping pages. While the first order offer runs: a band beside the title of the shop, category and search pages, and one line near the price on product pages. It goes by itself when the coupon ends or is paused. Off: these pages look as before; the offer itself goes on.",
+    "help_catalogue_offer_in_cart": "The first order offer in the cart. While the first order offer runs: a card in the cart that shows how much is still missing to the minimum, and the offer as a line in the total once it is reached. Off: the cart says nothing about it; the checkout still takes it off.",
     "help_cart_count_animation": "The cart number bumps when it changes. The number on the cart at the top pops in when the first product is added and gives a small bump each time it changes (when a product photo flies in, it pops as the photo lands). Never plays for people who ask their device for less motion. Off: the number simply changes, as before.",
     "help_ui_save_tick_animation": "Off by default. On: after a successful save, the text Save buttons in the account (profile, details) show a drawn tick and “Saved” for two seconds, then return. The wishlist heart never shows a tick, whatever this says. Off keeps the buttons plain, with the saved message beside them only.",
     "help_garage_vehicle_added_animation": "A short confirmation when a vehicle is added. When a customer adds a vehicle in My Vehicles, the Add sheet first shows a green tick, “Vehicle added” and the vehicle, with one button to see it in the bay. Off parks it in the bay straight away, as before.",

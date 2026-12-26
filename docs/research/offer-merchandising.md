@@ -1,0 +1,32 @@
+# Showing an offer with a minimum on shop pages and in the cart (2026-12-25)
+
+Question of the founder: "make the offer properly branded on the shop or the cart page too, u can research on how popular and successful ecommerce websites do it". Half an hour of reading; what decided the design of the launch offer (spec 03 "The launch offer on the shop and in the cart"). Builds on `ecommerce-ui-design-rules.md` (rule 40: progress in the cart is a thin bar with one sentence) and `growth-conversion-loops.md` (no timers, a real end is a date).
+
+## What the evidence says
+
+| Finding                                                                                                                                                                                                                                                                                    | Source                                                                                                                                                   | How strong                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Graphic banners **above** a product list "are likely to introduce scope confusion": read as the list's heading, their buttons as filters. Inside a list they read as its end. Beside the list they were "never interpreted as anything but ads". 43 % of 50 benchmarked sites do it wrong. | [Baymard, graphics on product lists](https://baymard.com/blog/avoid-these-ecommerce-graphics)                                                            | Usability test on 19 large shops, and a benchmark                |
+| An offer that stands **only** in a banner or header was missed or hard to find for 27 % of the people tested. It should stand again "near, but not in" the buying section.                                                                                                                 | [Baymard, free shipping in banners](https://baymard.com/blog/avoid-banners-only-free-shipping)                                                           | Usability test (free delivery, the nearest thing to our offer)   |
+| The message should follow the cart: "Spend $35 more to qualify". The condition belongs beside the offer in words; asterisks and "see details" are missed by most.                                                                                                                          | [the same article](https://baymard.com/blog/avoid-banners-only-free-shipping)                                                                            | Usability test                                                   |
+| "Banner blindness": people skip what looks like an ad, whether it is one or not. Animation does not help.                                                                                                                                                                                  | [NN/g](https://www.nngroup.com/articles/banner-blindness-old-and-new-findings/)                                                                          | Eye tracking                                                     |
+| People speed up as a goal comes closer (goal gradient): coffee cards, and cards that start with two stamps, were finished faster.                                                                                                                                                          | [Kivetz, Urminsky, Zheng 2006](https://business.columbia.edu/insights/chazen-global-insights/goal-gradient-hypothesis-resurrected-purchase-acceleration) | Field study, but on loyalty cards, not on carts                  |
+| Offers with a minimum bring more people to buy than capped ones, not always larger sums; a high minimum turns it round.                                                                                                                                                                    | [multi-study paper, PolyU](https://ira.lib.polyu.edu.hk/bitstream/10397/118441/1/ucaf066.pdf)                                                            | Several studies, one in the field; read as a search summary only |
+
+**Not found:** a test of a progress bar in a cart with the order value as the result. The figures one meets ("22 % more added to the cart") come from sellers of such bars. Nor a serious description of how the large Indian marketplaces build this row: what is seen there (a line "add items worth ₹X more", a named saving in the price details) is our own observation, not evidence.
+
+## What we take
+
+1. **Shop, category and search pages:** one band **with the page's title**, beside it from 1024 px and under it on anything narrower. The search and the filters stand between it and the products, so it is no heading of the list. It pushes nothing down from 1024 px, and 70 px below that. Never sticky.
+2. **Product page:** one line of text near the price, with the condition in words. No picture, no button.
+3. **Cart:** a card above the products with the missing sum in words and a thin bar; once the minimum is reached the offer is a line of the total with its name.
+4. **The condition always in words beside the promise:** the minimum, "first order" and the last day.
+5. **The name on a yellow chip** wherever the money is named (cart, checkout), so the four places read as one offer.
+
+## What we leave out, and why
+
+- **A band right above the product grid** (the first idea): the scope confusion above.
+- **"₹100 off" on every product card:** untrue for a single cheap product, and one more badge on a card that may carry two.
+- **A countdown, "hurry", blinking, a sticky bar, a pop-up:** false urgency (CCPA dark patterns), and an ad to be skipped.
+- **The bar full or green before the minimum is there:** it would promise too early. It stops at 98 %.
+- **"Endowed progress"** (starting the bar at 20 %): it works on people, and it would be a lie about their cart.

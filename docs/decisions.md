@@ -1411,6 +1411,17 @@ The founder wanted the launch offer in the strip; it was published and the site 
 - **One height (B):** two lines on phones, one from 760 px, for any text of up to 80 letters. Rejected: a line that scrolls by itself (motion nobody asked for, and half of an offer at any moment) and a cut after one line on phones (it cuts the date off).
 - **Long texts are sentences (B):** over 36 letters no small capitals. Our name leaves the strip on phones, where the logo is right under it: with it, the English default took three lines at 320 px.
 
+## 2026-12-25 – The launch offer on the shop pages and in the cart (founder)
+
+Founder: "Can u make the offer properly branded on the shop or the cart page too, u can research on how popular and successful ecommerce websites do it". Research `docs/research/offer-merchandising.md`, spec 03 "The launch offer on the shop and in the cart".
+
+- **The band stands with the page's title, not above the products (B):** a graphic right above a list is read as its heading or as a filter (Baymard, 43 % of large shops do it wrong). Beside the title it costs no height on a computer.
+- **The offer is named again near the price (B):** 27 % missed an offer that stood in a banner only. One line of text; no badge on the product cards, where "₹100 off" would be untrue for a cheap product.
+- **Whose total has the offer taken off (founder, 2026-12-26):** "the cart shows the full total with ₹100 off at checkout for people who aren't signed in". So: signed in and known to have no order yet = the line "Launch offer −₹100" and the lower total; not signed in, still loading or no answer = the full total and "₹100 off at checkout", in the card and in the summary alike; ordered before = nothing. Before his answer the build showed everybody the lower total.
+- **The look is approved** (founder, 2026-12-26, on the pictures: "the shop and cart pictures look good u can ship that").
+- **Rejected:** a countdown, a sticky bar, a pop-up, a bar that starts part full, "₹100 off" on every card.
+- **Two switches, in Settings and not in Home layout (B):** Home layout orders the sections of the home page; these are other pages.
+
 ## 2026-12-25 – Workshops page: the form is a pop-up and is offered once; one service picker (founder)
 
 Founder, with screenshots of /workshops: "cant we like make it a pop up or something instead of opening a new form below, that looks bland and doesnt give off a good impression"; "and also why is this there twice"; and about the six tiles above "All services": "see again, these two are repetitive and right next to each other". Details: spec 06 "Let MechDost choose is a pop-up" and "One service picker".

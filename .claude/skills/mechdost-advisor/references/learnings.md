@@ -1339,6 +1339,8 @@ L-card-weight-1220 · 2026-12-20 · perf · a server-rendered card list pays twi
 - L-LIST-IS-NOT-THE-RECORD-1225 · 2026-12-25 · admin UI · "Not in the loaded list" was read as "gone", but a filter, a page or a tab leaves waiting records out → a link to one record asks for that record, and says "not found" only when that answer says so.
 - L-COUNT-FOR-WHO-CAN-ACT-1225 · 2026-12-25 · roles · A queue under "Needs attention" was counted for everybody who may read it → a number that says "your work" needs the permission of the action, not of the list.
 - L-HISTORY-IS-PUBLIC-1225 · 2026-12-25 · security · The repo is public: a security setting's exact value in a docs commit stays in the history when a later commit removes it → leave such values out from the start, and before the first push rewrite the commit itself.
+- L-BANNER-OVER-LIST-1225 · 2026-12-25 · shop UI · The brief asked for an offer band above the product grid; Baymard's tests say a graphic there is read as the list's heading or a filter → look for the free place beside the page's title first: it also costs no height.
+- L-CARD-AND-TOTAL-1225 · 2026-12-25 · cart · A card that says "₹100 off" above a total without it does not add up; a total that has it off must be right for whoever may not use it → both totals in the page, one set of marks chooses, never a second rule in the script.
 
 ## 2026-12-25 - Admin usability, stage 2 (feat/admin-usability-2)
 
@@ -1369,4 +1371,5 @@ L-card-weight-1220 · 2026-12-20 · perf · a server-rendered card list pays twi
 - L-ONE-COUNTER-TWO-CHANNELS-1225 · 2026-12-25 · notifications · One step counter for bell and WhatsApp used the steps up for a channel that was still off → count what went out per channel.
 - L-TAKING-A-MESSAGE-AWAY-1225 · 2026-12-25 · whatsapp · A new handler in front of the support bridge took every location, also those a customer sends to the person who is helping them → before catching a message type, ask who gets it today, and take only what is surely yours.
 - L-ONE-AT-A-TIME-1226 · 2026-12-26 · admin UI · The founder judged a calm screen still "too much in one": every category link, a second heading and three facts per setting at the default → show the list OR one thing, say a fact only when it differs from the default, and fold the rest.
+- L-UNKNOWN-IS-NOT-YES-1226 · 2026-12-26 · money on the screen · The cart took the offer off for everybody we did not know, and the checkout would have put it back for some → what depends on who somebody is starts from the plain sum, and only a clear yes from the API lowers it; the other words stand ready in the same place, so the answer moves nothing.
 - L-SHARED-TEMP-1226 · 2026-12-26 · tooling · `$TEMP` in Git Bash is the one Windows temp folder of every session: an `edit2.py` there already belonged to another one, and `cat >>` wrote into it → scripts go to the session scratchpad, by full path, and are created with `>`, never appended to.

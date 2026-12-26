@@ -449,9 +449,11 @@ export function CheckoutForm() {
         {couponDiscount > 0 ? (
           <div className="flex justify-between text-success">
             <dt>
-              {coupon?.source === 'automatic'
-                ? coupon.coupon.title
-                : couponT('line', { code: coupon?.coupon.code ?? '' })}
+              {coupon?.source === 'automatic' ? (
+                <span className="offer-chip">{coupon.coupon.title}</span>
+              ) : (
+                couponT('line', { code: coupon?.coupon.code ?? '' })
+              )}
             </dt>
             <dd className="font-bold">−{formatPrice(couponDiscount)}</dd>
           </div>
