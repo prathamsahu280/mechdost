@@ -27,6 +27,8 @@ import {
   VerificationOpenCountDto,
 } from '@mechdost/shared/ustaad/dto/verification';
 import { JobsResponse, QuestionListResponse } from '@mechdost/shared/ustaad/dto/responses';
+import { LocalityList } from '@mechdost/shared/geo-api';
+import { MechanicNudgeViewDto } from '@mechdost/shared/ustaad/nudge';
 import { WhatsAppPromptViewDto } from '@mechdost/shared/whatsapp-prompt';
 import type { AuditCase } from '../cases.ts';
 import type { Mock, Reply } from './mock-api.ts';
@@ -108,6 +110,20 @@ export function lateQuietMocks(): Mock[] {
       path: /^\/me\/whatsapp-prompt$/,
       schema: WhatsAppPromptViewDto,
       reply: (): Reply => ({ body: { prompt: null } satisfies Dto<typeof WhatsAppPromptViewDto> }),
+    },
+    // The PIN field's area search (the mechanic form's filled state types a PIN).
+    {
+      method: 'GET',
+      path: /^\/geo\/localities$/,
+      schema: LocalityList,
+      reply: (): Reply => ({ body: { results: [] } satisfies Dto<typeof LocalityList> }),
+    },
+    // Asked once per signed-in browser by the root layout's lazy pop-up (spec 23 § 4a-sexies).
+    {
+      method: 'GET',
+      path: /^\/me\/mechanic-nudge$/,
+      schema: MechanicNudgeViewDto,
+      reply: (): Reply => ({ body: { prompt: null } satisfies Dto<typeof MechanicNudgeViewDto> }),
     },
     {
       method: 'GET',
