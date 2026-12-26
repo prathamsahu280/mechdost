@@ -50,7 +50,6 @@ import {
   type MechanicJoinFacts,
 } from './ustaad/approval-join';
 import { ustaadMemberOfUser } from './ustaad/members';
-import type { Join } from '@mechdost/shared/ustaad/dto/members';
 import { queueApplicationEmail } from './email-events';
 import { notifyApplicationDecided } from './partner-approval-notify';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from './errors';
@@ -660,7 +659,7 @@ export interface MyMechanicApplicationRow {
   yearsClaimed: number | null;
   serviceRadiusKm: number | null;
   /** Approved and not a member: what the one-screen join is filled with; null when details are missing. */
-  join: (MechanicJoinFacts & { track: Join['track']; workPlace: Join['workPlace'] }) | null;
+  join: MechanicJoinFacts | null;
 }
 
 /** The caller's latest mechanic application, or null (the apply page shows its status instead of a second form). */
@@ -692,8 +691,7 @@ export async function myMechanicApplication(
   return {
     ...rest,
     status,
-    // Shown with "Change" before anything is saved, so a default is the person's to correct.
-    join: facts ? { ...facts, track: facts.track ?? 'ustaad', workPlace: facts.workPlace ?? 'shop' } : null,
+    join: facts,
   };
 }
 

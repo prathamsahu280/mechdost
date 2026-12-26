@@ -148,11 +148,11 @@ describe('approval makes the applicant a member', () => {
     expect((await approve(a)).membership).toEqual({ created: false, reason: 'no_consent' });
   });
 
-  it('an application that never asked track and place leaves the join to the person, with defaults', async () => {
+  it('an application that never asked track and place leaves the join to the person, nothing guessed', async () => {
     const u = await user();
     const a = await apply(u, { track: undefined, workPlace: undefined });
     expect((await approve(a)).membership).toEqual({ created: false, reason: 'details_missing' });
-    expect((await myMechanicApplication(t(), u))?.join).toMatchObject({ track: 'ustaad', workPlace: 'shop' });
+    expect((await myMechanicApplication(t(), u))?.join).toMatchObject({ track: null, workPlace: null });
   });
 
   it('the account lost its verified phone: approved, not joined', async () => {

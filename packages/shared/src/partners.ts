@@ -154,8 +154,9 @@ export const MyMechanicApplicationSchema = z.object({
           areaLabel: z.string(),
           specialities: z.array(z.enum(USTAAD_SPECIALITY_CODES)),
           yearsClaimed: z.number().int(),
-          track: z.enum(USTAAD_TRACKS),
-          workPlace: z.enum(USTAAD_WORK_PLACES),
+          // Null when the application never asked (before 2026-12-26): the screen asks, never guesses.
+          track: z.enum(USTAAD_TRACKS).nullable(),
+          workPlace: z.enum(USTAAD_WORK_PLACES).nullable(),
         })
         .nullable()
         .default(null),
