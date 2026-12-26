@@ -1339,7 +1339,7 @@ more space" and "And this page has too much in one man". Decision 2026-12-26 "Ad
 - One button at the top of the side menu (at the right end of the Home row; first in the rail) folds it to a rail of 44 px icons and opens it again. `aria-expanded`,
   `aria-controls`, **Ctrl+B** (not while typing), the shortcut in its tooltip. The content takes the width at once; no width is animated.
 - **The rail** (`admin-ia/side-rail.tsx`): Home and one icon per group, with the name as tooltip and accessible name, what waits as a small number, the group of the
-  open page by colour. A press opens the group's entries (and the open section's parts) in a panel beside the rail: one at a time, focus goes in, closed by choosing,
+  open page by colour. A press opens the group's sections in a panel beside the rail: one at a time, focus goes in, closed by choosing,
   Escape (focus comes back), pressing outside or tabbing out.
 - **Parts of a section** stand in the side tree, so while it is folded the open part is also a button beside the screen's title that opens the others.
 - **Remembered per person** on this device (`md-admin-side:<account>`), beside "Tighter rows". The console is drawn only in the browser after the account is known,

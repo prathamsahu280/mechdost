@@ -223,7 +223,10 @@ function RailNav({ allowed, current }: { allowed: readonly AdminSection[]; curre
           label: s(`group_${g.id}`),
           count: secs.reduce((sum, x) => sum + (badges[x] ?? 0), 0),
           current: secs.includes(current),
-          entries: secs.map((x) => <SectionLink key={x} section={x} current={current} badge={badges[x]} />),
+          // Sections only: with the seven parts of Order routing the panel grew over the header (audit 2026-12-26).
+          entries: secs.map((x) => (
+            <SectionLink key={x} section={x} current={current} badge={badges[x]} parts={false} />
+          )),
         };
       })}
     />
@@ -278,11 +281,14 @@ function SectionLink({
   current,
   badge,
   onNavigate,
+  parts = true,
 }: {
   section: AdminSection;
   current: AdminSection;
   badge: number | undefined;
   onNavigate?: () => void;
+  /** The open section's parts under it: in the tree, not in the rail's panel (its header names them there). */
+  parts?: boolean;
 }) {
   const t = useTranslations('portal');
   const prefix = useLocale() === 'hi' ? '/hi' : '';
@@ -303,7 +309,7 @@ function SectionLink({
         <span className="min-w-0">{t(`nav_${section}`)}</span>
         <Badge n={badge} />
       </PortalNavLink>
-      {on ? <PartList /> : null}
+      {on && parts ? <PartList /> : null}
     </li>
   );
 }

@@ -540,6 +540,12 @@ test.describe('the side menu folds', () => {
     await open({ role: 'admin', path: '/admin/orders', row: 'API-ADM-QUEUE', state: { queue: 'both' } });
     await fold(page).click();
     const header = page.locator('[data-admin-header]');
+    // The rail's panel lists sections only; the parts are behind the name in the header.
+    await page.locator('[data-rail-group="b_operate"] button').click();
+    const parts = page.locator('[data-rail-panel]').getByRole('list', { name: en.adminShell.onThisPage });
+    await expect(page.locator('[data-rail-panel]')).toBeVisible();
+    await expect(parts).toHaveCount(0);
+    await page.keyboard.press('Escape');
     await header.getByRole('button', { name: new RegExp(en.adminShell.onThisPage) }).click();
     await expect(page.getByRole('menuitem').first()).toBeFocused();
     await page.keyboard.press('Escape');
